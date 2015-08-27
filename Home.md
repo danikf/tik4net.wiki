@@ -26,7 +26,7 @@ using (ITikConnection connection = ConnectionFactory.CreateConnection(TikConnect
 using (ITikConnection connection = ConnectionFactory.CreateConnection(TikConnectionType.Api))
 {
   connection.Open(HOST, USER, PASS);
-  ITikCommand cmd = connection.CreateCommandAndParameters("/system/identity/add",
+  ITikCommand cmd = connection.CreateCommandAndParameters("/ip/firewall/address-list/add",
     "list", "MY_LIST",
     "address", "192.168.1.1");
   var id = cmd.ExecuteScalar();
