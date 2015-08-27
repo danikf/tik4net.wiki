@@ -10,11 +10,56 @@
 3. TBD: Support for merging collection of mikrotik objects with state on mikrotik router (you could simply prepare expected state and only necessary operations are performed during merge) 
 * Clean design, clear code (of course, it could be always better ...)
 
-`
+#Examples:
+```cs
+// Read and print mikrotik router identity
 using (ITikConnection connection = ConnectionFactory.CreateConnection(TikConnectionType.Api))
 {
   connection.Open(HOST, USER, PASS);
   ITikCommand cmd = connection.CreateCommand("/system/identity/print");
   Console.WriteLine(cmd.ExecuteScalar());
 }
-`
+```
+
+```cs
+// Creates address-list item
+using (ITikConnection connection = ConnectionFactory.CreateConnection(TikConnectionType.Api))
+{
+  connection.Open(HOST, USER, PASS);
+  ITikCommand cmd = connection.CreateCommandAndParameters("/system/identity/add",
+    "list", "MY_LIST",
+    "address", "192.168.1.1");
+  var id = cmd.ExecuteScalar();
+  Console.WriteLine("Created item with id {0}", id);
+}
+```
+
+```cs
+// Creates address-list item via highlevel API
+using (ITikConnection connection = ConnectionFactory.CreateConnection(TikConnectionType.Api))
+{
+  connection.Open(HOST, USER, PASS);
+  var newAddressList = new FirewallAddressList()
+                {
+                    Address = ipAddress,
+                    List = listName,
+                };
+  connection.Save(newAddressList);
+  Console.WriteLine("Created item with id {0}", newAddressList.Id);
+}
+```
+
+```cs
+// Delete all address-list items with specific name via highlevel API
+using (ITikConnection connection = ConnectionFactory.CreateConnection(TikConnectionType.Api))
+{
+  var existingAddressList = connection.LoadList<FirewallAddressList>(
+    connection.CreateParameter("list", listName)).ToList();
+    
+  var listClonedBackup = existingAddressList.CloneEntityList(); //creates clone of all entities in list
+  existingAddressList.Clear();
+
+  //save differences into mikrotik  (existingAddressList=modified, listClonedBackup=unmodified)
+  connection.SaveListDifferences(existingAddressList, listClonedBackup);
+}
+```
