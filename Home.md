@@ -68,6 +68,7 @@ using (ITikConnection connection = ConnectionFactory.CreateConnection(TikConnect
 // Example of async Torch command
 using (ITikConnection connection = ConnectionFactory.CreateConnection(TikConnectionType.Api))
 {
+  connection.Open(HOST, USER, PASS);
   var loadingContext = connection.LoadAsync<ToolTorch>(
     torchItem => Console.WriteLine(torchItem.ToString()),
     error => Console.WriteLine(error.ToString()),                                                
