@@ -50,7 +50,7 @@ using (ITikConnection connection = ConnectionFactory.CreateConnection(TikConnect
 ```
 
 ```cs
-// Delete all address-list items with specific name via highlevel API
+// Delete all address-list items with specific name via highlevel API (SaveListDifferences)
 using (ITikConnection connection = ConnectionFactory.CreateConnection(TikConnectionType.Api))
 {
   var existingAddressList = connection.LoadList<FirewallAddressList>(
