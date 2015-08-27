@@ -63,3 +63,20 @@ using (ITikConnection connection = ConnectionFactory.CreateConnection(TikConnect
   connection.SaveListDifferences(existingAddressList, listClonedBackup);
 }
 ```
+
+```cs
+// Example of async Torch command
+using (ITikConnection connection = ConnectionFactory.CreateConnection(TikConnectionType.Api))
+{
+  var loadingContext = connection.LoadAsync<ToolTorch>(
+    torchItem => Console.WriteLine(torchItem.ToString()),
+    error => Console.WriteLine(error.ToString()),                                                
+    connection.CreateParameter("interface", interfaceName),   
+    connection.CreateParameter("port", "any"),
+    connection.CreateParameter("src-address", "0.0.0.0/0"),
+    connection.CreateParameter("dst-address", "0.0.0.0/0"));
+
+  Console.ReadLine();
+  loadingContext.Cancel();
+}
+```
