@@ -7,7 +7,7 @@
 * Highlevel O/R mapper like API
 1. Strong-typed objects for Mikrotik entities (e.q. QueueTree, FirewallMangle, ...)
 2. Support for ordering lists of entities on router
-3. Support for merging collections of mikrotik objects with state on mikrotik router (you could simply prepare expected state and only necessary operations are performed during merge) 
+3. Support for [merging collections](TikListMerge) of mikrotik objects with state on mikrotik router (you could simply prepare expected state and only necessary operations are performed during merge) 
 * Clean design, clear code (of course, it could be always better ...)
 
 #Examples:
