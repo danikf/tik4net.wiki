@@ -30,13 +30,13 @@ private void UpdateMyList()
    
     //setup merge object
     var merge = tikConnection.CreateMerge(inDatabaseItems, onRouterItems )
-      .WithKey(a => a.Address) //items are the same if they have the same IP address
+      .WithKey(a => a.Address) //items are the same, if they have the same IP address
       //key fields
       .JustForInsertField(a => a.Address)
-      //defaults (these values are uset just for insert, not for update or compare)
+      //defaults (these values are used just for insert, not for update or compare)
       .JustForInsertField(a => a.Disabled) 
       .JustForInsertField(a => a.List)
-      //fields (if comment is different, than row is updated)
+      //fields (if comment is different, than row is updated - not deleted/inserted)
       .Field(a => a.Comment);
     merge.Save(); //perform DML - change mikrotik configuration
 }
