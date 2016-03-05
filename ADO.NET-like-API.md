@@ -41,3 +41,17 @@ Async command support methods:
 * command.ExecuteAsync
 * command.Cancel
 * command.CancelAndJoin 
+
+```cs
+ITikCommand torchCmd = connection.CreateCommand("/tool/torch", 
+    connection.CreateParameter("interface", "ether1"), 
+    connection.CreateParameter("port", "any"),
+    connection.CreateParameter("src-address", "0.0.0.0/0"),
+    connection.CreateParameter("dst-address", "0.0.0.0/0")
+);
+torchCmd.ExecuteAsync(response => Console.WriteLine("Row: " + response.GetResponseField("tx")));
+
+Console.WriteLine("Press ENTER");
+Console.ReadLine();
+torchCmd.CancelAndJoin();
+```
