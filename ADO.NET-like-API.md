@@ -33,3 +33,11 @@ var cmd = connection.CreateCommand("/log/" + logLevelCommandSufix,
     connection.CreateParameter("message", message));
 cmd.ExecuteNonQuery();
 ```
+
+##Suport of asynchronous commands
+Sometimes you need to perform command for longer time and read response messages. Typical example is using of torch. For this reason command.ExecuteAsync method is provided. It handles all .tag magic (see mikrotik wiki) on background.
+
+Async command support methods:
+* command.ExecuteAsync
+* command.Cancel
+* command.CancelAndJoin 
