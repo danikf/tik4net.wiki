@@ -18,6 +18,13 @@ NOTE: you could edit tik4net.entitygenerator.exe.config configuration and prepar
 Main goal of this helper application is support for semi-automatic creating tik entities (C# source code generator)
 from official mikrotik wiki. Just start application, fill wiki page url, parse it (you can manually fill html of property tables (<table> ... </table>) into textboxes if parser does not work properly) and generate source.
 
+* Find mikrotik wiki documentation page
+* Put its url into textbox of wiki imported app
+* Press **Load and Resolve**
+* Optionaly fill manually _Html with properties_ and _Html with R/O properties_ with html of the mikrotik wiki (copy/paste <table> tag of property list.
+* Optionaly fill _List of unset properties_ by result of the mikrotik command (above)
+* Press **Generate code**
+
 NOTE: this application uses HtmlAgility pack (as nuGet package).
 
 ###Advanced usage tutorial
