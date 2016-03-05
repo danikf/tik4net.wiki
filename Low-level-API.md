@@ -1,6 +1,6 @@
 First option is to use low-level API like other mikrotik libraries do. It allows you to send API commands to mikrotik router and read response to these command.
 
-The main entry point is mikrotik router connection object (ITikConnection). Instance of connection object should be instancied via factory (ConnectionFactory).
+The main entry point is mikrotik router connection object (**ITikConnection**). Instance of connection object should be instancied via factory (**ConnectionFactory**).
 
 ```cs
 using tik4net;
