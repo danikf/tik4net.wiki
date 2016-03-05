@@ -15,11 +15,11 @@ var interfaces = Connection.LoadAll<Interface>();
 ```
 
 ##Using High-level API
-* [Reading data entities](High-level-API---reading-entities)
-* [Create, update, delete entities](High-level-API:-Create,-update,-delete-entities)
-* [Andvanced scenarios](High-level-API:-Andvanced-scenarios)
-* [How to create custom entity](High-level-API:-How-to-create-custom-entity)
-* How to use [provided tools](High-level-API:-provided-tools) to create custom entities
+* [Reading data entities](High-level-API-read)
+* [Create, update, delete entities](High-level-API-CRUD)
+* [Andvanced scenarios](High-level-API-advanced)
+* [How to create custom entity](High-level-API-custom-entities)
+* How to use [provided tools](High-level-API-tools) to create custom entities
 
 ##More complex example
 ```cs
