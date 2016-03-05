@@ -40,4 +40,5 @@ Finally we could use this entity with O/R mapper:
 ```cs
 var list = connection.LoadAll<Interface>();
 ```
+See [this wiki page](High-level-API-reading-data) for details.
  
