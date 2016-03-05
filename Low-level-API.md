@@ -56,14 +56,14 @@ IEnumerable<ITikSentence> result = Connection.CallCommandSync(command);
 foreach(ITikSentence sentence in result)
 {
   if (sentence is ITikTrapSentence)
-    Console.Writeln("Some error occurs: {0}", ((ITikTrapSentence)sentence).Message);
+    Console.WriteLine("Some error occurs: {0}", ((ITikTrapSentence)sentence).Message);
   else if (sentence is ITikDoneSentence)
-    Console.Writeln("... DONE ..."); // last sentence
+    Console.WriteLine("... DONE ..."); // last sentence
   else if (sentence is ITikReSentence)
   {
     foreach(var wordPair in sentence.Words)
     {
-       Console.Writeln("  {0}={1}", wordPair.Key, wordPair.Value);
+       Console.WriteLine("  {0}={1}", wordPair.Key, wordPair.Value);
     }
   }
   else
