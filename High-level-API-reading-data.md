@@ -68,8 +68,8 @@ Command is returned as result of the method.
 ```cs
 var cmd = connection.LoadAsync<ToolTorch>(
     item => Console.WriteLine(item.ToString()), 
-    error => Console.WriteLine("ERROR: " + error.ToString()),                                                
-    connection.CreateParameter("interface", interfaceName),    
+    error => Console.WriteLine("ERROR: " + error.ToString()),
+    connection.CreateParameter("interface", interfaceName),
     connection.CreateParameter("port", "any"),
     connection.CreateParameter("src-address", "0.0.0.0/0"),
     connection.CreateParameter("dst-address", "0.0.0.0/0"));
