@@ -31,3 +31,7 @@ Deletes all entities of given type on mikrotik router.
 ```cs
 int deletedCnt = Connection.DeleteAll<HotspotUser>();
 ```
+###Move
+Moves given entityToMove before given entityToMoveBefore. REMARKS: only some entities supports ordering.
+###MoveToEnd
+Moves given entityToMove to the end (make it last entity in the list). REMARKS: only some entities supports ordering.
