@@ -42,3 +42,39 @@ var loadedFilter = Connection.LoadById<BridgeFilter>(filter.Id);
 Assert.IsNotNull(loadedFilter);
 Assert.AreEqual(filter.Chain, loadedFilter.Chain);
 ```
+###LoadList
+Loads entity list. Could be filtered with filterParameters.
+```cs
+// load all log entries
+var logs = connection.LoadList<Log>();
+foreach (Log log in logs)
+{
+    Console.WriteLine("{0}[{1}]: {2}", log.Time, log.Topics, log.Message);
+}
+```
+###LoadWithDuration
+Calls command and reads all returned rows for given durationSec period.
+After this period calls cancell to mikrotik router and returns all loaded rows.
+Throws exception if any 'trap' row occurs.
+###LoadAsync
+Calls command and starts backgroud reading thread. After that returns control to calling thread.
+All read rows are returned as callbacks (onLoadItemCallback, onExceptionCallback) from loading thread.
+
+REMARKS: if you want to propagate loaded values to GUI, you should use some kind of synchronization or Invoke, because 
+allbacks are called from non-ui thread.
+
+The running load can be terminated by **Cancel** **CancelAndJoin** call on command object. 
+Command is returned as result of the method.
+```cs
+var cmd = connection.LoadAsync<ToolTorch>(
+    item => Console.WriteLine(item.ToString()), 
+    error => Console.WriteLine("ERROR: " + error.ToString()),                                                
+    connection.CreateParameter("interface", interfaceName),    
+    connection.CreateParameter("port", "any"),
+    connection.CreateParameter("src-address", "0.0.0.0/0"),
+    connection.CreateParameter("dst-address", "0.0.0.0/0"));
+
+    Console.ReadLine();
+
+   cmd.Cancel();
+```
