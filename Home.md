@@ -11,8 +11,7 @@
   3. Support for [merging collections](TikListMerge) of mikrotik objects with state on mikrotik router (you could simply prepare expected state and only necessary operations are performed during merge) 
 * Clean design, clear code (of course, it could be always better ...)
 
-#Dcoumentation:
-For details about tik4net usage see [How to use wiki page](How-to-use-tik4net-library).
+**Documnetation:** For details about tik4net usage see [How to use wiki page](How-to-use-tik4net-library).
 
 #Examples:
 ```cs
