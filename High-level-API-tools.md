@@ -5,4 +5,20 @@ There are tool for that could help with creating [custom entities](High-level-AP
 Both tools are just helper - you have to finalize entity code yourself.
 
 ##tik4net.entitygenerator.exe
-NOTE: you have to edit tik4net.entitygenerator.exe.config configuration.
+Main goal of this helper application is support for semi-automatic creating tik entities (C# source code generator)
+from youd mikrotik router. Just prepare entity on router, start application, fill entity path and generate source.
+
+NOTE: you could edit tik4net.entitygenerator.exe.config configuration and prepare your credential.
+
+* Prepare entity on mikrotik router
+* fill entity API path (with /print)
+* Press **Load and generate**
+
+##tik4net.entityWikiImporter.exe
+Main goal of this helper application is support for semi-automatic creating tik entities (C# source code generator)
+from official mikrotik wiki. Just start application, fill wiki page url, parse it (you can manually fill html of property tables (<table> ... </table>) into textboxes if parser does not work properly) and generate source.
+
+NOTE: this application uses HtmlAgility pack (as nuGet package).
+
+###Advanced usage tutorial
+... comming soon ...
