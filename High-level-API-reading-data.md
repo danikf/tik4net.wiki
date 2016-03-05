@@ -28,7 +28,8 @@ var sysRes = connection.LoadSingle<SystemResource>();
 Similar to LoadSingle but returns null if row is not found.
 ```cs
 // try to find mangle by its comment
-var startMangle = connection.LoadSingleOrDefault<FirewallMangle>(connection.CreateParameter("comment", startComment));
+var startMangle = connection.LoadSingleOrDefault<FirewallMangle>(
+    connection.CreateParameter("comment", "MY COMMENT"));
 ```
 ###LoadById
 Loads entity with specified id. Returns null if not found.
