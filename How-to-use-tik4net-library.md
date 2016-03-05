@@ -6,12 +6,12 @@ connection = ConnectionFactory.OpenConnection(TikConnectionType.Api, HOST, USER,
 ```
 
 When using tik4Net library, you should consider which API you would like to use:
-* [Low-level API](Low-level-API)
-* [ADO.NET like API](ADO.NET-like-API)
-* High-level API with O/R mapper (**recommended**)
+* **[Low-level API](Low-level-API)**
+* **[ADO.NET like API](ADO.NET-like-API)**
+* **High-level API with O/R mapper (_recommended_)**
 
 ##Low-level API
-* [Low-level API](Low-level-API): first option is to use low-level API like other mikrotik libraries do. It allows you to send API commands to mikrotik router and read response to these command.
+* **[Low-level API](Low-level-API)**: first option is to use low-level API like other mikrotik libraries do. It allows you to send API commands to mikrotik router and read response to these command.
 ```cs
 // expectes opened connection - see example above
 string[] command = new string[] { "/interface/print" };
@@ -20,7 +20,7 @@ IEnumerable<ITikSentence> result = Connection.CallCommandSync(command);
 ```
 
 ##ADO.NET like API
-* [ADO.NET like API](ADO.NET-like-API): second option is to use ADO.NET like API. This API tries to be very simmilar to database API used in .NET world. It allows you to create ITikCommand commands, use parameters and other features like ADO.NET does.
+* **[ADO.NET like API](ADO.NET-like-API)**: second option is to use ADO.NET like API. This API tries to be very simmilar to database API used in .NET world. It allows you to create ITikCommand commands, use parameters and other features like ADO.NET does.
 ```cs
 // expectes opened connection - see example above
 ITikCommand cmd = connection.CreateCommand("/system/identity/print");
@@ -28,3 +28,4 @@ string identity = cmd.ExecuteScalar();
 Console.WriteLine("Identity: " + identity);
 ```
 ##High-level API with O/R mapper
+* **[High-level APi](High-level-API-with-O-R-mapper)**: third option is to use High-level API with strongly typed entities. This API uses internal O/R mapper to map mikrotik repose sentences to prepared (or yours) objects.
