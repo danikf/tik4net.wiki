@@ -16,6 +16,6 @@ IEnumerable<ITikSentence> result = Connection.CallCommandSync(command);
 ```
 
 ##ADO.NET like API
-* [ADO.NET like API](Low-level-API):
+* [ADO.NET like API](ADO.NET-like-API):
 
 ##High-level API with O/R mapper
