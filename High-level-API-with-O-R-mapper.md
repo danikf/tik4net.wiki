@@ -15,6 +15,7 @@ var interfaces = Connection.LoadAll<Interface>();
 ```
 
 ##Using High-level API
+* [Data entities](High-level-API-entities)
 * [Reading data entities](High-level-API-reading-data)
 * [Create, update, delete entities](High-level-API-CRUD)
 * [Andvanced scenarios](High-level-API-advanced)
