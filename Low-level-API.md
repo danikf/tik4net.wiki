@@ -49,8 +49,10 @@ Details about exception:
 using tik4net;
 // ...
 connection = ConnectionFactory.OpenConnection(TikConnectionType.Api, HOST, USER, PASS);
+
 string[] command = new string[] { "/interface/print" };
 IEnumerable<ITikSentence> result = Connection.CallCommandSync(command);
+
 foreach(ITikSentence sentence in result)
 {
   if (sentence is ITikTrapSentence)
