@@ -1,4 +1,4 @@
-All data-read methods are implemented as extension methods of **ITikConnection** and **ITikCommand** objects.
+All data-read methods are implemented as extension methods of **ITikConnection** and **ITikCommand** objects. Every method returns some data entities. For details about entities see [this wiki page](High-level-API-entities).
 
 
 * connection.**LoadAll<TEntity>**: Loads all entity list without filtering.
