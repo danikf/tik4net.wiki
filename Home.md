@@ -4,8 +4,8 @@
 * Support for paralel commands (like torch)
 * ITikConnection as unified entry point to router
 * [Low-level API](Low-level-API) as other simple mikrotik API libraries
-* ADO.NET like strong-typed API (connection, commands, parameters)
-* Highlevel O/R mapper like API
+* [ADO.NET like](ADO.NET-like-API) with strong-typed API (connection, commands, parameters)
+* [Highlevel O/R mapper like API](High-level-API-with-O-R-mapper)
 1. Strong-typed objects for Mikrotik entities (e.q. QueueTree, FirewallMangle, ...)
 2. Support for ordering lists of entities on router
 3. Support for [merging collections](TikListMerge) of mikrotik objects with state on mikrotik router (you could simply prepare expected state and only necessary operations are performed during merge) 
