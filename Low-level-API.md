@@ -18,31 +18,29 @@ foreach (var resultItem in result)
 ```
 
 There are three types of response sentences:
-* ITikReSentence - response sentence from mikrotik router with !re data.  It is data sentence (typically when list of entities is requested).
-* ITikDoneSentence - response sentence from mikrotik router with !done status. It is last sentence from sucessfull operation.
-* ITikTrapSentence - response sentence from mikrotik router with !trap status.  This sentence is returned when any error occurs.
+* **ITikReSentence** - response sentence from mikrotik router with !re data.  It is data sentence (typically when list of entities is requested).
+* **ITikDoneSentence** - response sentence from mikrotik router with !done status. It is last sentence from sucessfull operation.
+* **ITikTrapSentence** - response sentence from mikrotik router with !trap status.  This sentence is returned when any error occurs.
 
 NOTE: See [mikrotik wiki](http://wiki.mikrotik.com/wiki/Manual:API) for details about response sentences.
 
 ## ITikReSentence
-Coresponds to !re sentences from mikrotik router (Data replies begin with !re). 
+Coresponds to **!re** sentences from mikrotik router (Data replies begin with !re). 
 Main methods to read response fields (object properties):
-* GetResponseField
-* TryGetResponseField
-* GetResponseFieldOrDefault
+* **GetResponseField**
+* **TryGetResponseField**
+* **GetResponseFieldOrDefault**
 
 ## ITikDoneSentence 
-Coresponds to !done sentence from mikrotik router. (Last reply for every sentence is reply that has first word !done)
+Coresponds to **!done** sentence from mikrotik router. (Last reply for every sentence is reply that has first word !done)
 
 This sentence is just trivial ancestor of ITikSentence base interface.
 
 ## ITikTrapSentence 
-Coresponds to !trap sentence from mikrotik router. (When for some reason API sentence fails trap is sent in return accompanied with message attribute and on some occasions category argument.)
-
-Details about exception:
-* Message
-* CategoryCode
-* CategoryDescription
+Coresponds to **!trap** sentence from mikrotik router. (When for some reason API sentence fails trap is sent in return accompanied with message attribute and on some occasions category argument.) Details about exception are stored in properties:
+* **Message**
+* **CategoryCode**
+* **CategoryDescription**
 
 ## More complex example of usage
 ```cs
