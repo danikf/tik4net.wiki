@@ -32,7 +32,6 @@ Console.WriteLine("Identity: " + identity);
 ```cs
 using tik4net;
 using tik4net.Objects;
-// ...
-connection = ConnectionFactory.OpenConnection(TikConnectionType.Api, HOST, USER, PASS);
-var interfaces = Connection.LoadAll<Interface>();
+// expectes opened connection - see example above
+var interfaces = connection.LoadAll<Interface>();
 ```
