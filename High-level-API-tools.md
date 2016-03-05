@@ -21,7 +21,7 @@ from official mikrotik wiki. Just start application, fill wiki page url, parse i
 * Find mikrotik wiki documentation page
 * Put its url into textbox of wiki imported app
 * Press **Load and Resolve**
-* Optionaly fill manually _Html with properties_ and _Html with R/O properties_ with html of the mikrotik wiki (copy/paste <table> tag of property list.
+* Optionaly fill manually _Html with properties_ and _Html with R/O properties_ with html of the mikrotik wiki (copy/paste **table** tag of property list.
 * Optionaly fill _List of unset properties_ by result of the mikrotik command (above)
 * Press **Generate code**
 
