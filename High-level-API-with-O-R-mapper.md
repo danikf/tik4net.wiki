@@ -13,3 +13,39 @@ using tik4net.Objects;
 connection = ConnectionFactory.OpenConnection(TikConnectionType.Api, HOST, USER, PASS);
 var interfaces = Connection.LoadAll<Interface>();
 ```
+
+##Using High-level API
+* Reading data entities
+* Create, update, delete entities
+* Andvanced scenarios
+* How to create custom entity
+* How to use provided tools to create custom entities
+
+##More complex example
+```cs
+private static void CreateOrUpdateAddressList(ITikConnection connection)
+{
+  var existingAddressList = connection.LoadList<FirewallAddressList>(
+          connection.CreateParameter("list", "TEST-LIST"),
+          connection.CreateParameter("address", "192.168.88.1"))
+      .SingleOrDefault();
+  
+    if (existingAddressList == null)
+    {
+        //Create
+        var newAddressList = new FirewallAddressList()
+        {
+            Address = "192.168.88.1",
+            List = "TEST-LIST",
+        };
+        connection.Save(newAddressList);
+    }
+    else
+    {
+         //Update
+         existingAddressList.Comment = "Comment update: " + DateTime.Now.ToShortTimeString();
+
+        connection.Save(existingAddressList);
+    }
+}
+```
