@@ -16,7 +16,7 @@ NOTE: you could edit tik4net.entitygenerator.exe.config configuration and prepar
 
 ##tik4net.entityWikiImporter.exe
 Main goal of this helper application is support for semi-automatic creating tik entities (C# source code generator)
-from official mikrotik wiki. Just start application, fill wiki page url, parse it (you can manually fill html of property tables (<table> ... </table>) into textboxes if parser does not work properly) and generate source.
+from official mikrotik wiki. Just start application, fill wiki page url, parse it (you can manually fill html of property tables (**table** tag) into textboxes if parser does not work properly) and generate source.
 
 * Find mikrotik wiki documentation page
 * Put its url into textbox of wiki imported app
