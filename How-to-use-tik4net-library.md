@@ -16,6 +16,11 @@ IEnumerable<ITikSentence> result = Connection.CallCommandSync(command);
 ```
 
 ##ADO.NET like API
-* [ADO.NET like API](ADO.NET-like-API):
-
+* [ADO.NET like API](ADO.NET-like-API): second option is to use ADO.NET like API. This API tries to be very simmilar to database API used in .NET world. It allows you to create ITikCommand commands, use parameters and other features like ADO.NET does.
+```cs
+// expectes opened connection - see example above
+ITikCommand cmd = connection.CreateCommand("/system/identity/print");
+string identity = cmd.ExecuteScalar();
+Console.WriteLine("Identity: " + identity);
+```
 ##High-level API with O/R mapper
