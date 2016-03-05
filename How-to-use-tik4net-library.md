@@ -8,7 +8,7 @@ connection = ConnectionFactory.OpenConnection(TikConnectionType.Api, HOST, USER,
 When using tik4Net library, you should consider which API you would like to use:
 * **[Low-level API](Low-level-API)**
 * **[ADO.NET like API](ADO.NET-like-API)**
-* **High-level API with O/R mapper (_recommended_)**
+* **[High-level API with O/R mapper](High-level-API-with-O-R-mapper) (_recommended_)**
 
 ##Low-level API
 * **[Low-level API](Low-level-API)**: first option is to use low-level API like other mikrotik libraries do. It allows you to send API commands to mikrotik router and read response to these command.
