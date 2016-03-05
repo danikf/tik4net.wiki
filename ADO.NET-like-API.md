@@ -14,6 +14,14 @@ Console.WriteLine("Router identity: {0}", identity);
 ##How to create command
 * connection.CreateCommand
 * connection.CreateCommandAndParameters
+```cs
+ITikCommand command = connection.CreateCommand("/system/identity/print");
+```
 
 ##How to use parameters
 Parameters are similar to DB ones. Instance of ITikCommandParameter should be created via connection.CreateParameter method.
+```cs
+var cmd = connection.CreateCommand("/log/" + logLevelCommandSufix,
+    connection.CreateParameter("message", message));
+cmd.ExecuteNonQuery();
+```
