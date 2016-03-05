@@ -15,10 +15,29 @@ All data-read methods are implemented as extension methods of **ITikConnection**
 ###LoadAll<TEntity>
 Alias to LoadList<TEntity> without filter. You can filter list via LINQ on client side.
 ```cs
+// load all QT entities
 var queues = connection.LoadAll<QueueTree>()
 ```
 ###LoadSingle<TEntity>
-Alias to LoadList<TEntity> optionaly with filter, ensures that result contains exactly one row.
+Alias to LoadList<TEntity> optionaly with filter, ensures that result contains exactly one row. Throws exeption if command returns zero or more than one entities.
 ```cs
+// there should be exactly one row in response for /system/resource/print
 var sysRes = connection.LoadSingle<SystemResource>();
+```
+###LoadSingleOrDefault
+Similar to LoadSingle but returns null if row is not found.
+```cs
+// try to find mangle by its comment
+var startMangle = connection.LoadSingleOrDefault<FirewallMangle>(connection.CreateParameter("comment", startComment));
+```
+###LoadById
+Loads entity with specified id. Returns null if not found.
+```cs
+//from unittest
+connection.Save(filter);
+
+// verify that all values were realy written to mikrotik router
+var loadedFilter = Connection.LoadById<BridgeFilter>(filter.Id);
+Assert.IsNotNull(loadedFilter);
+Assert.AreEqual(filter.Chain, loadedFilter.Chain);
 ```
