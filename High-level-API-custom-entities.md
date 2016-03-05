@@ -72,3 +72,33 @@ public enum ActionType
     [TikEnum("add-dst-to-address-list")]
     AddDstToAddressList,
 ```
+#Creating custom entity
+##Convetions
+* Class names coresponds with API path.
+```
+/ip/firewall/filter is tik4net.Objects.Ip.Firewall.FirewallFilter (class name is taken from last two parts of API path)
+```
+For nested classes both sub-namespace and three part names are allowed.
+
+Subnamespace - used when there will be more than two classes in this sub-namespace:
+```
+ip/dns - tik4net.Objects.Ip.IpDns
+ip/dns/cache - tik4net.Objects.Ip.Dns.DnsCache
+```
+Three part names - used when there will be only one class in hypothetical subnamespace:
+```
+ip/hotspot/user - tik4net.Objects.Ip.Hotspot.HotspotUser
+ip/hotspot/user/profile - tik4net.Objects.Ip.Hotspot.HotspotUserProfile
+```
+
+* Property names coresponds to mikrotik field names.
+```
+add-mac-cookie - AddMacCookie
+```
+
+* Enum names coresponds with mikrotik value names
+```
+accept - Accept
+```
+##Tools
+You can create entity class manually, but if you want some help, see [this wiki page](High-level-API-tools).
