@@ -6,8 +6,8 @@ For basic ideas about entities see [this wiki page](High-level-API-entities). On
 
 #Main logic
 Mapper scans entity for its attributes and than performs operations. The only two things that are important are:
-* attributes
-* property types
+* **attributes**
+* **property types**
 
 ##Attributes
 ###TikEntity
@@ -48,10 +48,27 @@ Attribute to mark object property as readable/writable from/to mikrotik router. 
         // ...
 ```
 
+##Property types
+Handled properties should be of some specific supported types or enums. Property setter could be private - reflection is used to set property value.
 
+NOTE: For details about implementation see TikEntityPropertyAccessor methods.
 
+NOTE2: Many mikrotik fields seams to be typed (time, MAC, ...) but finally supports exotic values like **none** (and these values are different for different mikrotik versions). This is the main reason for many of these properties are left as untyped strings.
 
+###Regular types
+* **string**
+* **int**
+* **long**
+* **bool**: supported variants: yes/no (R/O: true/false)
 
+###Enums
+Engine supports custom enum types, enum items should be decorated with **TikEnum** attribute to allow R/O mappert to work.
+```cs
+public enum ActionType
+{
+    [TikEnum("accept")]
+    Accept,
 
-NOTE: Property setter could be private - reflection is used to set property value.
-Enums
+    [TikEnum("add-dst-to-address-list")]
+    AddDstToAddressList,
+```
