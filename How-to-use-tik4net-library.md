@@ -29,3 +29,10 @@ Console.WriteLine("Identity: " + identity);
 ```
 ##High-level API with O/R mapper
 * **[High-level APi](High-level-API-with-O-R-mapper)**: third option is to use High-level API with strongly typed entities. This API uses internal O/R mapper to map mikrotik repose sentences to prepared (or yours) objects.
+```cs
+using tik4net;
+using tik4net.Objects;
+// ...
+connection = ConnectionFactory.OpenConnection(TikConnectionType.Api, HOST, USER, PASS);
+var interfaces = Connection.LoadAll<Interface>();
+```
