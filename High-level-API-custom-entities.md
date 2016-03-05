@@ -1,1 +1,57 @@
-TBD
+Sometimes you want to use custom entity instead of using prepared one. The typycal reasons are:
+* Original entity is large - you want to use just subset of fields.
+* There is not provided entity in core library (finaly you can share your entity with others :-) )
+
+For basic ideas about entities see [this wiki page](High-level-API-entities). On this tutorial I will try to explain details about O/R mapper logic.
+
+#Main logic
+Mapper scans entity for its attributes and than performs operations. The only two things that are important are:
+* attributes
+* property types
+
+##Attributes
+###TikEntity
+Attribute that is used to decorate tik entity class. Every entity class have to be decorated by this attribute to enable O/R mapper logic.
+* **EntityPath**: The entity path in API notation (/ip/firewall/mangle).
+* **IsReadOnly**:  If the whole entity is R/O.
+* **IsOrdered**: If entity list is ordered (move operation does make sense)
+* **IncludeDetails**: If entity should be loaded with **=detail=** option.
+* **IncludeProplist**: If entity fields should be listed explicitly via **.proplist** option.
+* **IsSingleton**:  If entity exists in single instance. (for example /system/resource)
+
+```cs
+[TikEntity("/log", IsReadOnly = true)]
+public class Log
+```
+
+###TikProperty
+Attribute to mark object property as readable/writable from/to mikrotik router. Every entity property have to be decorated by this attribute to enable O/R mapper logic. 
+* **FieldName**: Gets the name of the property (on mikrotik).
+* **IsMandatory**: Gets a value indicating whether this property is mandatory - should be always present in loaded resultset.
+* **IsReadOnly**: If the property is R/O (should not be updated during save modified entity).
+* **DefaultValue**: Property default value (if is different from type default).
+* **UnsetOnDefault**: If unset command should be called when saving modified object and marked property contains DefaultValue or null (set to default value will be used when false).
+
+```cs
+    [TikEntity("/log", IsReadOnly = true)]
+    public class Log
+    {
+        [TikProperty(".id", IsReadOnly = true, IsMandatory = true)]
+        public string Id { get; private set; }
+
+        [TikProperty("message", IsReadOnly = true, IsMandatory = true)]
+        public string Message { get; private set; }
+
+        [TikProperty("time", IsReadOnly = true, IsMandatory = true)]
+        public string Time { get; private set; }
+       
+        // ...
+```
+
+
+
+
+
+
+NOTE: Property setter could be private - reflection is used to set property value.
+Enums
