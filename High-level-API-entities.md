@@ -36,4 +36,8 @@ public class Interface
 }
 ```
 
+Finally we could use this entity with O/R mapper:
+```cs
+var list = connection.LoadAll<Interface>();
+```
  
