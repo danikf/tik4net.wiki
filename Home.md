@@ -1,13 +1,13 @@
 # Features
-* Easy to use (a few lines of code)
+* Easy to [use](How-to-use-tik4net-library) (a few lines of code)
 * R/W access
-* Support for paralel commands (like torch)
-* ITikConnection as unified entry point to router
+* Support for [paralel commands](High-level-API-advanced#asynchronous-loading) (like torch)
+* **ITikConnection** as unified entry point to router
 * [Low-level API](Low-level-API) as other simple mikrotik API libraries
 * [ADO.NET like](ADO.NET-like-API) with strong-typed API (connection, commands, parameters)
 * [Highlevel O/R mapper like API](High-level-API-with-O-R-mapper)
   1. Strong-typed [objects for Mikrotik entities](High-level-API-entities) (e.q. QueueTree, FirewallMangle, ...)
-  2. Support for ordering lists of entities on router
+  2. Support for [ordering lists](High-level-API-CRUD#move) of entities on router
   3. Support for [merging collections](TikListMerge) of mikrotik objects with state on mikrotik router (you could simply prepare expected state and only necessary operations are performed during merge) 
 * Clean design, clear code (of course, it could be always better ...)
 
