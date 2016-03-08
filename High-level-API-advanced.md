@@ -13,7 +13,7 @@ var command = connection.CreateCommandAndParameters("/ip/firewall/connection/pri
 var list = command.ExecuteList();
 ```
 ###Loading with custom advanced filter
-Usage of custom filter (search for **ether** OR **wlan** interface). For details about filtering see mikrotik API wiki page.
+Usage of custom filter (search for **ether** OR **wlan** interface). For details about filtering see [mikrotik API wiki page](http://wiki.mikrotik.com/wiki/Manual:API#Queries).
 ```cs
 var cmd = Connection.CreateCommandAndParameters(@"/interface/print
       ?type=ether
