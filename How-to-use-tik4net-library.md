@@ -35,3 +35,11 @@ using tik4net.Objects;
 // expectes opened connection - see example above
 var interfaces = connection.LoadAll<Interface>();
 ```
+##How to encode non-ASCII characters
+* It is very easy to set connection encoding. just use **ITikConnection.Encoding** property.
+```cs
+using tik4net;
+// ...
+connection = ConnectionFactory.OpenConnection(TikConnectionType.Api, HOST, USER, PASS);
+connection.Encoding = Encoding.GetEncoding("windows-1250");
+```
