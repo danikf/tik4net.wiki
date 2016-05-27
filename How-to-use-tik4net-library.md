@@ -36,7 +36,7 @@ using tik4net.Objects;
 var interfaces = connection.LoadAll<Interface>();
 ```
 ##How to encode non-ASCII characters
-* It is very easy to set connection encoding. just use **ITikConnection.Encoding** property.
+* It is easy to set connection encoding - just use **ITikConnection.Encoding** property.
 ```cs
 using tik4net;
 // ...
