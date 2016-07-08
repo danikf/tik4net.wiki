@@ -41,4 +41,5 @@ Finally we could use this entity with O/R mapper:
 var list = connection.LoadAll<Interface>();
 ```
 See [this wiki page](High-level-API-reading-data) for details.
- 
+
+*NOTE:* See [How to create custom entity](High-level-API-custom-entities) if you are missing some entity in tik4net projekt. You can clone the github repository, create your own entity and share it via "pull request" feature with others.
