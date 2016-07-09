@@ -28,7 +28,7 @@ string identity = cmd.ExecuteScalar();
 Console.WriteLine("Identity: " + identity);
 ```
 ##High-level API with O/R mapper
-* **[High-level API](High-level-API-with-O-R-mapper)**: third option is to use High-level API with strongly typed entities. This API uses internal O/R mapper to map mikrotik repose sentences to prepared (or [your own](High-level-API-custom-entities)) objects.
+* **[High-level API](High-level-API-with-O-R-mapper)**: third option is to use High-level API with strongly typed entities. This API uses internal O/R mapper to map mikrotik response sentences to prepared (or [your own](High-level-API-custom-entities)) objects.
 ```cs
 using tik4net;
 using tik4net.Objects;
