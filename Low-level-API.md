@@ -18,9 +18,9 @@ foreach (var resultItem in result)
 ```
 
 There are three types of response sentences:
-* **ITikReSentence** - response sentence from mikrotik router with !re data.  It is data sentence (typically when list of entities is requested).
-* **ITikDoneSentence** - response sentence from mikrotik router with !done status. It is last sentence from sucessfull operation.
-* **ITikTrapSentence** - response sentence from mikrotik router with !trap status.  This sentence is returned when any error occurs.
+* **ITikReSentence** - response sentence from mikrotik router with **!re** data.  It is data sentence (typically when list of entities is requested).
+* **ITikDoneSentence** - response sentence from mikrotik router with **!done** status. It is last sentence from sucessfull operation.
+* **ITikTrapSentence** - response sentence from mikrotik router with **!trap** status.  This sentence is returned when any error occurs.
 
 NOTE: See [mikrotik wiki](http://wiki.mikrotik.com/wiki/Manual:API) for details about response sentences.
 
