@@ -16,6 +16,8 @@
 * For CRUD examples see [CRUD examples for all APIs](CRUD-examples-for-all-APIs) wiki page.
 
 #Examples:
+For mikrotik object manipulation examples (R/W) see [CRUD examples for all APIs](CRUD-examples-for-all-APIs) wiki page.
+
 ```cs
 // Read and print mikrotik router identity
 using (ITikConnection connection = ConnectionFactory.CreateConnection(TikConnectionType.Api))
