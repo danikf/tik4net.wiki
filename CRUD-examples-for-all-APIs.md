@@ -87,7 +87,7 @@ Connection.Save(address);
 // throws exception when there is a problem
 ```
 
-#Update entities
+#Delete entities
 Delete IP address with given .id via [Low-level API](Low-level-API)
 ```cs
 // expectation: we know item .id in format *A
@@ -113,3 +113,5 @@ var ipAddress = connection.LoadById<Objects.Ip.IpAddress>(id);
 Connection.Delete(ipAddress );
 // throws exception when there is a problem
 ```
+#Links
+* [Mikrotik API WIKI](http://wiki.mikrotik.com/wiki/Manual:API)
