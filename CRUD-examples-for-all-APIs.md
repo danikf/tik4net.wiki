@@ -1,5 +1,6 @@
 This page is tutorial how to create/receive(load)/update/delete items on mikrotik router with all APIs. 
 
+The connection to mikrotik router must be opened before performing other operastions:
 ```cs
 using (ITikConnection connection = ConnectionFactory.CreateConnection(TikConnectionType.Api))
 {
