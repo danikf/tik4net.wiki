@@ -42,7 +42,7 @@ var itemId = response.OfType<ITikReSentence>().Single().GetId();
 var itemInterface = response.OfType<ITikReSentence>().Single().GetResponseField("interface");
 ```
 
-Load 192.168.1.1/24 IP address details via [ADO.NET like](ADO.NET-like-API)
+Load 192.168.1.1/24 IP address details via [ADO.NET like API](ADO.NET-like-API)
 ```cs
 var loadCmd = connection.CreateCommandAndParameters("/ip/address/print", "address", "192.168.1.1/24");
 var response = loadCmd.ExecuteList();
@@ -96,7 +96,7 @@ var response = Connection.CallCommandSync("/ip/address/remove", $"=.id={id}");
 // should return single ITikDoneSentence sentence, returns ITikTrapSentence sentence when there is a problem
 ```
 
-Delete IP address with given .id via [ADO.NET like](ADO.NET-like-API)
+Delete IP address with given .id via [ADO.NET like API](ADO.NET-like-API)
 ```cs
 // expectation: we know item .id in format *A
 var deleteCmd = connection.CreateCommandAndParameters("/ip/address/remove",
