@@ -14,7 +14,7 @@ var response = connection.CallCommandSync("/ip/address/add", $"=address=192.168.
 string id = ((ITikDoneSentence)response.Single()).GetResponseWord();
 ```
 
-Create IP address via [ADO.NET like](ADO.NET-like-API)
+Create IP address via [ADO.NET like API](ADO.NET-like-API)
 ```cs
 var createCommand = connection.CreateCommandAndParameters("/ip/address/add", 
         "address", "192.168.1.1/24",
@@ -37,7 +37,7 @@ connection.Save(address);
 #Load entities
 Load 192.168.1.1/24 IP address details via [Low-level API](Low-level-API)
 ```cs
-var response = connection.CallCommandSync("/ip/address/print", $"?=address=192.168.1.1/24");
+var response = connection.CallCommandSync("/ip/address/print", "?=address=192.168.1.1/24");
 var itemId = response.OfType<ITikReSentence>().Single().GetId();
 var itemInterface = response.OfType<ITikReSentence>().Single().GetResponseField("interface");
 ```
@@ -63,7 +63,7 @@ var itemInterface = ipAddress.Interface;
 Update IP address with given .id - set the comment via [Low-level API](Low-level-API)
 ```cs
 // expectation: we know item .id in format *A
-var response = connection.CallCommandSync("/ip/address/set", "=comment=test comment", $"=.id=192.168.1.1/24");
+var response = connection.CallCommandSync("/ip/address/set", "=comment=test comment", "=.id=192.168.1.1/24");
 // should return single ITikDoneSentence sentence, returns ITikTrapSentence sentence when there is a problem
 ```
 
