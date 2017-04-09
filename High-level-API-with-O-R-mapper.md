@@ -14,7 +14,7 @@ connection = ConnectionFactory.OpenConnection(TikConnectionType.Api, HOST, USER,
 var interfaces = Connection.LoadAll<Interface>();
 ```
 
-##Using High-level API
+## Using High-level API
 * [Data entities](High-level-API-entities)
 * [Reading data entities](High-level-API-reading-data)
 * [Create, update, delete entities](High-level-API-CRUD)
@@ -22,7 +22,7 @@ var interfaces = Connection.LoadAll<Interface>();
 * [How to create custom entity](High-level-API-custom-entities)
 * How to use [provided tools](High-level-API-tools) to create custom entities
 
-##More complex example
+## More complex example
 ```cs
 private static void CreateOrUpdateAddressList(ITikConnection connection)
 {
