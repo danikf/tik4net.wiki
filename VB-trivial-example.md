@@ -34,4 +34,4 @@ Namespace Test
 End Namespace
 ```
 
-NOTE: you can use some web online convertes to convert C# to VB.NET. Fro example this converter:  http://converter.telerik.com/ 
+NOTE: you can use some web online convertes to convert C# to VB.NET. For example this converter:  http://converter.telerik.com/ 
