@@ -7,7 +7,7 @@ All data-modify methods are implemented as extension methods of **ITikConnection
 * **Move**: Moves given entityToMove before given entityToMoveBefore.
 * **MoveToEnd**: Moves given entityToMove to the end (make it last entity in the list).
 
-###Save
+### Save
 Saves entity to mikrotik router. Does insert (**/add**) whan entity has empty id and update(**/set** + **/unset**) when id is present).
 ```cs
 var firewallFilter = new FirewallFilter()
@@ -17,21 +17,21 @@ var firewallFilter = new FirewallFilter()
 };
 connection.Save(firewallFilter);
 ```
-###SaveListDifferences
+### SaveListDifferences
 Advanced version of **Save** which works with whole list of entities. See [advanced scenarions](High-level-API-advanced) for details.
 
-###Delete
+### Delete
 Deletes entity (.id is the key) on mikrotik router.
 ```cs
 var loadedFilter = Connection.LoadById<BridgeFilter>(filter.Id);
 connection.Delete<BridgeFilter>(loadedFilter);
 ```
-###DeleteAll
+### DeleteAll
 Deletes all entities of given type on mikrotik router.
 ```cs
 int deletedCnt = Connection.DeleteAll<HotspotUser>();
 ```
-###Move
+### Move
 Moves given entityToMove before given entityToMoveBefore. REMARKS: only some entities supports ordering.
-###MoveToEnd
+### MoveToEnd
 Moves given entityToMove to the end (make it last entity in the list). REMARKS: only some entities supports ordering.
