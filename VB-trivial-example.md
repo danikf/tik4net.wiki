@@ -23,11 +23,11 @@ Namespace Test
                Console.WriteLine("{0}[{1}]: {2}", log.Time, log.Topics, log.Message)
             Next
 
-            Dim firewallFilter = New FirewallFilter() With { _
-               Key .Chain = FirewallFilter.ChainType.Forward, _
-               Key .Action = FirewallFilter.ActionType.Accept _
+            Dim fwf = New FirewallFilter() With { _
+               .Chain = FirewallFilter.ChainType.Forward, _
+               .Action = FirewallFilter.ActionType.Accept _
             }
-            connection.Save(firewallFilter)
+            connection.Save(fwf)
          End Using
       End Sub
    End Class
