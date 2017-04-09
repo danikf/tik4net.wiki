@@ -4,13 +4,13 @@ Sometimes you want to use custom entity instead of using prepared one. The typyc
 
 For basic ideas about entities see [this wiki page](High-level-API-entities). On this tutorial I will try to explain details about O/R mapper logic.
 
-#Main logic
+# Main logic
 Mapper scans entity for its attributes and than performs operations. The only two things that are important are:
 * **attributes**
 * **property types**
 
-##Attributes
-###TikEntity
+## Attributes
+### TikEntity
 Attribute that is used to decorate tik entity class. Every entity class have to be decorated by this attribute to enable O/R mapper logic.
 * **EntityPath**: The entity path in API notation (/ip/firewall/mangle).
 * **IsReadOnly**:  If the whole entity is R/O.
@@ -24,7 +24,7 @@ Attribute that is used to decorate tik entity class. Every entity class have to 
 public class Log
 ```
 
-###TikProperty
+### TikProperty
 Attribute to mark object property as readable/writable from/to mikrotik router. Every entity property have to be decorated by this attribute to enable O/R mapper logic. 
 * **FieldName**: Gets the name of the property (on mikrotik).
 * **IsMandatory**: Gets a value indicating whether this property is mandatory - should be always present in loaded resultset.
@@ -48,20 +48,20 @@ Attribute to mark object property as readable/writable from/to mikrotik router. 
         // ...
 ```
 
-##Property types
+## Property types
 Handled properties should be of some specific supported types or enums. Property setter could be private - reflection is used to set property value.
 
 NOTE: For details about implementation see TikEntityPropertyAccessor methods.
 
 NOTE2: Many mikrotik fields seams to be typed (time, MAC, ...) but finally supports exotic values like **none** (and these values are different for different mikrotik versions). This is the main reason for many of these properties are left as untyped strings.
 
-###Regular types
+### Regular types
 * **string**
 * **int**
 * **long**
 * **bool**: supported variants: yes/no (R/O: true/false)
 
-###Enums
+### Enums
 Engine supports custom enum types, enum items should be decorated with **TikEnum** attribute to allow R/O mappert to work.
 ```cs
 public enum ActionType
@@ -72,8 +72,8 @@ public enum ActionType
     [TikEnum("add-dst-to-address-list")]
     AddDstToAddressList,
 ```
-#Creating custom entity
-##Convetions
+# Creating custom entity
+## Convetions
 * **Class names** coresponds with API path.
 ```
 /ip/firewall/filter is tik4net.Objects.Ip.Firewall.FirewallFilter (class name is taken from last two parts of API path)
@@ -101,5 +101,5 @@ add-mac-cookie - AddMacCookie
 ```
 accept - Accept
 ```
-##Tools
+## Tools
 You can create entity class manually, but if you want some help, see [this wiki page](High-level-API-tools).
