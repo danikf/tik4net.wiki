@@ -33,3 +33,5 @@ Namespace Test
    End Class
 End Namespace
 ```
+
+NOTE: you can use some web online convertes to convert C# to VB.NET. Fro example this converter:  http://converter.telerik.com/ 
