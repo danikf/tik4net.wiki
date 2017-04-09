@@ -7,7 +7,7 @@ using (ITikConnection connection = ConnectionFactory.CreateConnection(TikConnect
   connection.Open(HOST, USER, PASS);
 ```
 
-#Create entities
+# Create entities
 Create IP address via [Low-level API](Low-level-API)
 ```cs
 var response = connection.CallCommandSync("/ip/address/add", $"=address=192.168.1.1/24", $"=interface=eth1");
@@ -34,7 +34,7 @@ var address = new Objects.Ip.IpAddress()
 connection.Save(address);
 ```
 
-#Load entities
+# Load entities
 Load 192.168.1.1/24 IP address details via [Low-level API](Low-level-API)
 ```cs
 var response = connection.CallCommandSync("/ip/address/print", "?=address=192.168.1.1/24");
@@ -59,7 +59,7 @@ var itemId = ipAddress.Id;
 var itemInterface = ipAddress.Interface;
 ```
 
-#Update entities
+# Update entities
 Update IP address with given .id - set the comment via [Low-level API](Low-level-API)
 ```cs
 // expectation: we know item .id in format *A
@@ -88,7 +88,7 @@ Connection.Save(address);
 // throws exception when there is a problem
 ```
 
-#Delete entities
+# Delete entities
 Delete IP address with given .id via [Low-level API](Low-level-API)
 ```cs
 // expectation: we know item .id in format *A
@@ -114,6 +114,6 @@ var ipAddress = connection.LoadById<Objects.Ip.IpAddress>(id);
 Connection.Delete(ipAddress );
 // throws exception when there is a problem
 ```
-#Links
+# Links
 * [Mikrotik API WIKI](http://wiki.mikrotik.com/wiki/Manual:API)
 * [CRUDTest.cs](https://github.com/danikf/tik4net/blob/master/tik4net.tests/CrudTest.cs) in sources
