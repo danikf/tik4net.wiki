@@ -8,8 +8,9 @@ You can either create certificate by mikrotik (see bellow) or use your own certi
 ```
 * Sign certificate (replace 192.168.88.1 by your mikrotik IP)
 ```
-    / certificate sign-ca name=mikrotik-CA ca-crl-host=192.168.88.1
-    + press enter to skip template question
+    / certificate print
+    / certificate sign name=mikrotik-CA ca-crl-host=192.168.88.1
+    + choose the newly created certificate (ususally 0)
 ```
 * Enable ssl-api and set its certificate
 ```
