@@ -10,7 +10,7 @@ using (ITikConnection connection = ConnectionFactory.CreateConnection(TikConnect
 # Create entities
 Create IP address via [Low-level API](Low-level-API)
 ```cs
-var response = connection.CallCommandSync("/ip/address/add", $"=address=192.168.1.1/24", $"=interface=eth1");
+var response = connection.CallCommandSync("/ip/address/add", "=address=192.168.1.1/24", "=interface=eth1");
 string id = ((ITikDoneSentence)response.Single()).GetResponseWord();
 ```
 
