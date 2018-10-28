@@ -1,4 +1,4 @@
-Sometimes you want to use custom entity instead of using prepared one. The typycal reasons are:
+Sometimes you want to use custom entity instead of using prepared one. The typical reasons are:
 * Original entity is large - you want to use just subset of fields.
 * There is not provided entity in core library (finaly you can share your entity with others :-) )
 
