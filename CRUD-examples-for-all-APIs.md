@@ -2,7 +2,7 @@ This page is tutorial how to create/receive(load)/update/delete items on mikroti
 
 The connection to mikrotik router must be opened before performing other operastions:
 ```cs
-using (ITikConnection connection = ConnectionFactory.CreateConnection(TikConnectionType.Api))
+using (ITikConnection connection = ConnectionFactory.CreateConnection(TikConnectionType.Api_v2))
 {
   connection.Open(HOST, USER, PASS);
 ```
