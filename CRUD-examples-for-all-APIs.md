@@ -126,8 +126,8 @@ var deleteResponse = Connection.CallCommandSync("/ip/address/remove", $"=.id={id
 Delete IP address 192.168.1.1/24 via [ADO.NET like API](ADO.NET-like-API)
 ```cs
 var loadCmd = connection.CreateCommandAndParameters("/ip/address/print", "address", "192.168.1.1/24");
-var response = loadCmd.ExecuteList();
-var id = response.Single().GetId();
+var findResponse = loadCmd.ExecuteList();
+var id = findResponse.Single().GetId();
 var deleteCmd = connection.CreateCommandAndParameters("/ip/address/remove", TikSpecialProperties.Id, id);
 deleteCmd.ExecuteNonQuery();
 // throws exception when there is a problem
