@@ -99,8 +99,7 @@ var response = Connection.CallCommandSync("/ip/address/remove", $"=.id={id}");
 Delete IP address with given .id via [ADO.NET like API](ADO.NET-like-API)
 ```cs
 // expectation: we know item .id in format *A
-var deleteCmd = connection.CreateCommandAndParameters("/ip/address/remove",
-    TikSpecialProperties.Id, id);
+var deleteCmd = connection.CreateCommandAndParameters("/ip/address/remove", TikSpecialProperties.Id, id);
 deleteCmd.ExecuteNonQuery();
 // throws exception when there is a problem
 ```
@@ -111,9 +110,39 @@ using tik4net.Objects;
 // ...
 // expectation: we know item .id in format *A
 var ipAddress = connection.LoadById<Objects.Ip.IpAddress>(id);
-Connection.Delete(ipAddress );
+Connection.Delete(ipAddress);
 // throws exception when there is a problem
 ```
+
+## Delete entitity with specific value
+Delete IP address 192.168.1.1/24 via [Low-level API](Low-level-API)
+```cs
+var findResponse = connection.CallCommandSync("/ip/address/print", "?=address=192.168.1.1/24");
+var id = findResponse.OfType<ITikReSentence>().Single().GetId();
+var deleteResponse = Connection.CallCommandSync("/ip/address/remove", $"=.id={id}");
+// should return single ITikDoneSentence sentence, returns ITikTrapSentence sentence when there is a problem
+```
+
+Delete IP address 192.168.1.1/24 via [ADO.NET like API](ADO.NET-like-API)
+```cs
+var loadCmd = connection.CreateCommandAndParameters("/ip/address/print", "address", "192.168.1.1/24");
+var response = loadCmd.ExecuteList();
+var id = response.Single().GetId();
+var deleteCmd = connection.CreateCommandAndParameters("/ip/address/remove", TikSpecialProperties.Id, id);
+deleteCmd.ExecuteNonQuery();
+// throws exception when there is a problem
+```
+Delete IP address 192.168.1.1/24 via [Highlevel O/R mapper like API](High-level-API-with-O-R-mapper)
+```cs
+using tik4net.Objects;
+// ...
+var ipAddress = connection.LoadSingle<Objects.Ip.IpAddress>(Connection.CreateParameter("address", "192.168.1.1/24"));
+Connection.Delete(ipAddress);
+// throws exception when there is a problem
+```
+
+
+
 # Links
 * [Mikrotik API WIKI](http://wiki.mikrotik.com/wiki/Manual:API)
 * [CRUDTest.cs](https://github.com/danikf/tik4net/blob/master/tik4net.tests/CrudTest.cs) in sources
