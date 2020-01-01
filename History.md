@@ -17,7 +17,7 @@
     * TikCommandAmbiguousResultException
   * TikCommandFatalException
   * TikCommandAbortException
-  * TikCommandUnexpectedResponseException,      
+  * TikCommandUnexpectedResponseException     
 * .NET core 2.2
 
 ### Entities
