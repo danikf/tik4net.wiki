@@ -3,8 +3,21 @@
 ## 3.5.0.0 (2020/01/01)
 ### Core
 * Support .proplist parameter
-* APiCommand - allow to set parameter type via name prefix e.q. =name or ?name
-* command.ExecuteSingleRowOrDefault #58
+* ApiCommand - allow to set parameter type via name prefix e.q. =name or ?name
+* ApiCommand.ExecuteSingleRowOrDefault #58
+* ApiCommand.ExecuteScalar(target), ExecuteScalarOrDefault(...), ExecuteList(proplist)
+* ApiCommand.WithParameter builder pattern support
+* ApiConnection.DebugEnabled=true when Debugger.IsAttached
+* **Exception tree redesign** 
+  * TikConnectionNotOpenException, TikConnectionLoginException 
+  * TikCommandTrapException
+    * TikNoSuchCommandException 
+    * TikNoSuchItemException
+    * TikAlreadyHaveSuchItemException
+    * TikCommandAmbiguousResultException
+  * TikCommandFatalException
+  * TikCommandAbortException
+  * TikCommandUnexpectedResponseException,      
 * .NET core 2.2
 
 ### Entities
@@ -17,11 +30,14 @@
 * SystemIdentity (dj3mu)
 * SystemRouterboard (dj3mu)
 * Users: User, UserGroup (dj3mu)
+* Obsolete classes cleanup
 
 ### Fixed
 * Duplicit response fields workaround. #51
 * FirewallFilter.Protocol default value removed - fix #52
-* FirewallNat.DstPort is string now (mortengjesing)
+* FirewallNat.DstPort/SrcPort is string now (mortengjesing)
+* FirewalServicePort
+* Unification of login process: **Api_v2, ApiSsl_v2 is now obsolete**. Api and ApiSsl will work for both new and old tik version
 
 ## 3.4.0.0 (2018/09/26)
 ### Entities
