@@ -30,13 +30,13 @@
 * SystemIdentity (dj3mu)
 * SystemRouterboard (dj3mu)
 * Users: User, UserGroup (dj3mu)
+* FirewalServicePort
 * Obsolete classes cleanup
 
 ### Fixed
 * Duplicit response fields workaround. #51
 * FirewallFilter.Protocol default value removed - fix #52
 * FirewallNat.DstPort/SrcPort is string now (mortengjesing)
-* FirewalServicePort
 * Unification of login process: **Api_v2, ApiSsl_v2 is now obsolete**. Api and ApiSsl will work for both new and old tik version
 
 ## 3.4.0.0 (2018/09/26)
