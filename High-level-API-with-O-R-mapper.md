@@ -22,6 +22,38 @@ var interfaces = Connection.LoadAll<Interface>();
 * [How to create custom entity](High-level-API-custom-entities)
 * How to use [provided tools](High-level-API-tools) to create custom entities
 
+## Single row modify sample
+```cs
+// SCRIPT equivalent: interface set comment=test [/interface find name=ether1]
+private static void ChangeCommentOnInterfaceWithName(ITikConnection connection, string interfaceName, string newComment)
+{
+  // Load by name (filter)
+  var iface = connection.LoadByName<Objects.Interface.Interface>(interfaceName);
+  // modify iface object + write changes to mikrotik
+  iface.Comment = newComment;
+  connection.Save(iface);
+}
+```
+
+```cs
+// SCRIPT equivalent: interface set comment=test [/interface find default-name=ether1]
+private static void ChangeCommentOnInterfaceWithDefraultName(ITikConnection connection, string defaultName, string newComment)
+{
+  // Load by default-name (filter)
+  var iface = connection.LoadSingle<Objects.Interface.Interface>(connection.CreateParameter("default-name", defaultName));
+  // modify iface object + write changes to mikrotik
+  iface.Comment = newComment;
+  connection.Save(iface);
+}
+```
+
+**Notes - how to find single item**
+* Use ```LoadByName``` where name is unique
+* Mark item by custom ```comment``` and use filter to find (REMARKS: prefix/suffix/regex are not supported by mikrotik API)
+* Use ```LoadAll``` and C# lookup in collection for more complicated scenarios (be carefull when reading bunch of rows)
+* Create custom small entity for handling large resultsets
+
+
 ## More complex example
 ```cs
 private static void CreateOrUpdateAddressList(ITikConnection connection)
