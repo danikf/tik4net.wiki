@@ -1,4 +1,4 @@
-# Mikrotik Network Discovery Protocol
+# The MikroTik Neighbor Discovery Protocol
 Supported by tik4net (no open connection needed).
 
 * https://help.mikrotik.com/docs/display/ROS/Neighbor+discovery
