@@ -1,7 +1,7 @@
 # Support for merging expected state with state on mikrotik router
 * Easy to use
 * Support for re-ordering collections
-* Usefull for large configurations - minimum DML actions (changes in router configuration) performed
+* Useful for large configurations - minimum DML actions (changes in router configuration) performed
 
 ##Main idea
 * Prepare expected configuration in memory list

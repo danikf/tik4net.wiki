@@ -1,4 +1,4 @@
-Data entities are normal classes with properties. Each class corespond to some entity on mikroptik router, each property coresponds to some field of item on mikrotik router. 
+Data entities are normal classes with properties. Each class corresponds to some entity on the MikroTik router, and each property corresponds to some field of an item on the MikroTik router. 
 
 For example:
 API: **/interface**

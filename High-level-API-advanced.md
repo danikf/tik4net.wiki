@@ -1,7 +1,7 @@
-Trivial usage of **LoadAll** and **Save** methods is not sometimes sufficient. This page show you some more advanced techniques:
+Trivial usage of **LoadAll** and **Save** methods is not always sufficient. This page shows you some more advanced techniques:
 * **Loading** with filter
 * **Loading** with custom advanced filter
-* **Savig list** (saving differences)
+* **Saving list** (saving differences)
 * **Asynchronous loading**
 * **Merging lists**
 
@@ -21,7 +21,7 @@ var cmd = Connection.CreateCommandAndParameters(@"/interface/print
       ?#|");
 var list = cmd.ExecuteList();
 ```
-###Savig list (saving differences)
+###Saving list (saving differences)
 The main idea is to remember unmodified list, do some changes and save only differences.
 ```cs
 var existingAddressList = connection.LoadList<FirewallAddressList>().ToList(); // imagine that returns 10 rows
@@ -35,8 +35,8 @@ existingAddressList[0].Comment = "New comment";
 connection.SaveListDifferences(existingAddressList, listClonedBackup); //performs 1 delete, 1 insert and 1 update
 ```
 ###Asynchronous loading
-The main reason is that sometimes you can not wait for result (it never ends). For example with torch, scan, sniffer, ...
-Than you have to start listening, handle responses asynchronously and finaly cancel running operation.
+The main reason is that sometimes you cannot wait for a result (it never ends). For example with torch, scan, sniffer, ...
+Then you have to start listening, handle responses asynchronously, and finally cancel the running operation.
 
 REMARKS: if you want to propagate loaded values to GUI, you should use some kind of synchronization or Invoke, because callbacks are called from non-ui thread.
 ```cs

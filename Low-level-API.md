@@ -1,6 +1,6 @@
 First option is to use low-level API like other mikrotik libraries do. It allows you to send API commands to mikrotik router and read response to these command. If you are not sure about API syntax, see [this wiki page](https://github.com/danikf/tik4net/wiki/Communication-debugging-&-testing) and [mikrotik documentation](https://wiki.mikrotik.com/wiki/Manual:API). REMARKS: **API** is not the same as **console**.
 
-The main entry point is mikrotik router connection object (**ITikConnection**). Instance of connection object should be instancied via factory (**ConnectionFactory**).
+The main entry point is the MikroTik router connection object (**ITikConnection**). An instance of the connection object should be instantiated via a factory (**ConnectionFactory**).
 
 ```cs
 using tik4net;
@@ -8,7 +8,7 @@ using tik4net;
 connection = ConnectionFactory.OpenConnection(TikConnectionType.Api, HOST, USER, PASS);
 string[] command = new string[] { "/interface/print" };
 IEnumerable<ITikSentence> result = Connection.CallCommandSync(command);
-// returns list of respose sentences
+// returns list of response sentences
 ```
 Response sentence is object with list of response words (like properties of loaded object). See ITikSentence.Words dictionary.
 ```cs
@@ -25,19 +25,19 @@ There are three types of response sentences:
 NOTE: See [mikrotik wiki](http://wiki.mikrotik.com/wiki/Manual:API) for details about response sentences.
 
 ## ITikReSentence
-Coresponds to **!re** sentences from mikrotik router (Data replies begin with !re). 
+Corresponds to **!re** sentences from the MikroTik router (data replies begin with !re). 
 Main methods to read response fields (object properties):
 * **GetResponseField**
 * **TryGetResponseField**
 * **GetResponseFieldOrDefault**
 
 ## ITikDoneSentence 
-Coresponds to **!done** sentence from mikrotik router. (Last reply for every sentence is reply that has first word !done)
+Corresponds to the **!done** sentence from the MikroTik router. (The last reply for every sentence is the reply that has first word !done.)
 
 This sentence is just trivial ancestor of ITikSentence base interface.
 
 ## ITikTrapSentence 
-Coresponds to **!trap** sentence from mikrotik router. (When for some reason API sentence fails trap is sent in return accompanied with message attribute and on some occasions category argument.) Details about exception are stored in properties:
+Corresponds to the **!trap** sentence from the MikroTik router. (When an API sentence fails for any reason, a trap is sent in return accompanied by a message attribute and on some occasions a category argument.) Details about the exception are stored in properties:
 * **Message**
 * **CategoryCode**
 * **CategoryDescription**
@@ -54,7 +54,7 @@ IEnumerable<ITikSentence> result = Connection.CallCommandSync(command);
 foreach(ITikSentence sentence in result)
 {
   if (sentence is ITikTrapSentence)
-    Console.WriteLine("Some error occurs: {0}", ((ITikTrapSentence)sentence).Message);
+    Console.WriteLine("An error occurred: {0}", ((ITikTrapSentence)sentence).Message);
   else if (sentence is ITikDoneSentence)
     Console.WriteLine("... DONE ..."); // last sentence
   else if (sentence is ITikReSentence)

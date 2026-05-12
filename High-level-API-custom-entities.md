@@ -5,7 +5,7 @@ Sometimes you want to use custom entity instead of using prepared one. The typic
 For basic ideas about entities see [this wiki page](High-level-API-entities). On this tutorial I will try to explain details about O/R mapper logic. If you want to test pure API commands to be sure about protocol, see [notice about console project](https://github.com/danikf/tik4net/wiki/Communication-debugging-&-testing)
 
 # Main logic
-Mapper scans entity for its attributes and than performs operations. The only two things that are important are:
+Mapper scans entity for its attributes and then performs operations. The only two things that are important are:
 * **attributes**
 * **property types**
 
@@ -62,7 +62,7 @@ NOTE2: Many mikrotik fields seams to be typed (time, MAC, ...) but finally suppo
 * **bool**: supported variants: yes/no (R/O: true/false)
 
 ### Enums
-Engine supports custom enum types, enum items should be decorated with **TikEnum** attribute to allow R/O mappert to work.
+Engine supports custom enum types; enum items should be decorated with the **TikEnum** attribute to allow the O/R mapper to work.
 ```cs
 public enum ActionType
 {
@@ -73,8 +73,8 @@ public enum ActionType
     AddDstToAddressList,
 ```
 # Creating custom entity
-## Convetions
-* **Class names** coresponds with API path.
+## Conventions
+* **Class names** correspond to the API path.
 ```
 /ip/firewall/filter is tik4net.Objects.Ip.Firewall.FirewallFilter (class name is taken from last two parts of API path)
 ```
@@ -92,12 +92,12 @@ ip/hotspot/user - tik4net.Objects.Ip.Hotspot.HotspotUser
 ip/hotspot/user/profile - tik4net.Objects.Ip.Hotspot.HotspotUserProfile
 ```
 
-* **Property names** coresponds to mikrotik field names.
+* **Property names** correspond to MikroTik field names.
 ```
 add-mac-cookie - AddMacCookie
 ```
 
-* **Enum names** coresponds with mikrotik value names
+* **Enum names** correspond to MikroTik value names
 ```
 accept - Accept
 ```

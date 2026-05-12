@@ -1,10 +1,10 @@
-Third option is to use High-level API with strongly typed entities. This API uses internal O/R mapper to map mikrotik repose sentences to prepared (or yours) objects. This API is in separate dll - so you should reference **tik4net.objects.dll**.
+Third option is to use the High-level API with strongly typed entities. This API uses an internal O/R mapper to map MikroTik response sentences to prepared (or your own) objects. This API is in a separate dll — you should reference **tik4net.objects.dll**.
 
-All methods of this API are implemented as **extensions of ITikConnection** and ITikCommand. That means that [ADO.NET like API](ADO.NET-like-API) and High-level API could be used together.
+All methods of this API are implemented as **extensions of ITikConnection** and ITikCommand. That means that the [ADO.NET like API](ADO.NET-like-API) and the High-level API can be used together.
 
-NOTE: do not forget to put ``` using tik4net.Objects; ``` to your class header.
+NOTE: do not forget to put ``` using tik4net.Objects; ``` in your class header.
 
-The main entry point is mikrotik router connection object (**ITikConnection**). Instance of connection object should be instancied via factory (**ConnectionFactory**). Command instance should be created via **ITikConnection** methods.
+The main entry point is the MikroTik router connection object (**ITikConnection**). An instance of the connection object should be instantiated via a factory (**ConnectionFactory**). The command instance should be created via **ITikConnection** methods.
 
 ```cs
 using tik4net;
@@ -18,7 +18,7 @@ var interfaces = Connection.LoadAll<Interface>();
 * [Data entities](High-level-API-entities)
 * [Reading data entities](High-level-API-reading-data)
 * [Create, update, delete entities](High-level-API-CRUD)
-* [Andvanced scenarios](High-level-API-advanced)
+* [Advanced scenarios](High-level-API-advanced)
 * [How to create custom entity](High-level-API-custom-entities)
 * How to use [provided tools](High-level-API-tools) to create custom entities
 
@@ -50,7 +50,7 @@ private static void ChangeCommentOnInterfaceWithDefraultName(ITikConnection conn
 **Notes - how to find single item**
 * Use ```LoadByName``` where name is unique
 * Mark item by custom ```comment``` and use filter to find (REMARKS: prefix/suffix/regex are not supported by mikrotik API)
-* Use ```LoadAll``` and C# lookup in collection for more complicated scenarios (be carefull when reading bunch of rows)
+* Use ```LoadAll``` and C# lookup in collection for more complicated scenarios (be careful when reading a large number of rows)
 * Create custom small entity for handling large resultsets
 
 

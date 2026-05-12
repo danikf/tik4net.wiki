@@ -1,7 +1,7 @@
 # Features
 * Easy to [use](How-to-use-tik4net-library) (a few lines of code)
 * [R/W access](High-level-API-CRUD)
-* Support for [paralel commands](High-level-API-advanced#asynchronous-loading) (like torch)
+* Support for [parallel commands](High-level-API-advanced#asynchronous-loading) (like torch)
 * **ITikConnection** as unified entry point to router
 * [Low-level API](Low-level-API) as other simple mikrotik API libraries
 * [ADO.NET like](ADO.NET-like-API) with strong-typed API (connection, commands, parameters)
@@ -11,7 +11,7 @@
   3. Support for [merging collections](TikListMerge) of mikrotik objects with state on mikrotik router (you could simply prepare expected state and only necessary operations are performed during merge) 
 * Clean design, clear code (of course, it could be always better ...)
 
-**Documnetation:** 
+**Documentation:** 
 * For details about tik4net usage see [how to use](How-to-use-tik4net-library) wiki page.
 * For CRUD examples see [CRUD examples for all APIs](CRUD-examples-for-all-APIs) wiki page.
 * For VisualBasic trivial example see [VB example](VB-trivial-example)

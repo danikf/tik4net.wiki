@@ -1,6 +1,6 @@
 This page is tutorial how to create/receive(load)/update/delete items on mikrotik router with all APIs. 
 
-The connection to mikrotik router must be opened before performing other operastions:
+The connection to the MikroTik router must be opened before performing other operations:
 ```cs
 using (ITikConnection connection = ConnectionFactory.CreateConnection(TikConnectionType.Api_v2))
 {
@@ -114,7 +114,7 @@ Connection.Delete(ipAddress);
 // throws exception when there is a problem
 ```
 
-## Delete entitity with specific value
+## Delete entity with specific value
 Delete IP address 192.168.1.1/24 via [Low-level API](Low-level-API)
 ```cs
 var findResponse = connection.CallCommandSync("/ip/address/print", "?=address=192.168.1.1/24");

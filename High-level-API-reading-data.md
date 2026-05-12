@@ -2,14 +2,14 @@ All data-read methods are implemented as extension methods of **ITikConnection**
 
 
 * connection.**LoadAll<TEntity>**: Loads all entity list without filtering.
-* connection.**LoadSingle<TEntity>**: Loads exactly one row (optionaly with filter).
+* connection.**LoadSingle<TEntity>**: Loads exactly one row (optionally with filter).
 * connection.**LoadSingleOrDefault<TEntity>**: Loads one row or nothing.
 * connection.**LoadById<TEntity>**: Loads entity with specified id. Returns null if not found.
 * connection.**LoadList<TEntity>**: Loads entity list. Could be filtered with filterParameters.
 * command.**LoadList<TEntity>**: --dtto--
 * connection.**LoadWithDuration<TEntity>**: Calls command and reads all returned rows for given period.
 * command.**LoadWithDuration<TEntity>**: --dtto--
-* connection.**LoadAsync<TEntity>**: Calls command and starts backgroud reading thread. After that returns control to calling thread. All read rows are returned as callbacks
+* connection.**LoadAsync<TEntity>**: Calls command and starts a background reading thread. After that returns control to the calling thread. All read rows are returned as callbacks
 * command.**LoadAsync<TEntity>**: -dtto-
 
 ###LoadAll<TEntity>
@@ -19,7 +19,7 @@ Alias to LoadList<TEntity> without filter. You can filter list via LINQ on clien
 var queues = connection.LoadAll<QueueTree>()
 ```
 ###LoadSingle<TEntity>
-Alias to LoadList<TEntity> optionaly with filter, ensures that result contains exactly one row. Throws exeption if command returns zero or more than one entities.
+Alias to LoadList<TEntity> optionally with filter, ensures that the result contains exactly one row. Throws an exception if the command returns zero or more than one entity.
 ```cs
 // there should be exactly one row in response for /system/resource/print
 var sysRes = connection.LoadSingle<SystemResource>();
@@ -54,14 +54,14 @@ foreach (Log log in logs)
 ```
 ###LoadWithDuration
 Calls command and reads all returned rows for given durationSec period.
-After this period calls cancell to mikrotik router and returns all loaded rows.
+After this period calls cancel on the MikroTik router and returns all loaded rows.
 Throws exception if any 'trap' row occurs.
 ###LoadAsync
-Calls command and starts backgroud reading thread. After that returns control to calling thread.
-All read rows are returned as callbacks (onLoadItemCallback, onExceptionCallback) from loading thread.
+Calls command and starts a background reading thread. After that returns control to the calling thread.
+All read rows are returned as callbacks (onLoadItemCallback, onExceptionCallback) from the loading thread.
 
-REMARKS: if you want to propagate loaded values to GUI, you should use some kind of synchronization or Invoke, because 
-allbacks are called from non-ui thread.
+REMARKS: if you want to propagate loaded values to GUI, you should use some kind of synchronization or Invoke, because
+callbacks are called from a non-UI thread.
 
 The running load can be terminated by **Cancel** **CancelAndJoin** call on command object. 
 Command is returned as result of the method.

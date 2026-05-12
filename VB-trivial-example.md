@@ -1,6 +1,6 @@
 # Full example from root page converted to VB.NET
 
-1) Add reference to tik4ne dlls/projects/packages (tik4net.dll, tik4net.objects.dll)
+1) Add reference to tik4net dlls/projects/packages (tik4net.dll, tik4net.objects.dll)
 2) Replace HOST, USER and PASS by your real credentials.
 3) Try the example:
 ```vb

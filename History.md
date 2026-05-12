@@ -75,7 +75,7 @@
 ### Core
 * **XML documentation** embeded also in *.zip
 * Connection open timeout support
-* small improovements
+* small improvements
 ### Entities
 * WOL support
 
@@ -88,7 +88,7 @@
 ### Core
 * multiline response (script) fix. Credits: pmishka
 ### Entities
-* Adding CapsManRegistrationTable entity and support TimeSpan convertion. Credits: sebastienwarin
+* Adding CapsManRegistrationTable entity and support TimeSpan conversion. Credits: sebastienwarin
 
 ## 2.1.0.0 (2016/06/08)
 ### Core
