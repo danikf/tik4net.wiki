@@ -11,6 +11,8 @@ All data-read methods are implemented as extension methods of **ITikConnection**
 * command.**LoadWithDuration<TEntity>**: --dtto--
 * connection.**LoadAsync<TEntity>**: Calls command and starts a background reading thread. After that returns control to the calling thread. All read rows are returned as callbacks
 * command.**LoadAsync<TEntity>**: -dtto-
+* connection.**LoadListenAsync<TEntity>**: Starts real-time monitoring of an entity list via the RouterOS `/listen` command. Streams change notifications until cancelled.
+* command.**LoadListenAsync<TEntity>**: -dtto-
 
 ###LoadAll<TEntity>
 Alias to LoadList<TEntity> without filter. You can filter list via LINQ on client side.
@@ -77,4 +79,23 @@ var cmd = connection.LoadAsync<ToolTorch>(
     Console.ReadLine();
 
    cmd.Cancel();
+```
+###LoadListenAsync
+Starts real-time monitoring of an entity list via the RouterOS `/listen` command.
+Unlike `LoadAsync` (which uses `/print`), `/listen` sends `!re` sentences only when an item changes — it never sends `!done`.
+Useful for watching interface state, IP address changes, routing table updates, etc.
+
+Deleted items (RouterOS sends `=.dead=true`) are routed to the optional **onDeletedCallback** with the item's `.id`.
+Stop monitoring by calling **Cancel** or **CancelAndJoin** on the returned command.
+
+REMARKS: callbacks are called from a non-UI thread — use synchronization if updating UI.
+```cs
+var listenCmd = connection.LoadListenAsync<Interface>(
+    onChangeCallback:    iface => Console.WriteLine($"{iface.Name} changed, running={iface.Running}"),
+    onDeletedCallback:   id    => Console.WriteLine($"Interface {id} deleted"),
+    onExceptionCallback: ex    => Console.WriteLine("Error: " + ex.Message));
+
+Console.ReadLine(); // listening runs in background thread
+
+listenCmd.CancelAndJoin();
 ```
