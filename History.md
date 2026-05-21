@@ -7,7 +7,7 @@
 * `LoadListen<T>` renamed to `LoadListenAsync<T>` for naming consistency with `LoadAsync`.
 
 ### Packages
-* **Three separate NuGet packages** — `tik4net`, `tik4net.objects`, `tik4net.testing`. Installing `tik4net.objects` automatically pulls in `tik4net`.
+* **Three separate NuGet packages** — `tik4net`, `tik4net.entities`, `tik4net.testing`. Installing `tik4net.entities` automatically pulls in `tik4net`. (Note: the assembly file is still named `tik4net.objects.dll`; only the NuGet package ID changed.)
 * New **`tik4net.testing`** package — `TikFakeConnection` for unit tests without a live router. ([#54](https://github.com/danikf/tik4net/issues/54))
 
 ### Core

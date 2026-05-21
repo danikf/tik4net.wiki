@@ -1,4 +1,4 @@
-Third option is to use the High-level API with strongly typed entities. This API uses an internal O/R mapper to map MikroTik response sentences to prepared (or your own) objects. This API is in a separate dll — you should reference **tik4net.objects.dll**.
+Third option is to use the High-level API with strongly typed entities. This API uses an internal O/R mapper to map MikroTik response sentences to prepared (or your own) objects. This API is in a separate assembly — install the **[tik4net.entities](https://www.nuget.org/packages/tik4net.entities)** NuGet package (assembly: `tik4net.objects.dll`).
 
 All methods of this API are implemented as **extensions of ITikConnection** and ITikCommand. That means that the [ADO.NET like API](ADO.NET-like-API) and the High-level API can be used together.
 
