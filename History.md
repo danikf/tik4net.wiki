@@ -1,5 +1,33 @@
 # Version history
 
+## 3.6.0 (2026)
+
+### ⚠️ Breaking changes
+* **Targets `netstandard2.0` only.** Dropped net35/net40/net452/netcoreapp1.x. Compatible with .NET Framework 4.6.1+, .NET Core 2.0+, .NET 5–9, Xamarin, Unity.
+* `LoadListen<T>` renamed to `LoadListenAsync<T>` for naming consistency with `LoadAsync`.
+
+### Packages
+* **Three separate NuGet packages** — `tik4net`, `tik4net.objects`, `tik4net.testing`. Installing `tik4net.objects` automatically pulls in `tik4net`.
+* New **`tik4net.testing`** package — `TikFakeConnection` for unit tests without a live router. ([#54](https://github.com/danikf/tik4net/issues/54))
+
+### Core
+* `LoadListenAsync<T>` — real-time entity monitoring via `/listen` ([#88](https://github.com/danikf/tik4net/issues/88))
+* `ExecuteListUntilDone` — streams sentences until `!done`; fixes false-abort in `ExecuteListWithDuration` ([#48](https://github.com/danikf/tik4net/issues/48))
+* `[Flags]` enum support for comma-separated MikroTik fields ([#79](https://github.com/danikf/tik4net/issues/79), [#94](https://github.com/danikf/tik4net/issues/94))
+* RouterOS 7.18+ empty sentence responses handled correctly ([#105](https://github.com/danikf/tik4net/issues/105))
+
+### Entities
+* WireGuard — `InterfaceWireguard`, `InterfaceWireguardPeer` ([#92](https://github.com/danikf/tik4net/issues/92))
+* PPPoE — `InterfacePppoeClient`, `InterfacePppoeClientMonitor` ([#81](https://github.com/danikf/tik4net/issues/81))
+* BGP — `BgpConnection`
+
+### Fixed
+* Fix reboot/shutdown causing `IOException` ([#100](https://github.com/danikf/tik4net/issues/100))
+* Fix regex rejecting empty property values ([#97](https://github.com/danikf/tik4net/issues/97))
+* Ignore `.section` progress sentences in `EnsureSingleResponse` ([#96](https://github.com/danikf/tik4net/issues/96))
+
+---
+
 ## 3.5.0.0 (2020/01/01)
 ### Core
 * Support .proplist parameter
