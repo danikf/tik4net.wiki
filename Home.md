@@ -8,7 +8,8 @@
 * [Highlevel O/R mapper like API](High-level-API-with-O-R-mapper)
   1. Strong-typed [objects for Mikrotik entities](High-level-API-entities) (e.q. QueueTree, FirewallMangle, ...)
   2. Support for [ordering lists](High-level-API-CRUD#move) of entities on router
-  3. Support for [merging collections](TikListMerge) of mikrotik objects with state on mikrotik router (you could simply prepare expected state and only necessary operations are performed during merge) 
+  3. Support for [merging collections](TikListMerge) of mikrotik objects with state on mikrotik router (you could simply prepare expected state and only necessary operations are performed during merge)
+  4. [Change tracking](Change-tracking) — `Save` automatically diffs against the snapshot taken at load time and sends only changed fields; no-op saves skip the API call entirely
 * Clean design, clear code (of course, it could be always better ...)
 * [Unit testing support](Communication-debugging-&-testing) via `tik4net.testing` — `TikFakeConnection` lets you test all API levels without a live router
 

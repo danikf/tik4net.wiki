@@ -1,5 +1,15 @@
 # Version history
 
+## 4.0.0 (in development)
+
+### ⚠️ Breaking changes
+* **`Save` default mode changed to `OnlyChanges`** — `Save` now diffs against a local snapshot instead of performing a `LoadById` round-trip. Entities not loaded via `Load*` are sent in full. To restore 3.x behavior globally: `TikDefaults.SaveMode = TikSaveMode.FullUpdate;` See [Change tracking](Change-tracking).
+
+### New features
+* **[Change tracking](Change-tracking)** — automatic snapshot on all `Load*` calls; `Save` sends only changed fields; no-op saves skip the API call. New types: `TikChangeTracker`, `TikSnapshot`, `TikDefaults`, `TikSaveMode`. New extension: `connection.ChangeTracker()`.
+
+---
+
 ## 3.6.0 (2026)
 
 ### ⚠️ Breaking changes

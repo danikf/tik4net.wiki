@@ -9,6 +9,9 @@ All data-modify methods are implemented as extension methods of **ITikConnection
 
 ### Save
 Saves entity to the MikroTik router. Does insert (**/add**) when the entity has an empty id, and update (**/set** + **/unset**) when an id is present.
+
+When the entity was loaded via any `Load*` method, `Save` automatically diffs against the snapshot taken at load time and sends only the changed fields. If nothing changed, the API call is skipped entirely. See [Change tracking](Change-tracking) for details.
+
 ```cs
 var firewallFilter = new FirewallFilter()
 {
@@ -16,6 +19,13 @@ var firewallFilter = new FirewallFilter()
     Action = FirewallFilter.ActionType.Accept,
 };
 connection.Save(firewallFilter);
+```
+
+```cs
+// Only the changed field is sent to the router
+var rule = connection.LoadById<FirewallFilter>("*1");
+rule.Comment = "WAN in";
+connection.Save(rule); // sends: =.id=*1 =comment=WAN in
 ```
 ### SaveListDifferences
 Advanced version of **Save** which works with a whole list of entities. See [advanced scenarios](High-level-API-advanced) for details.
