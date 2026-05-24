@@ -78,9 +78,9 @@ Scoped lifetime (DbContext-style). Connection pooling TBD.
 ---
 
 ## Platform targets cleanup
-Drop legacy targets (net35 / net40 / netcoreapp1.x are already gone as of 3.6). For 4.x we are considering targeting `net6.0` / `net8.0` + `netstandard2.1` only, and enabling `#nullable` reference types across the codebase.
+Drop legacy targets (net35 / net40 / netcoreapp1.x are already gone as of 3.6). For 4.x we plan to target `net6.0` / `net8.0` + `netstandard2.0` / `netstandard2.1`, and enable `#nullable` reference types across the codebase.
 
-> **Note:** This is a potentially breaking change for anyone still on .NET Framework 4.x / older .NET Core. We will decide based on community feedback.
+**.NET Framework 4.8 remains fully supported** via `netstandard2.0` and will continue to be tested.
 
 ---
 
