@@ -17,6 +17,7 @@
 * For details about tik4net usage see [how to use](How-to-use-tik4net-library) wiki page.
 * For CRUD examples see [CRUD examples for all APIs](CRUD-examples-for-all-APIs) wiki page.
 * For VisualBasic trivial example see [VB example](VB-trivial-example)
+* **[4.x Roadmap](Roadmap-4x)** — what's coming in the next major version
 
 #Examples:
 For mikrotik object manipulation examples (R/W) see [CRUD examples for all APIs](CRUD-examples-for-all-APIs) wiki page.

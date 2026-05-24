@@ -1,0 +1,104 @@
+# Roadmap — tik4net 4.x
+
+High-level overview of what is planned for the 4.x release line. Items are roughly in delivery order; later items are more speculative and may shift based on complexity findings.
+
+---
+
+## ✅ Change tracking
+Automatic snapshot on load, diff-based save — only changed fields are sent to the router. No-op saves skip the API call entirely. Available now on the `4.x` branch. See [Change tracking](Change-tracking).
+
+---
+
+## TikLink — async fluent API
+A new high-level entry point that wraps the existing connection and entity layers behind a clean, async-first interface:
+
+```cs
+await using var link = await TikLink.ConnectAsync("192.168.1.1", "admin", "pwd");
+
+var rules = await link.Ip.Firewall.Filter
+    .Where(r => r.Chain == "input")
+    .ToListAsync();
+
+var rule = await link.Ip.Firewall.Filter.GetAsync("*1");
+rule.Comment = "WAN";
+await link.SaveAsync(rule);   // uses change tracking
+```
+
+All operations are `async`/`await`. The existing synchronous `ITikConnection` API remains fully supported.
+
+---
+
+## Path-based navigation
+The `TikLink` object exposes a typed tree that mirrors the MikroTik CLI hierarchy — `link.Ip.Firewall.Filter`, `link.System.Identity`, `link.Interface`, etc. — instead of requiring a generic `Query<T>()` call.
+
+> **Note:** The tree will initially be hand-written for the most common paths (~50). Automatic generation from `[TikEntity]` attributes via a Roslyn source generator is planned as a follow-up step — we need to explore the complexity first.
+
+---
+
+## Typed command wrappers
+First-class wrappers for non-CRUD commands with fluent builders:
+
+```cs
+await link.System.Reboot.ExecuteAsync();
+
+await foreach (var ping in link.Tool.Ping
+    .Address("8.8.8.8").Count(5).ExecuteAsync(ct))
+{
+    Console.WriteLine(ping.Time);
+}
+```
+
+---
+
+## SyncListAsync with reordering
+Bulk sync of a local list against the router, including support for ordered entities (firewall rules, queue trees). Computes the minimal set of add / update / delete / move operations needed to bring the router to the desired state.
+
+---
+
+## REST API transport
+Support for the RouterOS 7.1+ HTTP REST API as an alternative transport behind the same `TikLink` / `ITikConnection` interface.
+
+> **Note:** We will first explore how well REST maps to the existing sentence-based model and what capability gaps exist (no `/listen`, limited streaming) before committing to a full implementation.
+
+---
+
+## Dependency injection integration
+`IServiceCollection` extension for ASP.NET Core / generic host applications:
+
+```cs
+services.AddTikLink(opt => {
+    opt.Host = config["MikroTik:Host"];
+    opt.User = config["MikroTik:User"];
+    opt.Password = config["MikroTik:Password"];
+});
+```
+
+Scoped lifetime (DbContext-style). Connection pooling TBD.
+
+---
+
+## Platform targets cleanup
+Drop legacy targets (net35 / net40 / netcoreapp1.x are already gone as of 3.6). For 4.x we are considering targeting `net6.0` / `net8.0` + `netstandard2.1` only, and enabling `#nullable` reference types across the codebase.
+
+> **Note:** This is a potentially breaking change for anyone still on .NET Framework 4.x / older .NET Core. We will decide based on community feedback.
+
+---
+
+## MAC Telnet transport *(exploratory)*
+Layer-2 communication with a router that has no IP connectivity — useful for recovery and bootstrap scenarios. Requires raw socket access or a third-party packet capture library.
+
+> We will first explore feasibility and cross-platform implications before deciding whether this ships as part of the main package or as a separate optional NuGet.
+
+---
+
+## SSH transport *(exploratory)*
+Connecting via SSH and parsing CLI output. Attractive because SSH is universally available, but the plain-text output format is fragile and hard to map reliably to the structured sentence model.
+
+> We will prototype this to see whether the approach is viable before including it in the roadmap proper.
+
+---
+
+## TikValue — flexible property model *(under consideration)*
+MikroTik increasingly uses property values that typed enums cannot represent: negations (`!dynamic`), comma-separated combinations, version-dependent strings. A `TikValue` wrapper struct could expose these naturally while staying implicit-convertible from `string`.
+
+> This would be a **breaking change** to the entity model. We will evaluate scope and migration cost before committing.
