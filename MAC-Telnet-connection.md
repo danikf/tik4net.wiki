@@ -1,0 +1,105 @@
+# MAC-Telnet Connection
+
+MAC-Telnet (`TikConnectionType.MacTelnet`) connects to a MikroTik router over **UDP port 20561** using
+the MikroTik MAC-layer protocol — without requiring an IP route to the router. This is useful for:
+
+* **Recovery** — accessing a router that has no reachable IP address
+* **Bootstrap** — configuring a freshly reset device before assigning it an address
+* **Local-only access** — devices isolated to a management VLAN without routing
+
+Authentication uses **EC-SRP5** (Elliptic-Curve Secure Remote Password), the same mechanism as WinBox.
+After auth the session carries a plain VT100 terminal (unencrypted). tik4net drives it with the same
+CLI layer used by the Telnet transport, so all CRUD operations work identically.
+
+## Router prerequisites
+
+Enable the MAC Telnet server on the router:
+
+```
+/tool/mac-server set allowed-interface-list=all
+```
+
+Or restrict to a specific interface list:
+
+```
+/tool/mac-server set allowed-interface-list=management
+```
+
+The router's MAC address is discovered automatically via **MNDP** (see [MNDP](MNDP)) — no manual
+configuration needed as long as the router responds to MNDP broadcasts on your subnet.
+
+## Basic usage
+
+```cs
+using tik4net;
+using tik4net.MacTelnet;
+
+// MNDP discovers the router MAC automatically (takes up to 5 s)
+using (var conn = ConnectionFactory.OpenConnection(
+    TikConnectionType.MacTelnet, "192.168.4.1", "admin", ""))
+{
+    var ifaces = conn.LoadAll<tik4net.Objects.Interface.Interface>().ToList();
+    Console.WriteLine($"Found {ifaces.Count} interfaces");
+}
+```
+
+## Bypass MNDP with a known MAC address
+
+MNDP discovery waits up to 5 seconds for the router to respond. If you already know the router's MAC
+address, skip the wait by setting `RouterMac` on the connection object:
+
+```cs
+var conn = new MacTelnetConnection { RouterMac = "AA:BB:CC:DD:EE:FF" };
+conn.Open("192.168.4.1", "admin", "");
+
+// or via TikConnectionSetup:
+var setup = new TikConnectionSetup("192.168.4.1", "admin", "");
+using (var conn2 = setup.CreateMacTelnetConnection(routerMac: "AA:BB:CC:DD:EE:FF"))
+{
+    // ...
+}
+```
+
+## Using `TikConnectionSetup`
+
+```cs
+var setup = new TikConnectionSetup("192.168.4.1", "admin", "");
+
+// MNDP-based (default)
+using (var conn = setup.CreateMacTelnetConnection())
+{
+    // ...
+}
+
+// async
+using (var conn = await setup.CreateMacTelnetConnectionAsync(routerMac: "AA:BB:CC:DD:EE:FF"))
+{
+    // ...
+}
+```
+
+## Capability
+
+MAC-Telnet supports **CRUD operations only** — the same as the Telnet transport.
+Streaming / Listen / Async commands (`ExecuteAsync`, `LoadAsync`, Torch) are not supported
+and will throw `NotSupportedException`. Use the API or REST transport for those.
+
+```cs
+bool hasCrud = conn.Supports(TikConnectionCapability.Crud);     // true
+bool hasListen = conn.Supports(TikConnectionCapability.Listen); // false
+```
+
+## Notes
+
+* The router's MAC address is resolved via MNDP (UDP 5678). If your host has multiple NICs,
+  tik4net prefers the one on the same subnet as the router — this avoids picking Hyper-V or
+  VPN virtual adapters.
+* SESSIONSTART is sent as a subnet broadcast; DATA and ACK packets use unicast to the router's IP.
+* The session is unencrypted after EC-SRP5 auth — suitable for local management networks only.
+* MAC-Telnet is deprecated in newer RouterOS versions in favour of SSH, but remains functional.
+
+## See also
+
+* [MNDP](MNDP) — router discovery without a connection
+* [SSL-connection](SSL-connection) — encrypted API connection
+* [Roadmap-4x](Roadmap-4x) — transport roadmap

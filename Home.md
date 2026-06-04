@@ -12,6 +12,11 @@
   4. [Change tracking](Change-tracking) — `Save` automatically diffs against the snapshot taken at load time and sends only changed fields; no-op saves skip the API call entirely
 * Clean design, clear code (of course, it could be always better ...)
 * [Unit testing support](Communication-debugging-&-testing) via `tik4net.testing` — `TikFakeConnection` lets you test all API levels without a live router
+* **Multiple transport types** behind the same `ITikConnection` interface:
+  * `Api` / `ApiSsl` — binary MikroTik API protocol (port 8728/8729)
+  * `Rest` / `RestSsl` — HTTP REST API (RouterOS 7.1+, port 80/443)
+  * `Telnet` — plain-text CLI via TCP port 23
+  * `MacTelnet` — [Layer-2 CLI via UDP 20561](MAC-Telnet-connection) (no IP route needed, EC-SRP5 auth)
 
 **Documentation:** 
 * For details about tik4net usage see [how to use](How-to-use-tik4net-library) wiki page.

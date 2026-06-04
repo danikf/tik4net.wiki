@@ -84,10 +84,10 @@ Drop legacy targets (net35 / net40 / netcoreapp1.x are already gone as of 3.6). 
 
 ---
 
-## MAC Telnet transport *(exploratory)*
-Layer-2 communication with a router that has no IP connectivity — useful for recovery and bootstrap scenarios. Requires raw socket access or a third-party packet capture library.
+## ✅ MAC-Telnet transport
+Layer-2 communication with a router that has no IP connectivity — useful for recovery and bootstrap scenarios. Ships as part of the core `tik4net` package (no additional NuGet required).
 
-> We will first explore feasibility and cross-platform implications before deciding whether this ships as part of the main package or as a separate optional NuGet.
+`TikConnectionType.MacTelnet` — UDP port 20561, EC-SRP5 authentication, VT100 terminal session driven by the shared CLI layer. MNDP-based MAC discovery built in. See [MAC-Telnet-connection](MAC-Telnet-connection).
 
 ---
 
