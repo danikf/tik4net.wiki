@@ -98,6 +98,17 @@ bool hasListen = conn.Supports(TikConnectionCapability.Listen); // false
 * The session is unencrypted after EC-SRP5 auth — suitable for local management networks only.
 * MAC-Telnet is deprecated in newer RouterOS versions in favour of SSH, but remains functional.
 
+## Acknowledgements
+
+The MAC-Telnet implementation builds on protocol research by the MikroTik reverse-engineering community:
+
+* **[subixonfire/winbox-terminal-protocol](https://github.com/subixonfire/winbox-terminal-protocol)** (MIT) —
+  primary reference for Curve25519 EC-SRP5 authentication math and AES-128/HMAC stream key derivation.
+* **winbox_terminal_client.py** (same community) — `gen_stream_keys` and custom HKDF expand algorithm.
+* **KC.MacTelnet** — C# reference implementation that confirmed the big-endian encoding of the
+  22-byte MAC-layer header fields (session_key, client_type); a subtle protocol detail that
+  caused silent session rejection when encoded as little-endian.
+
 ## See also
 
 * [MNDP](MNDP) — router discovery without a connection
