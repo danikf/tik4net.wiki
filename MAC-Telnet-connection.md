@@ -78,6 +78,21 @@ using (var conn = await setup.CreateMacTelnetConnectionAsync(routerMac: "AA:BB:C
 }
 ```
 
+## Login timeout
+
+The login waits for the RouterOS shell prompt up to `ConnectTimeout` (default **15 s**), separately from
+the per-command `ReceiveTimeout` (default 30 s). Lower it when you wrap `Open` in your own connect-retry
+loop so a stuck login fails fast enough to retry:
+
+```cs
+var conn = new MacTelnetConnection { RouterMac = "AA:BB:CC:DD:EE:FF", ConnectTimeout = 10000 };
+conn.Open("192.168.4.1", "admin", "");
+
+// via TikConnectionSetup (its ConnectTimeout flows into the connection):
+var setup = new TikConnectionSetup("192.168.4.1", "admin", "") { ConnectTimeout = TimeSpan.FromSeconds(10) };
+using (var conn2 = setup.CreateMacTelnetConnection(routerMac: "AA:BB:CC:DD:EE:FF")) { /* ... */ }
+```
+
 ## Capability
 
 MAC-Telnet supports **CRUD operations only** — the same as the Telnet transport.

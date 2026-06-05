@@ -91,6 +91,15 @@ Layer-2 communication with a router that has no IP connectivity — useful for r
 
 ---
 
+## ✅ WinBox CLI transport
+Encrypted CLI over the WinBox channel (TCP port 8291) — the same port the WinBox application uses. Drives the RouterOS CLI through the WinBox `mepty` terminal handler, so all CRUD works through the shared CLI layer. Ships as part of the core `tik4net` package (no additional NuGet required).
+
+`TikConnectionType.WinboxCli` — EC-SRP5 authentication + AES-128-CBC encrypted session (legacy MD5 fallback for pre-6.43 firmware). Fully encrypted end to end without enabling API-SSL / certificates. See [WinBox-CLI-connection](WinBox-CLI-connection).
+
+> This is the terminal-driven WinBox mode. Native-M2 (non-terminal CRUD) and MAC-layer WinBox variants are planned as follow-ups, reusing the shared WinBox M2 protocol layer.
+
+---
+
 ## SSH transport *(exploratory)*
 Connecting via SSH and parsing CLI output. Attractive because SSH is universally available, but the plain-text output format is fragile and hard to map reliably to the structured sentence model.
 
