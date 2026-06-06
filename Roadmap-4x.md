@@ -96,7 +96,14 @@ Encrypted CLI over the WinBox channel (TCP port 8291) — the same port the WinB
 
 `TikConnectionType.WinboxCli` — EC-SRP5 authentication + AES-128-CBC encrypted session (legacy MD5 fallback for pre-6.43 firmware). Fully encrypted end to end without enabling API-SSL / certificates. See [WinBox-CLI-connection](WinBox-CLI-connection).
 
-> This is the terminal-driven WinBox mode. Native-M2 (non-terminal CRUD) and MAC-layer WinBox variants are planned as follow-ups, reusing the shared WinBox M2 protocol layer.
+> This is the terminal-driven WinBox mode. Native-M2 (non-terminal CRUD) is planned as a follow-up, reusing the shared WinBox M2 protocol layer.
+
+---
+
+## ✅ WinBox CLI over MAC transport
+The same encrypted WinBox terminal CLI as above, but tunnelled over the MAC layer (UDP port 20561, `client_type=0x0f90`) — so it works without an IP route to the router, combining MAC-Telnet's reach with WinBox's encryption. Ships in the core `tik4net` package.
+
+`TikConnectionType.WinboxCliMac` — the full WinBox protocol (EC-SRP5 handshake + chunked AES frames) carried over the proven MAC-layer reliable stream, sharing the same CLI engine as the TCP transport. MNDP-based MAC discovery built in. See [WinBox-CLI-MAC-connection](WinBox-CLI-MAC-connection).
 
 ---
 
