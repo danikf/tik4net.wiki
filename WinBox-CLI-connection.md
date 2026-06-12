@@ -99,9 +99,9 @@ bool hasListen = conn.Supports(TikConnectionCapability.Listen); // false
   `NotSupportedException` (a non-issue for any modern router).
 * CRUD goes through the RouterOS CLI (`print as-value`), so behaviour matches the other CLI transports,
   including the same handling of comments, ordering and `.id` values.
-* This is the **terminal-driven** WinBox mode. A future **native-M2** mode (CRUD via WinBox handlers
-  without a terminal) and **MAC-layer** WinBox variants are on the roadmap; they will reuse the shared
-  WinBox M2 layer.
+* This is the **terminal-driven** WinBox mode. There is also a **[native-M2 mode](WinBox-Native-connection)**
+  (`WinboxNative` — structured CRUD via WinBox handlers, no terminal) and a **[MAC-layer variant](WinBox-CLI-MAC-connection)**;
+  all three share the same WinBox M2 channel and auth.
 
 ## Acknowledgements
 
@@ -113,6 +113,7 @@ The WinBox implementation builds on protocol research by the MikroTik reverse-en
 
 ## See also
 
+* [WinBox-Native-connection](WinBox-Native-connection) — structured M2 CRUD over the same channel (no terminal)
 * [MAC-Telnet-connection](MAC-Telnet-connection) — Layer-2 CLI (UDP 20561), same EC-SRP5 auth
 * [SSL-connection](SSL-connection) — encrypted binary API connection
 * [Roadmap-4x](Roadmap-4x) — transport roadmap
