@@ -1,4 +1,10 @@
-# WinBox Native (M2) Connection
+# WinBox Native (M2) Connection ⚠️ Alpha-preview
+
+> **Alpha-preview.** This transport is the newest and least battle-tested in tik4net. The API/field
+> mapping is reconstructed from the WinBox `.jg` catalog and covers common tables, but exotic
+> tables/verbs may need a `PathOverride`/`FieldOverride`, and details may still change. For production
+> use prefer the [API](SSL-connection) or, on the WinBox channel, the
+> [WinBox CLI](WinBox-CLI-connection) transport. Bug reports and mapping fixes are welcome.
 
 WinBox **Native** (`TikConnectionType.WinboxNative`) connects over the **encrypted WinBox channel on TCP
 port 8291** — the same port and crypto as the WinBox application — but instead of driving a terminal it

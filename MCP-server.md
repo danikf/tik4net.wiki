@@ -72,7 +72,7 @@ Listen/Streaming; the rest are request/response only.
 | `MacTelnet`    | [CLI over MAC layer](MAC-Telnet-connection) (UDP) | 20561 | `/tool/mac-server set allowed-interface-list=all` |
 | `WinboxCli`    | [encrypted terminal CLI](WinBox-CLI-connection)   | 8291  | winbox service (default) |
 | `WinboxCliMac` | [encrypted CLI over MAC](WinBox-CLI-MAC-connection) (UDP) | 20561 | `/tool/mac-server/mac-winbox set allowed-interface-list=all` |
-| `WinboxNative` | [structured M2](WinBox-Native-connection) (no terminal) | 8291 | winbox service (default) |
+| `WinboxNative` ⚠️ alpha-preview | [structured M2](WinBox-Native-connection) (no terminal) | 8291 | winbox service (default) |
 
 ## RAW trace — debugging the protocol
 
