@@ -194,4 +194,5 @@ referenced on [WinBox-CLI-connection](WinBox-CLI-connection).
 * [WinBox-CLI-connection](WinBox-CLI-connection) — terminal-driven WinBox CRUD (the fallback)
 * [WinBox-CLI-MAC-connection](WinBox-CLI-MAC-connection) — WinBox CLI over the MAC layer
 * [SSL-connection](SSL-connection) — encrypted binary API connection
+* [MCP server](MCP-server) — run M2 commands and see the raw M2 trace (`includeRawTrace`) from an MCP client
 * [Roadmap-4x](Roadmap-4x) — transport roadmap

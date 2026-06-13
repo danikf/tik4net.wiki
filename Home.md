@@ -12,6 +12,7 @@
   4. [Change tracking](Change-tracking) — `Save` automatically diffs against the snapshot taken at load time and sends only changed fields; no-op saves skip the API call entirely
 * Clean design, clear code (of course, it could be always better ...)
 * [Unit testing support](Communication-debugging-&-testing) via `tik4net.testing` — `TikFakeConnection` lets you test all API levels without a live router
+* [MCP server](MCP-server) — run any command over any transport from an AI assistant (Claude Code/Desktop), with per-transport RAW protocol trace
 * **Multiple transport types** behind the same `ITikConnection` interface:
   * `Api` / `ApiSsl` — binary MikroTik API protocol (port 8728/8729)
   * `Rest` / `RestSsl` — HTTP REST API (RouterOS 7.1+, port 80/443)

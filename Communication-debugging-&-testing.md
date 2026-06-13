@@ -37,5 +37,14 @@ If you want to see what is going to the router or see router response, you can h
         }
 ```
 
+The same **OnReadRow / OnWriteRow** events back the [MCP server](MCP-server)'s `includeRawTrace` option,
+which renders the raw words for **every** transport (API words, REST HTTP, CLI text, or WinBox M2). See
+the [MCP server](MCP-server) page for the per-transport trace format — it is the easiest way to compare a
+transport against the API baseline and spot a mis-mapped field.
+
 # API syntax testing
 If you are not sure about API syntax and you want to test it, you can use sample project [SampleConsole](https://github.com/danikf/tik4net/tree/master/tik4net.console) to test your commands and see response.
+
+Alternatively, the [MCP server](MCP-server) (`Tools/tik4net.mcp`) lets you run any command over any
+transport and see the response (and, optionally, the raw protocol trace) from an MCP client such as
+Claude Code.
