@@ -76,9 +76,26 @@ using (var conn = await setup.CreateWinboxCliMacConnectionAsync(routerMac: "AA:B
 
 ## Capability
 
-Supports **CRUD operations only**, like the other CLI transports. Streaming / Listen / Async commands
-(`ExecuteAsync`, `LoadAsync`, Torch) throw `NotSupportedException`. Use the API or REST transport for
-those.
+CRUD **and Listen** — like all CLI transports, WinBox-CLI-MAC reports `Crud | Listen`, so the callback-based
+async APIs work in addition to synchronous CRUD. A terminal has no server push, so the async commands are
+emulated by **polling** a one-shot snapshot on a background worker:
+
+| Call shape | Example | How it works |
+|---|---|---|
+| **Streaming monitor** | `/interface/monitor-traffic`, `/tool/profile` | re-issues `:put [… <once> as-value]` (snapshot modifier per command) every ~500 ms and pushes each polled record to your row callback |
+| **Finite command** | `/ping`, `/tool/traceroute` | runs once (its own `count`/`duration` bounds it), emits the rows, completes |
+| **Change listen** | `conn.LoadListenAsync<Interface>(onChange, onDeleted, …)` | polls the table and diffs by `.id` — a changed row fires `onChange`, a vanished `.id` fires `onDeleted` |
+| **Async list** | `cmd.LoadAsync<Interface>(…)` on a `/print` | runs the read on a background thread, emits each row, completes |
+
+```cs
+bool hasCrud   = conn.Supports(TikConnectionCapability.Crud);   // true
+bool hasListen = conn.Supports(TikConnectionCapability.Listen); // true
+```
+
+`TikConnectionCapability.Streaming` (`ExecuteListWithDuration`) is **not** reported — use the API transport
+for that. Interactive-only commands (notably **`/tool/torch`**, no `as-value` snapshot) surface a guiding
+error through the async error callback. Polling over the MAC layer is slow (per-packet ACKs) — prefer the TCP
+[WinBox CLI](WinBox-CLI-connection) or [SSL API](SSL-connection) for high-rate monitoring when routable.
 
 ## Notes
 

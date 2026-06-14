@@ -164,13 +164,29 @@ API/CLI transports**, so existing error-handling code keeps working:
 
 ## Capability
 
-CRUD only — like the CLI transports. Streaming / Listen / Async (`ExecuteAsync`, `LoadAsync`, Torch) throw
-`NotSupportedException`; use the API or REST transport for those.
+CRUD **and Listen** — native reports `Crud | Listen`, so the callback-based async APIs work in addition to
+the synchronous CRUD ones:
 
 ```cs
 bool hasCrud   = conn.Supports(TikConnectionCapability.Crud);   // true
-bool hasListen = conn.Supports(TikConnectionCapability.Listen); // false
+bool hasListen = conn.Supports(TikConnectionCapability.Listen); // true
 ```
+
+`ExecuteAsync` / `LoadAsync` / `LoadListenAsync` are supported and cover three shapes:
+
+| Call shape | Example | How native does it |
+|---|---|---|
+| **Streaming monitor** | `/tool/torch`, `/tool/profile`, `/ping`, `/interface/monitor-traffic` | starts a `.jg` monitor window and polls it every `autorefresh` ms over the normal M2 channel (WinBox has no server push — webfig polls too); each polled record is pushed to your row callback |
+| **Async list** | `cmd.LoadAsync<Interface>(...)` on a `/print` | runs the read on a background thread, emits each row, then completes |
+| **Change listen** | `conn.LoadListenAsync<Interface>(onChange, onDeleted, …)` | polls the table and diffs snapshots by `.id`; a changed row fires `onChange`, a vanished `.id` fires `onDeleted` (config fields only — runtime counters are ignored so it doesn't fire on every tick) |
+
+Cancel a running async command with `Cancel()` / `CancelAndJoin()`, or by closing the connection (a close
+mid-stream stops cleanly without surfacing an error). `TikConnectionCapability.Streaming`
+(`ExecuteListWithDuration`) is **not** reported — use the API transport for that.
+
+> Note: a few monitor windows label fields differently from the API (e.g. `/ping` takes `address` where
+> WinBox calls it *Ping To*). tik4net ships these aliases, but an exotic monitor may still need a
+> `FieldOverride(...)`; the thrown exception names the field and key to add.
 
 ## Native vs. WinBox CLI — which to use?
 
