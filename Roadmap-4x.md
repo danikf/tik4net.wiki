@@ -121,10 +121,10 @@ The same structured native-M2 CRUD as above, but carried over the MAC layer (UDP
 
 ---
 
-## SSH transport *(exploratory)*
-Connecting via SSH and parsing CLI output. Attractive because SSH is universally available, but the plain-text output format is fragile and hard to map reliably to the structured sentence model.
+## ✅ SSH transport
+Drives the RouterOS CLI over an interactive **SSH PTY shell** (TCP port 22), reusing the same CLI layer as Telnet/MAC-Telnet (`print as-value` parsing, paging prevention, VT100 handling). Reports `Crud | Listen | SafeMode`. Ships as the satellite package **`tik4net.ssh`** (separate because of its `Renci.SshNet` dependency — core stays dependency-free).
 
-> We will prototype this to see whether the approach is viable before including it in the roadmap proper.
+`TikConnectionType.Ssh` — `new SshConnection()`, `setup.CreateSshConnection()`, or `ConnectionFactory` after `Tik4NetSsh.Register()`. Safe-mode unroll uses the scriptable `/safe-mode/unroll` command (RouterOS 7.18+) because the terminal `Ctrl+D` is the SSH EOF convention. See [SSH-connection](SSH-connection).
 
 ---
 

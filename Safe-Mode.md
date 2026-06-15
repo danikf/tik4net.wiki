@@ -27,6 +27,7 @@ Safe mode only makes sense on a **persistent, session-oriented** channel, becaus
 |-----------|:---------:|-----------|
 | `Api` / `ApiSsl` | ✅ take / release / unroll | scriptable `/safe-mode/take|release|unroll` over the binary API session (RouterOS 7.18+) |
 | `Telnet` | ✅ take / release / unroll | terminal control keys: **Ctrl+X** takes, a second **Ctrl+X** commits, **Ctrl+D** unrolls — works on **any** RouterOS |
+| `Ssh` | ✅ take / release / unroll | **Ctrl+X** takes/commits over the SSH shell; unroll uses the scriptable **`/safe-mode/unroll`** (RouterOS 7.18+) because **Ctrl+D** is the SSH EOF convention and would close the channel. Older RouterOS: unroll falls back to a disconnect-rollback |
 | `MacTelnet` | ✅ take / release / unroll | same control keys, over the MAC-layer terminal |
 | `WinboxCli` / `WinboxCliMac` | ✅ take / release / unroll | same control keys, over the encrypted WinBox terminal |
 | `WinboxNative` / `WinboxNativeMac` | ✅ take / release | native M2 `toggleSafeMode` commands (handler `[17]`, take `0x80003` / release `0x80005`). **No in-place unroll** — to roll back, drop the connection without releasing. RouterOS 7.18+ |

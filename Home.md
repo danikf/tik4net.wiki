@@ -18,6 +18,7 @@
   * `Api` / `ApiSsl` — binary MikroTik API protocol (port 8728/8729)
   * `Rest` / `RestSsl` — HTTP REST API (RouterOS 7.1+, port 80/443)
   * `Telnet` — plain-text CLI via TCP port 23
+  * `Ssh` — [encrypted CLI via an SSH shell, TCP 22](SSH-connection) (separate `tik4net.ssh` package)
   * `MacTelnet` — [Layer-2 CLI via UDP 20561](MAC-Telnet-connection) (no IP route needed, EC-SRP5 auth)
   * `WinboxCli` — [encrypted CLI via the WinBox channel, TCP 8291](WinBox-CLI-connection) (EC-SRP5 + AES, no certificates)
   * `WinboxCliMac` — [encrypted WinBox CLI over the MAC layer, UDP 20561](WinBox-CLI-MAC-connection) (no IP route needed)
