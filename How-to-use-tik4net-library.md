@@ -37,6 +37,17 @@ using tik4net.Objects;
 // expectes opened connection - see example above
 var interfaces = connection.LoadAll<Interface>();
 ```
+## Safe Mode (rollback protection)
+* Wrap risky configuration changes in [Safe Mode](Safe-Mode): `connection.SafeModeTake()` records every change,
+  `connection.SafeModeRelease()` keeps them, `connection.SafeModeUnroll()` discards them on demand. If the
+  connection drops before you release, RouterOS rolls everything back automatically — your lockout safety net.
+  Supported on the API, CLI and native WinBox transports (CLI works on any RouterOS via Ctrl+X).
+```cs
+connection.SafeModeTake();
+// ... risky changes ...
+connection.SafeModeRelease();   // skip on error → RouterOS rolls back on disconnect (or call SafeModeUnroll())
+```
+
 ## How to encode non-ASCII characters
 * It is easy to set connection encoding - just use **ITikConnection.Encoding** property.
 ```cs

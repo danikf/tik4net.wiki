@@ -2,6 +2,7 @@
 * Easy to [use](How-to-use-tik4net-library) (a few lines of code)
 * [R/W access](High-level-API-CRUD)
 * Support for [parallel commands](High-level-API-advanced#asynchronous-loading) (like torch)
+* [Safe Mode](Safe-Mode) — `SafeModeTake()` / `SafeModeRelease()` / `SafeModeUnroll()` with automatic rollback-on-disconnect (lockout protection)
 * **ITikConnection** as unified entry point to router
 * [Low-level API](Low-level-API) as other simple mikrotik API libraries
 * [ADO.NET like](ADO.NET-like-API) with strong-typed API (connection, commands, parameters)
@@ -21,6 +22,7 @@
   * `WinboxCli` — [encrypted CLI via the WinBox channel, TCP 8291](WinBox-CLI-connection) (EC-SRP5 + AES, no certificates)
   * `WinboxCliMac` — [encrypted WinBox CLI over the MAC layer, UDP 20561](WinBox-CLI-MAC-connection) (no IP route needed)
   * `WinboxNative` — [structured CRUD via native WinBox M2 calls, TCP 8291](WinBox-Native-connection) (no terminal; EC-SRP5 + AES) — ⚠️ **alpha-preview**
+  * `WinboxNativeMac` — structured native WinBox M2 CRUD over the MAC layer, UDP 20561 (no IP route needed) — ⚠️ **alpha-preview**
 
 **Documentation:** 
 * For details about tik4net usage see [how to use](How-to-use-tik4net-library) wiki page.
