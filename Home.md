@@ -22,7 +22,7 @@
   * `WinboxCli` — [encrypted CLI via the WinBox channel, TCP 8291](WinBox-CLI-connection) (EC-SRP5 + AES, no certificates)
   * `WinboxCliMac` — [encrypted WinBox CLI over the MAC layer, UDP 20561](WinBox-CLI-MAC-connection) (no IP route needed)
   * `WinboxNative` — [structured CRUD via native WinBox M2 calls, TCP 8291](WinBox-Native-connection) (no terminal; EC-SRP5 + AES) — ⚠️ **alpha-preview**
-  * `WinboxNativeMac` — structured native WinBox M2 CRUD over the MAC layer, UDP 20561 (no IP route needed) — ⚠️ **alpha-preview**
+  * `WinboxNativeMac` — [structured native WinBox M2 CRUD over the MAC layer, UDP 20561](WinBox-Native-MAC-connection) (no IP route needed; EC-SRP5 + AES) — ⚠️ **alpha-preview**
 
 **Documentation:** 
 * For details about tik4net usage see [how to use](How-to-use-tik4net-library) wiki page.
