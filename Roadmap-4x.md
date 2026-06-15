@@ -96,7 +96,7 @@ Encrypted CLI over the WinBox channel (TCP port 8291) — the same port the WinB
 
 `TikConnectionType.WinboxCli` — EC-SRP5 authentication + AES-128-CBC encrypted session (legacy MD5 fallback for pre-6.43 firmware). Fully encrypted end to end without enabling API-SSL / certificates. See [WinBox-CLI-connection](WinBox-CLI-connection).
 
-> This is the terminal-driven WinBox mode. Native-M2 (non-terminal CRUD) is planned as a follow-up, reusing the shared WinBox M2 protocol layer.
+> This is the terminal-driven WinBox mode. Native-M2 (non-terminal structured CRUD) has since shipped — see the WinBox Native sections below.
 
 ---
 
@@ -104,6 +104,20 @@ Encrypted CLI over the WinBox channel (TCP port 8291) — the same port the WinB
 The same encrypted WinBox terminal CLI as above, but tunnelled over the MAC layer (UDP port 20561, `client_type=0x0f90`) — so it works without an IP route to the router, combining MAC-Telnet's reach with WinBox's encryption. Ships in the core `tik4net` package.
 
 `TikConnectionType.WinboxCliMac` — the full WinBox protocol (EC-SRP5 handshake + chunked AES frames) carried over the proven MAC-layer reliable stream, sharing the same CLI engine as the TCP transport. MNDP-based MAC discovery built in. See [WinBox-CLI-MAC-connection](WinBox-CLI-MAC-connection).
+
+---
+
+## ✅ WinBox Native (M2) transport ⚠️ *alpha-preview*
+Structured CRUD over the encrypted WinBox channel (TCP port 8291) using the native M2 protocol — no terminal, no CLI screen-scraping. `getall` / `get` / `set` / `add` / `remove` / `move` map directly to the native handlers, with the API ↔ M2 field mapping reconstructed from the router's version-matched `.jg` catalog. Reports `Crud | Listen | SafeMode`. Ships in the core `tik4net` package.
+
+`TikConnectionType.WinboxNative` — same EC-SRP5 + AES channel as WinBox CLI, structured M2 above it. See [WinBox-Native-connection](WinBox-Native-connection).
+
+---
+
+## ✅ WinBox Native (M2) over MAC transport ⚠️ *alpha-preview*
+The same structured native-M2 CRUD as above, but carried over the MAC layer (UDP port 20561, `client_type=0x0f90`) — so it works without an IP route to the router. Implemented by swapping the M2 channel to the MAC-layer session; the entire native engine (`.jg` resolver, encode/decode, streaming monitors, Safe Mode) is shared with the TCP transport. Ships in the core `tik4net` package.
+
+`TikConnectionType.WinboxNativeMac` — MNDP-based MAC discovery built in (`RouterMac` bypasses it). See [WinBox-Native-MAC-connection](WinBox-Native-MAC-connection).
 
 ---
 
