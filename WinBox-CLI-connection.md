@@ -1,5 +1,9 @@
 # WinBox CLI Connection
 
+> 🆕 **New in tik4net `4.x` (alpha preview).** This transport ships in the upcoming `4.x` line, which is not
+> yet publicly released; its API and behaviour may change before 4.0. Only the binary `Api` / `ApiSsl`
+> transports are considered stable — see [Connection types & capabilities](Connection-types-and-capabilities).
+
 WinBox CLI (`TikConnectionType.WinboxCli`) connects to a MikroTik router over the **encrypted WinBox
 channel on TCP port 8291** — the same port and protocol the WinBox application uses — and drives the
 RouterOS CLI through the WinBox terminal (`mepty`) handler. This is useful when:

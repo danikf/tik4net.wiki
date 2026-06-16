@@ -2,7 +2,7 @@ This page is tutorial how to create/receive(load)/update/delete items on mikroti
 
 The connection to the MikroTik router must be opened before performing other operations:
 ```cs
-using (ITikConnection connection = ConnectionFactory.CreateConnection(TikConnectionType.Api_v2))
+using (ITikConnection connection = ConnectionFactory.CreateConnection(TikConnectionType.Api))
 {
   connection.Open(HOST, USER, PASS);
 ```
@@ -63,7 +63,7 @@ var itemInterface = ipAddress.Interface;
 Update IP address with given .id - set the comment via [Low-level API](Low-level-API)
 ```cs
 // expectation: we know item .id in format *A
-var response = connection.CallCommandSync("/ip/address/set", "=comment=test comment", "=.id=192.168.1.1/24");
+var response = connection.CallCommandSync("/ip/address/set", "=comment=test comment", $"=.id={id}");
 // should return single ITikDoneSentence sentence, returns ITikTrapSentence sentence when there is a problem
 ```
 

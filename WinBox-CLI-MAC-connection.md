@@ -1,5 +1,9 @@
 # WinBox CLI over MAC Connection
 
+> 🆕 **New in tik4net `4.x` (alpha preview).** This transport ships in the upcoming `4.x` line, which is not
+> yet publicly released; its API and behaviour may change before 4.0. Only the binary `Api` / `ApiSsl`
+> transports are considered stable — see [Connection types & capabilities](Connection-types-and-capabilities).
+
 WinBox CLI over MAC (`TikConnectionType.WinboxCliMac`) is the same encrypted WinBox terminal CLI as
 [WinBox CLI](WinBox-CLI-connection), but the WinBox M2 protocol travels over the **MAC layer
 (UDP port 20561, `client_type=0x0f90`)** instead of TCP 8291 — so it works **without an IP route** to

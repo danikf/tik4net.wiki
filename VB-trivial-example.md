@@ -11,7 +11,7 @@ Imports tik4net.Objects.Ip.Firewall
 Namespace Test
    Public Class MyTest
       Public Sub TestMikrotik()   
-         Using connection As ITikConnection = ConnectionFactory.CreateConnection(TikConnectionType.Api_v2)
+         Using connection As ITikConnection = ConnectionFactory.CreateConnection(TikConnectionType.Api)
             connection.Open(HOST, USER, PASS)
 
             Dim cmd As ITikCommand = connection.CreateCommand("/system/identity/print")

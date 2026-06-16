@@ -2,7 +2,7 @@ The main entry point is mikrotik router connection object (**ITikConnection**). 
 ```cs
 using tik4net;
 // ...
-connection = ConnectionFactory.OpenConnection(TikConnectionType.Api_v2, HOST, USER, PASS);
+connection = ConnectionFactory.OpenConnection(TikConnectionType.Api, HOST, USER, PASS);
 ```
 
 When using tik4Net library, you should consider which API you would like to use:

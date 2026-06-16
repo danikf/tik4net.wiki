@@ -1,5 +1,9 @@
 # MAC-Telnet Connection
 
+> 🆕 **New in tik4net `4.x` (alpha preview).** This transport ships in the upcoming `4.x` line, which is not
+> yet publicly released; its API and behaviour may change before 4.0. Only the binary `Api` / `ApiSsl`
+> transports are considered stable — see [Connection types & capabilities](Connection-types-and-capabilities).
+
 MAC-Telnet (`TikConnectionType.MacTelnet`) connects to a MikroTik router over **UDP port 20561** using
 the MikroTik MAC-layer protocol — without requiring an IP route to the router. This is useful for:
 

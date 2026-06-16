@@ -7,7 +7,7 @@ using tik4net;
 // ...
 connection = ConnectionFactory.OpenConnection(TikConnectionType.Api, HOST, USER, PASS);
 ITikCommand command = connection.CreateCommand("/system/identity/print");
-string identity = cmd.ExecuteScalar();
+string identity = command.ExecuteScalar();
 Console.WriteLine("Router identity: {0}", identity);
 ```
 

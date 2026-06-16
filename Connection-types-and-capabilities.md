@@ -17,19 +17,24 @@ that the active transport does not declare throws
 [`TikConnectionCapabilityNotSupportedException`](#checking-capabilities-at-runtime) instead of silently
 misbehaving.
 
+> 🆕 **`4.x` / alpha preview.** Only `Api` / `ApiSsl` are stable (shipped since the early 3.x line).
+> **Every other transport** in the table below is **new in the unreleased `4.x` line and an alpha preview** —
+> it works and is covered by tests, but the API and behaviour may still change before the public 4.0 release.
+> `WinboxNative` / `WinboxNativeMac` carry an additional maturity caveat (⚠️) on their own pages.
+
 ## Connection types
 
-| `TikConnectionType` | Transport | Port | Notes |
-|---|---|---|---|
-| `Api` / `ApiSsl` | Binary MikroTik API protocol | 8728 / 8729 | Reference transport. Full feature set (tagged async, streaming, raw sentences, Safe Mode). |
-| `Rest` / `RestSsl` | HTTP REST API (RouterOS 7.1+) | 80 / 443 | Stateless request/reply. CRUD only — no server push, no session-bound Safe Mode. |
-| `Telnet` | Plain-text CLI over TCP | 23 | CLI family. |
-| [`Ssh`](SSH-connection) | Encrypted CLI over an SSH shell | 22 | CLI family. Separate `tik4net.ssh` package. |
-| [`MacTelnet`](MAC-Telnet-connection) | Layer-2 CLI over UDP | 20561 | CLI family. No IP route needed (EC-SRP5 auth). |
-| [`WinboxCli`](WinBox-CLI-connection) | Encrypted CLI over the WinBox channel | 8291 | CLI family. EC-SRP5 + AES, no certificates. |
-| [`WinboxCliMac`](WinBox-CLI-MAC-connection) | Encrypted WinBox CLI over the MAC layer | 20561 | CLI family. No IP route needed. |
-| [`WinboxNative`](WinBox-Native-connection) | Structured CRUD via native WinBox M2 calls | 8291 | ⚠️ alpha-preview. No terminal; EC-SRP5 + AES. |
-| [`WinboxNativeMac`](WinBox-Native-MAC-connection) | Native WinBox M2 CRUD over the MAC layer | 20561 | ⚠️ alpha-preview. No IP route needed. |
+| `TikConnectionType` | Transport | Port | Status | Notes |
+|---|---|---|---|---|
+| `Api` / `ApiSsl` | Binary MikroTik API protocol | 8728 / 8729 | Stable | Reference transport. Full feature set (tagged async, streaming, raw sentences, Safe Mode). |
+| `Rest` / `RestSsl` | HTTP REST API (RouterOS 7.1+) | 80 / 443 | 🆕 `4.x` alpha | Stateless request/reply. CRUD only — no server push, no session-bound Safe Mode. |
+| `Telnet` | Plain-text CLI over TCP | 23 | 🆕 `4.x` alpha | CLI family. |
+| [`Ssh`](SSH-connection) | Encrypted CLI over an SSH shell | 22 | 🆕 `4.x` alpha | CLI family. Separate `tik4net.ssh` package. |
+| [`MacTelnet`](MAC-Telnet-connection) | Layer-2 CLI over UDP | 20561 | 🆕 `4.x` alpha | CLI family. No IP route needed (EC-SRP5 auth). |
+| [`WinboxCli`](WinBox-CLI-connection) | Encrypted CLI over the WinBox channel | 8291 | 🆕 `4.x` alpha | CLI family. EC-SRP5 + AES, no certificates. |
+| [`WinboxCliMac`](WinBox-CLI-MAC-connection) | Encrypted WinBox CLI over the MAC layer | 20561 | 🆕 `4.x` alpha | CLI family. No IP route needed. |
+| [`WinboxNative`](WinBox-Native-connection) | Structured CRUD via native WinBox M2 calls | 8291 | 🆕 `4.x` ⚠️ alpha | No terminal; EC-SRP5 + AES. |
+| [`WinboxNativeMac`](WinBox-Native-MAC-connection) | Native WinBox M2 CRUD over the MAC layer | 20561 | 🆕 `4.x` ⚠️ alpha | No IP route needed. |
 
 The CLI family (`Telnet` / `Ssh` / `MacTelnet` / `WinboxCli` / `WinboxCliMac`) drives the router's textual
 command shell. `WinboxNative` issues structured WinBox M2 calls instead of a terminal. Both emulate live
