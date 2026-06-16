@@ -36,6 +36,10 @@ command shell. `WinboxNative` issues structured WinBox M2 calls instead of a ter
 change notifications (Listen) by polling + diffing, so they report `Listen` even though only the binary API
 gets it natively.
 
+> **How does the same `ExecuteList` / `Save` call work over a terminal or M2 instead of the binary API?**
+> See [Command translation on non-API transports](Command-translation-on-non-API-transports) — what gets
+> translated into what, and in which layer.
+
 ## Capabilities
 
 | Flag | Meaning |
@@ -46,20 +50,21 @@ gets it natively.
 | `RawSentences` | Direct access to raw `!re` / `!done` / `!trap` sentences below the O/R mapper. |
 | `Tagging` | Per-command `.tag` multiplexing of concurrent commands on one channel (`CallCommandAsync`). |
 | `SafeMode` | Connection-bound RouterOS Safe Mode (`SafeModeTake` / `SafeModeRelease` / `SafeModeUnroll` / `SafeModeGet`) — see [Safe Mode](Safe-Mode). Requires a persistent, session-bound channel. |
+| `RawCommand` | Raw command pass-through (`CreateRawCommand`) — send a payload in the transport's own dialect (API sentence / verbatim CLI line) verbatim, bypassing the builder/mapper. See [Command translation](Command-translation-on-non-API-transports#raw-command-pass-through-createrawcommand). Distinct from `RawSentences` (reading raw response sentences). |
 
 ## Capability matrix
 
-| Transport | Crud | Listen | Streaming | RawSentences | Tagging | SafeMode |
-|---|:---:|:---:|:---:|:---:|:---:|:---:|
-| `Api` / `ApiSsl` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| `Rest` / `RestSsl` | ✅ | — | — | — | — | — |
-| `Telnet` | ✅ | ✅ | — | — | — | ✅ |
-| `Ssh` | ✅ | ✅ | — | — | — | ✅ |
-| `MacTelnet` | ✅ | ✅ | — | — | — | ✅ |
-| `WinboxCli` | ✅ | ✅ | — | — | — | ✅ |
-| `WinboxCliMac` | ✅ | ✅ | — | — | — | ✅ |
-| `WinboxNative` | ✅ | ✅ | — | — | — | ✅ |
-| `WinboxNativeMac` | ✅ | ✅ | — | — | — | ✅ |
+| Transport | Crud | Listen | Streaming | RawSentences | Tagging | SafeMode | RawCommand |
+|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| `Api` / `ApiSsl` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `Rest` / `RestSsl` | ✅ | — | — | — | — | — | — |
+| `Telnet` | ✅ | ✅ | — | — | — | ✅ | ✅ |
+| `Ssh` | ✅ | ✅ | — | — | — | ✅ | ✅ |
+| `MacTelnet` | ✅ | ✅ | — | — | — | ✅ | ✅ |
+| `WinboxCli` | ✅ | ✅ | — | — | — | ✅ | ✅ |
+| `WinboxCliMac` | ✅ | ✅ | — | — | — | ✅ | ✅ |
+| `WinboxNative` | ✅ | ✅ | — | — | — | ✅ | — |
+| `WinboxNativeMac` | ✅ | ✅ | — | — | — | ✅ | — |
 
 > **Need streaming monitors, tagged async or raw sentences? Use `Api` / `ApiSsl`.** It is the only transport
 > that supports the full set.

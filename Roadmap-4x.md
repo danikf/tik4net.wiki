@@ -128,6 +128,30 @@ Drives the RouterOS CLI over an interactive **SSH PTY shell** (TCP port 22), reu
 
 ---
 
+## ✅ Raw command pass-through
+An opt-in `conn.CreateRawCommand(raw)` that sends a **raw payload in the transport's own dialect**,
+bypassing the structured command builder/mapper — for non-CRUD commands, one-off snippets and debugging.
+The payload is an API sentence on the binary API (lossless, real `!re` rows) or a verbatim CLI line on the
+CLI transports (Telnet / SSH / MAC-Telnet / WinBox CLI ±Mac). It keeps the normal `ITikCommand` /
+`ITikReSentence` model (`ExecuteList` → parsed sentences, `ExecuteScalar` → raw text) rather than a separate
+string-only API; raw-ness is a per-command *kind*, not a connection mode. Gated by the `RawCommand`
+capability — **REST** and **WinBox Native** don't declare it (the latter's "raw" would be a numeric M2
+message, not a string; use WinBox CLI for raw over that channel), so they fail closed. The structured
+`ExecuteXxx` path stays the default. Available now on the `4.x` branch. See
+[Command translation on non-API transports](Command-translation-on-non-API-transports#raw-command-pass-through-createrawcommand).
+
+---
+
+## ✅ WinBox Native addressing by GUI names
+WinBox Native can resolve paths/fields by the **label you see in the WinBox GUI** (spaces or underscores
+folded to `-`, abbreviation dots dropped, any case) in addition to the exact API name — reusing the existing
+label normalizer on the input side. Opt-in per connection (`connection.UseGuiNames = true`), so strict
+API-name resolution stays the default; session `FieldOverride`/`PathOverride` still win, and decoded output
+always uses canonical API names. Available now on the `4.x` branch. See
+[Command translation on non-API transports](Command-translation-on-non-API-transports#winbox-native-addressing-by-gui-names).
+
+---
+
 ## TikValue — flexible property model *(under consideration)*
 MikroTik increasingly uses property values that typed enums cannot represent: negations (`!dynamic`), comma-separated combinations, version-dependent strings. A `TikValue` wrapper struct could expose these naturally while staying implicit-convertible from `string`.
 
