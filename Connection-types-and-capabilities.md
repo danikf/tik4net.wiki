@@ -27,7 +27,7 @@ misbehaving.
 | `TikConnectionType` | Transport | Port | Status | Notes |
 |---|---|---|---|---|
 | `Api` / `ApiSsl` | Binary MikroTik API protocol | 8728 / 8729 | Stable | Reference transport. Full feature set (tagged async, streaming, raw sentences, Safe Mode). |
-| `Rest` / `RestSsl` | HTTP REST API (RouterOS 7.1+) | 80 / 443 | 🆕 `4.x` alpha | Stateless request/reply. CRUD only — no server push, no session-bound Safe Mode. |
+| [`Rest`](REST-connection) / `RestSsl` | HTTP REST API (RouterOS 7.1+) | 80 / 443 | 🆕 `4.x` alpha | Stateless request/reply. CRUD only — no server push, no session-bound Safe Mode. |
 | `Telnet` | Plain-text CLI over TCP | 23 | 🆕 `4.x` alpha | CLI family. |
 | [`Ssh`](SSH-connection) | Encrypted CLI over an SSH shell | 22 | 🆕 `4.x` alpha | CLI family. Separate `tik4net.ssh` package. |
 | [`MacTelnet`](MAC-Telnet-connection) | Layer-2 CLI over UDP | 20561 | 🆕 `4.x` alpha | CLI family. No IP route needed (EC-SRP5 auth). |

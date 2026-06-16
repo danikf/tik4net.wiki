@@ -8,7 +8,7 @@
 ### New features
 * **[Change tracking](Change-tracking)** — automatic snapshot on all `Load*` calls; `Save` sends only changed fields; no-op saves skip the API call. New types: `TikChangeTracker`, `TikSnapshot`, `TikDefaults`, `TikSaveMode`. New extension: `connection.ChangeTracker()`.
 * **New transports behind the same `ITikConnection`** (all _alpha preview_ — see [Connection types & capabilities](Connection-types-and-capabilities)):
-  * [REST](Connection-types-and-capabilities) (`Rest` / `RestSsl`, RouterOS 7.1+)
+  * [REST](REST-connection) (`Rest` / `RestSsl`, RouterOS 7.1+)
   * [Telnet](Telnet-connection) (`Telnet`, TCP 23)
   * [SSH](SSH-connection) (`Ssh`, TCP 22 — satellite package `tik4net.ssh`)
   * [MAC-Telnet](MAC-Telnet-connection) (`MacTelnet`, Layer-2 UDP 20561)
