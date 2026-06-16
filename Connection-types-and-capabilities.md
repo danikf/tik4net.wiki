@@ -1,0 +1,103 @@
+# Connection types & capabilities
+
+tik4net talks to a RouterOS device through one of several **transports**, all hidden behind the same
+[`ITikConnection`](ADO.NET-like-API) interface. You pick the transport when you open the connection:
+
+```cs
+using (ITikConnection connection = ConnectionFactory.CreateConnection(TikConnectionType.Api))
+{
+    connection.Open(HOST, USER, PASS);
+    // ... same API regardless of the transport ...
+}
+```
+
+Not every transport can do everything the binary API can. A transport **declares** the set of features it
+supports as [`TikConnectionCapability`](#capabilities) flags, and the library is **fail-closed**: a feature
+that the active transport does not declare throws
+[`TikConnectionCapabilityNotSupportedException`](#checking-capabilities-at-runtime) instead of silently
+misbehaving.
+
+## Connection types
+
+| `TikConnectionType` | Transport | Port | Notes |
+|---|---|---|---|
+| `Api` / `ApiSsl` | Binary MikroTik API protocol | 8728 / 8729 | Reference transport. Full feature set (tagged async, streaming, raw sentences, Safe Mode). |
+| `Rest` / `RestSsl` | HTTP REST API (RouterOS 7.1+) | 80 / 443 | Stateless request/reply. CRUD only — no server push, no session-bound Safe Mode. |
+| `Telnet` | Plain-text CLI over TCP | 23 | CLI family. |
+| [`Ssh`](SSH-connection) | Encrypted CLI over an SSH shell | 22 | CLI family. Separate `tik4net.ssh` package. |
+| [`MacTelnet`](MAC-Telnet-connection) | Layer-2 CLI over UDP | 20561 | CLI family. No IP route needed (EC-SRP5 auth). |
+| [`WinboxCli`](WinBox-CLI-connection) | Encrypted CLI over the WinBox channel | 8291 | CLI family. EC-SRP5 + AES, no certificates. |
+| [`WinboxCliMac`](WinBox-CLI-MAC-connection) | Encrypted WinBox CLI over the MAC layer | 20561 | CLI family. No IP route needed. |
+| [`WinboxNative`](WinBox-Native-connection) | Structured CRUD via native WinBox M2 calls | 8291 | ⚠️ alpha-preview. No terminal; EC-SRP5 + AES. |
+| [`WinboxNativeMac`](WinBox-Native-MAC-connection) | Native WinBox M2 CRUD over the MAC layer | 20561 | ⚠️ alpha-preview. No IP route needed. |
+
+The CLI family (`Telnet` / `Ssh` / `MacTelnet` / `WinboxCli` / `WinboxCliMac`) drives the router's textual
+command shell. `WinboxNative` issues structured WinBox M2 calls instead of a terminal. Both emulate live
+change notifications (Listen) by polling + diffing, so they report `Listen` even though only the binary API
+gets it natively.
+
+## Capabilities
+
+| Flag | Meaning |
+|---|---|
+| `Crud` | Create / read / update / delete of RouterOS records (`LoadAll`, `Save`, `Delete`). Every transport. |
+| `Listen` | Live `/path/listen` change notifications and async loads (`LoadAsync` / `LoadListenAsync` / `ExecuteAsync`). Native on the API; emulated by poll+diff on CLI / WinBox. |
+| `Streaming` | Streaming monitor windows that push successive snapshots (`ExecuteListWithDuration`, e.g. `/interface/monitor-traffic`, `/tool/torch`, `/tool/traceroute`, ping). |
+| `RawSentences` | Direct access to raw `!re` / `!done` / `!trap` sentences below the O/R mapper. |
+| `Tagging` | Per-command `.tag` multiplexing of concurrent commands on one channel (`CallCommandAsync`). |
+| `SafeMode` | Connection-bound RouterOS Safe Mode (`SafeModeTake` / `SafeModeRelease` / `SafeModeUnroll` / `SafeModeGet`) — see [Safe Mode](Safe-Mode). Requires a persistent, session-bound channel. |
+
+## Capability matrix
+
+| Transport | Crud | Listen | Streaming | RawSentences | Tagging | SafeMode |
+|---|:---:|:---:|:---:|:---:|:---:|:---:|
+| `Api` / `ApiSsl` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `Rest` / `RestSsl` | ✅ | — | — | — | — | — |
+| `Telnet` | ✅ | ✅ | — | — | — | ✅ |
+| `Ssh` | ✅ | ✅ | — | — | — | ✅ |
+| `MacTelnet` | ✅ | ✅ | — | — | — | ✅ |
+| `WinboxCli` | ✅ | ✅ | — | — | — | ✅ |
+| `WinboxCliMac` | ✅ | ✅ | — | — | — | ✅ |
+| `WinboxNative` | ✅ | ✅ | — | — | — | ✅ |
+| `WinboxNativeMac` | ✅ | ✅ | — | — | — | ✅ |
+
+> **Need streaming monitors, tagged async or raw sentences? Use `Api` / `ApiSsl`.** It is the only transport
+> that supports the full set.
+
+## Checking capabilities at runtime
+
+Test support before using a feature with the `Supports` extension:
+
+```cs
+if (connection.Supports(TikConnectionCapability.Streaming))
+{
+    // safe to call ExecuteListWithDuration / torch / monitor-traffic
+}
+```
+
+Or guard an entry point and let it throw `TikConnectionCapabilityNotSupportedException` (a
+`TikConnectionException`) when unsupported:
+
+```cs
+connection.Require(TikConnectionCapability.SafeMode, "lockout-protected change");
+connection.SafeModeTake();
+```
+
+Invoking an unsupported feature directly throws the same exception:
+
+```cs
+try
+{
+    // Rest does not support Safe Mode
+    restConnection.SafeModeTake();
+}
+catch (TikConnectionCapabilityNotSupportedException ex)
+{
+    // ex.Capability == TikConnectionCapability.SafeMode
+}
+```
+
+> **Fail-closed:** a connection that does not implement `ITikConnectionCapabilities` is treated as supporting
+> **nothing**. Every built-in transport declares its capabilities explicitly (the binary API declares the full
+> set), so this only affects custom third-party `ITikConnection` implementations — they must declare a
+> capability to be allowed to use it.

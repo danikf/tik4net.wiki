@@ -14,7 +14,7 @@
 * Clean design, clear code (of course, it could be always better ...)
 * [Unit testing support](Communication-debugging-&-testing) via `tik4net.testing` — `TikFakeConnection` lets you test all API levels without a live router
 * [MCP server](MCP-server) — run any command over any transport from an AI assistant (Claude Code/Desktop), with per-transport RAW protocol trace
-* **Multiple transport types** behind the same `ITikConnection` interface:
+* **Multiple transport types** behind the same `ITikConnection` interface (see [connection types & capabilities](Connection-types-and-capabilities) for the full capability matrix):
   * `Api` / `ApiSsl` — binary MikroTik API protocol (port 8728/8729)
   * `Rest` / `RestSsl` — HTTP REST API (RouterOS 7.1+, port 80/443)
   * `Telnet` — plain-text CLI via TCP port 23
