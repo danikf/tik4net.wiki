@@ -156,3 +156,18 @@ always uses canonical API names. Available now on the `4.x` branch. See
 MikroTik increasingly uses property values that typed enums cannot represent: negations (`!dynamic`), comma-separated combinations, version-dependent strings. A `TikValue` wrapper struct could expose these naturally while staying implicit-convertible from `string`.
 
 > This would be a **breaking change** to the entity model. We will evaluate scope and migration cost before committing.
+
+---
+
+## ⚠️ Breaking changes (for release notes)
+Running list of behavioural / API-surface changes on the `4.x` line that need to be called out in the 4.0 release notes. Most are source-compatible for typical `try`/`catch` usage; the binary-compatibility notes matter only for plugins/assemblies compiled against 3.x.
+
+### Exception model
+- **`TikSentenceException` now derives from `TikConnectionException`** (was `System.Exception`). Catching `TikConnectionException` now also catches malformed-sentence errors — the documented "one root catches everything" contract. *Source-compatible* (a widening: existing `catch (TikSentenceException)` / `catch (Exception)` still work); *binary-breaking* (base type changed).
+- **Exception serialization removed.** `[Serializable]`, the `ISerializable`/`SerializationInfo` constructors and `GetObjectData` were dropped from `TikConnectionException` and `TikConnectionCapabilityNotSupportedException` (the plumbing was incomplete across leaf types, carried non-serializable members, and `BinaryFormatter` is obsolete on the `netstandard2.0`/`2.1` targets). Code relying on binary/remoting serialization of tik4net exceptions must use `ToString()` / structured logging instead.
+- **WinBox Native error mapping changed.** An unrecognized router-reported M2 error now surfaces as **`TikCommandTrapException`** instead of `TikCommandUnexpectedResponseException`, matching the API/CLI/REST generic-error fallback. Callers that special-cased `TikCommandUnexpectedResponseException` for WinBox-native router errors should catch `TikCommandTrapException` (or its base `TikCommandException`) instead.
+
+See [Exception handling](Exception-handling) for the full tree and per-type semantics.
+
+### Platform targets
+- Legacy targets dropped; 4.x targets `net6.0` / `net8.0` + `netstandard2.0` / `netstandard2.1` with `#nullable` enabled. **.NET Framework 4.8 remains supported** via `netstandard2.0`. (See *Platform targets cleanup* above.)
