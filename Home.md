@@ -135,9 +135,9 @@ All transports sit behind the same `ITikConnection` interface — see
 
 | Transport | Status |
 |---|---|
-| `Api` / `ApiSsl` — binary MikroTik API protocol (port 8728/8729) | Stable |
+| [`Api`](How-to-use-tik4net-library) / [`ApiSsl`](SSL-connection) — binary MikroTik API protocol (port 8728/8729) | Stable |
 | [`Rest`](REST-connection) / `RestSsl` — HTTP REST API (RouterOS 7.1+, port 80/443) | 🆕 `4.x` · alpha preview |
-| `Telnet` — plain-text CLI via TCP port 23 | 🆕 `4.x` · alpha preview |
+| [`Telnet`](Telnet-connection) — plain-text CLI via TCP port 23 | 🆕 `4.x` · alpha preview |
 | [`Ssh`](SSH-connection) — encrypted CLI via an SSH shell, TCP 22 (separate `tik4net.ssh` package) | 🆕 `4.x` · alpha preview |
 | [`MacTelnet`](MAC-Telnet-connection) — Layer-2 CLI via UDP 20561 (no IP route needed, EC-SRP5 auth) | 🆕 `4.x` · alpha preview |
 | [`WinboxCli`](WinBox-CLI-connection) — encrypted CLI via the WinBox channel, TCP 8291 (EC-SRP5 + AES, no certificates) | 🆕 `4.x` · alpha preview |
