@@ -1,5 +1,37 @@
 # Version history
 
+## 4.0.0-alpha (2026-06-17)
+
+First public release of the 4.x line. All packages published on [NuGet.org](https://www.nuget.org/profiles/danikf): `tik4net`, `tik4net.entities`, `tik4net.ssh`, `tik4net.testing`, `tik4net.mcp`.
+
+### New transports
+All new transports implement the same `ITikConnection` / `LoadAll<T>()` / `Save<T>()` interface:
+- **REST / REST-SSL** (`Rest`, `RestSsl`) — HTTP REST API, requires RouterOS 7.1+
+- **Telnet** (`Telnet`) — plain-text CLI over TCP 23
+- **MAC-Telnet** (`MacTelnet`) — encrypted CLI over UDP 20561, no IP route needed (EC-SRP5 auth)
+- **WinBox CLI** (`WinboxCli`) — encrypted WinBox terminal over TCP 8291 (EC-SRP5 + AES)
+- **WinBox CLI over MAC** (`WinboxCliMac`) — same but over the MAC layer (UDP 20561)
+- **WinBox Native** (`WinboxNative`) — structured M2 CRUD over TCP 8291, no terminal (alpha ⚠️)
+- **WinBox Native over MAC** (`WinboxNativeMac`) — native M2 over the MAC layer (alpha ⚠️)
+- **SSH** (`Ssh`, in separate `tik4net.ssh` package) — encrypted CLI over TCP 22 via SSH PTY
+
+### New features
+- **Change tracking** — `Save<T>()` diffs against the load-time snapshot; only changed fields sent
+- **Safe Mode** — `SafeModeTake()` / `SafeModeRelease()` / `SafeModeUnroll()` with auto-rollback on disconnect
+- **Streaming monitors** — `ExecuteAsync` / `LoadListenAsync` for live data (WinBox Native; listen poll+diff on CLI transports)
+- **`TikConnectionSetup`** — unified connection configuration builder
+- **Connection capability model** — `connection.Supports(TikConnectionCapability.Listen)` etc.
+- **Raw command pass-through** — `ExecuteRaw` for commands outside the O/R mapper
+- **WinBox GUI-name addressing** — address entities by WinBox display name on `WinboxNative`
+- **MCP server tool** (`tik4net.mcp`) — run any command over any transport from an AI assistant
+
+### Breaking changes (from 3.6)
+- **Exception hierarchy unified** — `TikCommandException` subtypes restructured; review `catch` blocks on specific subtypes
+- **SSH is now a satellite package** — add `tik4net.ssh` and call `Tik4NetSsh.Register()` at startup
+- **`TikConnectionType.Api_v2` / `ApiSsl_v2`** — still `[Obsolete(error)]` as in 3.6; no action needed unless you haven't migrated yet
+
+---
+
 ## 4.0.0 (in development)
 
 ### ⚠️ Breaking changes

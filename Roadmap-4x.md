@@ -1,11 +1,11 @@
 # Roadmap — tik4net 4.x
 
-High-level overview of what is planned for the 4.x release line. Items are roughly in delivery order; later items are more speculative and may shift based on complexity findings.
+High-level overview of what is planned for future 4.x releases. The initial **4.0.0-alpha** dropped all 9 new connection types, change tracking, Safe Mode, streaming monitors, and the MCP helper tool — see [History](History) for the full list.
 
 ---
 
 ## ✅ Change tracking
-Automatic snapshot on load, diff-based save — only changed fields are sent to the router. No-op saves skip the API call entirely. Available now on the `4.x` branch. See [Change tracking](Change-tracking).
+Automatic snapshot on load, diff-based save — only changed fields are sent to the router. No-op saves skip the API call entirely. Released in 4.0.0-alpha. See [Change tracking](Change-tracking).
 
 ---
 

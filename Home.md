@@ -3,10 +3,7 @@
 **tik4net** is a .NET library for talking to MikroTik RouterOS devices. It scales from raw API access up
 to a fully typed O/R mapper, all behind one `ITikConnection` interface.
 
-> 🆕 **Heads-up — this wiki documents the unreleased `4.x` line.** Items tagged **`4.x`** below are on the
-> `4.x` development branch and are **not in a public NuGet release yet**; their API and behaviour may still
-> change. The current stable release is **3.6.0**. New non-API transports (SSH, Telnet, MAC-Telnet, WinBox,
-> REST) are **alpha previews** — see [Connection types & capabilities](Connection-types-and-capabilities).
+> 🆕 **tik4net 4.0.0-alpha is out!** All new transports (SSH, Telnet, REST, MAC-Telnet, WinBox CLI, WinBox Native) are released as [`v4.0.0-alpha`](https://github.com/danikf/tik4net/releases/tag/v4.0.0-alpha) — alpha means tested and functional, but the API may still change before the final 4.0 release. See [Connection types & capabilities](Connection-types-and-capabilities).
 
 ---
 
@@ -16,7 +13,7 @@ to a fully typed O/R mapper, all behind one `ITikConnection` interface.
 dotnet add package tik4net.entities   # high-level O/R mapper (pulls in tik4net automatically)
 dotnet add package tik4net            # low-level API only
 dotnet add package tik4net.testing    # unit-testing support (TikFakeConnection)
-dotnet add package tik4net.ssh        # SSH transport (4.x, alpha) — separate because of Renci.SshNet
+dotnet add package tik4net.ssh        # SSH transport — separate package because of Renci.SshNet
 ```
 
 ## Quick start — read the router identity
@@ -99,7 +96,7 @@ using (ITikConnection connection = ConnectionFactory.CreateConnection(TikConnect
 * [ADO.NET-like API](ADO.NET-like-API) — commands, parameters, scalars/lists.
 * [Low-level API](Low-level-API) — raw sentences, like other MikroTik libraries.
 * [VisualBasic example](VB-trivial-example) · [Exception handling](Exception-handling) · [History / changelog](History)
-* **[4.x Roadmap](Roadmap-4x)** — what's coming in the next major version.
+* **[4.x Roadmap](Roadmap-4x)** — what's planned for future 4.x releases.
 
 ## Choosing the three API levels
 
@@ -122,9 +119,10 @@ using (ITikConnection connection = ConnectionFactory.CreateConnection(TikConnect
   2. Support for [ordering lists](High-level-API-CRUD#move) of entities on the router
   3. Support for [merging collections](TikListMerge) with the state on the router (prepare the expected state, only the necessary operations are performed)
 * [Unit-testing support](Communication-debugging-&-testing) via `tik4net.testing` — `TikFakeConnection` tests all API levels without a live router
-* 🆕 **`4.x`** [Change tracking](Change-tracking) — `Save` diffs against the load-time snapshot and sends only changed fields; no-op saves skip the API call entirely
-* 🆕 **`4.x`** [Safe Mode](Safe-Mode) — `SafeModeTake()` / `SafeModeRelease()` / `SafeModeUnroll()` with automatic rollback-on-disconnect (lockout protection)
-* 🆕 **`4.x`** [MCP server](MCP-server) — run any command over any transport from an AI assistant (Claude Code/Desktop), with per-transport RAW protocol trace
+* 🆕 **4.0** [Change tracking](Change-tracking) — `Save` diffs against the load-time snapshot and sends only changed fields; no-op saves skip the API call entirely
+* 🆕 **4.0** [Safe Mode](Safe-Mode) — `SafeModeTake()` / `SafeModeRelease()` / `SafeModeUnroll()` with automatic rollback-on-disconnect (lockout protection)
+* 🆕 **4.0** [MCP server](MCP-server) — run any command over any transport from an AI assistant (Claude Code/Desktop), with per-transport RAW protocol trace
+* **[tik4mcp](https://github.com/danikf/tik4mcp)** — standalone admin-grade MikroTik MCP server built on tik4net; multi-router inventory, RBAC, guardrails, and a production-oriented toolset for AI-assisted network management
 * Clean design, clear, well-documented code
 
 ## Connection transports
@@ -136,14 +134,14 @@ All transports sit behind the same `ITikConnection` interface — see
 | Transport | Status |
 |---|---|
 | [`Api`](How-to-use-tik4net-library) / [`ApiSsl`](SSL-connection) — binary MikroTik API protocol (port 8728/8729) | Stable |
-| [`Rest`](REST-connection) / `RestSsl` — HTTP REST API (RouterOS 7.1+, port 80/443) | 🆕 `4.x` · alpha preview |
-| [`Telnet`](Telnet-connection) — plain-text CLI via TCP port 23 | 🆕 `4.x` · alpha preview |
-| [`Ssh`](SSH-connection) — encrypted CLI via an SSH shell, TCP 22 (separate `tik4net.ssh` package) | 🆕 `4.x` · alpha preview |
-| [`MacTelnet`](MAC-Telnet-connection) — Layer-2 CLI via UDP 20561 (no IP route needed, EC-SRP5 auth) | 🆕 `4.x` · alpha preview |
-| [`WinboxCli`](WinBox-CLI-connection) — encrypted CLI via the WinBox channel, TCP 8291 (EC-SRP5 + AES, no certificates) | 🆕 `4.x` · alpha preview |
-| [`WinboxCliMac`](WinBox-CLI-MAC-connection) — encrypted WinBox CLI over the MAC layer, UDP 20561 | 🆕 `4.x` · alpha preview |
-| [`WinboxNative`](WinBox-Native-connection) — structured CRUD via native WinBox M2 calls, TCP 8291 | 🆕 `4.x` · ⚠️ alpha preview |
-| [`WinboxNativeMac`](WinBox-Native-MAC-connection) — structured native WinBox M2 CRUD over the MAC layer, UDP 20561 | 🆕 `4.x` · ⚠️ alpha preview |
+| [`Rest`](REST-connection) / `RestSsl` — HTTP REST API (RouterOS 7.1+, port 80/443) | 🆕 4.0.0-alpha |
+| [`Telnet`](Telnet-connection) — plain-text CLI via TCP port 23 | 🆕 4.0.0-alpha |
+| [`Ssh`](SSH-connection) — encrypted CLI via an SSH shell, TCP 22 (separate `tik4net.ssh` package) | 🆕 4.0.0-alpha |
+| [`MacTelnet`](MAC-Telnet-connection) — Layer-2 CLI via UDP 20561 (no IP route needed, EC-SRP5 auth) | 🆕 4.0.0-alpha |
+| [`WinboxCli`](WinBox-CLI-connection) — encrypted CLI via the WinBox channel, TCP 8291 (EC-SRP5 + AES, no certificates) | 🆕 4.0.0-alpha |
+| [`WinboxCliMac`](WinBox-CLI-MAC-connection) — encrypted WinBox CLI over the MAC layer, UDP 20561 | 🆕 4.0.0-alpha |
+| [`WinboxNative`](WinBox-Native-connection) — structured CRUD via native WinBox M2 calls, TCP 8291 | 🆕 4.0.0-alpha ⚠️ |
+| [`WinboxNativeMac`](WinBox-Native-MAC-connection) — structured native WinBox M2 CRUD over the MAC layer, UDP 20561 | 🆕 4.0.0-alpha ⚠️ |
 
 ---
 

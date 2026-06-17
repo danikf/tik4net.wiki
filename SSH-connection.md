@@ -1,8 +1,6 @@
 # SSH Connection
 
-> 🆕 **New in tik4net `4.x` (alpha preview).** This transport ships in the upcoming `4.x` line, which is not
-> yet publicly released; its API and behaviour may change before 4.0. Only the binary `Api` / `ApiSsl`
-> transports are considered stable — see [Connection types & capabilities](Connection-types-and-capabilities).
+> 🆕 **New in tik4net 4.0** — first released as [`v4.0.0-alpha`](https://github.com/danikf/tik4net/releases/tag/v4.0.0-alpha). Alpha: API and behaviour are stable for testing but may still change before the final 4.0 release. See [Connection types & capabilities](Connection-types-and-capabilities).
 
 SSH (`TikConnectionType.Ssh`) connects to a MikroTik router over **TCP port 22** and drives the RouterOS
 CLI through an interactive **SSH PTY shell**. It gives you full CRUD over an encrypted, standards-based

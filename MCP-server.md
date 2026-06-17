@@ -9,8 +9,9 @@ Its main purpose is **protocol debugging across transports**: because every tran
 low-level `CallCommandSync`, the exact same command/parameters run over `Api`, `Telnet`, `WinboxNative`,
 … and you can diff the results — and, with `includeRawTrace`, the raw words each transport exchanges.
 
-> This is a developer/diagnostics tool, not a NuGet package. It ships in the repo under
-> `Tools/tik4net.mcp` and targets .NET 8.
+> This is a **developer/diagnostics tool** — its purpose is protocol debugging during tik4net development, not production router management. It ships in the repo under `Tools/tik4net.mcp` and is also published as a .NET global tool (`dotnet tool install -g tik4net.mcp`).
+>
+> **Looking for a production-ready MCP server for MikroTik?** See **[tik4mcp](https://github.com/danikf/tik4mcp)** — a standalone admin-grade MikroTik MCP server built on tik4net, with multi-router inventory, RBAC, and guardrails.
 
 ## What it does
 

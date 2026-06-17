@@ -1,8 +1,6 @@
 # WinBox Native (M2) over MAC Connection 🆕 `4.x` ⚠️ Alpha-preview
 
-> 🆕 **New in tik4net `4.x` — not yet publicly released.** Like every non-API transport it ships on the
-> upcoming `4.x` line; only the binary `Api` / `ApiSsl` transports are stable. See
-> [Connection types & capabilities](Connection-types-and-capabilities).
+> 🆕 **New in tik4net 4.0** — first released as [`v4.0.0-alpha`](https://github.com/danikf/tik4net/releases/tag/v4.0.0-alpha). Alpha: API and behaviour are stable for testing but may still change before the final 4.0 release. See [Connection types & capabilities](Connection-types-and-capabilities).
 
 > **Alpha-preview.** Same maturity caveat as [WinBox Native](WinBox-Native-connection): the API ↔ M2
 > mapping is reconstructed from the WinBox `.jg` catalog and covers common tables, but exotic tables/verbs
