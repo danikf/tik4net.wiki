@@ -90,6 +90,7 @@ using (ITikConnection connection = ConnectionFactory.CreateConnection(TikConnect
 
 ## Where to go next
 
+* **Brand new?** [Getting started](Getting-started) — a step-by-step first project (NuGet → connect → CRUD).
 * **New here?** [How to use tik4net](How-to-use-tik4net-library) — picks the right API level for you.
 * [CRUD examples for all APIs](CRUD-examples-for-all-APIs) — the same operations across all three API levels.
 * [High-level API with O/R mapper](High-level-API-with-O-R-mapper) (_recommended_) — strongly-typed entities.
@@ -147,6 +148,7 @@ All transports sit behind the same `ITikConnection` interface — see
 
 ## Documentation
 
+* [Getting started](Getting-started) — step-by-step first project
 * [How to use tik4net](How-to-use-tik4net-library)
 * [CRUD examples for all APIs](CRUD-examples-for-all-APIs)
 * [Exception handling](Exception-handling) — error handling and the full exception tree

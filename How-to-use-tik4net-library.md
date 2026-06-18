@@ -1,3 +1,6 @@
+> New to tik4net? Start with the [Getting started](Getting-started) tutorial — a step-by-step first
+> project from `dotnet add package` to your first CRUD. This page is the API-level overview.
+
 The main entry point is mikrotik router connection object (**ITikConnection**). Instance of connection object should be instantiated via factory (**ConnectionFactory**).
 ```cs
 using tik4net;
