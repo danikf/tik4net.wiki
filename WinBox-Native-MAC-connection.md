@@ -80,7 +80,8 @@ conn.Open("192.168.4.1", "admin", "");
 
 This is **identical** to the TCP native transport — handler/field numbers are read live from the router's
 version-matched `.jg` catalog (cached under `CatalogCachePath`), and only the stable English text bridge is
-shipped. The mapping problem, how tik4net solves it, the session overrides, the catalog cache, and the
+shipped. The mapping problem, how tik4net solves it, the session overrides, the catalog cache, the
+[coverage of what native maps today](WinBox-Native-connection#coverage--what-native-maps-today), and the
 error-translation table are all documented once on the
 [WinBox Native](WinBox-Native-connection#the-mapping-problem-api-names--winbox-keys) page — everything there
 applies here unchanged.

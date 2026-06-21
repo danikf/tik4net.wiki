@@ -152,6 +152,48 @@ feature plugins (`ppp.jg`, `hotspot.jg`, `dhcp.jg`, …) are optional and only p
 actually has — calling into a path whose plugin is absent yields `TikNoSuchCommandException` ("no such
 command"), exactly like the router would answer.
 
+## Coverage — what native maps today
+
+The native transport resolves the common configuration surface directly from the router's live `.jg`
+catalog. The list below is the **current state** of the mapping, so you know what to expect before reaching
+for an override.
+
+**Resolved out of the box**
+
+* **Paths** across the common menus (`/interface`, `/ip`, `/ipv6`, `/routing`, `/system`, `/tool`, `/ppp`,
+  bridge, CAPsMAN/WiFi, …). Handlers come live from the `.jg`; irregular GUI labels are bridged by the
+  built-in alias dictionary.
+* **Singletons**, including **board-gated** ones — the per-board window is selected automatically, so a
+  singleton like `/system/resource` or `/system/health` is read through the correct window for the device
+  (on x86/CHR `/system/health` is the singleton sensor window).
+* **Scalar field types** — strings, numbers, booleans (`yes`/`no`), IPv4/IPv6 addresses, MAC addresses,
+  enums, and **interface references** (resolved to/from the target object's name).
+* **List / number-range fields** — multi-value number ranges such as bridge-VLAN `vlan-ids` and firewall
+  port/DSCP/PCP ranges (`dst-port` / `src-port` / `dscp` / `pcp`) are encoded as the M2 `u32` array WinBox
+  uses (`"10,20-30"` ↔ `[10,10,20,30]`), with `!`-negation where the field allows it.
+* **`opt` / `not`-wrapped fields** — for fields the GUI wraps in a presence/negation flag (e.g. firewall
+  `protocol`), the flag is emitted alongside the value, so the router doesn't silently ignore the setting.
+
+**Needs an override or another transport** (genuine current limits, not bugs)
+
+* **Interface-reference *list* fields** — e.g. bridge-VLAN `tagged` / `untagged` (a list of interface
+  references). These are **not yet encodable** over native; the resolver **throws a guiding
+  `WinboxFieldResolutionException`** rather than silently dropping the value. Set such fields over the
+  [API](SSL-connection) / a [CLI transport](WinBox-CLI-connection).
+* **Creating sub-type interfaces** — `/interface add type=bridge|vlan|…` is rejected by the router over
+  native ("unsupported device type"). Create the interface over API/CLI; native `get` / `set` / `remove` on
+  the already-existing interface works normally.
+* **Hardware-only / API-only fields** — read-only sensor windows are empty on virtual or sensorless
+  hardware (e.g. `/system/health` on a CHR/VM has no sensors to report), and a few fields are exposed only
+  by the API/CLI and never by the WinBox window (e.g. health `state` / `state-after-reboot`). Read those
+  over the [API](SSL-connection).
+* **Exotic tables / verbs** the built-in text bridge doesn't cover — add a `PathOverride` / `FieldOverride`
+  (above), or fall back to [WinBox CLI](WinBox-CLI-connection), which accepts any command the router's CLI
+  does.
+* **Protocol-model features** — no Streaming / RawSentences / Tagging / RawCommand; the M2 model has no
+  equivalent. Use `Api` / `ApiSsl` for those. See the
+  [capability matrix](Connection-types-and-capabilities#capability-matrix).
+
 ## Error handling
 
 Native errors are surfaced with the router's own message and translated to the **same exception types as the
@@ -198,7 +240,7 @@ Both use the same encrypted WinBox channel (TCP 8291, EC-SRP5 + AES). They diffe
 |---|---|---|
 | How CRUD works | structured M2 calls (no terminal) | drives the RouterOS CLI via the `mepty` terminal |
 | Field mapping | API ↔ M2 keys via the live `.jg` + dictionary | none — uses CLI text directly |
-| Coverage | broad, but exotic tables/verbs may need an override | every command the CLI accepts |
+| Coverage | broad ([what native maps today](#coverage--what-native-maps-today)); exotic tables/verbs may need an override | every command the CLI accepts |
 | Speed | no prompt/echo/paging overhead | terminal round-trips |
 | Best when | you want clean structured CRUD on common tables | you need a command the native mapping doesn't cover yet, or full CLI parity |
 
