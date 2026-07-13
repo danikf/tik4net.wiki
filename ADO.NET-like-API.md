@@ -11,14 +11,14 @@ string identity = command.ExecuteScalar();
 Console.WriteLine("Router identity: {0}", identity);
 ```
 
-##How to create command
+## How to create command
 * connection.**CreateCommand**
 * connection.**CreateCommandAndParameters**
 ```cs
 ITikCommand command = connection.CreateCommand("/system/identity/print");
 ```
 
-##Command methods
+## Command methods
 * **ExecuteNonQuery** - executes command on router and ensures that the operation was successful.
 * **ExecuteScalar** - executes command on router and ensures that operation returns one value (=ret parameter), which is returned as result.
 * **ExecuteSingleRow** - executes command on router and ensures that operation returns exactly one row (1x !re and 1x !done) as result.
@@ -26,7 +26,7 @@ ITikCommand command = connection.CreateCommand("/system/identity/print");
 * **ExecuteListWithDuration** - Executes command on router and returns all result sentences (all !re sentences) which are returned during given duration. After this period, command is automatically stopped via Cancel command.
 * **ExecuteAsync** - executes command on router asynchronously. Response is returned via callback when it is read from mikrotik (for tag, which has been dynamically assigned). Running command should be later canceled via Cancel method.
 
-##How to use parameters
+## How to use parameters
 Parameters are similar to DB ones. Instance of **ITikCommandParameter** should be created via connection.**CreateParameter** method.
 ```cs
 var cmd = connection.CreateCommand("/log/" + logLevelCommandSufix,
@@ -34,7 +34,7 @@ var cmd = connection.CreateCommand("/log/" + logLevelCommandSufix,
 cmd.ExecuteNonQuery();
 ```
 
-##Support for asynchronous commands
+## Support for asynchronous commands
 Sometimes you need to perform a command for a longer time and read response messages. A typical example is using torch. For this reason the command.ExecuteAsync method is provided. It handles all **.tag** magic (see mikrotik wiki) in the background.
 
 Async command support methods:

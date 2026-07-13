@@ -97,6 +97,7 @@ using (ITikConnection connection = ConnectionFactory.CreateConnection(TikConnect
 * [ADO.NET-like API](ADO.NET-like-API) — commands, parameters, scalars/lists.
 * [Low-level API](Low-level-API) — raw sentences, like other MikroTik libraries.
 * [VisualBasic example](VB-trivial-example) · [Exception handling](Exception-handling) · [History / changelog](History)
+* [Communication debugging & testing](Communication-debugging-&-testing) — protocol tracing and unit testing without a router.
 * **[4.x Roadmap](Roadmap-4x)** — what's planned for future 4.x releases.
 
 ## Choosing the three API levels
@@ -145,16 +146,6 @@ All transports sit behind the same `ITikConnection` interface — see
 | [`WinboxNativeMac`](WinBox-Native-MAC-connection) — structured native WinBox M2 CRUD over the MAC layer, UDP 20561 | 🆕 4.0.0-alpha ⚠️ |
 
 ---
-
-## Documentation
-
-* [Getting started](Getting-started) — step-by-step first project
-* [How to use tik4net](How-to-use-tik4net-library)
-* [CRUD examples for all APIs](CRUD-examples-for-all-APIs)
-* [Exception handling](Exception-handling) — error handling and the full exception tree
-* [VisualBasic trivial example](VB-trivial-example)
-* [History / changelog](History)
-* **[4.x Roadmap](Roadmap-4x)**
 
 For the MikroTik protocol itself, see the
 [MikroTik API manual](https://help.mikrotik.com/docs/display/ROS/API).

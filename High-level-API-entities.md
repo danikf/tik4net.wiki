@@ -17,7 +17,7 @@ public class Interface
   public string Id { get; private set; }
   public string Name { get; set; }
   public string Type { get; set; }
-  public string Mtu { get; set; }}
+  public string Mtu { get; set; }
 }
 ```
 
@@ -42,4 +42,4 @@ var list = connection.LoadAll<Interface>();
 ```
 See [this wiki page](High-level-API-reading-data) for details.
 
-*NOTE:* See [How to create custom entity](High-level-API-custom-entities) if you are missing some entity in tik4net projekt. You can clone the github repository, create your own entity and share it via "pull request" feature with others.
+*NOTE:* See [How to create custom entity](High-level-API-custom-entities) if you are missing some entity in tik4net project. You can clone the github repository, create your own entity and share it via "pull request" feature with others.

@@ -2,9 +2,10 @@ All data-read methods are implemented as extension methods of **ITikConnection**
 
 
 * connection.**LoadAll<TEntity>**: Loads all entity list without filtering.
-* connection.**LoadSingle<TEntity>**: Loads exactly one row (optionally with filter).
-* connection.**LoadSingleOrDefault<TEntity>**: Loads one row or nothing.
-* connection.**LoadById<TEntity>**: Loads entity with specified id. Returns null if not found.
+* connection.**LoadSingle<TEntity>**: Loads exactly one row (optionally with filter). Throws when zero or more than one row matches.
+* connection.**LoadSingleOrDefault<TEntity>**: Loads one row or returns null when nothing matches.
+* connection.**LoadById<TEntity>**: Loads entity with specified id. Throws `TikNoSuchItemException` if not found.
+* connection.**LoadByName<TEntity>**: Loads entity with specified `name` field value. Throws `TikNoSuchItemException` if not found.
 * connection.**LoadList<TEntity>**: Loads entity list. Could be filtered with filterParameters.
 * command.**LoadList<TEntity>**: --dtto--
 * connection.**LoadWithDuration<TEntity>**: Calls command and reads all returned rows for given period.
@@ -14,37 +15,37 @@ All data-read methods are implemented as extension methods of **ITikConnection**
 * connection.**LoadListenAsync<TEntity>**: Starts real-time monitoring of an entity list via the RouterOS `/listen` command. Streams change notifications until cancelled.
 * command.**LoadListenAsync<TEntity>**: -dtto-
 
-###LoadAll<TEntity>
+### LoadAll<TEntity>
 Alias to LoadList<TEntity> without filter. You can filter list via LINQ on client side.
 ```cs
 // load all QT entities
-var queues = connection.LoadAll<QueueTree>()
+var queues = connection.LoadAll<QueueTree>();
 ```
-###LoadSingle<TEntity>
+### LoadSingle<TEntity>
 Alias to LoadList<TEntity> optionally with filter, ensures that the result contains exactly one row. Throws an exception if the command returns zero or more than one entity.
 ```cs
 // there should be exactly one row in response for /system/resource/print
 var sysRes = connection.LoadSingle<SystemResource>();
 ```
-###LoadSingleOrDefault
+### LoadSingleOrDefault
 Similar to LoadSingle but returns null if row is not found.
 ```cs
 // try to find mangle by its comment
 var startMangle = connection.LoadSingleOrDefault<FirewallMangle>(
     connection.CreateParameter("comment", "MY COMMENT"));
 ```
-###LoadById
-Loads entity with specified id. Returns null if not found.
+### LoadById
+Loads entity with specified id. Throws `TikNoSuchItemException` if not found (use `LoadSingleOrDefault` with an `.id` filter when you prefer a null result).
 ```cs
 //from unittest
 connection.Save(filter);
 
-// verify that all values were realy written to mikrotik router
-var loadedFilter = Connection.LoadById<BridgeFilter>(filter.Id);
+// verify that all values were really written to mikrotik router
+var loadedFilter = connection.LoadById<BridgeFilter>(filter.Id);
 Assert.IsNotNull(loadedFilter);
 Assert.AreEqual(filter.Chain, loadedFilter.Chain);
 ```
-###LoadList
+### LoadList
 Loads entity list. Could be filtered with filterParameters.
 ```cs
 // load all log entries
@@ -54,11 +55,11 @@ foreach (Log log in logs)
     Console.WriteLine("{0}[{1}]: {2}", log.Time, log.Topics, log.Message);
 }
 ```
-###LoadWithDuration
+### LoadWithDuration
 Calls command and reads all returned rows for given durationSec period.
 After this period calls cancel on the MikroTik router and returns all loaded rows.
 Throws exception if any 'trap' row occurs.
-###LoadAsync
+### LoadAsync
 Calls command and starts a background reading thread. After that returns control to the calling thread.
 All read rows are returned as callbacks (onLoadItemCallback, onExceptionCallback) from the loading thread.
 
@@ -80,7 +81,7 @@ var cmd = connection.LoadAsync<ToolTorch>(
 
    cmd.Cancel();
 ```
-###LoadListenAsync
+### LoadListenAsync
 Starts real-time monitoring of an entity list via the RouterOS `/listen` command.
 Unlike `LoadAsync` (which uses `/print`), `/listen` sends `!re` sentences only when an item changes — it never sends `!done`.
 Useful for watching interface state, IP address changes, routing table updates, etc.

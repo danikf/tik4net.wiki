@@ -58,5 +58,8 @@ byte[] mac = MndpHelper.FindMacByHost("192.168.4.1", TimeSpan.FromSeconds(10));
 | `Version` | RouterOS version string |
 | `Platform` | Platform/board type |
 | `BoardName` | Board name |
+| `SoftwareId` | RouterOS software ID |
+| `IPv6` | IPv6 address string (when announced) |
+| `Unpack` | Unpack/compression flag announced by the router |
 | `InterfaceName` | Interface from which the MNDP reply was sent |
-| `Uptime` | Router uptime |
+| `Uptime` | Router uptime (`TimeSpan`) |

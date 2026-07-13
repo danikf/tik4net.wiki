@@ -204,16 +204,19 @@ API/CLI transports**, so existing error-handling code keeps working:
 | `already have such address` / already-exists | `TikAlreadyHaveSuchItemException` |
 | object doesn't exist / unresolvable `.id` | `TikNoSuchItemException` |
 | unmapped path / missing plugin | `TikNoSuchCommandException` |
-| other M2 errors | `TikCommandUnexpectedResponseException` (message includes the router's error string) |
+| other M2 errors | `TikCommandTrapException` (message includes the router's error string) — the same generic fallback as the API/CLI/REST transports |
 
 ## Capability
 
-CRUD **and Listen** — native reports `Crud | Listen`, so the callback-based async APIs work in addition to
-the synchronous CRUD ones:
+CRUD, **Listen** and **Safe Mode** — native reports `Crud | Listen | SafeMode`, so the callback-based async
+APIs work in addition to the synchronous CRUD ones, and `SafeModeTake()` / `SafeModeRelease()` are available
+via the native M2 `toggleSafeMode` commands (**no in-place `SafeModeUnroll()`** — to roll back, drop the
+connection without releasing; see [Safe Mode](Safe-Mode)):
 
 ```cs
-bool hasCrud   = conn.Supports(TikConnectionCapability.Crud);   // true
-bool hasListen = conn.Supports(TikConnectionCapability.Listen); // true
+bool hasCrud     = conn.Supports(TikConnectionCapability.Crud);     // true
+bool hasListen   = conn.Supports(TikConnectionCapability.Listen);   // true
+bool hasSafeMode = conn.Supports(TikConnectionCapability.SafeMode); // true
 ```
 
 `ExecuteAsync` / `LoadAsync` / `LoadListenAsync` are supported and cover three shapes:

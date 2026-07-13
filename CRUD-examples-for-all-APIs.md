@@ -54,7 +54,7 @@ Load 192.168.1.1/24 IP address details via [Highlevel O/R mapper like API](High-
 ```cs
 using tik4net.Objects;
 // ...
-var ipAddress = connection.LoadSingle<Objects.Ip.IpAddress>(Connection.CreateParameter("address", "192.168.1.1/24"));
+var ipAddress = connection.LoadSingle<Objects.Ip.IpAddress>(connection.CreateParameter("address", "192.168.1.1/24"));
 var itemId = ipAddress.Id;
 var itemInterface = ipAddress.Interface;
 ```
@@ -84,7 +84,7 @@ using tik4net.Objects;
 // expectation: we know item .id in format *A
 var address = connection.LoadById<Objects.Ip.IpAddress>(id);
 address.Comment = "test comment";
-Connection.Save(address);
+connection.Save(address);
 // throws exception when there is a problem
 ```
 
@@ -92,7 +92,7 @@ Connection.Save(address);
 Delete IP address with given .id via [Low-level API](Low-level-API)
 ```cs
 // expectation: we know item .id in format *A
-var response = Connection.CallCommandSync("/ip/address/remove", $"=.id={id}");
+var response = connection.CallCommandSync("/ip/address/remove", $"=.id={id}");
 // should return single ITikDoneSentence sentence, returns ITikTrapSentence sentence when there is a problem
 ```
 
@@ -110,7 +110,7 @@ using tik4net.Objects;
 // ...
 // expectation: we know item .id in format *A
 var ipAddress = connection.LoadById<Objects.Ip.IpAddress>(id);
-Connection.Delete(ipAddress);
+connection.Delete(ipAddress);
 // throws exception when there is a problem
 ```
 
@@ -119,7 +119,7 @@ Delete IP address 192.168.1.1/24 via [Low-level API](Low-level-API)
 ```cs
 var findResponse = connection.CallCommandSync("/ip/address/print", "?=address=192.168.1.1/24");
 var id = findResponse.OfType<ITikReSentence>().Single().GetId();
-var deleteResponse = Connection.CallCommandSync("/ip/address/remove", $"=.id={id}");
+var deleteResponse = connection.CallCommandSync("/ip/address/remove", $"=.id={id}");
 // should return single ITikDoneSentence sentence, returns ITikTrapSentence sentence when there is a problem
 ```
 
@@ -136,8 +136,8 @@ Delete IP address 192.168.1.1/24 via [Highlevel O/R mapper like API](High-level-
 ```cs
 using tik4net.Objects;
 // ...
-var ipAddress = connection.LoadSingle<Objects.Ip.IpAddress>(Connection.CreateParameter("address", "192.168.1.1/24"));
-Connection.Delete(ipAddress);
+var ipAddress = connection.LoadSingle<Objects.Ip.IpAddress>(connection.CreateParameter("address", "192.168.1.1/24"));
+connection.Delete(ipAddress);
 // throws exception when there is a problem
 ```
 

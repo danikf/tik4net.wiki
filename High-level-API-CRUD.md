@@ -33,13 +33,13 @@ Advanced version of **Save** which works with a whole list of entities. See [adv
 ### Delete
 Deletes entity (.id is the key) on mikrotik router.
 ```cs
-var loadedFilter = Connection.LoadById<BridgeFilter>(filter.Id);
+var loadedFilter = connection.LoadById<BridgeFilter>(filter.Id);
 connection.Delete<BridgeFilter>(loadedFilter);
 ```
 ### DeleteAll
 Deletes all entities of given type on mikrotik router.
 ```cs
-int deletedCnt = Connection.DeleteAll<HotspotUser>();
+int deletedCnt = connection.DeleteAll<HotspotUser>();
 ```
 ### Move
 Moves given entityToMove before given entityToMoveBefore. REMARKS: only some entities supports ordering.

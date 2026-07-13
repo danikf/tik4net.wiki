@@ -11,7 +11,7 @@ the O/R mapper — runs through real code.
 Quick example:
 ```cs
 var conn = new TikFakeConnection()
-    .WithEntities(new IpAddress { Id = "*1", Address = "10.0.0.1/24", Interface = "ether1" })
+    .WithEntities(new IpAddress { Address = "10.0.0.1/24", Interface = "ether1" }.WithId("*1"))
     .WithScalarResponse(rows => rows.First() == "/ip/address/add", "*2")
     .WithNonQuery(rows => rows.First() == "/ip/address/set");
 
@@ -28,7 +28,7 @@ Since v 3.5 - complete communication is written to the Output window.
 If you want to see what is going to the router or see router response, you can hook **OnWriteRow** and **OnReadRow** on **ITikConnection** object.
 ```cs
         // ....
-        Connection.OnWriteRow += Connection_OnWriteRow;
+        connection.OnWriteRow += Connection_OnWriteRow;
         // ....
 
         private void Connection_OnWriteRow(object sender, TikConnectionCommCallbackEventArgs e)

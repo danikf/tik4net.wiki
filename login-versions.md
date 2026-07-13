@@ -31,7 +31,7 @@ using (var connection = ConnectionFactory.CreateConnection(TikConnectionType.Api
 ## Why `Api_v2` / `ApiSsl_v2` are obsolete
 
 Earlier tik4net versions exposed separate `Api_v2` / `ApiSsl_v2` constants for the 6.43+ login. Since the
-login process was unified (RouterOS 3.5.0 era — see [History](History)), those constants are **obsolete and
+login process was unified in **tik4net 3.5.0** (see [History](History)), those constants are **obsolete and
 removed from use** — `Api` / `ApiSsl` handle both. Replace any `Api_v2` / `ApiSsl_v2` in old code with
 `Api` / `ApiSsl`.
 

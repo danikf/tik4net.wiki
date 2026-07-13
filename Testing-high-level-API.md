@@ -28,7 +28,9 @@ to set these in test setup without raw reflection boilerplate.
 
 ### WithId
 
-Convenience shortcut for `.WithValue(".id", id)`:
+Convenience shortcut for `.WithValue(".id", id)`. Entity `Id` properties have a **private setter**
+(the router owns them), so an object initializer like `new IpAddress { Id = "*1" }` does not compile —
+`WithId` is the way to fake them:
 
 ```cs
 var entry = new FirewallAddressList { List = "BLACKLIST", Address = "10.0.0.1" }
@@ -63,8 +65,8 @@ reading from a real router:
 ```cs
 var conn = new TikFakeConnection()
     .WithEntities(
-        new IpAddress { Id = "*1", Address = "10.0.0.1/24", Interface = "ether1", Disabled = false },
-        new IpAddress { Id = "*2", Address = "10.0.0.2/24", Interface = "ether2", Disabled = true  });
+        new IpAddress { Address = "10.0.0.1/24", Interface = "ether1", Disabled = false }.WithId("*1"),
+        new IpAddress { Address = "10.0.0.2/24", Interface = "ether2", Disabled = true  }.WithId("*2"));
 
 IEnumerable<IpAddress> addresses = conn.LoadAll<IpAddress>();
 
@@ -88,7 +90,7 @@ Assert.AreEqual("MyRouter", identity.Name);
 ```cs
 // LoadById calls /print with ?.id=*1 — register both /print and the filtered response
 var conn = new TikFakeConnection()
-    .WithEntities(new IpAddress { Id = "*1", Address = "10.0.0.1/24", Interface = "ether1" });
+    .WithEntities(new IpAddress { Address = "10.0.0.1/24", Interface = "ether1" }.WithId("*1"));
 
 IpAddress addr = conn.LoadById<IpAddress>("*1");
 Assert.AreEqual("*1", addr.Id);
@@ -116,18 +118,20 @@ conn.AssertWasSent("/ip/address/add");
 
 ## Save — update (existing entity)
 
-`Save` on an existing entity calls `/print` (to diff fields), then `/set`.
-Register both:
+`Save` on an entity with an id calls `/set`. In 4.x, an entity that was **loaded** via any `Load*`
+method carries a [change-tracking](Change-tracking) snapshot, so only changed fields are sent — no
+`/print` round-trip. An entity you constructed yourself (no snapshot) sends all writable fields.
+Register the entities for the load plus a `/set` handler:
 
 ```cs
-var existing = new IpAddress { Id = "*1", Address = "10.0.0.1/24", Interface = "ether1", Disabled = false };
-
 var conn = new TikFakeConnection()
-    .WithEntities(existing)                                    // /print
+    .WithEntities(
+        new IpAddress { Address = "10.0.0.1/24", Interface = "ether1", Disabled = false }.WithId("*1"))
     .WithNonQuery(rows => rows.First() == "/ip/address/set"); // /set
 
+var existing = conn.LoadById<IpAddress>("*1");   // snapshot taken here
 existing.Disabled = true;
-conn.Save(existing);
+conn.Save(existing);                              // sends only =.id= and =disabled=
 
 conn.AssertWasSent("/ip/address/set");
 conn.AssertWasSent(rows => rows.Any(r => r.Contains("disabled=yes")));
@@ -141,7 +145,7 @@ conn.AssertWasSent(rows => rows.Any(r => r.Contains("disabled=yes")));
 var conn = new TikFakeConnection()
     .WithNonQuery(rows => rows.First() == "/ip/address/remove");
 
-var addr = new IpAddress { Id = "*3", Address = "10.0.0.3/24" };
+var addr = new IpAddress { Address = "10.0.0.3/24" }.WithId("*3");
 conn.Delete(addr);
 
 conn.AssertWasSent("/ip/address/remove");
@@ -154,8 +158,8 @@ conn.AssertWasSent("/ip/address/remove");
 ```cs
 var original = new List<IpAddress>
 {
-    new IpAddress { Id = "*1", Address = "10.0.0.1/24", Interface = "ether1" },
-    new IpAddress { Id = "*2", Address = "10.0.0.2/24", Interface = "ether2" },
+    new IpAddress { Address = "10.0.0.1/24", Interface = "ether1" }.WithId("*1"),
+    new IpAddress { Address = "10.0.0.2/24", Interface = "ether2" }.WithId("*2"),
 };
 var backup = original.CloneEntityList();
 
@@ -183,11 +187,11 @@ var done = new ManualResetEventSlim(false);
 
 var conn = new TikFakeConnection()
     .WithEntities(
-        new ToolTorch { TxBps = 1000, RxBps = 500 },
-        new ToolTorch { TxBps = 2000, RxBps = 800 });
+        new ToolTorch().WithValue("tx", 1000L).WithValue("rx", 500L),
+        new ToolTorch().WithValue("tx", 2000L).WithValue("rx", 800L));
 
 ITikCommand torchCmd = conn.LoadAsync<ToolTorch>(
-    onLoadItemCallback:  item  => received.Add(item.TxBps.ToString()),
+    onLoadItemCallback:  item  => received.Add(item.Tx.ToString()),
     onExceptionCallback: error => Assert.Fail(error.Message),
     conn.CreateParameter("interface", "ether1"),
     conn.CreateParameter("port",      "any"));
@@ -207,7 +211,7 @@ When you need the fake to reflect changes made by the code under test (load → 
 ```cs
 var store = new List<QueueSimple>
 {
-    new QueueSimple { Id = "*1", Name = "Q1", MaxLimit = "10M/10M" },
+    new QueueSimple { Name = "Q1", MaxLimit = "10M/10M" }.WithId("*1"),
 };
 
 var conn = new TikFakeConnection()
@@ -215,7 +219,7 @@ var conn = new TikFakeConnection()
     .WithScalarResponse(rows => rows.First() == "/queue/simple/add", _ =>
     {
         var newId = "*" + (store.Count + 1);
-        store.Add(new QueueSimple { Id = newId, Name = "Q2", MaxLimit = "5M/5M" });
+        store.Add(new QueueSimple { Name = "Q2", MaxLimit = "5M/5M" }.WithId(newId));
         return newId;
     })
     .WithNonQuery(rows => rows.First() == "/queue/simple/set");

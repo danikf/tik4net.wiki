@@ -60,8 +60,10 @@ The `parameters` array uses MikroTik API sentence words, identical on every tran
 
 ## Transports
 
-All transports accept the same `command` / `parameters`. Only `Api` / `ApiSsl` support
-Listen/Streaming; the rest are request/response only.
+All transports accept the same `command` / `parameters`. The tool runs **one-shot request/response
+commands** — Listen/streaming commands are not usable through it (use the library directly for those).
+`Ssh` (satellite package) and `WinboxNativeMac` are **not wired into the MCP tool**; every other
+`TikConnectionType` is:
 
 | `transport`    | Wire                         | Default port | Router prerequisite |
 |----------------|------------------------------|--------------|---------------------|

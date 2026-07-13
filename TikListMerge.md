@@ -3,12 +3,12 @@
 * Support for re-ordering collections
 * Useful for large configurations - minimum DML actions (changes in router configuration) performed
 
-##Main idea
+## Main idea
 * Prepare expected configuration in memory list
 * Load configuration from mikrotik router
 * Use TikListMerge class to handle all modifications
 
-##Trivial Example
+## Trivial Example
 * There is list in /ip/firewall/address-list named 'MY-LIST'
 * It contains large number of items
 * We have list of IPs, that should be in address-list named 'MY-LIST' (with comments)
@@ -42,5 +42,6 @@ private void UpdateMyList()
       .Field(a => a.Comment);
 
     merge.Save(); //perform DML - change mikrotik configuration
+  }
 }
 ```

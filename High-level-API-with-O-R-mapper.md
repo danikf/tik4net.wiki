@@ -11,7 +11,7 @@ using tik4net;
 using tik4net.Objects;
 // ...
 connection = ConnectionFactory.OpenConnection(TikConnectionType.Api, HOST, USER, PASS);
-var interfaces = Connection.LoadAll<Interface>();
+var interfaces = connection.LoadAll<Interface>();
 ```
 
 ## Using High-level API
@@ -37,7 +37,7 @@ private static void ChangeCommentOnInterfaceWithName(ITikConnection connection, 
 
 ```cs
 // SCRIPT equivalent: interface set comment=test [/interface find default-name=ether1]
-private static void ChangeCommentOnInterfaceWithDefraultName(ITikConnection connection, string defaultName, string newComment)
+private static void ChangeCommentOnInterfaceWithDefaultName(ITikConnection connection, string defaultName, string newComment)
 {
   // Load by default-name (filter)
   var iface = connection.LoadSingle<Objects.Interface.Interface>(connection.CreateParameter("default-name", defaultName));

@@ -97,8 +97,10 @@ using (var conn2 = setup.CreateMacTelnetConnection(routerMac: "AA:BB:CC:DD:EE:FF
 
 ## Capability
 
-CRUD **and Listen** — MAC-Telnet reports `Crud | Listen`, like all CLI transports, so the callback-based
-async APIs work in addition to synchronous CRUD. A terminal has no server push, so the async commands are
+CRUD, **Listen** and **Safe Mode** — MAC-Telnet reports `Crud | Listen | SafeMode | RawCommand`, like all CLI
+transports, so the callback-based async APIs work in addition to synchronous CRUD, and
+[Safe Mode](Safe-Mode) / [raw CLI pass-through](Command-translation-on-non-API-transports#raw-command-pass-through-createrawcommand)
+are available. A terminal has no server push, so the async commands are
 emulated by **polling** a one-shot snapshot on a background worker:
 
 | Call shape | Example | How it works |
@@ -109,8 +111,9 @@ emulated by **polling** a one-shot snapshot on a background worker:
 | **Async list** | `cmd.LoadAsync<Interface>(…)` on a `/print` | runs the read on a background thread, emits each row, completes |
 
 ```cs
-bool hasCrud   = conn.Supports(TikConnectionCapability.Crud);   // true
-bool hasListen = conn.Supports(TikConnectionCapability.Listen); // true
+bool hasCrud     = conn.Supports(TikConnectionCapability.Crud);     // true
+bool hasListen   = conn.Supports(TikConnectionCapability.Listen);   // true
+bool hasSafeMode = conn.Supports(TikConnectionCapability.SafeMode); // true
 ```
 
 `TikConnectionCapability.Streaming` (`ExecuteListWithDuration`) is **not** reported — use the API transport

@@ -31,7 +31,7 @@ Safe mode only makes sense on a **persistent, session-oriented** channel, becaus
 | `MacTelnet` | ✅ take / release / unroll | same control keys, over the MAC-layer terminal |
 | `WinboxCli` / `WinboxCliMac` | ✅ take / release / unroll | same control keys, over the encrypted WinBox terminal |
 | `WinboxNative` / `WinboxNativeMac` | ✅ take / release | native M2 `toggleSafeMode` commands (handler `[17]`, take `0x80003` / release `0x80005`). **No in-place unroll** — to roll back, drop the connection without releasing. RouterOS 7.18+ |
-| `Rest` / `RestSsl` | ❌ | stateless — verified: `/safe-mode/take` returns OK but the change is **never rolled back** after the HTTP request ends, so there is no protection. Throws `NotSupportedException` |
+| `Rest` / `RestSsl` | ❌ | stateless — verified: `/safe-mode/take` returns OK but the change is **never rolled back** after the HTTP request ends, so there is no protection. Throws `TikConnectionCapabilityNotSupportedException` |
 
 ```cs
 if (connection.Supports(TikConnectionCapability.SafeMode))
@@ -184,8 +184,9 @@ conn.CreateCommand("/safe-mode/release").ExecuteNonQuery();
 
 * `SafeModeGet()` reflects **this connection's** state, tracked client-side (`true` after take, `false` after
   release/unroll). It does not query the router; use `/safe-mode/print` for the router-side view.
-* `SafeModeTake/Release/Unroll` throw `NotSupportedException` on transports that cannot bind safe mode to a
-  connection (`Rest`), and `SafeModeUnroll` additionally throws on `WinboxNative` (no in-place unroll there).
+* `SafeModeTake/Release/Unroll` throw `TikConnectionCapabilityNotSupportedException` on transports that cannot
+  bind safe mode to a connection (`Rest`), and `SafeModeUnroll` additionally throws `NotSupportedException` on
+  `WinboxNative` (no in-place unroll there — drop the connection to roll back).
 
 # Links
 * [How to use tik4net](How-to-use-tik4net-library)

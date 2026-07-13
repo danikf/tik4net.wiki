@@ -7,7 +7,7 @@ using tik4net;
 // ...
 connection = ConnectionFactory.OpenConnection(TikConnectionType.Api, HOST, USER, PASS);
 string[] command = new string[] { "/interface/print" };
-IEnumerable<ITikSentence> result = Connection.CallCommandSync(command);
+IEnumerable<ITikSentence> result = connection.CallCommandSync(command);
 // returns list of response sentences
 ```
 Response sentence is object with list of response words (like properties of loaded object). See ITikSentence.Words dictionary.
@@ -49,7 +49,7 @@ using tik4net;
 connection = ConnectionFactory.OpenConnection(TikConnectionType.Api, HOST, USER, PASS);
 
 string[] command = new string[] { "/interface/print" };
-IEnumerable<ITikSentence> result = Connection.CallCommandSync(command);
+IEnumerable<ITikSentence> result = connection.CallCommandSync(command);
 
 foreach(ITikSentence sentence in result)
 {

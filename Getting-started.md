@@ -137,5 +137,3 @@ using (ITikConnection connection = ConnectionFactory.OpenConnection(TikConnectio
 * [Exception handling](Exception-handling) — the error model and exception tree.
 * [Communication debugging & testing](Communication-debugging-&-testing) — `tik4net.testing` and
   protocol tracing.
-</content>
-</invoke>

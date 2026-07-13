@@ -21,7 +21,7 @@ All new transports implement the same `ITikConnection` / `LoadAll<T>()` / `Save<
 - **Streaming monitors** — `ExecuteAsync` / `LoadListenAsync` for live data (WinBox Native; listen poll+diff on CLI transports)
 - **`TikConnectionSetup`** — unified connection configuration builder
 - **Connection capability model** — `connection.Supports(TikConnectionCapability.Listen)` etc.
-- **Raw command pass-through** — `ExecuteRaw` for commands outside the O/R mapper
+- **Raw command pass-through** — `CreateRawCommand` for commands outside the O/R mapper
 - **WinBox GUI-name addressing** — address entities by WinBox display name on `WinboxNative`
 - **MCP server tool** (`tik4net.mcp`) — run any command over any transport from an AI assistant
 
