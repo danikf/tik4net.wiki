@@ -1,8 +1,6 @@
-# WinBox Native (M2) Connection 🆕 `4.x` ⚠️ Alpha-preview
+# WinBox Native (M2) Connection ⚠️ Alpha-preview
 
-> 🆕 **New in tik4net 4.0** — first released as [`v4.0.0-alpha`](https://github.com/danikf/tik4net/releases/tag/v4.0.0-alpha). Alpha: API and behaviour are stable for testing but may still change before the final 4.0 release. See [Connection types & capabilities](Connection-types-and-capabilities).
-
-> **Alpha-preview.** This transport is the newest and least battle-tested in tik4net. The API/field
+> ⚠️ **Alpha-preview** — ships in [`v4.0.0-alpha`](https://github.com/danikf/tik4net/releases/tag/v4.0.0-alpha). This transport is the newest and least battle-tested in tik4net. The API/field
 > mapping is reconstructed from the WinBox `.jg` catalog and covers common tables, but exotic
 > tables/verbs may need a `PathOverride`/`FieldOverride`, and details may still change. For production
 > use prefer the [API](SSL-connection) or, on the WinBox channel, the

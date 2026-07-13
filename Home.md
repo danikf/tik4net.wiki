@@ -121,9 +121,9 @@ using (ITikConnection connection = ConnectionFactory.CreateConnection(TikConnect
   2. Support for [ordering lists](High-level-API-CRUD#move) of entities on the router
   3. Support for [merging collections](TikListMerge) with the state on the router (prepare the expected state, only the necessary operations are performed)
 * [Unit-testing support](Communication-debugging-&-testing) via `tik4net.testing` — `TikFakeConnection` tests all API levels without a live router
-* 🆕 **4.0** [Change tracking](Change-tracking) — `Save` diffs against the load-time snapshot and sends only changed fields; no-op saves skip the API call entirely
-* 🆕 **4.0** [Safe Mode](Safe-Mode) — `SafeModeTake()` / `SafeModeRelease()` / `SafeModeUnroll()` with automatic rollback-on-disconnect (lockout protection)
-* 🆕 **4.0** [MCP server](MCP-server) — run any command over any transport from an AI assistant (Claude Code/Desktop), with per-transport RAW protocol trace
+* 🆕 [Change tracking](Change-tracking) — `Save` diffs against the load-time snapshot and sends only changed fields; no-op saves skip the API call entirely
+* 🆕 [Safe Mode](Safe-Mode) — `SafeModeTake()` / `SafeModeRelease()` / `SafeModeUnroll()` with automatic rollback-on-disconnect (lockout protection)
+* 🆕 [MCP server](MCP-server) — run any command over any transport from an AI assistant (Claude Code/Desktop), with per-transport RAW protocol trace
 * **[tik4mcp](https://github.com/danikf/tik4mcp)** — standalone admin-grade MikroTik MCP server built on tik4net; multi-router inventory, RBAC, guardrails, and a production-oriented toolset for AI-assisted network management
 * Clean design, clear, well-documented code
 

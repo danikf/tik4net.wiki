@@ -118,7 +118,7 @@ conn.AssertWasSent("/ip/address/add");
 
 ## Save — update (existing entity)
 
-`Save` on an entity with an id calls `/set`. In 4.x, an entity that was **loaded** via any `Load*`
+`Save` on an entity with an id calls `/set`. An entity that was **loaded** via any `Load*`
 method carries a [change-tracking](Change-tracking) snapshot, so only changed fields are sent — no
 `/print` round-trip. An entity you constructed yourself (no snapshot) sends all writable fields.
 Register the entities for the load plus a `/set` handler:

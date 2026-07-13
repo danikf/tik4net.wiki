@@ -112,14 +112,14 @@ using (ITikConnection connection = ConnectionFactory.OpenConnection(TikConnectio
 
     // UPDATE — Save() on an entity that already has an Id performs an update
     entry.Comment = "updated by tik4net";
-    connection.Save(entry);                        // sends only changed fields (change tracking, 4.0)
+    connection.Save(entry);                        // sends only changed fields (change tracking)
 
     // DELETE
     connection.Delete(entry);
 }
 ```
 
-`Save<T>()` decides insert vs. update from whether the entity has an `Id`. In 4.0, an update sends
+`Save<T>()` decides insert vs. update from whether the entity has an `Id`. An update sends
 **only the fields that changed** since load, and a no-op `Save` skips the API call entirely
 (see [Change tracking](Change-tracking)).
 

@@ -17,7 +17,7 @@ that the active transport does not declare throws
 [`TikConnectionCapabilityNotSupportedException`](#checking-capabilities-at-runtime) instead of silently
 misbehaving.
 
-> 🆕 **4.0.0-alpha released.** `Api` / `ApiSsl` are fully stable. Every other transport below is **new in 4.0, released as [`v4.0.0-alpha`](https://github.com/danikf/tik4net/releases/tag/v4.0.0-alpha)** — tested and functional, but the API may still change before the final 4.0 release.
+> `Api` / `ApiSsl` are fully stable. Every other transport below ships in [`v4.0.0-alpha`](https://github.com/danikf/tik4net/releases/tag/v4.0.0-alpha) — tested and functional, but the API may still change before the final 4.0 release.
 
 ## Connection types
 

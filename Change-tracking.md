@@ -1,10 +1,8 @@
 # Change tracking
 
-> **4.x feature.** Change tracking is available from tik4net.entities 4.0.
-
 When you load an entity with any `Load*` method, tik4net takes an automatic **snapshot** of the entity's field values. When you subsequently call `Save`, the snapshot is diffed against the current state of the object and only the changed fields are sent to the router as a `/set` command. If nothing changed, the API call is skipped entirely.
 
-This eliminates the extra `LoadById` round-trip that 3.x performed before every update and reduces traffic on heavily modified rule lists.
+This eliminates an extra `LoadById` round-trip before every update and reduces traffic on heavily modified rule lists.
 
 ---
 
