@@ -22,7 +22,7 @@ Assert.AreEqual(1, list.Count());
 ---
 
 # Debugging communication under Visual Studio
-Since v 3.5 - complete communication is written to the Output window.
+When a debugger is attached, the complete communication is written to the Output window (`ApiConnection.DebugEnabled` defaults to `Debugger.IsAttached`).
 
 # Debugging communication
 If you want to see what is going to the router or see router response, you can hook **OnWriteRow** and **OnReadRow** on **ITikConnection** object.

@@ -1,4 +1,4 @@
-API-SSL connection is supported since tik4net 1.7.0.0. Certificate chain validation is not implemented — your communication will be encrypted, but security strength ultimately depends on your password.
+API-SSL (`TikConnectionType.ApiSsl`) is the binary MikroTik API over TLS. Certificate chain validation is not implemented — your communication will be encrypted, but security strength ultimately depends on your password.
 
 ## Why a certificate is required on MikroTik
 
