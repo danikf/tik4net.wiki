@@ -191,8 +191,13 @@ polling** (that's why CLI reports `Listen` but not `Streaming`):
 * `/path/listen` — re-reads the table on a timer and diffs snapshots by `.id`; an added/changed row fires
   your callback, a vanished `.id` fires a synthetic delete.
 * a monitor verb (`monitor-traffic`, `profile`, ping, …) — re-issues a one-shot
-  `:put [… once as-value]` every ~500 ms. Interactive-only verbs (`torch`) are rejected with guidance to
-  use the binary API.
+  `:put [… once as-value]` every ~500 ms. `torch` is rejected with guidance instead: its `as-value` form
+  prints nothing, and while its plain (non-`as-value`) terminal output *does* redraw real rows, they are
+  not reliably machine-parseable over a text terminal — the `Columns:` declaration omits fields the API
+  exposes (no `tx-packets`/`rx-packets`), a resolved port value embeds a space (`"23 (telnet)"`), and
+  column widths self-adjust per redraw frame. Use the binary API (`Streaming`) or WinBox Native
+  (`WinboxNative`/`WinboxNativeMac`, `Listen`) instead — the latter genuinely supports `/tool/torch`
+  (see below), since it decodes typed M2 fields rather than parsing text.
 
 ---
 

@@ -47,8 +47,8 @@ gets it natively.
 | Flag | Meaning |
 |---|---|
 | `Crud` | Create / read / update / delete of RouterOS records (`LoadAll`, `Save`, `Delete`). Every transport. |
-| `Listen` | Live `/path/listen` change notifications and async loads (`LoadAsync` / `LoadListenAsync` / `ExecuteAsync`). Native on the API; emulated by poll+diff on CLI / WinBox. |
-| `Streaming` | Streaming monitor windows that push successive snapshots (`ExecuteListWithDuration`, e.g. `/interface/monitor-traffic`, `/tool/torch`, `/tool/traceroute`, ping). |
+| `Listen` | Live `/path/listen` change notifications and async loads (`LoadAsync` / `LoadListenAsync` / `ExecuteAsync`). Native on the API; emulated by poll+diff on CLI / WinBox. Also covers the async monitor pattern for streaming-monitor commands (`/tool/torch`, `/interface/monitor-traffic`, …) — genuinely supported on WinBox Native via its `.jg` `query` windows (typed M2 fields, not text); on CLI, `torch` specifically is rejected (see [Command translation](Command-translation-on-non-API-transports#async--listen--monitor-on-cli)). |
+| `Streaming` | **Blocking, synchronous** streaming reads on a single command execution (`ExecuteListWithDuration`, e.g. `/interface/monitor-traffic`, `/tool/torch`, `/tool/traceroute`, ping). Binary API only — no other transport keeps a command exchange open for a blocking multi-row read; use the async pattern (`Listen`) there instead. |
 | `RawSentences` | Direct access to raw `!re` / `!done` / `!trap` sentences below the O/R mapper. |
 | `Tagging` | Per-command `.tag` multiplexing of concurrent commands on one channel (`CallCommandAsync`). |
 | `SafeMode` | Connection-bound RouterOS Safe Mode (`SafeModeTake` / `SafeModeRelease` / `SafeModeUnroll` / `SafeModeGet`) — see [Safe Mode](Safe-Mode). Requires a persistent, session-bound channel. |
