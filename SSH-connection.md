@@ -100,8 +100,11 @@ bool hasSafeMode = conn.Supports(TikConnectionCapability.SafeMode); // true
 ```
 
 `TikConnectionCapability.Streaming` (`ExecuteListWithDuration`) is **not** reported — use the API
-transport for that. Interactive-only commands (notably **`/tool/torch`**) surface a guiding error
-through the async error callback.
+transport for that (a blocking read within one command exchange isn't possible over a terminal). The
+async monitor pattern (`LoadAsync`/`ExecuteAsync`, `Listen`) does cover **`/tool/torch`**, though: its
+usual `once`/`as-value` snapshot form prints nothing, so it's driven by a dedicated
+`freeze-frame-interval`+`proplist` builder instead — see
+[Command translation](Command-translation-on-non-API-transports#async--listen--monitor-on-cli).
 
 ## Safe Mode
 

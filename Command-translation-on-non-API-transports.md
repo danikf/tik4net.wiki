@@ -191,13 +191,21 @@ polling** (that's why CLI reports `Listen` but not `Streaming`):
 * `/path/listen` — re-reads the table on a timer and diffs snapshots by `.id`; an added/changed row fires
   your callback, a vanished `.id` fires a synthetic delete.
 * a monitor verb (`monitor-traffic`, `profile`, ping, …) — re-issues a one-shot
-  `:put [… once as-value]` every ~500 ms. `torch` is rejected with guidance instead: its `as-value` form
-  prints nothing, and while its plain (non-`as-value`) terminal output *does* redraw real rows, they are
-  not reliably machine-parseable over a text terminal — the `Columns:` declaration omits fields the API
-  exposes (no `tx-packets`/`rx-packets`), a resolved port value embeds a space (`"23 (telnet)"`), and
-  column widths self-adjust per redraw frame. Use the binary API (`Streaming`) or WinBox Native
-  (`WinboxNative`/`WinboxNativeMac`, `Listen`) instead — the latter genuinely supports `/tool/torch`
-  (see below), since it decodes typed M2 fields rather than parsing text.
+  `:put [… once as-value]` every ~500 ms.
+* `torch` specifically — its `as-value` form (with `once` or `duration`) prints nothing at all, confirmed
+  live, so it's driven by two different torch-only parameters instead:
+  * `proplist=…` fixes the field set (the default columns omit `tx-packets`/`rx-packets`).
+  * `freeze-frame-interval=N` (with `duration` set to `2×N`, the minimum confirmed live to reliably flush
+    a frame) makes torch APPEND a discrete, terminated frame every N seconds instead of redrawing the
+    previous one in place over VT100 — turning the output into the same kind of parseable snapshot the
+    other monitors produce.
+
+  Two further wrinkles, both handled by the parser rather than avoided: RouterOS reorders the columns to
+  its own canonical order regardless of the requested `proplist` order (read back from each frame's own
+  `Columns:` declaration, not assumed), and `tx`/`rx` are formatted with a unit suffix (`"599.9Mbps"`,
+  `"3.7kbps"`) rather than the raw bps integer the API returns, converted on parse. A resolved port value
+  can still embed a space (`"23 (telnet)"`) — the annotation is consumed and discarded. Confirmed working
+  live over all four CLI transports (Telnet, SSH, MACTelnet, WinBox CLI).
 
 ---
 

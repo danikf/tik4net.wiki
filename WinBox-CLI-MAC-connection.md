@@ -99,9 +99,12 @@ bool hasSafeMode = conn.Supports(TikConnectionCapability.SafeMode); // true
 ```
 
 `TikConnectionCapability.Streaming` (`ExecuteListWithDuration`) is **not** reported — use the API transport
-for that. Interactive-only commands (notably **`/tool/torch`**, no `as-value` snapshot) surface a guiding
-error through the async error callback. Polling over the MAC layer is slow (per-packet ACKs) — prefer the TCP
-[WinBox CLI](WinBox-CLI-connection) or [SSL API](SSL-connection) for high-rate monitoring when routable.
+for that (a blocking read within one command exchange isn't possible over a terminal). The async monitor
+pattern (`Listen`) does cover **`/tool/torch`**, though, via a dedicated `freeze-frame-interval`+`proplist`
+builder (its usual `once`/`as-value` snapshot form prints nothing) — see
+[Command translation](Command-translation-on-non-API-transports#async--listen--monitor-on-cli). Polling
+over the MAC layer is slow (per-packet ACKs) — prefer the TCP [WinBox CLI](WinBox-CLI-connection) or
+[SSL API](SSL-connection) for high-rate monitoring when routable.
 
 ## Notes
 
