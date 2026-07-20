@@ -2,7 +2,7 @@
 
 > ⚠️ **Alpha-preview** — ships in [`v4.0.0-alpha`](https://github.com/danikf/tik4net/releases/tag/v4.0.0-alpha). This transport is the newest and least battle-tested in tik4net. The API/field
 > mapping is reconstructed from the WinBox `.jg` catalog and covers common tables, but exotic
-> tables/verbs may need a `PathOverride`/`FieldOverride`, and details may still change. For production
+> tables/verbs may need a [session mapping](#session-mappings), and details may still change. For production
 > use prefer the [API](SSL-connection) or, on the WinBox channel, the
 > [WinBox CLI](WinBox-CLI-connection) transport. Bug reports and mapping fixes are welcome.
 
@@ -30,14 +30,15 @@ using (var conn = ConnectionFactory.OpenConnection(
 ```
 
 Via `TikConnectionSetup` — the recommended way, because its `configure` callback runs **before** the
-connection opens, which is exactly where the mapping overrides below must be set:
+connection opens, which is exactly where the [session mappings](#session-mappings) below must be set:
 
 ```cs
 var setup = new TikConnectionSetup("192.168.4.1", "admin", "");
 
 using (var conn = setup.CreateWinboxNativeConnection(c =>
 {
-    c.PathOverride("/ppp/secret", new[] { 27, 101 });
+    // WinBox menu:  PPP ▸ Secrets ▸ (window) PPP Secret     API path: /ppp/secret
+    c.PathAlias("/ppp/secret", "/ppp/secrets/ppp-secret");
     c.CatalogCachePath = @"C:\ProgramData\myapp\winbox-cache";
 }))
 {
@@ -81,6 +82,41 @@ back) — and that mapping is genuinely awkward for two reasons:
    `/system/resource`). WinBox never stores the API leaf, so the two cannot be derived from each other
    mechanically in every case.
 
+### The three names of one thing
+
+Every table and field in this transport has **three** identities, and it helps to keep them apart:
+
+```mermaid
+flowchart TB
+    subgraph see["What a human can see"]
+        gui["<b>WinBox GUI</b><br/>menu: PPP ▸ Secrets<br/>window title: PPP Secret<br/>field caption: MAC Address"]
+        api["<b>RouterOS API / CLI</b><br/>path: /ppp/secret<br/>field: mac-address"]
+    end
+    subgraph wire["What the M2 wire needs"]
+        m2["<b>WinBox M2</b><br/>handler: [20,12]<br/>field key: 0xFF0001"]
+    end
+
+    api -->|"label normalizer<br/>lower-case · spaces to '-' · drop '.'"| gui
+    gui -->|"router's own .jg catalog<br/>(menu tree to handler / key)"| m2
+
+    api -.->|"PathAlias · UseGuiNames<br/>text — survives upgrades"| gui
+    api -.->|"PathOverride · FieldOverride<br/>numbers — re-verify per version"| m2
+```
+
+The GUI label is the **stable bridge**: it changes rarely, it is printed on your screen, and the router's
+own `.jg` already ties it to the number. That is why every mapping tik4net ships — and every hook it offers
+you — is written in labels, with the numbers looked up behind them.
+
+A **menu-label path** is just the window's breadcrumb plus its record label, lower-cased with spaces as
+dashes. This is the spelling `PathAlias` (below) expects:
+
+| What WinBox shows | Menu-label path | API path |
+|---|---|---|
+| IP ▸ DNS ▸ Static → window *DNS Static Entry* | `/ip/dns/dns-static-entry` | `/ip/dns/static` |
+| PPP ▸ Secrets → window *PPP Secret* | `/ppp/secrets/ppp-secret` | `/ppp/secret` |
+| System ▸ Resources → window *Resources* | `/system/resources/resources` | `/system/resource` |
+| IP ▸ Firewall ▸ Connections → window *Connection* | `/ip/firewall/connection` | `/ip/firewall/connection` — identical, the clean case |
+
 ### How tik4net solves it
 
 The design splits the mapping by **stability**, so the volatile half is always read live and only the stable
@@ -103,33 +139,59 @@ field type — e.g. an IP packs to a `u32`, an interface reference resolves to/f
 If a field name or path can't be resolved (an unusual label, or a table the built-in dictionary doesn't
 cover), the connection **throws a guiding exception** rather than guessing:
 
-* unknown **path** → `TikNoSuchCommandException` ("no M2 handler mapping for path … — add a `PathOverride` or
-  use a WinboxCli connection")
+* unknown **path** → `TikNoSuchCommandException` ("no M2 handler mapping for path … — add a `PathAlias` for
+  the WinBox menu labels, a `PathOverride` for a raw handler, or use a WinboxCli connection")
 * unknown **field** → `WinboxFieldResolutionException` ("cannot resolve API field … — add a `FieldOverride`
   or use a WinboxCli connection")
 
-You resolve these per session with the overrides below.
+You resolve these per session with the mappings below.
 
-## Session overrides
+## Session mappings
 
-Both overrides take priority over the live catalog and the built-in dictionary, and are keyed on **stable
-text** so they survive router upgrades.
+All of these take priority over the built-in dictionary and must be set **before `Open`**. They differ in
+one important way — whether you pin **text** or a **number**:
 
 ```cs
 using tik4net.WinboxNative;
 
 var conn = new WinboxNativeConnection();
 
-// 1) Map an API path to a WinBox handler [major, minor] when the built-in alias doesn't cover it.
-conn.PathOverride("/ppp/secret", new[] { 27, 101 });
+// 1) PREFERRED — teach it a path by the labels WinBox shows you.
+//    WinBox menu:  PPP ▸ Secrets ▸ (window) PPP Secret
+conn.PathAlias("/ppp/secret", "/ppp/secrets/ppp-secret");
 
-// 2) Map an API field name to its numeric M2 key for a given path.
+// 2) Accept GUI spelling for paths and field names ("MAC Address" → mac-address,
+//    "Dst. Address" → dst-address, "/IP/Firewall/Filter"). Off by default.
+conn.UseGuiNames = true;
+
+// 3) Escape hatch — pin a field to its numeric M2 key.
 conn.FieldOverride("/ip/hotspot/user", "mac-address", 0x1);
+
+// 4) Escape hatch — pin a whole path to a raw handler [major, minor].
+conn.PathOverride("/tool/sniffer", new[] { 27, 101 });
 
 conn.Open("192.168.4.1", "admin", "");
 ```
 
-> **Tip — finding the numbers.** The `.jg` catalogs WinBox caches under
+**`PathAlias` survives router upgrades; `PathOverride` / `FieldOverride` do not.** An alias pins only the
+label path — the handler behind it is still read live from that router's `.jg`, so a RouterOS release that
+renumbers the handler changes nothing for you. The numeric overrides pin a value that can move between
+versions, so re-verify them after an upgrade. Reach for them only when the label route can't work: the
+window has no entry in the menu tree, or its label is ambiguous.
+
+Resolution order for a path, highest first:
+
+1. `PathOverride` — taken at face value (also bypasses interface subtype filtering)
+2. direct `.jg` hit — the menu label already equals the API leaf
+3. `PathAlias` — your text alias, resolved against the live `.jg` map
+4. the built-in shipped alias dictionary
+5. `UseGuiNames` retry — the name is pushed through the label normalizer and steps 1–4 run again
+
+Fields resolve the same way (`FieldOverride` → shipped API alias → universal keys → live `.jg` → GUI-name
+retry). A name that resolves verbatim is never re-normalized, and decoded output always comes back in
+canonical API names regardless of how you addressed the request.
+
+> **Tip — finding the numbers.** Needed only for the numeric escape hatches. The `.jg` catalogs WinBox caches under
 > `%APPDATA%\MikroTik\WinBox\<version>\*.jg` (and the copy tik4net caches under `CatalogCachePath`) are plain
 > JavaScript object literals: a window's `path:[a,b]` is the handler, and a field's `id:'s10006'` encodes the
 > key (`0x10006`) and type (`s`=string). Match the window/field by its label to read off the numbers.
@@ -185,9 +247,9 @@ for an override.
   hardware (e.g. `/system/health` on a CHR/VM has no sensors to report), and a few fields are exposed only
   by the API/CLI and never by the WinBox window (e.g. health `state` / `state-after-reboot`). Read those
   over the [API](SSL-connection).
-* **Exotic tables / verbs** the built-in text bridge doesn't cover — add a `PathOverride` / `FieldOverride`
-  (above), or fall back to [WinBox CLI](WinBox-CLI-connection), which accepts any command the router's CLI
-  does.
+* **Exotic tables / verbs** the built-in text bridge doesn't cover — add a
+  [session mapping](#session-mappings) (`PathAlias` first, the numeric overrides as a fallback), or fall
+  back to [WinBox CLI](WinBox-CLI-connection), which accepts any command the router's CLI does.
 * **Protocol-model features** — no Streaming / RawSentences / Tagging / RawCommand; the M2 model has no
   equivalent. Use `Api` / `ApiSsl` for those. See the
   [capability matrix](Connection-types-and-capabilities#capability-matrix).

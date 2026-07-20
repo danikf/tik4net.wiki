@@ -217,7 +217,7 @@ See [WinBox-Native-connection](WinBox-Native-connection) for the full mapping st
 
 | Translation | From | To | Source |
 |---|---|---|---|
-| Path → handler | `/ip/firewall/filter` | `[20, 3]` | live `.jg` menu tree + shipped aliases + `PathOverride` |
+| Path → handler | `/ip/firewall/filter` | `[20, 3]` | live `.jg` menu tree + shipped aliases + session `PathAlias` (text) / `PathOverride` (raw handler) |
 | Field name ↔ key | `src-address` | `0x…` key | live `.jg` field table + seeds + aliases + `FieldOverride` |
 | Verb → M2 command | `print`/`set`/`add`/`remove`/`move` | `getall`/`set`/`add`/`remove`/`move` cmd | hard-coded protocol constants |
 | Value encode/decode | `192.168.1.1/24`, `AA:BB:…`, enum | u32 addr+mask, 6 raw bytes, numeric index/ref-id | `.jg` field *type* (`WinboxFieldResolver`) |
@@ -329,6 +329,10 @@ The input name is matched verbatim first; only if that misses is the existing la
 (so spaces, underscores, abbreviation dots and case all fold to the API form). It is **opt-in per
 connection** so it never clashes with strict resolution; session `FieldOverride`/`PathOverride` are checked
 first and always win; and decoded output always uses canonical API names regardless of the flag.
+
+To map a whole *path* by its GUI labels — rather than just tolerate GUI spelling of one the library already
+knows — use `PathAlias("/ppp/secret", "/ppp/secrets/ppp-secret")`; see
+[Session mappings](WinBox-Native-connection#session-mappings).
 Because the resolver dictionaries are already case-insensitive, what `UseGuiNames` really adds is folding
 the WinBox **separators** (space / `_` → `-`, `.` dropped) on the input side.
 

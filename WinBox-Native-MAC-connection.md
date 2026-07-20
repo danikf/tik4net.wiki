@@ -2,7 +2,7 @@
 
 > ⚠️ **Alpha-preview** — ships in [`v4.0.0-alpha`](https://github.com/danikf/tik4net/releases/tag/v4.0.0-alpha). Same maturity caveat as [WinBox Native](WinBox-Native-connection): the API ↔ M2
 > mapping is reconstructed from the WinBox `.jg` catalog and covers common tables, but exotic tables/verbs
-> may need a `PathOverride`/`FieldOverride`. On top of that this transport rides the **MAC layer**, which is
+> may need a [session mapping](WinBox-Native-connection#session-mappings). On top of that this transport rides the **MAC layer**, which is
 > slower and lossier than TCP (UDP with per-packet ACKs). For production prefer the
 > [API](SSL-connection); when you need the WinBox channel without an IP route, the encrypted
 > [WinBox CLI over MAC](WinBox-CLI-MAC-connection) is the more battle-tested option.
@@ -59,7 +59,8 @@ conn.Open("192.168.4.1", "admin", "");
 ```
 
 Direct construction also exposes the same knobs as the TCP native transport — `ConnectTimeout`,
-`CatalogCachePath`, and the `PathOverride` / `FieldOverride` mapping overrides (set them **before** `Open`):
+`CatalogCachePath`, and the [session mappings](WinBox-Native-connection#session-mappings) (set them
+**before** `Open`):
 
 ```cs
 using tik4net.WinboxNativeMac;
@@ -70,7 +71,8 @@ var conn = new WinboxNativeMacConnection
     ConnectTimeout   = 15000,
     CatalogCachePath = @"C:\ProgramData\myapp\winbox-cache",
 };
-conn.PathOverride("/ppp/secret", new[] { 27, 101 });
+// WinBox menu:  PPP ▸ Secrets ▸ (window) PPP Secret     API path: /ppp/secret
+conn.PathAlias("/ppp/secret", "/ppp/secrets/ppp-secret");
 conn.Open("192.168.4.1", "admin", "");
 ```
 

@@ -62,7 +62,9 @@ All new transports implement the same `ITikConnection` / `LoadAll<T>()` / `Save<
 * **[Safe Mode](Safe-Mode)** — `SafeModeTake()` / `SafeModeRelease()` / `SafeModeUnroll()` with automatic rollback-on-disconnect, across API / CLI / WinBox transports.
 * **Capability model** — `TikConnectionCapability` flags + `Supports` / `Require`; unsupported features fail closed with `TikConnectionCapabilityNotSupportedException`.
 * **Raw command pass-through** — `connection.CreateRawCommand(raw)` sends a payload in the transport's own dialect. See [Command translation](Command-translation-on-non-API-transports#raw-command-pass-through-createrawcommand).
-* **WinBox Native addressing by GUI names** — opt-in `connection.UseGuiNames = true`.
+* **WinBox Native addressing by GUI names** — opt-in `connection.UseGuiNames = true`, plus
+  `PathAlias(apiPath, winboxMenuPath)` to map a whole path by the labels WinBox shows (upgrade-safe, unlike
+  the numeric `PathOverride`). See [Session mappings](WinBox-Native-connection#session-mappings).
 * **[MCP server](MCP-server)** — drive any command over any transport from an AI assistant.
 
 > ⚠️ The non-API transports are **alpha previews** and the whole 4.0.0 line is still in development —
