@@ -191,6 +191,54 @@ Fields resolve the same way (`FieldOverride` → shipped API alias → universal
 retry). A name that resolves verbatim is never re-normalized, and decoded output always comes back in
 canonical API names regardless of how you addressed the request.
 
+### Addressing entirely by GUI labels
+
+With `UseGuiNames = true` you can drive the connection **without knowing a single RouterOS API identifier** —
+type the path the way the WinBox menu spells it and the field the way its caption reads:
+
+```cs
+using System;
+using System.Linq;
+using tik4net;
+using tik4net.WinboxNative;
+
+var conn = new WinboxNativeConnection { UseGuiNames = true };   // set BEFORE Open
+conn.Open("192.168.4.1", "admin", "");
+
+// Path spelled as the menu tree shows it: "/IP/Firewall/Filter" → /ip/firewall/filter
+var rules = conn.CreateCommand("/IP/Firewall/Filter/print").ExecuteList();
+
+foreach (var row in rules)
+    Console.WriteLine(row.GetResponseFieldOrDefault("src-address", "(any)"));   // ← canonical API names on output
+
+// Field names spelled as the window captions read.
+var id = rules.First().GetResponseField(".id");
+conn.CreateCommandAndParameters("/IP/Firewall/Filter/set",
+        ".id", id,
+        "Src._Address", "10.0.0.0/24",      // "Src._Address", "Src. Address" and "src-address" all fold the same
+        "Dst. Address", "192.168.88.0/24")
+    .ExecuteNonQuery();
+```
+
+Three things to keep in mind:
+
+* **It is input-only.** Decoded rows always come back with canonical API field names (`src-address`), never
+  the GUI caption — so the O/R mapper and any existing parsing code keep working unchanged.
+* **Verbatim wins.** A name that resolves as-is is never re-normalized, so turning the flag on cannot change
+  the meaning of code that already used API names.
+* **It is a convenience, not a second addressing scheme.** The normalizer only folds separators (space / `_`
+  → `-`, abbreviation `.` dropped, case). A label that does not reduce to the API name that way — e.g.
+  *"Tx"* → `tx-byte` — needs the built-in alias, a `FieldOverride`, or a `PathAlias` for a whole path.
+
+> **Note — this is not `CreateRawCommand`.** Raw pass-through is a *CLI* feature: it hands your text to the
+> router's command line, so it exists on the API and CLI transports (including
+> [WinBox CLI](WinBox-CLI-connection)) and its payload is RouterOS CLI syntax, never WinBox labels.
+> WinBox **Native** speaks binary M2 key–value messages, which have no textual raw form at all — it reports
+> `Crud | Listen | SafeMode` and no `RawCommand`, so `CreateRawCommand` on it throws
+> `TikConnectionCapabilityNotSupportedException` (fail-closed). Label addressing, as above, is the native
+> equivalent: it skips the *API-name* step, not the mapping. If you need a command the native mapping doesn't
+> cover at all, switch to [WinBox CLI](WinBox-CLI-connection) and send CLI text.
+
 > **Tip — finding the numbers.** Needed only for the numeric escape hatches. The `.jg` catalogs WinBox caches under
 > `%APPDATA%\MikroTik\WinBox\<version>\*.jg` (and the copy tik4net caches under `CatalogCachePath`) are plain
 > JavaScript object literals: a window's `path:[a,b]` is the handler, and a field's `id:'s10006'` encodes the
