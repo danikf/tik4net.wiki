@@ -52,13 +52,15 @@ using (var conn = await setup.CreateWinboxNativeConnectionAsync())
 }
 ```
 
-Direct construction also works (set the properties below, then `Open`):
+`ConnectTimeout` can also be set on the `TikConnectionSetup` instance itself, which flows into the
+connection:
 
 ```cs
-using tik4net.WinboxNative;
-
-var conn = new WinboxNativeConnection { ConnectTimeout = 10000 };
-conn.Open("192.168.4.1", "admin", "");
+var setup = new TikConnectionSetup("192.168.4.1", "admin", "") { ConnectTimeout = TimeSpan.FromSeconds(10) };
+using (var conn = setup.CreateWinboxNativeConnection())
+{
+    // ...
+}
 ```
 
 ## Why a native mode at all?
@@ -152,25 +154,27 @@ All of these take priority over the built-in dictionary and must be set **before
 one important way — whether you pin **text** or a **number**:
 
 ```cs
-using tik4net.WinboxNative;
+var setup = new TikConnectionSetup("192.168.4.1", "admin", "");
 
-var conn = new WinboxNativeConnection();
+using (var conn = setup.CreateWinboxNativeConnection(c =>
+{
+    // 1) PREFERRED — teach it a path by the labels WinBox shows you.
+    //    WinBox menu:  PPP ▸ Secrets ▸ (window) PPP Secret
+    c.PathAlias("/ppp/secret", "/ppp/secrets/ppp-secret");
 
-// 1) PREFERRED — teach it a path by the labels WinBox shows you.
-//    WinBox menu:  PPP ▸ Secrets ▸ (window) PPP Secret
-conn.PathAlias("/ppp/secret", "/ppp/secrets/ppp-secret");
+    // 2) Accept GUI spelling for paths and field names ("MAC Address" → mac-address,
+    //    "Dst. Address" → dst-address, "/IP/Firewall/Filter"). Off by default.
+    c.UseGuiNames = true;
 
-// 2) Accept GUI spelling for paths and field names ("MAC Address" → mac-address,
-//    "Dst. Address" → dst-address, "/IP/Firewall/Filter"). Off by default.
-conn.UseGuiNames = true;
+    // 3) Escape hatch — pin a field to its numeric M2 key.
+    c.FieldOverride("/ip/hotspot/user", "mac-address", 0x1);
 
-// 3) Escape hatch — pin a field to its numeric M2 key.
-conn.FieldOverride("/ip/hotspot/user", "mac-address", 0x1);
-
-// 4) Escape hatch — pin a whole path to a raw handler [major, minor].
-conn.PathOverride("/tool/sniffer", new[] { 27, 101 });
-
-conn.Open("192.168.4.1", "admin", "");
+    // 4) Escape hatch — pin a whole path to a raw handler [major, minor].
+    c.PathOverride("/tool/sniffer", new[] { 27, 101 });
+}))
+{
+    // ...
+}
 ```
 
 **`PathAlias` survives router upgrades; `PathOverride` / `FieldOverride` do not.** An alias pins only the
@@ -200,10 +204,9 @@ type the path the way the WinBox menu spells it and the field the way its captio
 using System;
 using System.Linq;
 using tik4net;
-using tik4net.WinboxNative;
 
-var conn = new WinboxNativeConnection { UseGuiNames = true };   // set BEFORE Open
-conn.Open("192.168.4.1", "admin", "");
+var setup = new TikConnectionSetup("192.168.4.1", "admin", "");
+using var conn = setup.CreateWinboxNativeConnection(c => c.UseGuiNames = true);   // set BEFORE Open
 
 // Path spelled as the menu tree shows it: "/IP/Firewall/Filter" → /ip/firewall/filter
 var rules = conn.CreateCommand("/IP/Firewall/Filter/print").ExecuteList();
@@ -226,8 +229,8 @@ conn.CreateCommandAndParameters("/IP/Firewall/Filter/set",
 read the flag at that moment, so you can scope it to a single call and keep the rest of the session strict:
 
 ```cs
-var conn = new WinboxNativeConnection();          // strict by default
-conn.Open("192.168.4.1", "admin", "");
+var setup = new TikConnectionSetup("192.168.4.1", "admin", "");
+using var conn = setup.CreateWinboxNativeConnection();          // strict by default
 
 conn.CreateCommand("/ip/firewall/filter/print").ExecuteList();   // strict API names
 
@@ -278,10 +281,9 @@ Three things to keep in mind:
 The fetched `.jg` set is cached per router version so it isn't downloaded on every connect:
 
 ```cs
-var conn = new WinboxNativeConnection
-{
-    CatalogCachePath = @"C:\ProgramData\myapp\winbox-cache"  // default: %TEMP%\tik4net
-};
+var setup = new TikConnectionSetup("192.168.4.1", "admin", "");
+using var conn = setup.CreateWinboxNativeConnection(c =>
+    c.CatalogCachePath = @"C:\ProgramData\myapp\winbox-cache");  // default: %TEMP%\tik4net
 ```
 
 Files land in `<CatalogCachePath>\<routerVersion>\*.jg`. **Only the base `roteros.jg` is required**; the

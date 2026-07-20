@@ -34,9 +34,9 @@ Enable the SSH service on the router (enabled by default on most installs):
 using tik4net;
 using tik4net.Ssh;
 
-using (var conn = new SshConnection())
+var setup = new TikConnectionSetup("192.168.4.1", "admin", "");
+using (var conn = setup.CreateSshConnection())
 {
-    conn.Open("192.168.4.1", "admin", "");
     var ifaces = conn.LoadAll<tik4net.Objects.Interface.Interface>().ToList();
     Console.WriteLine($"Found {ifaces.Count} interfaces");
 }
@@ -82,8 +82,8 @@ using (var conn = ConnectionFactory.OpenConnection(
 }
 ```
 
-This is only needed for the `TikConnectionType.Ssh` factory path — `new SshConnection()` and
-`setup.CreateSshConnection()` work without it.
+This is only needed for the `TikConnectionType.Ssh` factory path — `setup.CreateSshConnection()` works
+without it.
 
 ## Capability
 

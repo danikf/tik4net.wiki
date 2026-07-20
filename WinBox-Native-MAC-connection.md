@@ -52,28 +52,42 @@ the host). If you already know the router's MAC, skip the wait — and avoid dis
 `RouterMac`:
 
 ```cs
-using tik4net.WinboxNativeMac;
+using tik4net;
 
-var conn = new WinboxNativeMacConnection { RouterMac = "AA:BB:CC:DD:EE:FF" };
-conn.Open("192.168.4.1", "admin", "");
+var setup = new TikConnectionSetup("192.168.4.1", "admin", "");
+using (var conn = setup.CreateWinboxNativeMacConnection(c => c.RouterMac = "AA:BB:CC:DD:EE:FF"))
+{
+    // ...
+}
 ```
 
-Direct construction also exposes the same knobs as the TCP native transport — `ConnectTimeout`,
-`CatalogCachePath`, and the [session mappings](WinBox-Native-connection#session-mappings) (set them
-**before** `Open`):
+`TikConnectionSetup.CreateWinboxNativeMacConnection` is the supported way to build this transport — its
+`configure` callback exposes the same knobs as the TCP native transport (`RouterMac`, `ConnectTimeout`,
+`CatalogCachePath`) and the [session mappings](WinBox-Native-connection#session-mappings), all of which
+must be set **before** the connection opens (which is exactly when the callback runs):
 
 ```cs
-using tik4net.WinboxNativeMac;
+using tik4net;
 
-var conn = new WinboxNativeMacConnection
+var setup = new TikConnectionSetup("192.168.4.1", "admin", "");
+
+using (var conn = setup.CreateWinboxNativeMacConnection(c =>
 {
-    RouterMac        = "AA:BB:CC:DD:EE:FF",
-    ConnectTimeout   = 15000,
-    CatalogCachePath = @"C:\ProgramData\myapp\winbox-cache",
-};
-// WinBox menu:  PPP ▸ Secrets ▸ (window) PPP Secret     API path: /ppp/secret
-conn.PathAlias("/ppp/secret", "/ppp/secrets/ppp-secret");
-conn.Open("192.168.4.1", "admin", "");
+    c.RouterMac        = "AA:BB:CC:DD:EE:FF";
+    c.ConnectTimeout   = 15000;
+    c.CatalogCachePath = @"C:\ProgramData\myapp\winbox-cache";
+    // WinBox menu:  PPP ▸ Secrets ▸ (window) PPP Secret     API path: /ppp/secret
+    c.PathAlias("/ppp/secret", "/ppp/secrets/ppp-secret");
+}))
+{
+    // ...
+}
+
+// async
+using (var conn2 = await setup.CreateWinboxNativeMacConnectionAsync(c => c.RouterMac = "AA:BB:CC:DD:EE:FF"))
+{
+    // ...
+}
 ```
 
 ## The API ↔ WinBox mapping

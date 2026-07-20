@@ -91,17 +91,19 @@ precedence rules (callback wins if set, else `AllowInvalidCertificate`, else str
 and a pinning example. Both properties are read by `CreateRestSslConnection()` /
 `CreateRestSslConnectionAsync()`.
 
-If you construct `RestConnection` directly instead of via `TikConnectionSetup`, the same two knobs
-are constructor parameters:
+`RestConnection` is only constructible through `TikConnectionSetup` (or `ConnectionFactory`) — set the
+two knobs on the setup instance before calling `CreateRestSslConnection()`:
 
 ```cs
-using tik4net.Rest;
+using tik4net;
 
-using var conn = new RestConnection(
-    useSsl: true,
-    allowInvalidCert: false,
-    certificateValidationCallback: (sender, cert, chain, errors) =>
-        cert.GetCertHashString() == expectedPinnedThumbprint);
+var setup = new TikConnectionSetup("192.168.4.1", "admin", "")
+{
+    AllowInvalidCertificate = false,
+    CertificateValidationCallback = (sender, cert, chain, errors) =>
+        cert.GetCertHashString() == expectedPinnedThumbprint,
+};
+using var conn = setup.CreateRestSslConnection();
 ```
 
 ## Capability

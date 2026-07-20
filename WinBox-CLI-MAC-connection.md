@@ -52,10 +52,13 @@ MNDP discovery waits up to 5 seconds. If you already know the router's MAC addre
 setting `RouterMac` — this also noticeably speeds up the connection:
 
 ```cs
-using tik4net.WinboxCliMac;
+using tik4net;
 
-var conn = new WinboxCliMacConnection { RouterMac = "AA:BB:CC:DD:EE:FF" };
-conn.Open("192.168.4.1", "admin", "");
+var setup = new TikConnectionSetup("192.168.4.1", "admin", "");
+using (var conn = setup.CreateWinboxCliMacConnection(routerMac: "AA:BB:CC:DD:EE:FF"))
+{
+    // ...
+}
 ```
 
 ## Using `TikConnectionSetup`
