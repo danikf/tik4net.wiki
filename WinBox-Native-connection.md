@@ -220,6 +220,35 @@ conn.CreateCommandAndParameters("/IP/Firewall/Filter/set",
     .ExecuteNonQuery();
 ```
 
+#### Turning it on and off per command
+
+`UseGuiNames` is **not** a connect-time setting — the path and field resolvers are built per operation and
+read the flag at that moment, so you can scope it to a single call and keep the rest of the session strict:
+
+```cs
+var conn = new WinboxNativeConnection();          // strict by default
+conn.Open("192.168.4.1", "admin", "");
+
+conn.CreateCommand("/ip/firewall/filter/print").ExecuteList();   // strict API names
+
+conn.UseGuiNames = true;                          // ← labels accepted from here on
+conn.CreateCommandAndParameters("/IP/Firewall/Filter/set", ".id", id, "Src. Address", "10.0.0.0/24")
+    .ExecuteNonQuery();
+conn.UseGuiNames = false;                         // ← back to strict
+```
+
+What decides is the flag's value at **execute** time, not when the command object was created — so this
+also works:
+
+```cs
+var cmd = conn.CreateCommand("/IP/Firewall/Filter/print");
+conn.UseGuiNames = true;
+var rows = cmd.ExecuteList();                     // resolved with GUI names
+```
+
+> Because this is mutable connection state, don't toggle it while the same connection is in use from
+> another thread — in that case set it once before first use.
+
 Three things to keep in mind:
 
 * **It is input-only.** Decoded rows always come back with canonical API field names (`src-address`), never
