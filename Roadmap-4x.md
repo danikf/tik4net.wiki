@@ -19,6 +19,11 @@ listed here (see [History](History) for the full release notes):
 * Connection [capability model](Connection-types-and-capabilities) — `Supports` / `Require`, fail-closed
 * [MCP server](MCP-server) — run any command over any transport from an AI assistant
 
+## ✅ Shipped in 4.0.0-alpha2
+
+* **Package consolidation** — the O/R mapper moved into the main `tik4net` package; `tik4net.objects` /
+  `tik4net.entities` are no longer published. See [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0).
+
 ---
 
 ## TikLink — async fluent API
@@ -100,6 +105,26 @@ Drop legacy targets (net35 / net40 / netcoreapp1.x are already gone as of 3.6). 
 MikroTik increasingly uses property values that typed enums cannot represent: negations (`!dynamic`), comma-separated combinations, version-dependent strings. A `TikValue` wrapper struct could expose these naturally while staying implicit-convertible from `string`.
 
 > This would be a **breaking change** to the entity model. We will evaluate scope and migration cost before committing.
+
+---
+
+## 📋 Release chores before 4.0.0 stable
+
+Maintainer checklist — things that cannot be automated and are easy to forget.
+
+* **Deprecate the `tik4net.entities` package on nuget.org.** ⚠️ **Manual, web UI only.**
+  There is no CLI command for this — `dotnet nuget` only offers `delete / push / verify / trust / sign / why`,
+  so it cannot be scripted into the publish workflow.
+  * Where: [nuget.org](https://www.nuget.org/packages/tik4net.entities) → *Manage package* → *Deprecation*
+  * Reason: **Legacy**, alternate package: **`tik4net`**
+  * **Do this after 4.0.0 stable ships**, not during the alphas — the alternate-package pointer
+    should resolve to a stable version.
+  * Background: `tik4net.entities` was the mapper's package ID for the 4.0 alphas only. Since
+    `4.0.0-alpha2` the mapper ships inside `tik4net`, so the ID is dead. No replacement package is
+    published for it — a single alpha does not justify a permanent empty package on nuget.org.
+  * The same applies to `tik4net.objects` **if** that ID is ever recovered (it is currently held by
+    a third party, see [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0)). That one *does* have
+    real 3.x users, so a forwarding package is worth reconsidering there.
 
 ---
 
