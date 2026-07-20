@@ -14,18 +14,20 @@ low-level and ADO.NET-like APIs are on the [CRUD examples for all APIs](CRUD-exa
 ```
 dotnet new console -n MyTikApp
 cd MyTikApp
-dotnet add package tik4net.entities
+dotnet add package tik4net
 ```
 
-`tik4net.entities` is the high-level O/R mapper; it pulls in the core `tik4net` package automatically.
-You only need the other packages for specific scenarios:
+That single package contains both APIs — the low-level / ADO.NET-like one and the high-level O/R
+mapper used in this tutorial. You only need the other packages for specific scenarios:
 
 | Package | When you need it |
 |---|---|
-| `tik4net` | low-level / ADO.NET-like API only, no typed entities |
-| `tik4net.entities` | typed entities + CRUD (**this tutorial**) |
+| `tik4net` | everything above — typed entities + CRUD and the low-level API (**this tutorial**) |
 | `tik4net.ssh` | the `Ssh` transport (separate because of the `Renci.SshNet` dependency) |
 | `tik4net.testing` | unit tests without a live router (`TikFakeConnection`) |
+
+> Up to 4.0 the O/R mapper was published separately — as `tik4net.objects` in the 3.x line, then
+> briefly as `tik4net.entities`. Both are obsolete; see [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0).
 
 > **RouterOS setup:** the default `Api` transport needs the API service enabled on the router
 > (`/ip/service` → `api`, TCP port 8728). It is enabled by default on most installs. The `Api`

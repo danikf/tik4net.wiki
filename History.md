@@ -1,5 +1,18 @@
 # Version history
 
+## 4.0.0-alpha2 (2026-07)
+
+### ⚠️ Packaging change
+
+* **The O/R mapper is now part of the `tik4net` package.** It used to be published separately —
+  as `tik4net.objects` throughout 3.x, then as `tik4net.entities` for `4.0.0-alpha`. The
+  `tik4net` package now contains both `tik4net.dll` and `tik4net.objects.dll`.
+* **No source changes needed.** Namespaces (`tik4net.Objects`, …) and assembly names are unchanged;
+  only the NuGet package layout changed.
+* **If you are upgrading, remove any `PackageReference` to `tik4net.objects` or `tik4net.entities`** —
+  leaving them in place causes an assembly conflict. See [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0).
+* Packages published from now on: `tik4net`, `tik4net.ssh`, `tik4net.testing`, `tik4net.mcp`.
+
 ## 4.0.0-alpha (2026-06-17)
 
 First public release of the 4.x line. All packages published on [NuGet.org](https://www.nuget.org/profiles/danikf): `tik4net`, `tik4net.entities`, `tik4net.ssh`, `tik4net.testing`, `tik4net.mcp`.
@@ -64,7 +77,7 @@ All new transports implement the same `ITikConnection` / `LoadAll<T>()` / `Save<
 * `LoadListen<T>` renamed to `LoadListenAsync<T>` for naming consistency with `LoadAsync`.
 
 ### Packages
-* **Three separate NuGet packages** — `tik4net`, `tik4net.entities`, `tik4net.testing`. Installing `tik4net.entities` automatically pulls in `tik4net`. (Note: the assembly file is still named `tik4net.objects.dll`; only the NuGet package ID changed.)
+* **Three separate NuGet packages** — `tik4net`, `tik4net.entities`, `tik4net.testing`. Installing `tik4net.entities` automatically pulls in `tik4net`. (Note: the assembly file is still named `tik4net.objects.dll`; only the NuGet package ID changed.) *— superseded in 4.0.0-alpha2, which merges the mapper back into `tik4net`.*
 * New **`tik4net.testing`** package — `TikFakeConnection` for unit tests without a live router. ([#54](https://github.com/danikf/tik4net/issues/54))
 
 ### Core

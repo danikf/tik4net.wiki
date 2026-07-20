@@ -10,11 +10,14 @@ to a fully typed O/R mapper, all behind one `ITikConnection` interface.
 ## Install
 
 ```
-dotnet add package tik4net.entities   # high-level O/R mapper (pulls in tik4net automatically)
-dotnet add package tik4net            # low-level API only
+dotnet add package tik4net            # low-level API + high-level O/R mapper — start here
 dotnet add package tik4net.testing    # unit-testing support (TikFakeConnection)
 dotnet add package tik4net.ssh        # SSH transport — separate package because of Renci.SshNet
 ```
+
+> **Coming from 3.x?** The O/R mapper used to live in a separate `tik4net.objects` package.
+> Since 4.0 it ships inside `tik4net` — remove the old reference, keep your code as it is.
+> See [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0).
 
 ## Quick start — read the router identity
 
@@ -92,6 +95,7 @@ using (ITikConnection connection = ConnectionFactory.CreateConnection(TikConnect
 
 * **Brand new?** [Getting started](Getting-started) — a step-by-step first project (NuGet → connect → CRUD).
 * **New here?** [How to use tik4net](How-to-use-tik4net-library) — picks the right API level for you.
+* **Coming from 3.x?** [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0) — package changes, no code changes.
 * [CRUD examples for all APIs](CRUD-examples-for-all-APIs) — the same operations across all three API levels.
 * [High-level API with O/R mapper](High-level-API-with-O-R-mapper) (_recommended_) — strongly-typed entities.
 * [ADO.NET-like API](ADO.NET-like-API) — commands, parameters, scalars/lists.
