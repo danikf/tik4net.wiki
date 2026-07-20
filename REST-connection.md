@@ -82,6 +82,28 @@ using (var conn = await setup.CreateRestConnectionAsync())
 > (the default) — the traffic is encrypted, but you are not protected against a man-in-the-middle. Assign a
 > trusted certificate and set `AllowInvalidCertificate = false` for stronger guarantees.
 
+### Certificate validation
+
+`AllowInvalidCertificate` and its sibling `CertificateValidationCallback` work the same way for
+`RestSsl` as they do for the binary API's `ApiSsl` transport — see
+[SSL connection: Certificate validation](SSL-connection#certificate-validation) for the full
+precedence rules (callback wins if set, else `AllowInvalidCertificate`, else strict OS validation)
+and a pinning example. Both properties are read by `CreateRestSslConnection()` /
+`CreateRestSslConnectionAsync()`.
+
+If you construct `RestConnection` directly instead of via `TikConnectionSetup`, the same two knobs
+are constructor parameters:
+
+```cs
+using tik4net.Rest;
+
+using var conn = new RestConnection(
+    useSsl: true,
+    allowInvalidCert: false,
+    certificateValidationCallback: (sender, cert, chain, errors) =>
+        cert.GetCertHashString() == expectedPinnedThumbprint);
+```
+
 ## Capability
 
 **CRUD only** — REST reports `Crud` and nothing else. Because every call is a separate stateless HTTP
