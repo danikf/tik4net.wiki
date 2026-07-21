@@ -63,6 +63,12 @@ using (var conn = setup.CreateWinboxNativeConnection())
 }
 ```
 
+`ConnectTimeout` (default **15 s**) bounds the TCP connect handshake and the EC-SRP5 authentication that
+follows it — so an unreachable or black-holed host fails within that window rather than after the OS
+default (~21 s on Windows). It is separate from the per-command `ReceiveTimeout` (default 30 s), which is
+what the established session uses for its reads; lowering `ConnectTimeout` therefore makes a stuck connect
+fail fast without shortening normal command reads.
+
 ## Why a native mode at all?
 
 The CLI transports (Telnet / MAC-Telnet / WinBox CLI) parse `print as-value` text. Native M2 avoids the

@@ -59,8 +59,10 @@ using (var conn = await setup.CreateWinboxCliConnectionAsync())
 
 ## Login timeout
 
-The login waits for the RouterOS shell prompt up to `ConnectTimeout` (default **15 s**), separately from
-the per-command `ReceiveTimeout` (default 30 s). Lower it on the setup instance when you wrap the connect
+`ConnectTimeout` (default **15 s**) bounds the whole login: the TCP connect handshake, the EC-SRP5
+authentication, and the wait for the RouterOS shell prompt. An unreachable or black-holed host therefore
+fails within that window rather than after the OS default (~21 s on Windows). It is separate from the
+per-command `ReceiveTimeout` (default 30 s). Lower it on the setup instance when you wrap the connect
 in your own retry loop so a stuck login fails fast enough to retry (`WinboxCliConnection` has nothing to
 configure beyond `ConnectTimeout`, so `TikConnectionSetup.ConnectTimeout` already covers it —
 `CreateWinboxCliConnection()` does not take a `configure` callback):
