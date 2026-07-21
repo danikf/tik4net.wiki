@@ -318,6 +318,18 @@ for an override.
   uses (`"10,20-30"` ↔ `[10,10,20,30]`), with `!`-negation where the field allows it.
 * **`opt` / `not`-wrapped fields** — for fields the GUI wraps in a presence/negation flag (e.g. firewall
   `protocol`), the flag is emitted alongside the value, so the router doesn't silently ignore the setting.
+* **Standalone action commands** — paths that are an *operation* rather than a table, backed by a WinBox
+  "do it" window with no record list (e.g. `/tool/wol`). They take their arguments as ordinary parameters
+  and return no data:
+
+  ```cs
+  conn.ExecuteWol(new MacAddress("00:11:22:33:44:55"));          // any interface
+  conn.ExecuteWol(new MacAddress("00:11:22:33:44:55"), "ether1"); // via a specific one
+  ```
+
+  A reference argument that names nothing real (a mistyped interface) raises a
+  `TikCommandTrapException`, the same exception the API transport gets from the router — native resolves
+  such names client-side, so it checks them rather than sending a request with the field quietly missing.
 
 **Needs an override or another transport** (genuine current limits, not bugs)
 
