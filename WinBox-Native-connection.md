@@ -376,6 +376,28 @@ Cancel a running async command with `Cancel()` / `CancelAndJoin()`, or by closin
 mid-stream stops cleanly without surfacing an error). `TikConnectionCapability.Streaming`
 (`ExecuteListWithDuration`) is **not** reported — use the API transport for that.
 
+### Concurrent commands on one connection
+
+The native transport multiplexes the M2 channel: every request carries a request id that the router
+echoes back, so a single reader dispatches each reply to the caller that is waiting for it. In practice
+that means **a running monitor no longer blocks CRUD calls on other threads** — the poll loop and your
+`LoadAll`/`Save` share the connection instead of queueing behind one another.
+
+```cs
+// Monitor keeps polling in the background…
+var handle = conn.CreateCommand("/tool/torch", …).ExecuteAsync(onRow);
+// …while this runs immediately on the same connection, rather than waiting for a poll gap.
+var interfaces = conn.LoadAll<Interface>();
+```
+
+What this does **not** change: a single logical operation is not made faster. Reads that need reference
+resolution still issue their follow-up requests in sequence, because each one depends on the previous
+reply. The gain is concurrency between independent operations, not within one.
+
+> The MAC variant ([WinBox Native MAC](WinBox-Native-MAC-connection)) keeps serializing commands — its
+> MAC layer interleaves ACK/keepalive traffic with reads, so it cannot hand the read side to a background
+> loop. Behaviour there is unchanged; only throughput under concurrent use differs between the two.
+
 > Note: a few monitor windows label fields differently from the API (e.g. `/ping` takes `address` where
 > WinBox calls it *Ping To*). tik4net ships these aliases, but an exotic monitor may still need a
 > `FieldOverride(...)`; the thrown exception names the field and key to add.
