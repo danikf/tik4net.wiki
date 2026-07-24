@@ -24,6 +24,7 @@ opens the chosen transport, runs the command via `ITikConnection.CallCommandSync
 mikrotik_call(host, username, password, command,
               transport = "Api", port = 0, routerMac = null,
               includeRawTrace = false, traceLevel = "off", traceChannels = null,
+              includeRouterLog = false, routerLogTail = 200,
               executeMode = "auto", parameters = null)
 ```
 
@@ -39,6 +40,8 @@ mikrotik_call(host, username, password, command,
 | `traceLevel`      | string   | `off` (default), `words` (raw words/CLI lines), or `bytes` (words **plus** a byte/frame-level wire trace) — see [RAW trace](#raw-trace--debugging-the-protocol) below |
 | `traceChannels`   | string[] | `bytes` only: keep just these emit-site channels (`wbxcli.mepty`, `wbxtcp.frame`, `telnet.sock`, `mactelnet.udp`, `api.word`); omit = all |
 | `includeRawTrace` | bool     | Back-compat alias for `traceLevel='words'`, default `false` |
+| `includeRouterLog`| bool     | Also append the router's own `/log` lines emitted during the command (`--- ROUTER LOG ---`) — see [Router-log correlation](#router-log-correlation-includerouterlog) below, default `false` |
+| `routerLogTail`   | int      | `includeRouterLog` only: cap on kept log lines, default `200` |
 | `executeMode`     | string   | `auto` (default; dispatch by verb) or `nonquery` (force `ExecuteNonQuery()` — for action verbs like `/system/script/run` that yield no rows) |
 | `parameters`      | string[] | Extra API words — filter `?name=value`, name-value `=name=value` |
 
@@ -161,6 +164,31 @@ fire-on-idle pulls and the settle decision:
 
 > **Process-wide sink.** The byte trace uses one ambient sink, so run **one** `traceLevel: 'bytes'` call at
 > a time — concurrent byte-traced calls would interleave. `off`/`words` calls are unaffected.
+
+## Router-log correlation (`includeRouterLog`)
+
+The wire trace shows what *we* saw on the connection; the router's own `/log` shows what the *device* did
+at the same moment. `includeRouterLog: true` appends the log lines emitted **during** the command as a
+`--- ROUTER LOG ---` section (oldest-first, `time  topics  message`). Combined with `traceLevel: 'bytes'`
+it gives both halves of a desync in one response — e.g. *was the mepty stall the router blocking, or us not
+pulling?*, or *did a "successful" CLI action actually log an error the client swallowed?*
+
+* **Separate API connection.** The log is read over a dedicated binary-API connection (TCP 8728), **never**
+  the transport under test — reading `/log` over a wedged terminal session would just hang, and injecting
+  `print`s into the stream being traced would corrupt it. If that side channel can't be opened it degrades
+  to `(router log unavailable: …)` rather than failing the call.
+* **Exact window, no time parsing.** It anchors on the newest log `.id` before the command and keeps
+  everything after it (`.id`-diff), so the window is exact and independent of the router's log time format
+  (which varies with `/system/logging` settings). Capped at `routerLogTail` (default 200) lines.
+* **Caveat — many actions log nothing.** Logging must be enabled for the relevant `topics`; a successful
+  `/tool/wol` is silent, but a bad MAC or an ipsec error *is* logged. An empty window prints
+  `(no router-log lines during the command)`.
+
+```jsonc
+// device-side view of a CLI action that the client reports as success (P2.12 territory)
+{ "command": "/tool/wol", "parameters": ["=mac=00:11:22:33:44:55", "=interface=badiface"],
+  "transport": "Telnet", "traceLevel": "bytes", "includeRouterLog": true }
+```
 
 ## Running it
 
