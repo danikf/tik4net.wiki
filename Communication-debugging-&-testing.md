@@ -37,10 +37,60 @@ If you want to see what is going to the router or see router response, you can h
         }
 ```
 
-The same **OnReadRow / OnWriteRow** events back the [MCP server](MCP-server)'s `includeRawTrace` option,
-which renders the raw words for **every** transport (API words, REST HTTP, CLI text, or WinBox M2). See
-the [MCP server](MCP-server) page for the per-transport trace format — it is the easiest way to compare a
-transport against the API baseline and spot a mis-mapped field.
+The same **OnReadRow / OnWriteRow** events back the [MCP server](MCP-server)'s `traceLevel='words'` option
+(also reachable as the legacy `includeRawTrace=true`), which renders the raw words for **every** transport
+(API words, REST HTTP, CLI text, or WinBox M2). See the [MCP server](MCP-server) page for the per-transport
+trace format — it is the easiest way to compare a transport against the API baseline and spot a mis-mapped
+field.
+
+# Byte/frame-level wire tracing (`TikWireTrace`)
+
+`OnReadRow`/`OnWriteRow` fire at the **word/sentence** abstraction. For the CLI family that word is
+already the ANSI-stripped, cleaned command/response text, and for WinBox-native it is the decoded M2
+record — so the exact bytes on the wire, the mepty terminal-output *pull* cadence, VT100 negotiation, M2
+frame chunking and the prompt/settle/timeout **decisions** are all invisible above that line. When you are
+chasing a transport-level hang or desync (not a mis-mapped field), you need the layer underneath.
+
+`tik4net.Diagnostics.TikWireTrace` is a **process-wide, no-op-by-default** wire-trace sink for exactly that.
+It costs a single null check while no sink is installed, so the emit points live permanently in the
+transports. Install a sink around the code you want to trace:
+
+```cs
+using tik4net.Diagnostics;
+
+sealed class ConsoleSink : ITikWireTraceSink
+{
+    public void Emit(string channel, TikWireDir dir, byte[] data, int offset, int count, string note)
+    {
+        string arrow = dir == TikWireDir.Send ? ">>" : dir == TikWireDir.Recv ? "<<" : "--";
+        string body  = TikWireTrace.Escape(data, offset, count);   // printable ASCII + <ESC>/<CR>/<LF>/<XX>
+        Console.WriteLine($"{channel} {arrow} {body}{(note is null ? "" : $"  ({note})")}");
+    }
+}
+
+using (TikWireTrace.Capture(new ConsoleSink()))
+{
+    using var conn = new TikConnectionSetup(host, user, pass).CreateWinboxCliConnection();
+    conn.CallCommandSync(new[] { "/interface/print", "detail" });
+}   // sink uninstalled on dispose
+```
+
+Channels (the `channel` argument identifies the emit site):
+
+| Channel | Layer | Emitted by |
+|---------|-------|------------|
+| `wbxcli.mepty`  | WinBox CLI terminal payload (keystrokes, pulls, VT100, prompt/settle notes) | `WinboxCli`/`WinboxCliMac` |
+| `wbxtcp.frame`  | WinBox M2 chunked frames (tag `0x06` encrypted / `0x01` raw)                 | all WinBox transports      |
+| `telnet.sock`   | raw Telnet socket bytes (pre-IAC-filtering)                                  | `Telnet`                   |
+| `mactelnet.udp` | MAC-Telnet UDP packet payloads (by packet type)                             | `MacTelnet`/`WinboxCliMac` (MAC layer) |
+| `api.word`      | binary-API word bodies                                                       | `Api`/`ApiSsl`             |
+
+`TikWireDir` is `Send` / `Recv` / `Note` (a `Note` has no payload — e.g. `prompt seen @59ms`,
+`settled -> return @225ms`, `TIMEOUT @…`). The sink's `Emit` is called on whatever thread does the I/O
+(for WinBox-native that is the multiplexer reader thread), so keep the implementation thread-safe; the
+passed buffer is not retained after the call, so copy out (via `TikWireTrace.Escape`) if you need to keep it.
+The [MCP server](MCP-server)'s `traceLevel='bytes'` option is just this sink wrapped around one call, with a
+`--- WIRE TRACE (bytes) ---` section appended to the response.
 
 # API syntax testing
 If you are not sure about API syntax and you want to test it, you can use sample project [SampleConsole](https://github.com/danikf/tik4net/tree/master/tik4net.console) to test your commands and see response.

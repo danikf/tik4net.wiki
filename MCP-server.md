@@ -7,7 +7,8 @@ tik4net transport and get the result back as JSON.
 
 Its main purpose is **protocol debugging across transports**: because every transport shares the same
 low-level `CallCommandSync`, the exact same command/parameters run over `Api`, `Telnet`, `WinboxNative`,
-… and you can diff the results — and, with `includeRawTrace`, the raw words each transport exchanges.
+… and you can diff the results — and, with `traceLevel`, the raw words (`words`) or the full byte/frame-level
+wire trace (`bytes`) each transport exchanges.
 
 > This is a **developer/diagnostics tool** — its purpose is protocol debugging during tik4net development, not production router management. It ships in the repo under `Tools/tik4net.mcp` and is also published as a .NET global tool (`dotnet tool install -g tik4net.mcp`).
 >
@@ -22,7 +23,8 @@ opens the chosen transport, runs the command via `ITikConnection.CallCommandSync
 ```
 mikrotik_call(host, username, password, command,
               transport = "Api", port = 0, routerMac = null,
-              includeRawTrace = false, parameters = null)
+              includeRawTrace = false, traceLevel = "off", traceChannels = null,
+              executeMode = "auto", parameters = null)
 ```
 
 | Parameter         | Type     | Description |
@@ -34,7 +36,10 @@ mikrotik_call(host, username, password, command,
 | `transport`       | string   | Transport name (case-insensitive), default `Api` — see table below |
 | `port`            | int      | TCP/UDP port; `0` = transport default |
 | `routerMac`       | string   | Router MAC `AA:BB:CC:DD:EE:FF` — **only** `MacTelnet` / `WinboxCliMac`; omitted → MNDP discovery (~5 s) |
-| `includeRawTrace` | bool     | Also return the raw words exchanged for the command (protocol debugging), default `false` |
+| `traceLevel`      | string   | `off` (default), `words` (raw words/CLI lines), or `bytes` (words **plus** a byte/frame-level wire trace) — see [RAW trace](#raw-trace--debugging-the-protocol) below |
+| `traceChannels`   | string[] | `bytes` only: keep just these emit-site channels (`wbxcli.mepty`, `wbxtcp.frame`, `telnet.sock`, `mactelnet.udp`, `api.word`); omit = all |
+| `includeRawTrace` | bool     | Back-compat alias for `traceLevel='words'`, default `false` |
+| `executeMode`     | string   | `auto` (default; dispatch by verb) or `nonquery` (force `ExecuteNonQuery()` — for action verbs like `/system/script/run` that yield no rows) |
 | `parameters`      | string[] | Extra API words — filter `?name=value`, name-value `=name=value` |
 
 ### Parameters format
@@ -56,7 +61,8 @@ The `parameters` array uses MikroTik API sentence words, identical on every tran
 * a JSON array of `!re` records (for `print`),
 * `OK (no data returned)` for writes that returned no rows,
 * `ERROR (...)` / `TRAP [code]: message` on failure,
-* …followed by a `--- RAW TRACE … ---` block when `includeRawTrace = true`.
+* …followed by a `--- RAW TRACE … ---` block when `traceLevel` is `words` or `bytes` (or the legacy
+  `includeRawTrace = true`), and additionally a `--- WIRE TRACE (bytes) … ---` block when `traceLevel = 'bytes'`.
 
 ## Transports
 
@@ -79,8 +85,8 @@ commands** — Listen/streaming commands are not usable through it (use the libr
 
 ## RAW trace — debugging the protocol
 
-`includeRawTrace: true` appends the raw words exchanged **for the command** (not the login handshake).
-It rides the public `OnWriteRow` / `OnReadRow` events — see
+`traceLevel: 'words'` (or the legacy `includeRawTrace: true`) appends the raw words exchanged **for the
+command** (not the login handshake). It rides the public `OnWriteRow` / `OnReadRow` events — see
 [Communication debugging & testing](Communication-debugging-&-testing) — so the same trace is available
 to any tik4net program, not just the MCP. Rendering is per-transport:
 
@@ -124,6 +130,37 @@ For `WinboxNative` the trace is the raw [M2 wire message](WinBox-Native-connecti
   reference tables to resolve dynamic enums (e.g. `/ip/address` also reads the interface `[20,0]` and
   vrf `[20,101]` handlers to turn numeric ids into `ether1` / `main`). N round-trips for one command is
   expected, not a bug.
+
+## Byte/frame wire trace (`traceLevel: 'bytes'`)
+
+`words` shows the cleaned words; `bytes` also captures the layer **underneath** — the exact bytes,
+terminal-output pull cadence, VT100 negotiation, M2 frame chunking and the prompt/settle/timeout
+**decisions** that a transport-level hang or desync actually lives in (this is the diagnostic that pinned
+down the [WinBox CLI](WinBox-CLI-connection) `mepty` large-output stall). It is backed by the public
+`tik4net.Diagnostics.TikWireTrace` sink — see [Communication debugging & testing](Communication-debugging-&-testing#byteframe-level-wire-tracing-tikwiretrace)
+— wrapped around the **whole** call (login handshake included), and appended as a `--- WIRE TRACE (bytes) ---`
+section. Each event is `[+<ms>] <channel> >>/<</-- <escaped-bytes>  (<note>)`, timestamps relative to call start.
+
+Channels (filter with `traceChannels`): `wbxcli.mepty` (WinBox CLI terminal payload + `PULL`/prompt notes),
+`wbxtcp.frame` (WinBox M2 frames, tag `0x06`/`0x01`), `telnet.sock` (raw Telnet socket), `mactelnet.udp`
+(MAC-Telnet UDP payloads), `api.word` (binary-API word bodies). Example — a WinBox CLI `print` showing the
+fire-on-idle pulls and the settle decision:
+
+```jsonc
+{ "command": "/interface/print", "parameters": ["detail"], "transport": "WinboxCli",
+  "traceLevel": "bytes", "traceChannels": ["wbxcli.mepty"] }
+```
+```
+[+  1137ms] wbxcli.mepty >> :put [/interface print as-value]<CR>  (counter=15)
+[+  1138ms] wbxcli.mepty >>   (PULL counter=16)
+[+  1164ms] wbxcli.mepty << <CR>.id=*2;actual-mtu=1500;…;name=ether1;…
+[+  1165ms] wbxcli.mepty >>   (PULL counter=17)
+[+  1197ms] wbxcli.mepty --   (prompt seen @59ms (bytes=468))
+[+  1364ms] wbxcli.mepty --   (settled -> return @225ms)
+```
+
+> **Process-wide sink.** The byte trace uses one ambient sink, so run **one** `traceLevel: 'bytes'` call at
+> a time — concurrent byte-traced calls would interleave. `off`/`words` calls are unaffected.
 
 ## Running it
 
