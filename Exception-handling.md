@@ -32,6 +32,7 @@ System.Exception
 └── TikConnectionException                          (abstract) — root: any exception from a mikrotik session
     ├── TikConnectionNotOpenException               command issued on a connection that is not open
     ├── TikConnectionLoginException                 login failed (invalid credentials / auth error)
+    ├── TikConnectionReceiveTimeoutException        no (or only a partial) response within ReceiveTimeout
     ├── TikConnectionSSLErrorException              API-SSL not properly configured on the router
     ├── TikConnectionCapabilityNotSupportedException feature used on a transport that lacks the capability
     ├── TikSentenceException                        response sentence is not in the expected format
@@ -55,6 +56,7 @@ System.Exception
 |---|---|
 | **`TikConnectionNotOpenException`** | A command is executed before `Open()` (or after the connection was closed). |
 | **`TikConnectionLoginException`** | Authentication fails — wrong user/password, or the router rejects the login handshake. The original cause is wrapped as `InnerException`. |
+| **`TikConnectionReceiveTimeoutException`** | The router did not finish answering within `ReceiveTimeout` (default 30 s). On the terminal transports this also covers a **partial** response — one that arrived but never ended at a shell prompt — because returning half an answer as if it were whole is worse than failing: a truncated table is indistinguishable from a short one. The incomplete text is kept on `PartialResponse`, and `TimeoutMilliseconds` reports the timeout that elapsed. Raise `ReceiveTimeout` for genuinely slow commands; if it recurs on a fast one, the terminal is out of step with the router. |
 | **`TikConnectionSSLErrorException`** | The TLS handshake fails because API-SSL is not correctly set up on the router. See [SSL connection](SSL-connection). |
 | **`TikConnectionCapabilityNotSupportedException`** | A feature is used on a transport that does not advertise the required [`TikConnectionCapability`](Connection-types-and-capabilities) (e.g. Safe Mode, streaming, listen, tagging, raw commands on a CLI transport). The unsupported `Capability` is exposed on the exception. Check support up front with `connection.Supports(...)`. |
 | **`TikSentenceException`** | A sentence received from the router cannot be parsed or is missing an expected word/field. Usually indicates a protocol mismatch or a malformed response. |

@@ -83,6 +83,7 @@ Channels (the `channel` argument identifies the emit site):
 | `wbxtcp.frame`  | WinBox M2 chunked frames (tag `0x06` encrypted / `0x01` raw)                 | all WinBox transports      |
 | `telnet.sock`   | raw Telnet socket bytes (pre-IAC-filtering)                                  | `Telnet`                   |
 | `mactelnet.udp` | MAC-Telnet UDP packet payloads (by packet type)                             | `MacTelnet`/`WinboxCliMac` (MAC layer) |
+| `ssh.pty`       | raw SSH shell-stream bytes, plus prompt-settle / truncation notes            | `Ssh`                      |
 | `api.word`      | binary-API word bodies                                                       | `Api`/`ApiSsl`             |
 
 `TikWireDir` is `Send` / `Recv` / `Note` (a `Note` has no payload — e.g. `prompt seen @59ms`,

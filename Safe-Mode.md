@@ -40,13 +40,21 @@ if (connection.Supports(TikConnectionCapability.SafeMode))
 }
 ```
 
-On the CLI transports RouterOS changes the shell prompt to `[admin@MikroTik] <SAFE> >` while safe mode is held;
-tik4net recognises that prompt transparently, so all your normal commands keep working between
-`SafeModeTake()` and `SafeModeRelease()`.
+On the CLI transports RouterOS replaces the `>` in the shell prompt with a `<SAFE>` token while safe mode is
+held — `[admin@MikroTik] <SAFE> ` on current RouterOS, `[admin@MikroTik] <SAFE> >` on some earlier versions.
+tik4net recognises both transparently, so all your normal commands keep working between `SafeModeTake()` and
+`SafeModeRelease()`.
 
 > **Why Ctrl+X on the CLI instead of `/safe-mode/take`?** The control keys work on every RouterOS version,
 > including those older than 7.18 where the scriptable `/safe-mode` commands do not exist. The binary-API and
 > native-WinBox paths use the scriptable mechanism because they have no terminal to send keystrokes to.
+>
+> `SafeModeUnroll()` is the exception: it prefers the scriptable `/safe-mode/unroll` on the CLI too, and
+> falls back to Ctrl+D only on routers that lack it. RouterOS answers the Ctrl+D key with no confirmation
+> and no repainted prompt, so the client has nothing to read up to and every unroll cost a full receive
+> timeout. Over SSH the fallback additionally closes the connection, because there Ctrl+D is the SSH EOF
+> byte and the router ends the channel on it — the rollback still happens, exactly as it would on any
+> dropped safe-mode session.
 
 ## Example: commit (keep the changes)
 
