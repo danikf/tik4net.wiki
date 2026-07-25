@@ -92,8 +92,8 @@ using (var conn2 = await setup.CreateWinboxNativeMacConnectionAsync(c => c.Route
 
 ## The API ↔ WinBox mapping
 
-This is **identical** to the TCP native transport — handler/field numbers are read live from the router's
-version-matched `.jg` catalog (cached under `CatalogCachePath`), and only the stable English text bridge is
+This is **identical** to the TCP native transport — handler/field numbers are read live from the `.jg`
+catalog the router advertises (cached under `CatalogCachePath`), and only the stable English text bridge is
 shipped. The mapping problem, how tik4net solves it, the session overrides, the catalog cache, the
 [coverage of what native maps today](WinBox-Native-connection#coverage--what-native-maps-today), and the
 error-translation table are all documented once on the
@@ -104,7 +104,8 @@ applies here unchanged.
 > connect time (more round-trips than TCP). It is best-effort — if a slow/lossy MAC link can't complete the
 > load, the built-in seeds and normalizer still resolve common paths, and an unresolved path throws the usual
 > guiding `TikNoSuchCommandException`. A warm on-disk cache (shared with the TCP native transport, keyed by
-> router version) removes the cost on subsequent connects.
+> each plugin's version-stamped name) removes the cost on subsequent connects — so where the link is slow it
+> is worth warming the cache over TCP once, or pointing `CatalogCachePath` at a directory that already has it.
 
 ## Capability
 

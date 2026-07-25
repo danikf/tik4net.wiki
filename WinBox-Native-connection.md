@@ -284,7 +284,7 @@ Three things to keep in mind:
 
 ### Catalog cache location
 
-The fetched `.jg` set is cached per router version so it isn't downloaded on every connect:
+The fetched `.jg` set is cached so it isn't downloaded on every connect:
 
 ```cs
 var setup = new TikConnectionSetup("192.168.4.1", "admin", "");
@@ -292,10 +292,25 @@ using var conn = setup.CreateWinboxNativeConnection(c =>
     c.CatalogCachePath = @"C:\ProgramData\myapp\winbox-cache");  // default: %TEMP%\tik4net
 ```
 
-Files land in `<CatalogCachePath>\<routerVersion>\*.jg`. **Only the base `roteros.jg` is required**; the
-feature plugins (`ppp.jg`, `hotspot.jg`, `dhcp.jg`, …) are optional and only present for packages the router
-actually has — calling into a path whose plugin is absent yields `TikNoSuchCommandException` ("no such
-command"), exactly like the router would answer.
+**Which plugins exist is asked of the router on every connect**, not assumed — it depends on the RouterOS
+version *and* on the packages installed, so two routers on the same version can serve different sets. That
+question is cheap (a ~2 KB list); it is the plugin bodies, roughly 1 MB in total, that get cached.
+
+Files land in `<CatalogCachePath>\plugins\<unique>.jg`, where `<unique>` is the version-stamped name the
+router reports for that plugin (e.g. `roteros-33a7039ff432.jg`). Caching by that name means routers serving
+the same file share one cached copy, and a RouterOS upgrade simply resolves new names — there is nothing to
+invalidate. Deleting the directory is always safe; it will be refetched.
+
+A cold connect costs about ten seconds and a warm one a few hundred milliseconds. Within a process,
+connections to routers advertising the same plugin set also share the parsed catalog, so the parse is not
+repeated either.
+
+**Only the base `roteros.jg` is required** — it carries the core windows (interface, ip, routing, system)
+and every router serves it, so it is fetched first. The feature plugins (`ppp.jg`, `hotspot.jg`, `dhcp.jg`,
+…) are optional and only present for packages the router actually has — calling into a path whose plugin is
+absent yields `TikNoSuchCommandException` ("no such command"), exactly like the router would answer. If a
+plugin cannot be fetched, the catalog keeps what it has and retries the rest on the next connect rather than
+failing the connection.
 
 ## Coverage — what native maps today
 

@@ -1,7 +1,8 @@
 # tik4net
 
 **tik4net** is a .NET library for talking to MikroTik RouterOS devices. It scales from raw API access up
-to a fully typed O/R mapper, all behind one `ITikConnection` interface.
+to a fully typed O/R mapper, all behind one `ITikConnection` interface. Tested and debugged against
+**RouterOS 7.23.2** (latest stable) — every transport is verified against a live router on that version.
 
 > 🆕 **tik4net 4.0.0-alpha is out!** All new transports (SSH, Telnet, REST, MAC-Telnet, WinBox CLI, WinBox Native) are released as [`v4.0.0-alpha`](https://github.com/danikf/tik4net/releases/tag/v4.0.0-alpha) — alpha means tested and functional, but the API may still change before the final 4.0 release. See [Connection types & capabilities](Connection-types-and-capabilities).
 
