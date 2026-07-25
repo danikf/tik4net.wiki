@@ -106,6 +106,9 @@ applies here unchanged.
 > guiding `TikNoSuchCommandException`. A warm on-disk cache (shared with the TCP native transport, keyed by
 > each plugin's version-stamped name) removes the cost on subsequent connects — so where the link is slow it
 > is worth warming the cache over TCP once, or pointing `CatalogCachePath` at a directory that already has it.
+> Check [`CatalogHandlerCount`](WinBox-Native-connection#checking-the-catalog-actually-loaded) if you need to
+> know whether a given connect got the full catalog or fell back to the seeds — it matters more here than on
+> TCP, because this is the link most likely to interrupt the load.
 
 ## Capability
 

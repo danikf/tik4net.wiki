@@ -312,6 +312,29 @@ absent yields `TikNoSuchCommandException` ("no such command"), exactly like the 
 plugin cannot be fetched, the catalog keeps what it has and retries the rest on the next connect rather than
 failing the connection.
 
+The resolved plugin set is also remembered per router, in `<CatalogCachePath>\lists\<host>.list`. Asking the
+router which plugins it serves is the one step that cannot be skipped, and it occasionally fails on a busy
+router; when it does, the remembered set is reused instead — the bodies are already cached, so this costs no
+further traffic. A genuine RouterOS upgrade still re-resolves, because the names the router reports carry a
+version stamp; only a *failed* question falls back.
+
+### Checking the catalog actually loaded
+
+`CatalogHandlerCount` reports how many M2 handlers the catalog supplied:
+
+```cs
+using var conn = setup.CreateWinboxNativeConnection();
+if (conn.CatalogHandlerCount == 0)
+    // running on the built-in seed table only
+```
+
+This matters because a connection whose catalog did not load still opens and still answers most commands —
+but on the seed table alone, singleton windows, live counter fields and streaming monitors are all unknown,
+and the result is **wrong values rather than errors**: firewall `bytes`/`packets` read back as `0` because the
+request never asked for them. A healthy RouterOS 7.23.2 reports several hundred handlers, so treat `0` — or a
+count well below what an earlier connection to the same router reported — as a degraded connection worth
+reopening.
+
 ## Coverage — what native maps today
 
 The native transport resolves the common configuration surface directly from the router's live `.jg`
