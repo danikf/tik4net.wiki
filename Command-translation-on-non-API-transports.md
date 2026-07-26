@@ -138,8 +138,24 @@ are returned to the O/R mapper as `!re` sentences.
 | multiple filters | joined with `&&` |
 
 Values that contain characters the CLI parser treats as operators (`/` in `192.168.1.1/24`, `:` in MACs)
-are quoted in the `where` clause (`QuoteForWhere`); name=value arguments with spaces/`;`/`#` are quoted
-for add/set (`QuoteIfNeeded`).
+are quoted in the `where` clause (`QuoteForWhere`); name=value arguments with spaces, `;`, `#`, `"`, `$`,
+`\` or a line break are quoted for add/set (`QuoteIfNeeded`).
+
+Quoting alone is not enough, because a RouterOS double-quoted string is not inert — it substitutes
+variables and applies escape sequences. tik4net therefore escapes `\` → `\\`, `"` → `\"` and `$` → `\$`
+inside the quotes, so a value reaches the router exactly as you wrote it:
+
+```
+script.Source = ":put ($a . $b)"
+   →  /system script add … source=":put (\$a . \$b)"     stored as  :put ($a . $b)
+```
+
+Without that escaping the router rewrites the value **before storing it** — `$a` substitutes to the
+(usually empty) console variable, and `C:\temp\new` becomes `C:<TAB>emp<LF>ew`. It fails silently: the
+`add` succeeds, the `.id` comes back, nothing traps, and because the damage is in the router's own copy
+every transport — including the binary API — reads the corrupted value back. RouterOS has no
+single-quoted string form, so escaping is the only mechanism available. A real line break inside a value
+is passed through as-is (that is how a multi-line script source round-trips).
 
 **Live counters** — entities flagged with `.cli-stats` are read with **two** queries
 (`print detail as-value` for config + `print stats as-value` for byte/packet counters) and merged by
