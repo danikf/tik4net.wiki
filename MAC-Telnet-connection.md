@@ -116,6 +116,106 @@ builder (its usual `once`/`as-value` snapshot form prints nothing) — see
 over the MAC layer is slower than over TCP — prefer the [SSL API](SSL-connection) for high-rate monitoring
 when an IP route is available.
 
+## Troubleshooting: MAC-layer transports time out while every IP transport works
+
+If `MacTelnet` fails with `Cannot log in. Timed out waiting for expected MAC-layer packet` (or
+`WinboxCliMac` with `MAC-WinBox: bad challenge (none)`) while API / REST / Telnet / SSH / WinBox-over-IP
+are all healthy, the fault is almost always **your host's broadcast send path**, not the router and not
+the library.
+
+### Why this symptom pattern is so misleading
+
+MNDP discovery and MAC-Telnet use the broadcast path in *opposite directions*:
+
+| | Direction | Your transmit path involved? |
+|---|---|---|
+| MNDP discovery | the router **broadcasts to you**; you only receive | **no** |
+| MAC-Telnet / WinBox-MAC `SESSIONSTART` | **you send** a directed broadcast to `<subnet>.255:20561` | **yes** |
+
+So the router keeps showing up in MNDP and *looks* perfectly reachable even when your broadcast
+transmit path is completely dead. **Do not take "the router appears in MNDP" as evidence that
+MAC-Telnet should work.** Working unicast IP transports prove nothing either — Windows selects the
+outgoing interface separately for unicast and for broadcast.
+
+### The usual cause: a stale address on a disconnected adapter
+
+A **disconnected** adapter that still holds a DHCP lease in the router's subnet will hijack broadcast
+routing if its interface metric is better than the live adapter's. The asymmetry is what makes it hard
+to spot:
+
+* the stale address is marked `Deprecated`, and Windows **does** skip it when choosing a *unicast*
+  source address — so every IP transport keeps working;
+* but the `<subnet>.255/32` on-link route on that dead adapter is **still installed** and still wins
+  broadcast route selection on metric — so every `SESSIONSTART` leaves via the dead NIC and vanishes.
+
+Typical origin: the machine was moved from Wi-Fi to a wired (or Hyper-V bridged) connection while the
+Wi-Fi DHCP lease was still live, and the lease was never released.
+
+### Diagnostic order (Windows)
+
+```powershell
+# 1. THE test — broadcast and unicast must resolve to the SAME, live interface.
+Find-NetRoute -RemoteIPAddress <subnet>.255
+Find-NetRoute -RemoteIPAddress <router-ip>
+
+# 2. Any Deprecated address on a disconnected adapter in the router's subnet?
+Get-NetIPAddress -AddressFamily IPv4 |
+    Select-Object InterfaceAlias, IPAddress, PrefixLength, AddressState
+
+# 3. A dead interface with a better (lower) metric than the live one?
+Get-NetIPInterface -AddressFamily IPv4 |
+    Select-Object ifIndex, InterfaceAlias, ConnectionState, InterfaceMetric |
+    Sort-Object InterfaceMetric
+
+# 4. Anything squatting on the MAC-Telnet / MNDP ports?
+Get-NetUDPEndpoint | Where-Object { $_.LocalPort -in 5678,20561 } |
+    Select-Object LocalAddress, LocalPort,
+                  @{n='Proc';e={(Get-Process -Id $_.OwningProcess -EA SilentlyContinue).ProcessName}}
+```
+
+If step 1 reports different interfaces, that is your bug. Fix it by releasing the stale lease
+(`Remove-NetIPAddress`, or `ipconfig /release` on that adapter), or durably by demoting the unused
+adapter below the live one (`Set-NetIPInterface -InterfaceIndex <n> -InterfaceMetric 100`), then re-run
+step 1 — it must name the live adapter.
+
+### Router side — ruling it out
+
+Check **both** settings; `mac-winbox` is separate from `mac-server`, and each must be `all` or include
+the interface you connect through:
+
+```
+/tool/mac-server/print
+/tool/mac-server/mac-winbox/print
+```
+
+### Library-side view
+
+A byte-level trace shows immediately which side is at fault — outbound-only traffic means the packets
+never left your host properly:
+
+```
+mikrotik_call transport=MacTelnet traceLevel=bytes traceChannels=['mactelnet.udp'] includeRouterLog=true
+```
+
+In the host-misconfiguration case this shows several `>>` events and **zero** `<<` events, and the
+router's own log records no MAC-Telnet login attempt at all. See
+[Communication debugging & testing](Communication-debugging-&-testing).
+
+### Two protocol details worth knowing
+
+* **The reply's source IP is `0.0.0.0`.** MAC-Telnet is designed for routers with no IP configured, so
+  the answer is an L2 frame addressed to the source MAC from your packet header, with a null IP source.
+  Never filter received datagrams by remote endpoint.
+* **Your own broadcast comes back to you.** Discard datagrams whose source MAC equals your own or you
+  will "receive" your own `SESSIONSTART` and conclude it succeeded. tik4net already does this.
+
+### An MNDP listener can block discovery
+
+Any other tool holding UDP 5678 (a neighbor viewer left running, for example) stops a second MNDP
+listener from seeing anything — including tik4net's own discovery when you do not supply `routerMac`.
+Supplying a known MAC address (see [above](#bypass-mndp-with-a-known-mac-address)) sidesteps discovery
+entirely.
+
 ## Notes
 
 * The router's MAC address is resolved via MNDP (UDP 5678). If your host has multiple NICs,

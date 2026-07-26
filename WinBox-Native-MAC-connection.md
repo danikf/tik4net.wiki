@@ -150,7 +150,9 @@ framing / EC-SRP5-over-MAC work behind the [MAC-Telnet](MAC-Telnet-connection) a
 
 * [WinBox-Native-connection](WinBox-Native-connection) — same structured M2 CRUD over TCP 8291 (faster, needs an IP route)
 * [WinBox-CLI-MAC-connection](WinBox-CLI-MAC-connection) — terminal-driven WinBox CLI over the MAC layer
-* [MAC-Telnet-connection](MAC-Telnet-connection) — plain-text Layer-2 CLI (UDP 20561)
+* [MAC-Telnet-connection](MAC-Telnet-connection) — plain-text Layer-2 CLI (UDP 20561), and its
+  [troubleshooting section](MAC-Telnet-connection#troubleshooting-mac-layer-transports-time-out-while-every-ip-transport-works)
+  for MAC-layer login timeouts — it applies to this transport too (shared MAC layer)
 * [Safe-Mode](Safe-Mode) — rollback protection (supported on this transport)
 * [MNDP](MNDP) — router discovery without a connection
 * [Roadmap-4x](Roadmap-4x) — transport roadmap
