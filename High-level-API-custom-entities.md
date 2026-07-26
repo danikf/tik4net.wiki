@@ -31,6 +31,7 @@ Attribute to mark object property as readable/writable from/to mikrotik router. 
 * **IsReadOnly**: If the property is R/O (should not be updated during save modified entity).
 * **DefaultValue**: Property default value (if is different from type default).
 * **UnsetOnDefault**: If unset command should be called when saving modified object and marked property contains DefaultValue or null (set to default value will be used when false).
+* **IsFreeText**: The field holds free-form text that may contain `;`, `=` or newlines — a file body, a script source. Those are exactly the separators of the CLI's unescaped `as-value` output, which cannot represent such a value at all, so marking the property makes the O/R mapper read the whole entity through `:serialize to=json` on CLI transports (`Telnet`/`Ssh`/`MacTelnet`/`WinboxCli`/`WinboxCliMac`). Other transports frame their values themselves and are unaffected. Needs RouterOS 7.13+; see [Command translation on non-API transports](Command-translation-on-non-API-transports) for the fallback and for why a binary file body is lossy on every transport.
 
 ```cs
     [TikEntity("/log", IsReadOnly = true)]

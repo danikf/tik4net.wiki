@@ -145,6 +145,43 @@ for add/set (`QuoteIfNeeded`).
 (`print detail as-value` for config + `print stats as-value` for byte/packet counters) and merged by
 `.id`, because RouterOS exposes those columns only under the `stats` modifier.
 
+### Free-text fields: the JSON read
+
+`as-value` has **no escaping**. Records are separated by `;`, fields by `;` and `=`, and nothing marks
+where a value ends — so a value that itself contains those characters cannot be read back correctly. A
+file body is the obvious case: `/file` exposes `contents`, and one HTML or JS file is enough to corrupt
+the whole listing (line breaks inside the body become field separators, and the pieces are then re-joined
+as multi-value elements, so the text comes back with commas where its newlines were).
+
+RouterOS has a way out, and tik4net uses it. An entity with a property marked
+`[TikProperty("…", IsFreeText = true)]` is read through `:serialize to=json`, whose escaping is exact:
+
+```
+LoadAll<File>()
+   →  :put [:serialize to=json [/file print detail as-value]]
+
+[{".id":"*1","contents":"function f() {\n    var a = {};\n}\n","name":"login.js","size":752}]
+```
+
+`CliJsonParser` maps the JSON back to the same string wire form the binary API produces: `true`/`false`
+for booleans, `,`-joined elements for arrays (`"key-usage":["key-cert-sign","crl-sign"]` →
+`key-cert-sign,crl-sign`), and integers without the fractional part RouterOS sometimes renders
+(`"key-size":2048.000000` → `2048`). A value it cannot map — a nested object — throws rather than
+reaching the caller as plausible-looking text.
+
+Two caveats worth knowing:
+
+* **RouterOS 7.13+.** `:serialize` was added in 7.13. On an older router the transports detect the
+  refusal on the first such read, log it on the `cli.json` trace channel, and fall back to `as-value` for
+  the rest of the connection — i.e. back to the corruption above. Read those entities over the binary API
+  or REST on such a router.
+* **Binary file bodies do not survive any text transport.** A `.gif` in `/file` is serialised like any
+  other value, and its raw bytes cannot cross a terminal: measured on 7.23.2, two GIFs lost 75 and 19
+  characters in transit while every text file round-tripped exactly. The leftovers are dropped so one
+  image cannot fail the whole listing. The binary API mangles the same value in its own way (arbitrary
+  bytes decoded as UTF-8), so this is not a CLI-specific limitation — `contents` is only meaningful for
+  text files, on every transport.
+
 ### Insert (`RunAdd`)
 
 ```
