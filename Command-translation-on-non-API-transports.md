@@ -76,7 +76,7 @@ build + parse — is transport-specific.
 | `ExecuteScalar()` / `…OrDefault()` | `print` | `RunPrint` | one field of one row |
 | `ExecuteScalar()` on an `…/add` path | `add` | `RunAdd` | the new `.id` |
 | `ExecuteNonQuery()` | `add` | `RunAdd` | — |
-| `ExecuteNonQuery()` | `set`/`remove`/`unset`/`move`/`enable`/`disable` | `RunNonQuery` | — |
+| `ExecuteNonQuery()` | `set`/`remove`/`unset`/`move`/`enable`/`disable`/`comment` | `RunNonQuery` | — |
 | `ExecuteNonQuery()` | action verb (`run`, `reboot`, …) | `RunNonQuery` | — |
 | `ExecuteAsync` / `LoadAsync` / `LoadListenAsync` | `print`/`listen`/monitor | `RunMonitorAsync` *(if supported)* | rows via callback |
 | `ExecuteListWithDuration` (streaming) | — | — | **throws** `…CapabilityNotSupportedException` |
@@ -165,7 +165,19 @@ These select the target by `.id` with a `[find …]` expression:
 
 /ip/address/remove  =.id=*1
    →  /ip address remove [find .id=*1]
+
+/ip/firewall/filter/comment  =.id=*1  =comment=web
+   →  /ip firewall filter comment [find .id=*1] comment=web
+
+/ip/firewall/filter/unset  =.id=*1  =value-name=connection-mark
+   →  /ip firewall filter unset [find .id=*1] value-name=connection-mark
 ```
+
+> **`unset` and `comment` are per-menu commands.** RouterOS exposes them only on menus that declare
+> them — `/ip firewall filter` has `unset`, while `/interface` and `/ip firewall address-list` do not,
+> and the **binary API refuses the same call on the same menu** with `no such command`. So a failing
+> `unset` is usually the menu, not the transport; check with Tab-completion
+> (`mikrotik_cli_complete "/ip firewall filter "`) before assuming a translation bug.
 
 A convenience: if you pass a **name** instead of a `*N` handle, the CLI builder widens the selector to
 `[find .id=X or name=X]`, so `set .id=ether1 …` resolves a named record (the binary API/native accept a
@@ -220,6 +232,7 @@ See [WinBox-Native-connection](WinBox-Native-connection) for the full mapping st
 | Path → handler | `/ip/firewall/filter` | `[20, 3]` | live `.jg` menu tree + shipped aliases + session `PathAlias` (text) / `PathOverride` (raw handler) |
 | Field name ↔ key | `src-address` | `0x…` key | live `.jg` field table + seeds + aliases + `FieldOverride` |
 | Verb → M2 command | `print`/`set`/`add`/`remove`/`move` | `getall`/`set`/`add`/`remove`/`move` cmd | hard-coded protocol constants |
+| Verb → M2 command (write-shaped) | `enable`/`disable`/`comment`/`unset` | an M2 `set` — M2 has no separate operation for them (`disabled=true/false`, the comment field, or the named field written empty) | hard-coded protocol constants |
 | Value encode/decode | `192.168.1.1/24`, `AA:BB:…`, enum | u32 addr+mask, 6 raw bytes, numeric index/ref-id | `.jg` field *type* (`WinboxFieldResolver`) |
 
 * **Reads** (`RunPrint`) call M2 `getall` (or `get-singleton` for `item` windows), decode each record's
@@ -249,6 +262,13 @@ path to a URL, with `System.Text.Json` for the body (`RestRequestBuilder`):
 | `add` | `POST /rest/ip/address` (JSON body) |
 | `set` | `PATCH /rest/ip/address/*1` |
 | `remove` | `DELETE /rest/ip/address/*1` |
+| `unset` | `POST /rest/ip/address/unset` with `{".id":"*1","value-name":"comment"}` |
+| any other verb | `POST /rest/<path>/<verb>` (JSON body) |
+
+> `unset` deliberately does **not** use `PATCH` with a `null` value. RouterOS validates the null
+> against the property's *type* before treating it as "clear", so that form works for free-text
+> fields but answers `400 value of range expects range of ip addresses` for a typed one. The
+> `POST …/unset` form above is the router's own spelling and matches the binary API exactly.
 
 REST is stateless request/reply: it reports **`Crud` only** — no `Listen`, no `Streaming`, no Safe Mode.
 
