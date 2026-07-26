@@ -82,6 +82,30 @@ from the core — and in practice almost everyone installed both. One package al
 recurring source of confusion between the package ID, the assembly name and the third-party
 republication mentioned above.
 
+## Behaviour change: `ExecuteScalar` on a command that returns nothing
+
+In 3.x, calling `ExecuteScalar()` on a command that succeeds **without returning a value** — every
+`set` / `unset` / `remove` / `enable` / `disable` / `comment`, i.e. a bare `!done` with no `=ret=` —
+threw `TikNoSuchItemException` ("no such item"). That was a fabricated router error: nothing was
+missing and the command had in fact applied.
+
+4.0 throws **`TikCommandEmptyResponseException`** instead, whose message names the real cause and
+points at `ExecuteNonQuery()`. It does **not** derive from `TikNoSuchItemException`, so a
+`catch (TikNoSuchItemException)` no longer swallows it — which is the point: the two mean opposite
+things.
+
+```cs
+// 3.x and 4.0: the correct call for a command with no return value
+connection.CreateCommandAndParameters("/ip/address/set", ".id", id, "comment", "x").ExecuteNonQuery();
+
+// 4.0: if you must use a scalar call, say the value is optional
+string ignored = cmd.ExecuteScalarOrDefault();   // null instead of an exception
+```
+
+Reads are unchanged: a `print` / `get` that matches nothing still throws `TikNoSuchItemException`,
+because there the empty answer really does mean "no such item". Only the verb distinguishes the two
+cases — the response is identical — so tik4net decides on the verb, the same way on every transport.
+
 ## Other 4.0 changes
 
 Package layout is only part of the release. For the new transports (REST, Telnet, SSH, MAC-Telnet,

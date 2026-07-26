@@ -45,6 +45,7 @@ System.Exception
         ├── TikCommandFatalException                router returned a fatal error (!fatal)
         ├── TikCommandAbortException                command was aborted / timed out
         ├── TikCommandUnexpectedResponseException   response shape/framing was not what the command expected
+        ├── TikCommandEmptyResponseException        a value was asked of a command that returns nothing
         └── TikCommandAmbiguousResultException      exactly one item expected but more than one was returned
 ```
 
@@ -75,7 +76,27 @@ System.Exception
 | **`TikCommandFatalException`** | The router returned a fatal error (`!fatal`), e.g. the session was torn down. |
 | **`TikCommandAbortException`** | The command was aborted (cancelled) or did not finish within the configured timeout. |
 | **`TikCommandUnexpectedResponseException`** | The response did not have the shape the command required (e.g. a single row was expected but several were returned at the protocol level, or framing was wrong). This is a *protocol-shape* error, distinct from a router-reported `!trap`. |
+| **`TikCommandEmptyResponseException`** | `ExecuteScalar()` was called on a command that **succeeded and has no return value** — see [below](#empty-response-vs-no-such-item). Not a router error: the command applied. Use `ExecuteNonQuery()`, or `ExecuteScalarOrDefault()` when the output is optional. |
 | **`TikCommandAmbiguousResultException`** | A single-result API (`LoadSingle`, `ExecuteSingleRow`, …) matched more than one item. The count is included in the message. |
+
+### Empty response vs. "no such item"
+
+A router that returns nothing is saying one of two completely different things, and the response
+alone cannot tell them apart:
+
+| The command | An empty answer means | tik4net throws |
+|---|---|---|
+| `print` / `get` / `getall` | nothing matched the filter | `TikNoSuchItemException` |
+| anything else (`set`, `unset`, `remove`, `enable`, `disable`, `comment`, `move`, actions, …) | the command **succeeded**; it simply has no return value | `TikCommandEmptyResponseException` |
+
+The shape is identical on the wire — a bare `!done` with no `=ret=` on the binary API, empty output on
+the terminal transports — so only the **verb** distinguishes them, and tik4net decides on the verb
+identically on every transport.
+
+Until 4.0 both cases raised `TikNoSuchItemException`, which reported a successful write as a missing
+record. `TikCommandEmptyResponseException` deliberately does **not** derive from
+`TikNoSuchItemException`, so an existing `catch (TikNoSuchItemException)` cannot keep mistaking one
+for the other. See [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0#behaviour-change-executescalar-on-a-command-that-returns-nothing).
 
 ## Transport translation (internal exceptions)
 

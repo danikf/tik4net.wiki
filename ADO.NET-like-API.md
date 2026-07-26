@@ -20,7 +20,7 @@ ITikCommand command = connection.CreateCommand("/system/identity/print");
 
 ## Command methods
 * **ExecuteNonQuery** - executes command on router and ensures that the operation was successful.
-* **ExecuteScalar** - executes command on router and ensures that operation returns one value (=ret parameter), which is returned as result.
+* **ExecuteScalar** - executes command on router and ensures that operation returns one value (=ret parameter), which is returned as result. A command that returns *nothing* (any write — `set`, `unset`, `remove`, `enable`, …) belongs on **ExecuteNonQuery**; asking it for a scalar throws [`TikCommandEmptyResponseException`](Exception-handling#empty-response-vs-no-such-item).
 * **ExecuteSingleRow** - executes command on router and ensures that operation returns exactly one row (1x !re and 1x !done) as result.
 * **ExecuteList** - executes command on router and returns all result sentences (all !re sentences) as result.
 * **ExecuteListWithDuration** - Executes command on router and returns all result sentences (all !re sentences) which are returned during given duration. After this period, command is automatically stopped via Cancel command.

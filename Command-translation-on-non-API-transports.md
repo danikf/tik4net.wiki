@@ -321,6 +321,16 @@ foreach (var re in conn.CreateRawCommand("/ip address print", wrapAsValue: true)
 | `Rest` / `RestSsl` | — (raw JSON possible but low value; verb + path still needed) | — | ❌ throws `CapabilityNotSupportedException` |
 | `WinboxNative` / `WinboxNativeMac` | — (M2 is handler + cmd + numeric keys, not a string) | — | ❌ throws `CapabilityNotSupportedException` |
 
+A raw **write** prints nothing when it succeeds, so run it with `ExecuteNonQuery()`:
+
+```cs
+conn.CreateRawCommand("/ip firewall filter set [find comment=\"probe\"] disabled=yes").ExecuteNonQuery();
+```
+
+`ExecuteScalar()` has no value to return there and throws
+[`TikCommandEmptyResponseException`](Exception-handling#empty-response-vs-no-such-item) — the command
+still applied; use `ExecuteScalarOrDefault()` when the output is optional.
+
 The structured `ExecuteXxx` path stays the default; this is an explicit escape hatch that reuses the
 existing command/sentence abstraction (no parallel string-only API). It is gated by the `RawCommand`
 capability, so **REST** and **WinBox Native** — where "raw" would mean a numeric M2 message, not a string —
