@@ -116,6 +116,42 @@ builder (its usual `once`/`as-value` snapshot form prints nothing) — see
 over the MAC layer is slower than over TCP — prefer the [SSL API](SSL-connection) for high-rate monitoring
 when an IP route is available.
 
+## Idle sessions and automatic reconnect
+
+RouterOS logs an **idle MAC-Telnet console out after roughly 30 seconds**. It does this deliberately — the
+router's own log records it as an ordinary `user … logged out … via mac-telnet` — but it neither closes the
+UDP socket nor sends an error, so from the client side the session simply stops answering.
+
+tik4net handles this for you: when a command's bytes are never acknowledged, the connection **re-opens the
+session and re-issues the command once**. The first command after a long idle therefore costs a few extra
+seconds (the retransmit window plus a fresh EC-SRP5 login) and then everything is back to normal speed. You
+do not need to poll the connection or reconnect yourself.
+
+```cs
+using (var conn = ConnectionFactory.CreateConnection(TikConnectionType.MacTelnet))
+{
+    conn.Open("192.168.88.1", "admin", "");
+    var a = conn.LoadAll<Interface>();
+    Thread.Sleep(TimeSpan.FromMinutes(5));   // RouterOS logged the console out long ago
+    var b = conn.LoadAll<Interface>();       // reconnects transparently and succeeds
+}
+```
+
+Two things to know about it:
+
+* **Retrying is safe here, and not by assumption.** MAC-Telnet acknowledges the terminal byte stream, so a
+  command the router never acknowledged cannot have reached the console — it cannot have half-executed. The
+  retry only fires on that condition, never on a command that was taken but answered slowly.
+* **Safe Mode suppresses it.** Inside [Safe Mode](Safe-Mode), losing the session is precisely the event you
+  asked to be protected by (the router rolls your changes back), and a new session would not hold Safe Mode
+  anyway. There you get a `TikConnectionSessionClosedException` instead — see
+  [Exception handling](Exception-handling).
+
+Trying to keep an idle session alive with traffic does not work and can make things worse: an unsolicited
+ACK, a client-initiated `PING` (RouterOS never answers one) and an empty DATA packet all leave the session
+to be logged out anyway, while answering the router's own periodic ACK probe, or typing a periodic
+`CR`/`NUL`, measurably *shortens* the session's life. Reconnecting is the supported answer.
+
 ## Troubleshooting: MAC-layer transports time out while every IP transport works
 
 If `MacTelnet` fails with `Cannot log in. Timed out waiting for expected MAC-layer packet` (or
