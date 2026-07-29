@@ -102,5 +102,21 @@ add-mac-cookie - AddMacCookie
 ```
 accept - Accept
 ```
+## Where to look up the properties
+
+MikroTik's **[CLI reference](https://manual.mikrotik.com/docs/cli-reference/)** mirrors the RouterOS menu
+tree 1:1, so the URL follows straight from your `[TikEntity]` path — `/tool/ip-scan` becomes
+<https://manual.mikrotik.com/docs/cli-reference/tool/ip-scan/>. It is usually the fastest source for a
+new entity because it already splits the properties the way the attributes do:
+
+* **Arguments** → writable properties, each with its type (`iface_enum`, `ipRange`, `num`, `macAddr`, …).
+* **Read-only Arguments** → the ones that need `IsReadOnly = true`.
+* **Flags** → single-letter status flags (`D` / *dhcp*), normally read-only bools.
+* **Package:** / **Conditions:** in the header — a missing package (e.g. `advanced-tools`) is the usual
+  reason a path is absent on a live router.
+
+It does **not** list default values; for those use the per-feature pages on
+[help.mikrotik.com](https://help.mikrotik.com/docs/) or read them off the router.
+
 ## Tools
 You can create entity class manually, but if you want some help, see [this wiki page](High-level-API-tools).

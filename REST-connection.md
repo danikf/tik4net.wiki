@@ -121,6 +121,64 @@ bool hasSafeMode = conn.Supports(TikConnectionCapability.SafeMode); // false
 
 Need live notifications, streaming monitors or Safe Mode? Use the binary [API](SSL-connection) transport.
 
+This is RouterOS's own limitation, not a tik4net one. MikroTik's
+[REST API manual](https://manual.mikrotik.com/docs/developer-guides/rest-api/) states it directly:
+
+> The REST API does not support continuous commands such as `monitor`. Use the `monitor once` parameter
+> to print a single result.
+
+So the REST equivalent of a monitor is a **single-shot** read — e.g. `/interface/monitor-traffic` with
+`once`, polled by the caller — and there is no way to keep the request open for updates.
+
+The same page also documents a hard **60-second server-side timeout** that applies to *any* request:
+
+> If a command runs indefinitely, it will eventually time out and connection will be closed with an
+> error. The current timeout interval is 60 seconds.
+>
+> For commands that accept a duration parameter, the REST timeout still applies. Even if a command is
+> asked to run for an hour, it will terminate early and return an error.
+
+That bound is the router's and cannot be raised from the client, so a long `duration=` on REST fails no
+matter what `ReceiveTimeout` is set to — use the binary API for anything that must run longer than a
+minute.
+
+## Known RouterOS defect: REST logins are never released
+
+Using REST at all can leave rows in the router's `/user/active` table that never go away. **This is a
+RouterOS bug, not a tik4net one, and no client can avoid it or clean it up.**
+
+It is reported against RouterOS **7.16 through 7.24rc1** (several open MikroTik support tickets, and one
+claimed fix in 7.16 that did not hold) — see the
+[MikroTik forum thread](https://forum.mikrotik.com/t/users-logged-in-via-rest-api-shown-in-active-users-do-not-disappear/269432).
+The REST session lives *above* TCP, so none of the usual remedies do anything (all measured on 7.23.2):
+
+| Suggested remedy | Effect |
+|---|---|
+| `conn.Close()` / `Dispose()` | none |
+| HTTP `Connection: close` header | none — 20 such requests released nothing |
+| Client process exiting, socket torn down | none — rows outlived the process, with no socket left on the host |
+| Waiting for an idle timeout | none — RouterOS applies none; rows were still listed after ~24 hours |
+| `/user/active/remove` | refused (`action failed (6)`) |
+
+Only a reboot clears them.
+
+**It is not per request.** RouterOS normally reuses one session per (user, source address), so dozens of
+calls usually add nothing; occasionally it opens a new one anyway and orphans the old row. That is why
+the table fills up over days rather than per call, and why the row count says nothing about whether your
+application closes its connections.
+
+**To spot them afterwards**, ask the router — it logs the login and never the matching logout:
+
+```
+/log print where message~"rest-api"
+    user admin logged in from 192.168.4.31 via rest-api
+```
+
+Comparing login vs. logout counts per `via` in the `account` log topic (caught by the default `info`
+rule, so nothing needs enabling) is the only ex-post signal. There is **no session id, cookie or header**
+returned to the client to correlate with, and `/user/active` exposes only `.id, when, name, address, via,
+group, radius` — so a row can be attributed to a *host*, never to a process or a connection.
+
 ## Notes
 
 * Authentication is **HTTP Basic** (`user:password`, Base64) over the chosen scheme — prefer `RestSsl` so the

@@ -107,6 +107,12 @@ API path segments become CLI words — the slashes turn into spaces, the last se
 /interface/ethernet/monitor  →  /interface ethernet monitor
 ```
 
+The same path also indexes MikroTik's **[CLI reference](https://manual.mikrotik.com/docs/cli-reference/)**,
+which mirrors the menu tree 1:1 — `/tool/ip-scan` →
+<https://manual.mikrotik.com/docs/cli-reference/tool/ip-scan/>. Use it as ground truth for which
+arguments a menu accepts, which of them are read-only, and which package a menu needs; it is per-menu and
+far terser than the feature pages on help.mikrotik.com.
+
 ### Read (`RunPrint`)
 
 A read is wrapped in `:put [ … as-value ]` so RouterOS materialises a machine-readable line (a bare
