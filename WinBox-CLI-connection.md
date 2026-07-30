@@ -94,6 +94,12 @@ Nothing else is retried: a socket error, a broken handshake and a mismatching co
 propagate on the first attempt. To see the retries when diagnosing, install a
 [wire trace](Communication-debugging-&-testing) and watch the `wbx.login` channel — the retry is otherwise silent by design.
 
+## Connection reuse and concurrency
+
+**Reuse the connection** — opening one per command is pure overhead here (the EC-SRP5/login handshake and terminal negotiation dominate), and an open connection costs the router a session either way.
+
+**One command at a time, though.** This transport drives a single request/reply terminal, so commands issued from several threads queue behind one another rather than overlapping. That is by design, not a limitation waiting to be lifted. When you need genuinely concurrent commands on one connection, use [`Api`/`ApiSsl`](Connection-types-and-capabilities#using-one-connection-from-several-threads), `Rest`, or a native WinBox transport — or simply open a second connection.
+
 ## Capability
 
 CRUD, **Listen** and **Safe Mode** — WinBox CLI reports `Crud | Listen | SafeMode | RawCommand`, like all CLI

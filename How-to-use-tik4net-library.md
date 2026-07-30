@@ -51,6 +51,26 @@ connection.SafeModeTake();
 connection.SafeModeRelease();   // skip on error → RouterOS rolls back on disconnect (or call SafeModeUnroll())
 ```
 
+## Connection reuse and concurrency
+
+**Reuse the connection** — the binary API keeps one authenticated session and a command is just a
+sentence on it, so opening a connection per command only pays the login cost again.
+
+It can also be used **from several threads at once**, with one thing to switch on first:
+
+```cs
+connection.SendTagWithSyncCommand = true;   // required before multi-threaded use
+```
+
+The router correlates a reply to its caller by the `.tag` word, and tik4net sends it on synchronous
+commands only when this is set. It defaults to `false`, and **without it concurrent synchronous
+commands cross-deliver rows between callers** — you get a `Missing word with name '…'` or a row that
+belongs to someone else's command, not an error saying what happened. Asynchronous commands
+(`ExecuteAsync` / `LoadAsync`) are always tagged and are unaffected.
+
+See [Using one connection from several threads](Connection-types-and-capabilities#using-one-connection-from-several-threads)
+for how the other transports behave.
+
 ## How to encode non-ASCII characters
 * It is easy to set connection encoding - just use **ITikConnection.Encoding** property.
 ```cs

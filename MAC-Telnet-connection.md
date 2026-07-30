@@ -87,6 +87,12 @@ var setup = new TikConnectionSetup("192.168.4.1", "admin", "") { ConnectTimeout 
 using (var conn = setup.CreateMacTelnetConnection(routerMac: "AA:BB:CC:DD:EE:FF")) { /* ... */ }
 ```
 
+## Connection reuse and concurrency
+
+**Reuse the connection** — opening one per command is pure overhead here (the EC-SRP5/login handshake and terminal negotiation dominate), and an open connection costs the router a session either way.
+
+**One command at a time, though.** This transport drives a single request/reply terminal, so commands issued from several threads queue behind one another rather than overlapping. That is by design, not a limitation waiting to be lifted. When you need genuinely concurrent commands on one connection, use [`Api`/`ApiSsl`](Connection-types-and-capabilities#using-one-connection-from-several-threads), `Rest`, or a native WinBox transport — or simply open a second connection.
+
 ## Capability
 
 CRUD, **Listen** and **Safe Mode** — MAC-Telnet reports `Crud | Listen | SafeMode | RawCommand`, like all CLI
@@ -237,13 +243,27 @@ In the host-misconfiguration case this shows several `>>` events and **zero** `<
 router's own log records no MAC-Telnet login attempt at all. See
 [Communication debugging & testing](Communication-debugging-&-testing).
 
-### Two protocol details worth knowing
+### Protocol details worth knowing
 
 * **The reply's source IP is `0.0.0.0`.** MAC-Telnet is designed for routers with no IP configured, so
   the answer is an L2 frame addressed to the source MAC from your packet header, with a null IP source.
   Never filter received datagrams by remote endpoint.
 * **Your own broadcast comes back to you.** Discard datagrams whose source MAC equals your own or you
   will "receive" your own `SESSIONSTART` and conclude it succeeded. tik4net already does this.
+* **The packet counter is a cumulative byte offset, not a packet number, and the ACK is cumulative
+  with it.** The router acknowledges the offset *past* the packet it received (`counter + payload
+  length`), so an ACK means "I have consumed everything up to here". Two consequences follow, and both
+  bite anyone implementing this layer:
+  * Acknowledging a packet's own start offset makes the router believe it was lost and retransmit it
+    forever.
+  * A lost packet is a **hole** the router cannot acknowledge past. Everything sent after it is stuck
+    behind it even though it arrived, so the packet that has to be resent is always the **oldest**
+    unacknowledged one — not the most recent. tik4net keeps a queue of unacknowledged packets and
+    retransmits from its head (byte-identical, so a packet that did arrive is simply seen as a
+    duplicate), up to 8 attempts about 400 ms apart.
+* **The layer is a single ordered byte stream, shared by whatever rides on it.** That is why WinBox
+  over the MAC layer can run several commands at once yet still stall behind one lost datagram, and why
+  a MAC transport is slower than its TCP sibling: every frame is acknowledged individually.
 
 ### An MNDP listener can block discovery
 

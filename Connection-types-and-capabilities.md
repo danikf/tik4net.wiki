@@ -71,6 +71,33 @@ gets it natively.
 > **Need streaming monitors, tagged async or raw sentences? Use `Api` / `ApiSsl`.** It is the only transport
 > that supports the full set.
 
+This table is checked against the code: `ConnectionCapabilityMatrixTests` in `tik4net.unittests` asserts the
+same set for every transport and runs in CI, so a transport cannot quietly gain or lose a flag without the
+build going red and pointing here.
+
+## Using one connection from several threads
+
+Not a capability flag, but the same kind of question. Two groups:
+
+| | Transports | Behaviour |
+|---|---|---|
+| **Concurrent** | `Api`, `ApiSsl`, `Rest`, `RestSsl`, `WinboxNative`, `WinboxNativeMac` | several commands may be in flight on one connection; each caller gets its own reply |
+| **Serialized** | `Telnet`, `Ssh`, `MacTelnet`, `WinboxCli`, `WinboxCliMac` | they drive a single request/reply terminal, so commands queue |
+
+On the **binary API** this requires opting in — set `connection.SendTagWithSyncCommand = true` before
+using one connection from several threads, so every synchronous command carries the `.tag` word the
+router echoes back. It defaults to `false`, and without it concurrent synchronous commands cross-deliver
+rows between callers. The other concurrent transports correlate replies by their own means and need no
+setting.
+
+```cs
+connection.SendTagWithSyncCommand = true;   // API only; harmless elsewhere
+```
+
+Whether concurrency is *faster* depends on round-trip latency, not on the flag: it pays off where a round
+trip is expensive (WinBox over the MAC layer most of all) and can cost slightly more than it saves on a
+transport whose round trip is already about a millisecond.
+
 ## Checking capabilities at runtime
 
 Test support before using a feature with the `Supports` extension:

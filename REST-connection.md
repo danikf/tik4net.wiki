@@ -106,6 +106,11 @@ var setup = new TikConnectionSetup("192.168.4.1", "admin", "")
 using var conn = setup.CreateRestSslConnection();
 ```
 
+## Connection reuse and concurrency
+
+**Reuse the connection**, and it may be used from several threads at once — several commands can be in flight and each caller gets its own reply. REST is stateless, so nothing has to be set up for it. See
+[Using one connection from several threads](Connection-types-and-capabilities#using-one-connection-from-several-threads).
+
 ## Capability
 
 **CRUD only** — REST reports `Crud` and nothing else. Because every call is a separate stateless HTTP

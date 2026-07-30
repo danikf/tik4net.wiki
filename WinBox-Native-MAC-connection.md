@@ -119,6 +119,17 @@ genuinely wrong password still fails, just ~200 ms later and with three `login f
 router's log. Full measurement and the diagnostic trace channel:
 [WinBox CLI connection](WinBox-CLI-connection#transient-login-refusals-are-retried-automatically).
 
+## Concurrent commands on one connection
+
+Supported, exactly as on the TCP native transport — the M2 channel is multiplexed by request id, so a
+running monitor does not block CRUD calls on other threads. See
+[WinBox Native → Concurrent commands](WinBox-Native-connection#concurrent-commands-on-one-connection) for
+what that does and does not buy you.
+
+The MAC layer carries a single cumulative byte stream underneath, so a lost packet still stalls everything
+behind it until the retransmission gets through — concurrency hides latency here, it does not remove the
+per-packet ACK cost. For high-rate concurrent work prefer the TCP transport when an IP route exists.
+
 ## Capability
 
 CRUD, **Listen** and **Safe Mode** (`Crud | Listen | SafeMode`) — same as the TCP native transport. The callback-based async
@@ -147,6 +158,7 @@ to roll back). See [Safe Mode](Safe-Mode).
 * **Slower and lossier than TCP** — every M2 frame is carried in MAC DATA packets with per-packet ACKs, and
   the `.jg` catalog load adds round-trips. Set `RouterMac` to skip MNDP, and use the TCP
   [WinBox Native](WinBox-Native-connection) transport whenever an IP route is available.
+* **The MAC layer underneath is a single cumulative byte stream** with per-packet ACKs and oldest-first retransmission — shared with [MAC-Telnet](MAC-Telnet-connection#protocol-details-worth-knowing) and [WinBox Native MAC](WinBox-Native-MAC-connection), and worth reading about there, because it explains both the per-frame cost and why one lost datagram holds up everything behind it.
 * Requires RouterOS 6.43+ (EC-SRP5). The MAC transport does not implement the legacy MD5 path.
 
 ## Acknowledgements

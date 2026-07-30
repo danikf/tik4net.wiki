@@ -88,6 +88,12 @@ genuinely wrong password still fails, just ~200 ms later and with three `login f
 router's log. Full measurement and the diagnostic trace channel:
 [WinBox CLI connection](WinBox-CLI-connection#transient-login-refusals-are-retried-automatically).
 
+## Connection reuse and concurrency
+
+**Reuse the connection** — opening one per command is pure overhead here (the EC-SRP5/login handshake and terminal negotiation dominate), and an open connection costs the router a session either way.
+
+**One command at a time, though.** This transport drives a single request/reply terminal, so commands issued from several threads queue behind one another rather than overlapping. That is by design, not a limitation waiting to be lifted. When you need genuinely concurrent commands on one connection, use [`Api`/`ApiSsl`](Connection-types-and-capabilities#using-one-connection-from-several-threads), `Rest`, or a native WinBox transport — or simply open a second connection.
+
 ## Capability
 
 CRUD, **Listen** and **Safe Mode** — like all CLI transports, WinBox-CLI-MAC reports
@@ -126,6 +132,7 @@ over the MAC layer is slow (per-packet ACKs) — prefer the TCP [WinBox CLI](Win
 * **Slower than TCP** — every M2 frame is carried in MAC DATA packets with per-packet ACKs, and MNDP
   discovery adds up to 5 s. Set `RouterMac` to skip MNDP. Use the TCP [WinBox CLI](WinBox-CLI-connection)
   transport when an IP route is available.
+* **The MAC layer underneath is a single cumulative byte stream** with per-packet ACKs and oldest-first retransmission — shared with [MAC-Telnet](MAC-Telnet-connection#protocol-details-worth-knowing) and [WinBox Native MAC](WinBox-Native-MAC-connection), and worth reading about there, because it explains both the per-frame cost and why one lost datagram holds up everything behind it.
 * Requires RouterOS 6.43+ (EC-SRP5). The MAC transport does not implement the legacy MD5 path.
 
 ## Acknowledgements

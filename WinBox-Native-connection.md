@@ -453,9 +453,11 @@ What this does **not** change: a single logical operation is not made faster. Re
 resolution still issue their follow-up requests in sequence, because each one depends on the previous
 reply. The gain is concurrency between independent operations, not within one.
 
-> The MAC variant ([WinBox Native MAC](WinBox-Native-MAC-connection)) keeps serializing commands — its
-> MAC layer interleaves ACK/keepalive traffic with reads, so it cannot hand the read side to a background
-> loop. Behaviour there is unchanged; only throughput under concurrent use differs between the two.
+> The MAC variant ([WinBox Native MAC](WinBox-Native-MAC-connection)) multiplexes too, since 4.0. It was
+> serialized at first — the concern being that its MAC layer interleaves ACK/keepalive traffic with reads —
+> but the sends were already serialized by a lock, and what actually needed fixing was one level down: the
+> MAC layer tracked a single unacknowledged packet for retransmission, which is only enough while one
+> request is in flight at a time.
 
 > Note: a few monitor windows label fields differently from the API (e.g. `/ping` takes `address` where
 > WinBox calls it *Ping To*). tik4net ships these aliases, but an exotic monitor may still need a
