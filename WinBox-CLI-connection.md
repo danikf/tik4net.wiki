@@ -72,6 +72,28 @@ var setup = new TikConnectionSetup("192.168.4.1", "admin", "") { ConnectTimeout 
 using (var conn = setup.CreateWinboxCliConnection()) { /* ... */ }
 ```
 
+## Transient login refusals are retried automatically
+
+RouterOS refuses roughly **0.5–1 % of WinBox logins that use correct credentials**, answering the
+EC-SRP5 handshake with `invalid user name or password (6)` and logging a matching
+`login failure … via winbox`. Measured on 7.23.2; it affects all four WinBox transports, because they
+share one handshake.
+
+It really is the router's own doing, not a malformed request from the client: replaying the **identical**
+client key immediately after a refusal is accepted (9 out of 9 in testing), and the same credentials work
+50 ms later. The binary API shows nothing comparable (0 refusals in 400 logins).
+
+Since a genuinely wrong password produces the *same* message, only persistence tells the two apart, so
+`Open()` retries **3 times, 100 ms apart**, building a fresh channel each time. What this means for you:
+
+* Correct credentials — you see nothing; a refusal costs ~100 ms.
+* **Wrong** credentials — the failure still surfaces as `TikConnectionLoginException`, but ~200 ms later
+  than before, and the router logs **three** `login failure` lines instead of one.
+
+Nothing else is retried: a socket error, a broken handshake and a mismatching confirmation digest all
+propagate on the first attempt. To see the retries when diagnosing, install a
+[wire trace](Communication-debugging-&-testing) and watch the `wbx.login` channel — the retry is otherwise silent by design.
+
 ## Capability
 
 CRUD, **Listen** and **Safe Mode** — WinBox CLI reports `Crud | Listen | SafeMode | RawCommand`, like all CLI

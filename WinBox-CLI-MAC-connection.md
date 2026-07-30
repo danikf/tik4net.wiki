@@ -79,6 +79,15 @@ using (var conn = await setup.CreateWinboxCliMacConnectionAsync(routerMac: "AA:B
 }
 ```
 
+## Transient login refusals are retried automatically
+
+RouterOS refuses roughly **0.5–1 % of WinBox logins that use correct credentials**, answering the
+EC-SRP5 handshake with `invalid user name or password (6)`. It is the router's own doing — replaying the
+identical client key immediately afterwards is accepted — so `Open()` retries 3 times, 100 ms apart. A
+genuinely wrong password still fails, just ~200 ms later and with three `login failure` lines in the
+router's log. Full measurement and the diagnostic trace channel:
+[WinBox CLI connection](WinBox-CLI-connection#transient-login-refusals-are-retried-automatically).
+
 ## Capability
 
 CRUD, **Listen** and **Safe Mode** — like all CLI transports, WinBox-CLI-MAC reports
