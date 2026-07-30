@@ -348,7 +348,9 @@ for an override.
   built-in alias dictionary.
 * **Singletons**, including **board-gated** ones — the per-board window is selected automatically, so a
   singleton like `/system/resource` or `/system/health` is read through the correct window for the device
-  (on x86/CHR `/system/health` is the singleton sensor window).
+  (on x86/CHR `/system/health` is the singleton sensor window). Singletons are **writable** too: a `Save`
+  on an `IsSingleton` entity (`/system/identity`, `/ip/dns`, `/system/note`, …) goes out as the M2
+  `set-singleton` command, which carries no `.id`.
 * **Scalar field types** — strings, numbers, booleans (`yes`/`no`), IPv4/IPv6 addresses, MAC addresses,
   enums, and **interface references** (resolved to/from the target object's name).
 * **List / number-range fields** — multi-value number ranges such as bridge-VLAN `vlan-ids` and firewall

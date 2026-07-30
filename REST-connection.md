@@ -11,6 +11,11 @@ maps the normal CRUD operations — `LoadAll` / `LoadList` / `Save` / `Delete` �
 / `DELETE` against `/rest/<path>`, so the O/R mapper and the [ADO.NET-like API](ADO.NET-like-API) work
 unchanged.
 
+> Saving a **singleton** (`IsSingleton` entity — `/system/identity`, `/ip/dns`, `/snmp`, …) is the one
+> exception to that mapping: it goes out as `POST /rest/<path>/set`, because `PATCH` addresses a record by
+> `.id` and a singleton has none. RouterOS answers `PATCH /rest/system/identity` with
+> *400 missing or invalid resource identifier*.
+
 > ℹ️ **Requires RouterOS 7.1+.** The REST API does not exist on RouterOS 6.x — use the binary
 > [API](SSL-connection) there.
 

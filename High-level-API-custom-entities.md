@@ -17,7 +17,9 @@ Attribute that is used to decorate tik entity class. Every entity class have to 
 * **IsOrdered**: If entity list is ordered (move operation does make sense)
 * **IncludeDetails**: If entity should be loaded with **=detail=** option.
 * **IncludeProplist**: If entity fields should be listed explicitly via **.proplist** option.
-* **IsSingleton**:  If entity exists in single instance. (for example /system/resource)
+* **IsSingleton**:  If entity exists in single instance. (for example /system/resource) Read it with
+  `LoadSingle`; a `Save` sends `/path/set` **without** an `.id`, so a singleton entity needs no `Id`
+  property. Set this whenever the menu holds one object — without it `Save` demands an `.id` and throws.
 
 ```cs
 [TikEntity("/log", IsReadOnly = true)]

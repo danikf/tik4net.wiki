@@ -141,11 +141,20 @@ are returned to the O/R mapper as `!re` sentences.
 | `?>count=100` | `where count>100` |
 | `?<count=100` | `where count<100` |
 | `?~comment=eth` (regex) | `where comment~eth` |
+| `?comment` (no value — "is set") | `where comment` |
+| `?comment=` (empty value — "equals empty") | `where comment=""` |
 | multiple filters | joined with `&&` |
+
+Note the last two: they are **different queries**, exactly as they are over the binary API. A filter
+parameter whose value is `null` asks whether the property is set; one whose value is the empty string asks
+whether it equals the empty string. On RouterOS 7.23.2 they return complementary row sets, so the
+distinction is not cosmetic.
 
 Values that contain characters the CLI parser treats as operators (`/` in `192.168.1.1/24`, `:` in MACs)
 are quoted in the `where` clause (`QuoteForWhere`); name=value arguments with spaces, `;`, `#`, `"`, `$`,
-`\` or a line break are quoted for add/set (`QuoteIfNeeded`).
+`\` or a line break are quoted for add/set (`QuoteIfNeeded`). An **empty** value is written as the explicit
+`""` literal in both places — a bare `name=` is a RouterOS syntax error as soon as another argument follows
+it on the line, so clearing a field needs the quotes.
 
 Quoting alone is not enough, because a RouterOS double-quoted string is not inert — it substitutes
 variables and applies escape sequences. tik4net therefore escapes `\` → `\\`, `"` → `\"` and `$` → `\$`
@@ -291,6 +300,7 @@ See [WinBox-Native-connection](WinBox-Native-connection) for the full mapping st
 | Path → handler | `/ip/firewall/filter` | `[20, 3]` | live `.jg` menu tree + shipped aliases + session `PathAlias` (text) / `PathOverride` (raw handler) |
 | Field name ↔ key | `src-address` | `0x…` key | live `.jg` field table + seeds + aliases + `FieldOverride` |
 | Verb → M2 command | `print`/`set`/`add`/`remove`/`move` | `getall`/`set`/`add`/`remove`/`move` cmd | hard-coded protocol constants |
+| Verb → M2 command (singleton) | `print`/`set` on an `item` window | `get-singleton`/`set-singleton` cmd — no `.id` is sent | hard-coded protocol constants |
 | Verb → M2 command (write-shaped) | `enable`/`disable`/`comment`/`unset` | an M2 `set` — M2 has no separate operation for them (`disabled=true/false`, the comment field, or the named field written empty) | hard-coded protocol constants |
 | Value encode/decode | `192.168.1.1/24`, `AA:BB:…`, enum | u32 addr+mask, 6 raw bytes, numeric index/ref-id | `.jg` field *type* (`WinboxFieldResolver`) |
 
@@ -298,7 +308,8 @@ See [WinBox-Native-connection](WinBox-Native-connection) for the full mapping st
   numeric keys back to API field names, then apply any `?name=value` **Filter parameters in-memory**
   (RouterOS-side filtering is not used) via the same postfix query stack the CLI async path uses.
 * **Writes** (`RunNonQuery`/`RunAdd`) resolve the target `.id` (a `*HEX` handle, or a friendly name
-  resolved via `getall`) and encode each field by its `.jg` type.
+  resolved via `getall`) and encode each field by its `.jg` type. A **singleton** window holds one object
+  and no record list, so its writes carry no `.id` and go out as `set-singleton`.
 * **Errors** — the M2 error code + router text are mapped to the same exception types as the API/CLI
   transports.
 * **Async/monitors** — `.jg` `query` windows (torch, profile, monitor-traffic, ping) are polled
