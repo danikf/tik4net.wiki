@@ -95,7 +95,9 @@ without it.
 
 CRUD, **Listen** and **Safe Mode** — SSH reports `Crud | Listen | SafeMode`, like the other CLI
 transports. A terminal has no server push, so the callback-based async APIs (`LoadAsync`,
-`LoadListenAsync`, `ExecuteAsync`) are emulated by **polling** a one-shot snapshot on a background worker
+`LoadListenAsync`, `ExecuteAsync`) run on a background worker — a continuous monitor by **polling** a
+one-shot snapshot, a finite one (`ping`, `traceroute`) by streaming the bare interactive command's rows as
+the router prints them
 (see the [MAC-Telnet](MAC-Telnet-connection#capability) page for the per-call-shape breakdown — the
 behaviour is identical).
 

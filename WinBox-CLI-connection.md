@@ -106,7 +106,7 @@ CRUD, **Listen** and **Safe Mode** — WinBox CLI reports `Crud | Listen | SafeM
 transports (Telnet, MAC-Telnet, WinBox-CLI-MAC), so the callback-based async APIs work in addition to
 synchronous CRUD, and [Safe Mode](Safe-Mode) /
 [raw CLI pass-through](Command-translation-on-non-API-transports#raw-command-pass-through-createrawcommand)
-are available. A terminal has no server push, so the async commands are emulated by **polling** a one-shot
+are available. A terminal has no server push, so a continuous async monitor is emulated by **polling** a one-shot
 snapshot on a background worker:
 
 | Call shape | Example | How it works |

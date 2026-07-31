@@ -270,8 +270,24 @@ polling** (that's why CLI reports `Listen` but not `Streaming`):
 * `/path/print` (LoadAsync) — runs the read once on a worker, emits rows, completes.
 * `/path/listen` — re-reads the table on a timer and diffs snapshots by `.id`; an added/changed row fires
   your callback, a vanished `.id` fires a synthetic delete.
-* a monitor verb (`monitor-traffic`, `profile`, ping, …) — re-issues a one-shot
+* a continuous monitor verb (`monitor-traffic`, `profile`, …) — re-issues a one-shot
   `:put [… once as-value]` every ~500 ms.
+* a **self-terminating** monitor (`ping`, `traceroute`) — runs the command **once, in its bare
+  interactive form**, and emits each row as the router prints it.
+
+  The bare form is deliberate. `:put` is handed an already-complete array, so RouterOS emits **nothing**
+  until the command has finished: measured on 7.23.2, `:put [/ping … count=5 as-value]` produced its
+  first byte of data at +4019 ms and all five rows at once, while the same ping unwrapped printed a row
+  every ~1000 ms. So `LoadAsync<ToolPing>(count=20)` used to deliver 0 rows for 20 s and then all 20;
+  it now streams, on all five CLI transports.
+
+  The output is RouterOS's fixed-width table rather than an as-value line, read **by column offset** —
+  a column can be empty (a timed-out ping row carries only `SEQ`, `HOST` and `STATUS`), so splitting on
+  whitespace would map `timeout` onto `size`. Field names are the column headers lower-cased, which is
+  exactly what the binary API calls them; if anything this path is more faithful than as-value, since the
+  API reports `time=60us` like the table while as-value renders it `00:00:00.000060`. The trailing
+  aggregate line (`sent=…/received=…/min-rtt=…`) is a summary of the table rather than a row of it and is
+  dropped — as-value never carried those fields either.
 * `torch` specifically — its `as-value` form (with `once` or `duration`) prints nothing at all, confirmed
   live, so it's driven by two different torch-only parameters instead:
   * `proplist=…` fixes the field set (the default columns omit `tx-packets`/`rx-packets`).
