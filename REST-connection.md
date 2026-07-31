@@ -140,6 +140,21 @@ This is RouterOS's own limitation, not a tik4net one. MikroTik's
 So the REST equivalent of a monitor is a **single-shot** read — e.g. `/interface/monitor-traffic` with
 `once`, polled by the caller — and there is no way to keep the request open for updates.
 
+That single-shot read works over REST the same way it does everywhere else:
+
+```csharp
+var reply    = ToolPing.Execute(connection, "8.8.8.8", 4);              // POST /rest/ping
+var hops     = ToolTraceroute.Execute(connection, "8.8.8.8");           // POST /rest/tool/traceroute
+var snapshot = connection.GetInterfaceMonitorTrafficSnapshot("ether1"); // POST /rest/interface/monitor-traffic
+```
+
+> **`once` is not optional if you build the command yourself.** `POST /rest/interface/monitor-traffic`
+> with only `{"interface":"ether1"}` never answers — the monitor keeps running and the HTTP request hangs
+> until the router's 60 s timeout. The shipped entity helpers above always send it.
+
+*(Before 4.0.x these went out as `POST /rest/ping/print` and RouterOS answered `400 no such command`;
+the path of a monitor command is the endpoint, there is no `print` under it.)*
+
 The same page also documents a hard **60-second server-side timeout** that applies to *any* request:
 
 > If a command runs indefinitely, it will eventually time out and connection will be closed with an

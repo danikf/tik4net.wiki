@@ -116,7 +116,10 @@ bool hasSafeMode = conn.Supports(TikConnectionCapability.SafeMode); // true
 ```
 
 `TikConnectionCapability.Streaming` (`ExecuteListWithDuration`) is **not** reported — use the API transport
-for that (a blocking read within one command exchange isn't possible over a terminal). The async monitor
+for that (a blocking read within one command exchange isn't possible over a terminal). That is only
+about `ExecuteListWithDuration`: a **one-shot** monitor read — `ToolPing.Execute`,
+`ToolTraceroute.Execute`, `InterfaceMonitorTraffic.GetSnapshot` — is an ordinary bounded `LoadList`
+and works here, so don't gate on `Streaming` for those. The async monitor
 pattern (`Listen`) does cover **`/tool/torch`**, though, via a dedicated `freeze-frame-interval`+`proplist`
 builder (its usual `once`/`as-value` snapshot form prints nothing) — see
 [Command translation](Command-translation-on-non-API-transports#async--listen--monitor-on-cli). Polling

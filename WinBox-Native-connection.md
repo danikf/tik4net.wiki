@@ -444,6 +444,23 @@ Cancel a running async command with `Cancel()` / `CancelAndJoin()`, or by closin
 mid-stream stops cleanly without surfacing an error). `TikConnectionCapability.Streaming`
 (`ExecuteListWithDuration`) is **not** reported — use the API transport for that.
 
+### Synchronous monitors
+
+A monitor window is **not a table**: its records only exist while a monitor cycle is running, so a plain
+`getall` on one returns nothing at all. A synchronous read (`ToolPing.Execute`, `ExecuteList` on a monitor
+path) therefore runs one cycle on the calling thread and returns what it produced — until the router flags
+the operation complete (`ping count=N`), or until the first pass ends (a continuous window, whose pass is
+one snapshot). Same result as the binary API returns for the same command.
+
+`once` is **not** sent: RouterOS needs it because a monitor on the API or a terminal otherwise runs
+forever, but a WinBox window has no such input — the client decides how much to read.
+
+> **Not every monitor path is mapped yet.** `/tool/traceroute` and `/interface/monitor-traffic` raise an
+> exception naming exactly what is missing (`cannot resolve API field 'address' …` /
+> `no M2 handler mapping …`, each with the `FieldOverride`/`PathAlias` that would fix it) rather than
+> returning a plausible-looking row with a blank address. Use a CLI, REST or API connection for those two.
+> `/ping` and `/interface/ethernet/monitor` work here.
+
 ### Concurrent commands on one connection
 
 The native transport multiplexes the M2 channel: every request carries a request id that the router

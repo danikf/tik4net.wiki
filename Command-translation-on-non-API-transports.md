@@ -74,6 +74,7 @@ build + parse — is transport-specific.
 | `ExecuteList()` / `ExecuteList(proplist)` | `print` (or none) | `RunPrint` | all matching rows |
 | `ExecuteSingleRow()` / `…OrDefault()` | `print` | `RunPrint` | exactly one / null |
 | `ExecuteScalar()` / `…OrDefault()` | `print` | `RunPrint` | one field of one row |
+| `ExecuteList()` / `LoadList()` | monitor verb (`ping`, `traceroute`, `monitor`, `monitor-traffic`, `profile`) | `RunPrint` → one monitor snapshot | all rows of one reading |
 | `ExecuteScalar()` on an `…/add` path | `add` | `RunAdd` | the new `.id` |
 | `ExecuteNonQuery()` | `add` | `RunAdd` | — |
 | `ExecuteNonQuery()` | `set`/`remove`/`unset`/`move`/`enable`/`disable`/`comment` | `RunNonQuery` | — |
@@ -262,6 +263,40 @@ name directly; this bridges the CLI gap).
   `already have such…`, `no such command`, `failure:` etc. to the **same** tik4net exception types the
   binary API raises (`TikNoSuchItemException`, `TikAlreadyHaveSuchItemException`, …).
 
+### Synchronous monitors on CLI
+
+A monitor is not only an async thing. `ToolPing.Execute(connection, host, 4)`, `ToolTraceroute.Execute`
+and `InterfaceMonitorTraffic.GetSnapshot` are plain **synchronous reads** — they ask for a bounded
+reading and return the rows. On CLI they are built as a **monitor snapshot**, not as a print:
+
+```
+LoadList<ToolPing>(address=127.0.0.1, count=2)
+   →  :put [/ping address=127.0.0.1 count=2 as-value]
+GetInterfaceMonitorTrafficSnapshot("ether1")
+   →  :put [/interface monitor-traffic interface=ether1 once as-value]
+```
+
+The distinction matters because the two shapes disagree about what the command's parameters *mean*: a
+print turns them into a `where` clause, a monitor emits them as the command's own inputs. Before 4.0.x
+these went through the print builder, which kept neither — `/ping` went out as `:put [/ping as-value]`
+and the router answered `failure: resolve failed`.
+
+Two consequences worth knowing:
+
+* **The snapshot modifier is per verb.** `once` for `monitor-traffic`/`monitor`, `count=1` for `ping`
+  **and `traceroute`** (traceroute rejects `once` outright — `bad parameter once`), `duration=1` for
+  `profile`. Your own `count=`/`once` always wins; the modifier is only appended when you didn't supply
+  one.
+* **A monitor that prints text but no record is an error**, whatever the wording. RouterOS answers a bad
+  `interface=` with `input does not match any value of interface` and nothing else — a phrase no error
+  classifier matches — so it used to be reported to the caller as success with zero rows. Since a
+  successful snapshot always prints at least one record, "output with no record" is the signal, and it
+  raises `TikCommandTrapException` like the binary API does.
+
+`torch` is the exception: it has no working one-shot CLI form (its `as-value` output is empty and it
+rejects the modifier), so a synchronous `ExecuteList` on `/tool/torch` is not supported over CLI — use
+`LoadAsync`, which drives it through the freeze-frame machinery described below.
+
 ### Async / listen / monitor on CLI
 
 A terminal has no server push, so `ExecuteAsync`/`LoadAsync`/`LoadListenAsync` are **emulated by
@@ -330,6 +365,16 @@ See [WinBox-Native-connection](WinBox-Native-connection) for the full mapping st
   transports.
 * **Async/monitors** — `.jg` `query` windows (torch, profile, monitor-traffic, ping) are polled
   start → poll → cancel on a worker; `listen` is poll+diff, exactly like CLI.
+* **Synchronous monitors** — a monitor window is *not* a table: its rows only exist while a cycle is
+  running, so a `getall` on one returns nothing at all. A synchronous read therefore runs one cycle on
+  the calling thread and returns what it produced — until the router sets Finished (`ping count=N`), or
+  until the first pass ends (a continuous window, whose pass is one snapshot). `once` is *not* sent: a
+  WinBox window has no such input, the client decides how much to read.
+
+  Not every monitor path is mapped yet. `/tool/traceroute` and `/interface/monitor-traffic` report
+  what is missing (`no M2 handler mapping …` / `cannot resolve API field 'address' …`, each naming the
+  `PathAlias`/`FieldOverride` that would fix it) rather than returning a plausible-looking empty row —
+  use a CLI, REST or API connection for those two.
 
 The handler/field **numbers are never hard-coded** — they are read live from the router's version-matched
 `.jg` catalog and cached. Only the stable English text bridge (API name ↔ GUI label normalizer +
