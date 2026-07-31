@@ -328,9 +328,9 @@ path to a URL, with `System.Text.Json` for the body (`RestRequestBuilder`):
 
 | Verb | HTTP |
 |---|---|
-| `print` | `GET /rest/ip/address` (filters → query string) |
-| `add` | `POST /rest/ip/address` (JSON body) |
-| `set` | `PATCH /rest/ip/address/*1` |
+| `print` | `GET /rest/ip/address` (filters → query string; filters or input params → `POST …/print`) |
+| `add` | `PUT /rest/ip/address` (JSON body) |
+| `set` | `PATCH /rest/ip/address/*1` — or `POST /rest/<path>/set` for a singleton, which has no `.id` to put in the URL |
 | `remove` | `DELETE /rest/ip/address/*1` |
 | `unset` | `POST /rest/ip/address/unset` with `{".id":"*1","value-name":"comment"}` |
 | any other verb | `POST /rest/<path>/<verb>` (JSON body) |
@@ -339,6 +339,17 @@ path to a URL, with `System.Text.Json` for the body (`RestRequestBuilder`):
 > against the property's *type* before treating it as "clear", so that form works for free-text
 > fields but answers `400 value of range expects range of ip addresses` for a typed one. The
 > `POST …/unset` form above is the router's own spelling and matches the binary API exactly.
+
+> **"Any other verb" is decided by which method you called, not by the path.** REST cannot tell an action
+> verb from a menu name by looking at the text — `/log/error` and `/ip/address` are the same shape. So a
+> call that expects **no rows back** (`ExecuteNonQuery()`) treats an unrecognised trailing segment as an
+> action and POSTs the path as given; a read keeps the historic meaning and lists it with an implicit
+> `print`. Up to 4.0 the builder was never told which one called it, so `connection.LogError(…)` went out
+> as `GET /rest/log/error` and RouterOS answered `400 no such command`.
+>
+> Note the rule POSTs **the whole path**, rather than splitting the last segment off as a verb. Both give
+> the same URL, but the split is a guess about which segment names the operation — and for `/tool/wol` the
+> whole path *is* the operation.
 
 REST is stateless request/reply: it reports **`Crud` only** — no `Listen`, no `Streaming`, no Safe Mode.
 

@@ -198,6 +198,12 @@ group, radius` — so a row can be attributed to a *host*, never to a process or
 * Router-reported errors are mapped to the usual exception tree (`TikNoSuchItemException`,
   `TikAlreadyHaveSuchItemException`, …) with `TikCommandTrapException` as the generic fallback — see
   [Exception handling](Exception-handling).
+* **Action commands run with `ExecuteNonQuery()` are POSTed to the path as given.** REST has no way to tell
+  an action verb from a menu name by looking at the path — `/log/error` and `/ip/address` are the same shape
+  — so the request builder takes it from the method you called: a call that expects no rows back is an
+  action. That is what makes `connection.LogError(…)` work over REST (up to 4.0 it went out as
+  `GET /rest/log/error`, which the router answers `400 no such command`). Reads are unaffected: a path with
+  no recognised verb is still listed with an implicit `print`.
 
 ## See also
 

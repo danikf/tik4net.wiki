@@ -384,6 +384,13 @@ for an override.
   hardware (e.g. `/system/health` on a CHR/VM has no sensors to report), and a few fields are exposed only
   by the API/CLI and never by the WinBox window (e.g. health `state` / `state-after-reboot`). Read those
   over the [API](SSL-connection).
+* **Verbs the WinBox protocol has no counterpart for** — native invokes only the actions the router's own
+  `.jg` catalog declares, so a command absent from every WinBox window cannot be sent at all. **Writing to
+  the log** (`connection.LogError(…)` / `LogWarning` / `LogInfo` / `LogDebug`, i.e. `/log/error` and
+  friends) is the worked example: no window in the catalog declares a log-writing action, because WinBox
+  itself offers no way to write a log line. These throw `NotSupportedException` naming the path, the verb
+  and what the handler *does* declare. Use the [API](SSL-connection), [REST](REST-connection) or any
+  [CLI transport](WinBox-CLI-connection) — all of them write the line.
 * **Exotic tables / verbs** the built-in text bridge doesn't cover — add a
   [session mapping](#session-mappings) (`PathAlias` first, the numeric overrides as a fallback), or fall
   back to [WinBox CLI](WinBox-CLI-connection), which accepts any command the router's CLI does.
