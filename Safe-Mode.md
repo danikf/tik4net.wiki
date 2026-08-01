@@ -18,6 +18,13 @@ The most important behaviour needs **no method call at all**: if you take safe m
 before `SafeModeRelease()`, RouterOS rolls everything back on its own. `SafeModeUnroll()` is the *explicit*,
 on-demand version of that rollback (without disconnecting).
 
+> ⏱️ **The disconnect rollback is not immediate — allow a few seconds.** RouterOS keeps the safe-mode owner
+> alive until a connection-tracking timeout, so the rollback lands ~2–3 s after even a clean `Close()`, and
+> minutes after a hard network loss. Two consequences worth knowing up front: a check made straight after
+> the disconnect can still see the un-rolled-back state, and the rollback disturbs **other** live sessions
+> when it lands, not when the connection closed. See
+> [the gotchas below](#how-routeros-safe-mode-behaves-and-its-gotchas).
+
 ## Transport support
 
 Safe mode only makes sense on a **persistent, session-oriented** channel, because the whole mechanism hinges on
@@ -110,13 +117,19 @@ using (ITikConnection connection = ConnectionFactory.CreateConnection(TikConnect
     // and RouterOS rolls the firewall rule back on its own.
 }
 
-// Reconnect: the rule added above is gone — RouterOS rolled it back.
+// Reconnect and wait for the rollback to land. It is NOT immediate even on a clean close —
+// RouterOS keeps the owner alive until a connection-tracking timeout, so allow a few seconds
+// (measured ~2-3 s on 7.23.2). Checking once, straight away, can still see the rule.
 using (ITikConnection check = ConnectionFactory.CreateConnection(TikConnectionType.Api))
 {
     check.Open(HOST, USER, PASS);
-    var found = check.CreateCommandAndParameters("/ip/firewall/filter/print", TikSpecialProperties.Id, ruleId)
-                     .ExecuteList();
-    // found is empty — the change was rolled back
+    for (int i = 0; i < 10; i++)
+    {
+        var found = check.CreateCommandAndParameters("/ip/firewall/filter/print", TikSpecialProperties.Id, ruleId)
+                         .ExecuteList();
+        if (!found.Any()) break;    // rolled back
+        Thread.Sleep(1000);
+    }
 }
 ```
 
@@ -149,8 +162,21 @@ Understanding the router-side model explains the edge cases you will meet:
 * **Owned by one session at a time.** Safe mode has a single owner (`/safe-mode/print` shows `owner` =
   `api`/`console`/`winbox`, the `user`, and `enabled`/`current`). A second `SafeModeTake()` from anyone else is
   refused — tik4net surfaces it as a `TikCommandException` ("Safe mode is already held by another session").
-* **Rollback is triggered by the owner session ending.** On a clean `Close()` this is near-instant; on a hard
-  network loss RouterOS waits for its connection-tracking timeout (a few minutes) before reverting.
+* **Rollback is triggered by the owner session ending — but it is not immediate.** Even on a clean
+  `Close()` it lands **~2–3 seconds later** (measured on RouterOS 7.23.2: 2136 / 2141 / 2150 / 2142 /
+  3198 ms across five runs), because RouterOS keeps the owner alive until a connection-tracking timeout
+  rather than reverting on the socket closing. On a hard network loss the same mechanism takes far
+  longer — a few minutes. So a `Close()` followed immediately by a read on another connection can still
+  see the un-rolled-back state; poll for the change to disappear rather than assuming it is gone.
+* **The rollback kills a concurrent WinBox-over-MAC session.** It is a router-wide operation, and a
+  [WinBox-CLI-MAC](WinBox-CLI-MAC-connection#dropped-sessions-and-automatic-reconnect) console held on a
+  *different* connection stops being served when it lands — measured 5 times out of 5 on RouterOS
+  7.23.2. It is that transport **specifically**, not a general property of either layer:
+  [MAC-Telnet](MAC-Telnet-connection) rides the same UDP 20561 carrier and is unaffected (0/2), and the
+  same WinBox terminal over TCP 8291 is unaffected too (0/2), so the `mac-winbox` service is the one
+  that suffers. tik4net recovers the connection by itself, at the cost of a few seconds. The delay above
+  is what makes this confusing in practice: the session dies a couple of seconds *after* the connection
+  that caused it closed, so the operation that appears to fail is an unrelated later one.
 * **The lock can linger after a drop — the key gotcha.** When the owning session disconnects *without*
   releasing, RouterOS rolls the changes back but may keep the **lock itself held by that now-dead session** until
   the timeout expires. A new connection then sees `enabled=true` and gets

@@ -137,11 +137,15 @@ socket stays open, and the router's own log records nothing, so the session simp
 
 One trigger is worth knowing about because you can walk into it deliberately: **a
 [Safe Mode](Safe-Mode) rollback on one connection kills a WinBox-CLI-MAC console held on another.**
-Measured on RouterOS 7.23.2 — the held MAC session stops being acknowledged, while the same terminal
-over the TCP [WinBox CLI](WinBox-CLI-connection) is unaffected, so it is the MAC carrier rather than the
-CLI engine. Note the rollback is *asynchronous*: RouterOS keeps the Safe Mode owner alive until a
+Measured 5 times out of 5 on RouterOS 7.23.2 — the held session simply stops being acknowledged. It is
+this transport specifically, not a general property of either layer it is built from:
+[MAC-Telnet](MAC-Telnet-connection) rides the same UDP 20561 carrier and survives, and the same WinBox
+terminal over TCP 8291 survives, so it is the router's `mac-winbox` service that suffers.
+
+Note the rollback is *asynchronous*: RouterOS keeps the Safe Mode owner alive until a
 connection-tracking timeout, so it lands a couple of seconds after the owning connection closes, and the
-MAC console dies then rather than at the moment of the disconnect.
+console dies then rather than at the moment of the disconnect — which means the call that appears to
+fail is usually an unrelated later one.
 
 tik4net handles it for you: when a command's bytes are never acknowledged, the connection **re-opens the
 session and re-issues the command once**, so such a command costs a few extra seconds (the retransmit
