@@ -123,18 +123,23 @@ about `ExecuteListWithDuration`: a **one-shot** monitor read — `ToolPing.Execu
 and works here, so don't gate on `Streaming` for those. The async monitor
 pattern (`Listen`) does cover **`/tool/torch`**, though, via a dedicated `freeze-frame-interval`+`proplist`
 builder (its usual `once`/`as-value` snapshot form prints nothing) — see
-[Command translation](Command-translation-on-non-API-transports#async--listen--monitor-on-cli). Polling
-over the MAC layer is slow (per-packet ACKs) — prefer the TCP [WinBox CLI](WinBox-CLI-connection) or
-[SSL API](SSL-connection) for high-rate monitoring when routable.
+[Command translation](Command-translation-on-non-API-transports#async--listen--monitor-on-cli). A poll
+costs about the same here as over the TCP [WinBox CLI](WinBox-CLI-connection) (see the timing note
+below), so the reason to prefer another transport for high-rate monitoring is the CLI family's polling
+emulation itself, not the MAC layer — the [SSL API](SSL-connection) streams rather than polls.
 
 ## Notes
 
 * **Encrypted** end to end (EC-SRP5 + AES-128-CBC) — unlike MAC-Telnet, which is plain text after auth.
 * The MAC WinBox server (`/tool/mac-server/mac-winbox`) is independent of the MAC-Telnet server
   (`/tool/mac-server`); enable the one you need.
-* **Slower than TCP** — every M2 frame is carried in MAC DATA packets with per-packet ACKs, and MNDP
-  discovery adds up to 5 s. Set `RouterMac` to skip MNDP. Use the TCP [WinBox CLI](WinBox-CLI-connection)
-  transport when an IP route is available.
+* **Comparable to TCP per command, but connecting costs more.** Measured on RouterOS 7.23.2, a small
+  read is ~193 ms here against ~216 ms over the TCP [WinBox CLI](WinBox-CLI-connection); opening the
+  connection is ~1 s either way *provided* `RouterMac` is set, because MNDP discovery otherwise adds up
+  to 5 s. Prefer TCP when an IP route is available — it needs no MAC-layer server and no discovery — but
+  not on the assumption that commands are slower over MAC. (Until 4.0 they were, by about 25×: the
+  channel reported "data available" for every ACK and PING, and each false positive cost a full 5 s
+  frame timeout.)
 * **The MAC layer underneath is a single cumulative byte stream** with per-packet ACKs and oldest-first retransmission — shared with [MAC-Telnet](MAC-Telnet-connection#protocol-details-worth-knowing) and [WinBox Native MAC](WinBox-Native-MAC-connection), and worth reading about there, because it explains both the per-frame cost and why one lost datagram holds up everything behind it.
 * Requires RouterOS 6.43+ (EC-SRP5). The MAC transport does not implement the legacy MD5 path.
 
