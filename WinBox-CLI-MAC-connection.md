@@ -130,10 +130,11 @@ emulation itself, not the MAC layer — the [SSL API](SSL-connection) streams ra
 
 ## Dropped sessions and automatic reconnect
 
-RouterOS sometimes stops serving a MAC-layer console without saying so — it sends no error and the UDP
-socket stays open, so the session simply goes silent. (It does this to an *idle* console after roughly
-30 seconds, the same as [MAC-Telnet](MAC-Telnet-connection#idle-sessions-and-automatic-reconnect); it is
-also occasionally seen on a busy one, which is still under investigation.)
+RouterOS sometimes stops serving a MAC-layer console without saying so — it sends no error, the UDP
+socket stays open, and the router's own log records nothing, so the session simply goes silent. (An
+*idle* console is logged out after roughly 30 seconds, the same as
+[MAC-Telnet](MAC-Telnet-connection#idle-sessions-and-automatic-reconnect); it is also seen on a busy
+one, which is still under investigation.)
 
 tik4net handles it for you: when a command's bytes are never acknowledged, the connection **re-opens the
 session and re-issues the command once**, so such a command costs a few extra seconds (the retransmit
