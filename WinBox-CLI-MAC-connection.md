@@ -128,6 +128,42 @@ costs about the same here as over the TCP [WinBox CLI](WinBox-CLI-connection) (s
 below), so the reason to prefer another transport for high-rate monitoring is the CLI family's polling
 emulation itself, not the MAC layer — the [SSL API](SSL-connection) streams rather than polls.
 
+## Dropped sessions and automatic reconnect
+
+RouterOS sometimes stops serving a MAC-layer console without saying so — it sends no error and the UDP
+socket stays open, so the session simply goes silent. (It does this to an *idle* console after roughly
+30 seconds, the same as [MAC-Telnet](MAC-Telnet-connection#idle-sessions-and-automatic-reconnect); it is
+also occasionally seen on a busy one, which is still under investigation.)
+
+tik4net handles it for you: when a command's bytes are never acknowledged, the connection **re-opens the
+session and re-issues the command once**, so such a command costs a few extra seconds (the retransmit
+window plus a fresh EC-SRP5 login) instead of failing.
+
+```cs
+var setup = new TikConnectionSetup("192.168.4.1", "admin", "");
+using (var conn = setup.CreateWinboxCliMacConnection(routerMac: "AA:BB:CC:DD:EE:FF"))
+{
+    var a = conn.LoadAll<Interface>();
+    Thread.Sleep(TimeSpan.FromMinutes(5));   // the console is long gone
+    var b = conn.LoadAll<Interface>();       // reconnects transparently and succeeds
+}
+```
+
+Three things to know about it:
+
+* **Retrying is safe here, and not by assumption.** The MAC layer acknowledges the byte stream, so a
+  command the router never acknowledged cannot have reached the console — it cannot have half-executed. The
+  retry fires only on that condition, never on a command that was taken and answered slowly. A long-running
+  command is therefore never cut short.
+* **Safe Mode suppresses it.** Inside [Safe Mode](Safe-Mode), losing the session is precisely the event you
+  asked to be protected by (the router rolls your changes back), and a new session would not hold Safe Mode
+  anyway. There you get a `TikConnectionSessionClosedException` instead — see
+  [Exception handling](Exception-handling). The same applies once a monitor has already delivered rows to
+  your callback: re-running would emit them twice, so the exception is reported instead.
+* **The TCP [WinBox CLI](WinBox-CLI-connection) has none of this**, and needs none: TCP has no
+  per-message acknowledgement to notice the absence of, and a router that drops the connection sends a
+  FIN/RST that surfaces as an ordinary I/O error.
+
 ## Notes
 
 * **Encrypted** end to end (EC-SRP5 + AES-128-CBC) — unlike MAC-Telnet, which is plain text after auth.
