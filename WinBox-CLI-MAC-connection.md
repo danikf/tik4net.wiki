@@ -133,8 +133,15 @@ emulation itself, not the MAC layer — the [SSL API](SSL-connection) streams ra
 RouterOS sometimes stops serving a MAC-layer console without saying so — it sends no error, the UDP
 socket stays open, and the router's own log records nothing, so the session simply goes silent. (An
 *idle* console is logged out after roughly 30 seconds, the same as
-[MAC-Telnet](MAC-Telnet-connection#idle-sessions-and-automatic-reconnect); it is also seen on a busy
-one, which is still under investigation.)
+[MAC-Telnet](MAC-Telnet-connection#idle-sessions-and-automatic-reconnect).)
+
+One trigger is worth knowing about because you can walk into it deliberately: **a
+[Safe Mode](Safe-Mode) rollback on one connection kills a WinBox-CLI-MAC console held on another.**
+Measured on RouterOS 7.23.2 — the held MAC session stops being acknowledged, while the same terminal
+over the TCP [WinBox CLI](WinBox-CLI-connection) is unaffected, so it is the MAC carrier rather than the
+CLI engine. Note the rollback is *asynchronous*: RouterOS keeps the Safe Mode owner alive until a
+connection-tracking timeout, so it lands a couple of seconds after the owning connection closes, and the
+MAC console dies then rather than at the moment of the disconnect.
 
 tik4net handles it for you: when a command's bytes are never acknowledged, the connection **re-opens the
 session and re-issues the command once**, so such a command costs a few extra seconds (the retransmit
