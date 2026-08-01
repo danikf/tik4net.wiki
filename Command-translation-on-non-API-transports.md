@@ -363,18 +363,19 @@ See [WinBox-Native-connection](WinBox-Native-connection) for the full mapping st
   and no record list, so its writes carry no `.id` and go out as `set-singleton`.
 * **Errors** — the M2 error code + router text are mapped to the same exception types as the API/CLI
   transports.
-* **Async/monitors** — `.jg` `query` windows (torch, profile, monitor-traffic, ping) are polled
-  start → poll → cancel on a worker; `listen` is poll+diff, exactly like CLI.
+* **Async/monitors** — `.jg` `query` windows (torch, profile, ping, traceroute) are polled
+  start → poll → cancel on a worker; `listen` is poll+diff, exactly like CLI. `monitor-traffic` has no
+  such window and is re-read from the interface record on the same timer.
 * **Synchronous monitors** — a monitor window is *not* a table: its rows only exist while a cycle is
   running, so a `getall` on one returns nothing at all. A synchronous read therefore runs one cycle on
-  the calling thread and returns what it produced — until the router sets Finished (`ping count=N`), or
-  until the first pass ends (a continuous window, whose pass is one snapshot). `once` is *not* sent: a
-  WinBox window has no such input, the client decides how much to read.
+  the calling thread and returns what it produced — until the router says the command is finished
+  (`ping`, `traceroute`), or until the first pass ends (a continuous window, whose pass is one
+  snapshot). `once` is *not* sent: a WinBox window has no such input, the client decides how much to
+  read. The wait for "finished" is bounded by `ReceiveTimeout`.
 
-  Not every monitor path is mapped yet. `/tool/traceroute` and `/interface/monitor-traffic` report
-  what is missing (`no M2 handler mapping …` / `cannot resolve API field 'address' …`, each naming the
-  `PathAlias`/`FieldOverride` that would fix it) rather than returning a plausible-looking empty row —
-  use a CLI, REST or API connection for those two.
+  `/interface/monitor-traffic` has no monitor window in the catalog at all — WinBox shows throughput as
+  live columns of the interface list — so both the sync and the async read serve it from the interface
+  record, and report the same reading as the binary API at the same moment.
 
 The handler/field **numbers are never hard-coded** — they are read live from the router's version-matched
 `.jg` catalog and cached. Only the stable English text bridge (API name ↔ GUI label normalizer +

@@ -436,7 +436,7 @@ bool hasSafeMode = conn.Supports(TikConnectionCapability.SafeMode); // true
 
 | Call shape | Example | How native does it |
 |---|---|---|
-| **Streaming monitor** | `/tool/torch`, `/tool/profile`, `/ping`, `/interface/monitor-traffic` | starts a `.jg` monitor window and reads it over the normal M2 channel (WinBox has no server push — webfig polls too); each record is pushed to your row callback as it arrives. Two shapes are handled automatically: a **stream** (`/ping`, `/tool/profile`) where the router hands back one record at a time and blocks until the next one exists, ending when it flags the operation complete; and a **snapshot** (`/tool/torch`, scans) whose read finishes at once and is repeated every `autorefresh` ms. `/tool/torch` is confirmed working here (live, `WinboxNative`/`WinboxNativeMac`) — M2 decodes typed fields (`bitrate`, `number`, `ipaddr`) directly, so no text parsing is involved at all. The CLI transports support it too, but via a different, dedicated mechanism (`freeze-frame-interval`+`proplist`, since torch's usual `as-value` snapshot prints nothing) — see [Command translation](Command-translation-on-non-API-transports#async--listen--monitor-on-cli). |
+| **Streaming monitor** | `/tool/torch`, `/tool/profile`, `/ping`, `/tool/traceroute` | starts a `.jg` monitor window and reads it over the normal M2 channel (WinBox has no server push — webfig polls too); each record is pushed to your row callback as it arrives. Two shapes are handled automatically: a **stream** (`/ping`, `/tool/profile`) where the router hands back one record at a time and blocks until the next one exists, ending when it flags the operation complete; and a **snapshot** (`/tool/torch`, scans) whose read finishes at once and is repeated every `autorefresh` ms. `/tool/torch` is confirmed working here (live, `WinboxNative`/`WinboxNativeMac`) — M2 decodes typed fields (`bitrate`, `number`, `ipaddr`) directly, so no text parsing is involved at all. The CLI transports support it too, but via a different, dedicated mechanism (`freeze-frame-interval`+`proplist`, since torch's usual `as-value` snapshot prints nothing) — see [Command translation](Command-translation-on-non-API-transports#async--listen--monitor-on-cli). |
 | **Async list** | `cmd.LoadAsync<Interface>(...)` on a `/print` | runs the read on a background thread, emits each row, then completes |
 | **Change listen** | `conn.LoadListenAsync<Interface>(onChange, onDeleted, …)` | polls the table and diffs snapshots by `.id`; a changed row fires `onChange`, a vanished `.id` fires `onDeleted` (config fields only — runtime counters are ignored so it doesn't fire on every tick) |
 
@@ -455,11 +455,16 @@ one snapshot). Same result as the binary API returns for the same command.
 `once` is **not** sent: RouterOS needs it because a monitor on the API or a terminal otherwise runs
 forever, but a WinBox window has no such input — the client decides how much to read.
 
-> **Not every monitor path is mapped yet.** `/tool/traceroute` and `/interface/monitor-traffic` raise an
-> exception naming exactly what is missing (`cannot resolve API field 'address' …` /
-> `no M2 handler mapping …`, each with the `FieldOverride`/`PathAlias` that would fix it) rather than
-> returning a plausible-looking row with a blank address. Use a CLI, REST or API connection for those two.
-> `/ping` and `/interface/ethernet/monitor` work here.
+A command that **ends by itself** (`/ping`, `/tool/traceroute`) is read until the router says it is
+finished, not until the first batch arrives: a traceroute to an unreachable address reports one hop in
+the first second and adds another every second after, so stopping at the first pass would return a
+plausible-looking answer that is missing most of the route. The wait is bounded by `ReceiveTimeout`,
+which is also what an unbounded `/ping` (no `count`) now hits instead of blocking forever.
+
+`/interface/monitor-traffic` has no monitor window anywhere in the catalog — WinBox shows throughput as
+live columns of the interface list — so it is served from the interface record, synchronously and
+asynchronously alike, and reports the same `rx-bits-per-second` reading as the binary API at the same
+moment.
 
 ### Concurrent commands on one connection
 
