@@ -130,26 +130,22 @@ emulation itself, not the MAC layer — the [SSL API](SSL-connection) streams ra
 
 ## Dropped sessions and automatic reconnect
 
-RouterOS sometimes stops serving a MAC-layer console without saying so — it sends no error, the UDP
-socket stays open, and the router's own log records nothing, so the session simply goes silent. (An
-*idle* console is logged out after roughly 30 seconds, the same as
-[MAC-Telnet](MAC-Telnet-connection#idle-sessions-and-automatic-reconnect).)
-
-One trigger is worth knowing about because you can walk into it deliberately: **a
-[Safe Mode](Safe-Mode) rollback on one connection kills a WinBox-CLI-MAC console held on another.**
-Measured 5 times out of 5 on RouterOS 7.23.2 — the held session simply stops being acknowledged. It is
-this transport specifically, not a general property of either layer it is built from:
-[MAC-Telnet](MAC-Telnet-connection) rides the same UDP 20561 carrier and survives, and the same WinBox
-terminal over TCP 8291 survives, so it is the router's `mac-winbox` service that suffers.
-
-Note the rollback is *asynchronous*: RouterOS keeps the Safe Mode owner alive until a
-connection-tracking timeout, so it lands a couple of seconds after the owning connection closes, and the
-console dies then rather than at the moment of the disconnect — which means the call that appears to
-fail is usually an unrelated later one.
+**An idle console is logged out after roughly 30 seconds** — the router's own rule, the same as
+[MAC-Telnet](MAC-Telnet-connection#idle-sessions-and-automatic-reconnect), and it applies however
+briefly the connection has been open. It is not announced: no error comes back, the UDP socket stays
+open, and the router's log records nothing, so the session simply goes silent.
 
 tik4net handles it for you: when a command's bytes are never acknowledged, the connection **re-opens the
 session and re-issues the command once**, so such a command costs a few extra seconds (the retransmit
-window plus a fresh EC-SRP5 login) instead of failing.
+window plus a fresh EC-SRP5 login) instead of failing. You do not need a keepalive of your own, and
+should not build one — inventing idle traffic was measured four different ways on a MAC console and
+every one of them made the session die sooner.
+
+Shorter quiet stretches are safe as of 4.0. Until then a console could also be lost *below* the 30 s
+window whenever RouterOS wrote to it unprompted — a logged event, or a [Safe Mode](Safe-Mode) rollback
+on a different connection — because the MAC layer expects every such write to be acknowledged and
+nothing was reading the socket between commands. The connection now services itself while idle, and a
+Safe Mode rollback that used to cost the held console ~4.3 s every time no longer disturbs it.
 
 ```cs
 var setup = new TikConnectionSetup("192.168.4.1", "admin", "");
