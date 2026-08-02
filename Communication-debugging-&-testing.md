@@ -19,6 +19,24 @@ var list = conn.LoadAll<IpAddress>();
 Assert.AreEqual(1, list.Count());
 ```
 
+## Capabilities and async code
+
+`TikFakeConnection` declares `Crud | Listen | AsyncCommands` — the last one means code that awaits
+[`Execute*Async`](ADO.NET-like-API#task-based-commands-executeasync) can be unit-tested against it. The fake's
+commands complete synchronously, so an `await` returns immediately and the test needs no timing tricks.
+
+Assign `Capabilities` to test the other branch — what your code does against a transport that lacks something:
+
+```cs
+var conn = new TikFakeConnection { Capabilities = TikConnectionCapability.Crud };
+// cmd.ExecuteListAsync() now throws TikConnectionCapabilityNotSupportedException here,
+// exactly as it would over Telnet — so the synchronous fallback gets exercised.
+```
+
+The default set is deliberately not "everything": a fake that claims every capability cannot be used to test
+the fail-closed paths, and claiming one it does not implement (`RawCommand`, `SafeMode`) would only move the
+failure later. Note it does not report `CancelInFlight` either — there is no in-flight request to abort.
+
 ---
 
 # Debugging communication under Visual Studio

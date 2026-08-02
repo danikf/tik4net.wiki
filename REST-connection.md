@@ -118,21 +118,26 @@ using var conn = setup.CreateRestSslConnection();
 
 ## Capability
 
-**`Crud` and `Listen`** — REST reports those two and nothing else. There is **no `Streaming`**
+**`Crud`, `Listen`, `AsyncCommands` and `CancelInFlight`.** There is **no `Streaming`**
 (`ExecuteListWithDuration` needs one command exchange held open for a blocking multi-row read) and **no Safe
 Mode** (every call is a separate HTTP request, so RouterOS cannot bind rollback-on-disconnect to "the
 connection"). The `SafeMode*` methods **throw
 [`TikConnectionCapabilityNotSupportedException`](Connection-types-and-capabilities#checking-capabilities-at-runtime)**.
 
 ```cs
-bool hasCrud     = conn.Supports(TikConnectionCapability.Crud);     // true
-bool hasListen   = conn.Supports(TikConnectionCapability.Listen);   // true  (polled — see below)
-bool hasSafeMode = conn.Supports(TikConnectionCapability.SafeMode); // false
+bool hasCrud     = conn.Supports(TikConnectionCapability.Crud);           // true
+bool hasListen   = conn.Supports(TikConnectionCapability.Listen);         // true  (polled — see below)
+bool hasAsync    = conn.Supports(TikConnectionCapability.AsyncCommands);  // true  (native — see below)
+bool hasCancel   = conn.Supports(TikConnectionCapability.CancelInFlight); // true
+bool hasSafeMode = conn.Supports(TikConnectionCapability.SafeMode);       // false
 ```
 
 > **New.** Up to and including 4.0.0, REST reported no `Listen`, and `LoadAsync`,
 > `LoadListenAsync` and `ExecuteAsync` all threw `TikConnectionCapabilityNotSupportedException`. They now
 > work. Nothing that used to work behaves differently — this only removes a refusal.
+
+> **New.** `AsyncCommands` and `CancelInFlight` are new too, and REST is the first transport to report either.
+> Both only add — no synchronous behaviour changed.
 
 ## Listen and async monitors
 
@@ -199,6 +204,34 @@ The same page also documents a hard **60-second server-side timeout** that appli
 That bound is the router's and cannot be raised from the client, so a long `duration=` on REST fails no
 matter what `ReceiveTimeout` is set to — use the binary API for anything that must run longer than a
 minute.
+
+## Task-based commands (`Execute*Async`)
+
+REST is the first transport with a **native** [Task-based command surface](ADO.NET-like-API#task-based-commands-executeasync):
+`HttpClient` is asynchronous all the way down, so `ExecuteListAsync` and friends really await the socket — the
+synchronous methods are the ones implemented on top, not the other way round.
+
+```cs
+var rows = await conn.CreateCommand("/ip/address/print").ExecuteListAsync(cancellationToken);
+```
+
+It also has the cleanest cancellation of any transport, and reports `CancelInFlight` for it: a cancelled token
+aborts the HTTP request, and because nothing is shared between requests, nothing that follows can be
+desynchronized by it — the connection is immediately usable again.
+
+> ⚠️ **Cancelling frees you, not the router.** RouterOS keeps executing the command after the request is
+> aborted, and its REST session stays busy until that command finishes. A cancelled `/ping count=100` therefore
+> stops *your* wait instantly, while further REST requests — including ones on a **new** connection, because
+> RouterOS reuses one session per (user, source address) — can block until the ping runs out. Bound long
+> commands with `count`/`duration` instead of relying on cancel to end them.
+
+Two smaller notes:
+
+* A cancelled token surfaces as `OperationCanceledException`. An expired `SendTimeout`/`ReceiveTimeout`
+  surfaces as `TikConnectionReceiveTimeoutException` — `HttpClient` reports its own timeout as a cancellation
+  too, and the two are deliberately told apart so a misconfigured timeout cannot look like a caller's cancel.
+* `Execute*Async` is *not* the same thing as `ExecuteAsync`/`LoadListenAsync`; those are the callback monitors
+  described in the previous section, and they are gated on `Listen`.
 
 ## Known RouterOS defect: REST logins are never released
 

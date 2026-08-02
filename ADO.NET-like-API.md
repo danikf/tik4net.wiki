@@ -55,3 +55,68 @@ Console.WriteLine("Press ENTER");
 Console.ReadLine();
 torchCmd.CancelAndJoin();
 ```
+
+## Task-based commands (`Execute*Async`)
+
+> **Not the same thing as the section above.** `ExecuteAsync` (no `Task`) is the *callback monitor* — it keeps a
+> command running and hands you rows as they arrive, and you end it with `Cancel`. The methods here are the
+> ordinary commands, awaited: one round trip, one result, `await` instead of blocking the calling thread. The
+> names are unfortunately close; the capability flags are `Listen` for the first and `AsyncCommands` for these.
+
+Every `Execute*` method has an `Execute*Async` sibling taking a `CancellationToken`. They are extension methods
+on `ITikCommand`, so nothing needs to be cast:
+
+```cs
+using tik4net;   // brings the Execute*Async extension methods into scope
+
+var cmd = connection.CreateCommand("/ip/address/print");
+IList<ITikReSentence> rows = await cmd.ExecuteListAsync(cancellationToken);
+
+string identity = await connection.CreateCommand("/system/identity/print").ExecuteScalarAsync();
+
+var add = connection.CreateCommand("/ip/address/add", TikCommandParameterFormat.NameValue);
+add.AddParameter("address", "10.0.0.1/24");
+add.AddParameter("interface", "ether1");
+string newId = await add.ExecuteScalarAsync();
+```
+
+Available: `ExecuteNonQueryAsync`, `ExecuteScalarAsync` (with and without a target field),
+`ExecuteScalarOrDefaultAsync`, `ExecuteSingleRowAsync`, `ExecuteSingleRowOrDefaultAsync`, `ExecuteListAsync`.
+They throw exactly what their synchronous counterparts throw — plus `OperationCanceledException` when the token
+fires (never wrapped in a `Tik*` exception, so generic async code can catch it).
+
+### Which transports have it
+
+`AsyncCommands` is declared per transport and is being rolled out gradually — **[`Rest`/`RestSsl`](REST-connection)
+today**. Elsewhere these methods throw `TikConnectionCapabilityNotSupportedException` rather than blocking a
+thread-pool thread and calling the result asynchronous; use the synchronous methods there, or check first:
+
+```cs
+if (connection.Supports(TikConnectionCapability.AsyncCommands))
+    rows = await cmd.ExecuteListAsync(ct);
+else
+    rows = cmd.ExecuteList().ToList();
+```
+
+### What the `CancellationToken` actually does
+
+| When you cancel | What happens |
+|---|---|
+| Before the command is dispatched | Nothing is sent at all, `OperationCanceledException`, connection untouched. Every transport. |
+| After dispatch, transport has `CancelInFlight` | The request is really aborted, you stop waiting, **and the connection stays usable**. |
+| After dispatch, transport lacks `CancelInFlight` | The cancel is deferred to the next safe point: the task completes once the response has been drained. |
+
+That last row is deliberate and is the one worth knowing about — "I passed a token and nothing happened" is
+otherwise a reasonable bug report. On the CLI family the command bytes are already on the wire and the reply is
+an unframed byte stream: abandoning the read would leave output that the *next* command parses as its own, a
+silently wrong result. The library never abandons a read it cannot resynchronize.
+
+Note also that `CancelInFlight` is a promise about **your** side of the connection, not about the router.
+On REST in particular, aborting the HTTP request does not stop RouterOS executing the command.
+
+### Unit-testing code that awaits
+
+[`TikFakeConnection`](Communication-debugging-&-testing) supports this surface — its commands complete
+synchronously, so an `await` in the code under test returns immediately. It declares
+`Crud | Listen | AsyncCommands` by default; assign `Capabilities` to simulate a transport that lacks something
+and check that your fallback path is exercised.

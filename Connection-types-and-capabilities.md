@@ -24,7 +24,7 @@ misbehaving.
 | `TikConnectionType` | Transport | Port | Status | Notes |
 |---|---|---|---|---|
 | [`Api`](How-to-use-tik4net-library) / [`ApiSsl`](SSL-connection) | Binary MikroTik API protocol | 8728 / 8729 | Stable | Reference transport. Full feature set (tagged async, streaming, raw sentences, Safe Mode). |
-| [`Rest`](REST-connection) / `RestSsl` | HTTP REST API (RouterOS 7.1+) | 80 / 443 | 🆕 4.0.0-alpha | Stateless request/reply. CRUD and polled `Listen`; no server push, no session-bound Safe Mode. |
+| [`Rest`](REST-connection) / `RestSsl` | HTTP REST API (RouterOS 7.1+) | 80 / 443 | 🆕 4.0.0-alpha | Stateless request/reply. CRUD, polled `Listen`, and the only transport so far with a native `Execute*Async` surface and real in-flight cancellation; no server push, no session-bound Safe Mode. |
 | [`Telnet`](Telnet-connection) | Plain-text CLI over TCP | 23 | 🆕 4.0.0-alpha | CLI family. |
 | [`Ssh`](SSH-connection) | Encrypted CLI over an SSH shell | 22 | 🆕 4.0.0-alpha | CLI family. Separate `tik4net.ssh` package. |
 | [`MacTelnet`](MAC-Telnet-connection) | Layer-2 CLI over UDP | 20561 | 🆕 4.0.0-alpha | CLI family. No IP route needed (EC-SRP5 auth). |
@@ -52,21 +52,23 @@ gets it natively.
 | `RawSentences` | Direct access to raw `!re` / `!done` / `!trap` sentences below the O/R mapper. |
 | `Tagging` | Per-command `.tag` multiplexing of concurrent commands on one channel (`CallCommandAsync`). |
 | `SafeMode` | Connection-bound RouterOS Safe Mode (`SafeModeTake` / `SafeModeRelease` / `SafeModeUnroll` / `SafeModeGet`) — see [Safe Mode](Safe-Mode). Requires a persistent, session-bound channel. |
+| `AsyncCommands` | The Task-based command surface — `ExecuteListAsync` / `ExecuteScalarAsync` / `ExecuteNonQueryAsync` / … , each taking a `CancellationToken`, as extension methods on `ITikCommand`. Declared only where the I/O is genuinely awaited; tik4net never wraps a blocking call in `Task.Run` to claim it. See [ADO.NET-like API](ADO.NET-like-API#task-based-commands-executeasync). |
+| `CancelInFlight` | A token cancelled **after** the command was dispatched really stops the wait *and leaves the connection usable*. Without it the token still works before dispatch and between monitor rows, but a mid-command cancel is deferred to the next safe point — the library never abandons a read it cannot resynchronize. |
 | `RawCommand` | Raw command pass-through (`CreateRawCommand`) — send a payload in the transport's own dialect (API sentence / verbatim CLI line) verbatim, bypassing the builder/mapper. See [Command translation](Command-translation-on-non-API-transports#raw-command-pass-through-createrawcommand). Distinct from `RawSentences` (reading raw response sentences). |
 
 ## Capability matrix
 
-| Transport | Crud | Listen | Streaming | RawSentences | Tagging | SafeMode | RawCommand |
-|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| [`Api`](How-to-use-tik4net-library) / [`ApiSsl`](SSL-connection) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| [`Rest`](REST-connection) / `RestSsl` | ✅ | ✅¹ | — | — | — | — | — |
-| [`Telnet`](Telnet-connection) | ✅ | ✅ | — | — | — | ✅ | ✅ |
-| [`Ssh`](SSH-connection) | ✅ | ✅ | — | — | — | ✅ | ✅ |
-| [`MacTelnet`](MAC-Telnet-connection) | ✅ | ✅ | — | — | — | ✅ | ✅ |
-| [`WinboxCli`](WinBox-CLI-connection) | ✅ | ✅ | — | — | — | ✅ | ✅ |
-| [`WinboxCliMac`](WinBox-CLI-MAC-connection) | ✅ | ✅ | — | — | — | ✅ | ✅ |
-| [`WinboxNative`](WinBox-Native-connection) | ✅ | ✅ | — | — | — | ✅ | — |
-| [`WinboxNativeMac`](WinBox-Native-MAC-connection) | ✅ | ✅ | — | — | — | ✅ | — |
+| Transport | Crud | Listen | Streaming | RawSentences | Tagging | SafeMode | RawCommand | AsyncCommands | CancelInFlight |
+|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| [`Api`](How-to-use-tik4net-library) / [`ApiSsl`](SSL-connection) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | —² | —² |
+| [`Rest`](REST-connection) / `RestSsl` | ✅ | ✅¹ | — | — | — | — | — | ✅³ | ✅³ |
+| [`Telnet`](Telnet-connection) | ✅ | ✅ | — | — | — | ✅ | ✅ | —² | — |
+| [`Ssh`](SSH-connection) | ✅ | ✅ | — | — | — | ✅ | ✅ | —² | — |
+| [`MacTelnet`](MAC-Telnet-connection) | ✅ | ✅ | — | — | — | ✅ | ✅ | —² | — |
+| [`WinboxCli`](WinBox-CLI-connection) | ✅ | ✅ | — | — | — | ✅ | ✅ | —² | — |
+| [`WinboxCliMac`](WinBox-CLI-MAC-connection) | ✅ | ✅ | — | — | — | ✅ | ✅ | —² | — |
+| [`WinboxNative`](WinBox-Native-connection) | ✅ | ✅ | — | — | — | ✅ | — | —² | — |
+| [`WinboxNativeMac`](WinBox-Native-MAC-connection) | ✅ | ✅ | — | — | — | ✅ | — | —² | — |
 
 ¹ Polled, like every non-API transport — but with one extra caveat that is REST's alone: **the rows of an
 async monitor arrive when the command ends, not as the router produces them.** RouterOS buffers the whole HTTP
@@ -74,6 +76,19 @@ response, so an async `/ping count=20` delivers nothing for 20 seconds and then 
 REST monitor an explicit bound, and see [REST connection](REST-connection#listen-and-async-monitors) before
 relying on the timing. Up to and including 4.0.0, `Rest`/`RestSsl` reported no `Listen` at all and every
 `LoadAsync`/`LoadListenAsync`/`ExecuteAsync` threw `TikConnectionCapabilityNotSupportedException`.
+
+² **Not yet, rather than never.** The `Execute*Async` surface is being rolled out one transport at a time and
+these have not been converted; they throw `TikConnectionCapabilityNotSupportedException` instead of blocking a
+thread and calling it asynchronous. `CancelInFlight` is a different story per family: on the API it is
+reachable (`/cancel tag=N` is a real protocol verb) and planned, whereas on the CLI transports the ❌ is
+**permanent** — a PTY byte stream has no point at which an abandoned read can be resynchronized, so the library
+defers the cancel to the next safe point instead of leaving output for the next command to misparse.
+
+³ REST implements the async surface natively (`HttpClient` is async to the bottom) and is the cleanest
+cancellation story of all the transports: a cancelled token aborts the HTTP request, and since nothing is
+shared between requests, nothing that follows can be desynchronized. **What it does not do is stop the
+router** — RouterOS runs the command to the end and its REST session stays busy meanwhile, so cancelling a long
+monitor frees the caller, not the box. See [REST connection](REST-connection#task-based-commands-executeasync).
 
 > **Need streaming monitors, tagged async or raw sentences? Use `Api` / `ApiSsl`.** It is the only transport
 > that supports the full set.
