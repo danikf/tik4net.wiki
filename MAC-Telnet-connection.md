@@ -87,6 +87,35 @@ var setup = new TikConnectionSetup("192.168.4.1", "admin", "") { ConnectTimeout 
 using (var conn = setup.CreateMacTelnetConnection(routerMac: "AA:BB:CC:DD:EE:FF")) { /* ... */ }
 ```
 
+## Transient login refusals are retried automatically
+
+RouterOS refuses roughly **0.5–1 % of logins that use correct credentials**. MAC-Telnet carries the same
+EC-SRP5 handshake as the WinBox transports and is refused the same way — it just says so **later, and
+differently**: the handshake completes and reports success (`CTRL_END_AUTH`), and only up to a second
+after that does the router write
+
+```
+Login failed, incorrect username or password
+```
+
+to the terminal and tear the session down. It logs a matching `login failure … via mac-telnet`. Measured
+on 7.23.2; replaying the identical login immediately afterwards is accepted, so it is the router's own
+doing and not a malformed request.
+
+`Open()` therefore retries **3 times, 100 ms apart**, opening a fresh session each time. What this means
+for you:
+
+* Correct credentials — you see nothing; a refusal costs ~100 ms.
+* **Wrong** credentials — the failure surfaces as `TikConnectionLoginRefusedException` (a
+  `TikConnectionLoginException`, so existing catch blocks are unaffected), carrying the router's own
+  wording in `RouterMessage`.
+
+Up to and including 4.0.0 this refusal was not recognised at all: the login sat waiting for a shell
+prompt that was never coming and failed after the full `ConnectTimeout` with a message about *our*
+timeout rather than about the router's answer. If you are reading an old log, that is what a refused
+MAC-Telnet login looked like. Full measurement and the diagnostic trace channel:
+[WinBox CLI connection](WinBox-CLI-connection#transient-login-refusals-are-retried-automatically).
+
 ## Connection reuse and concurrency
 
 **Reuse the connection** — opening one per command is pure overhead here (the EC-SRP5/login handshake and terminal negotiation dominate), and an open connection costs the router a session either way.

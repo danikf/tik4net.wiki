@@ -77,7 +77,9 @@ using (var conn = setup.CreateWinboxCliConnection()) { /* ... */ }
 RouterOS refuses roughly **0.5–1 % of WinBox logins that use correct credentials**, answering the
 EC-SRP5 handshake with `invalid user name or password (6)` and logging a matching
 `login failure … via winbox`. Measured on 7.23.2; it affects all four WinBox transports, because they
-share one handshake.
+share one handshake — and [MAC-Telnet](MAC-Telnet-connection#transient-login-refusals-are-retried-automatically)
+too, which carries the same EC-SRP5 handshake and is refused the same way, only reporting it later and
+as terminal text.
 
 It really is the router's own doing, not a malformed request from the client: replaying the **identical**
 client key immediately after a refusal is accepted (9 out of 9 in testing), and the same credentials work
@@ -87,12 +89,13 @@ Since a genuinely wrong password produces the *same* message, only persistence t
 `Open()` retries **3 times, 100 ms apart**, building a fresh channel each time. What this means for you:
 
 * Correct credentials — you see nothing; a refusal costs ~100 ms.
-* **Wrong** credentials — the failure still surfaces as `TikConnectionLoginException`, but ~200 ms later
+* **Wrong** credentials — the failure still surfaces as `TikConnectionLoginRefusedException`
+  (a `TikConnectionLoginException`, so existing catch blocks are unaffected), but ~200 ms later
   than before, and the router logs **three** `login failure` lines instead of one.
 
 Nothing else is retried: a socket error, a broken handshake and a mismatching confirmation digest all
 propagate on the first attempt. To see the retries when diagnosing, install a
-[wire trace](Communication-debugging-&-testing) and watch the `wbx.login` channel — the retry is otherwise silent by design.
+[wire trace](Communication-debugging-&-testing) and watch the `login` channel — the retry is otherwise silent by design.
 
 ## Connection reuse and concurrency
 
