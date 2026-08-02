@@ -184,7 +184,7 @@ Three things to know about it:
   not on the assumption that commands are slower over MAC. (Until 4.0 they were, by about 25×: the
   channel reported "data available" for every ACK and PING, and each false positive cost a full 5 s
   frame timeout.)
-* **The MAC layer underneath is a single cumulative byte stream** with per-packet ACKs and oldest-first retransmission — shared with [MAC-Telnet](MAC-Telnet-connection#protocol-details-worth-knowing) and [WinBox Native MAC](WinBox-Native-MAC-connection), and worth reading about there, because it explains both the per-frame cost and why one lost datagram holds up everything behind it.
+* **The MAC layer underneath is a single cumulative byte stream** with per-packet ACKs and oldest-first retransmission — shared with [MAC-Telnet](MAC-Telnet-connection#protocol-details-worth-knowing) and [WinBox Native MAC](WinBox-Native-MAC-connection), and worth reading about there, because it explains both the per-frame cost and why one lost datagram holds up everything behind it. Because the acknowledgement is cumulative, nothing sent past an unacknowledged packet can be processed either, so as of 4.0 the terminal stops its background polling while the stream is blocked and resumes the moment the router catches up — your command still goes out as issued.
 * Requires RouterOS 6.43+ (EC-SRP5). The MAC transport does not implement the legacy MD5 path.
 
 ## Acknowledgements
