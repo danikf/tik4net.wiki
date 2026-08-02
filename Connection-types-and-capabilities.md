@@ -24,7 +24,7 @@ misbehaving.
 | `TikConnectionType` | Transport | Port | Status | Notes |
 |---|---|---|---|---|
 | [`Api`](How-to-use-tik4net-library) / [`ApiSsl`](SSL-connection) | Binary MikroTik API protocol | 8728 / 8729 | Stable | Reference transport. Full feature set (tagged async, streaming, raw sentences, Safe Mode). |
-| [`Rest`](REST-connection) / `RestSsl` | HTTP REST API (RouterOS 7.1+) | 80 / 443 | 🆕 4.0.0-alpha | Stateless request/reply. CRUD only — no server push, no session-bound Safe Mode. |
+| [`Rest`](REST-connection) / `RestSsl` | HTTP REST API (RouterOS 7.1+) | 80 / 443 | 🆕 4.0.0-alpha | Stateless request/reply. CRUD and polled `Listen`; no server push, no session-bound Safe Mode. |
 | [`Telnet`](Telnet-connection) | Plain-text CLI over TCP | 23 | 🆕 4.0.0-alpha | CLI family. |
 | [`Ssh`](SSH-connection) | Encrypted CLI over an SSH shell | 22 | 🆕 4.0.0-alpha | CLI family. Separate `tik4net.ssh` package. |
 | [`MacTelnet`](MAC-Telnet-connection) | Layer-2 CLI over UDP | 20561 | 🆕 4.0.0-alpha | CLI family. No IP route needed (EC-SRP5 auth). |
@@ -59,7 +59,7 @@ gets it natively.
 | Transport | Crud | Listen | Streaming | RawSentences | Tagging | SafeMode | RawCommand |
 |---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
 | [`Api`](How-to-use-tik4net-library) / [`ApiSsl`](SSL-connection) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| [`Rest`](REST-connection) / `RestSsl` | ✅ | — | — | — | — | — | — |
+| [`Rest`](REST-connection) / `RestSsl` | ✅ | ✅¹ | — | — | — | — | — |
 | [`Telnet`](Telnet-connection) | ✅ | ✅ | — | — | — | ✅ | ✅ |
 | [`Ssh`](SSH-connection) | ✅ | ✅ | — | — | — | ✅ | ✅ |
 | [`MacTelnet`](MAC-Telnet-connection) | ✅ | ✅ | — | — | — | ✅ | ✅ |
@@ -67,6 +67,13 @@ gets it natively.
 | [`WinboxCliMac`](WinBox-CLI-MAC-connection) | ✅ | ✅ | — | — | — | ✅ | ✅ |
 | [`WinboxNative`](WinBox-Native-connection) | ✅ | ✅ | — | — | — | ✅ | — |
 | [`WinboxNativeMac`](WinBox-Native-MAC-connection) | ✅ | ✅ | — | — | — | ✅ | — |
+
+¹ Polled, like every non-API transport — but with one extra caveat that is REST's alone: **the rows of an
+async monitor arrive when the command ends, not as the router produces them.** RouterOS buffers the whole HTTP
+response, so an async `/ping count=20` delivers nothing for 20 seconds and then all 20 replies at once. Give a
+REST monitor an explicit bound, and see [REST connection](REST-connection#listen-and-async-monitors) before
+relying on the timing. Up to and including 4.0.0, `Rest`/`RestSsl` reported no `Listen` at all and every
+`LoadAsync`/`LoadListenAsync`/`ExecuteAsync` threw `TikConnectionCapabilityNotSupportedException`.
 
 > **Need streaming monitors, tagged async or raw sentences? Use `Api` / `ApiSsl`.** It is the only transport
 > that supports the full set.

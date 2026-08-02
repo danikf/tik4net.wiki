@@ -118,29 +118,61 @@ using var conn = setup.CreateRestSslConnection();
 
 ## Capability
 
-**CRUD only** — REST reports `Crud` and nothing else. Because every call is a separate stateless HTTP
-request, there is **no `Listen`/`Streaming`** (no server push) and **no Safe Mode** (RouterOS cannot bind
-rollback-on-disconnect to "the connection"). The `SafeMode*` methods and the async/listen APIs **throw
+**`Crud` and `Listen`** — REST reports those two and nothing else. There is **no `Streaming`**
+(`ExecuteListWithDuration` needs one command exchange held open for a blocking multi-row read) and **no Safe
+Mode** (every call is a separate HTTP request, so RouterOS cannot bind rollback-on-disconnect to "the
+connection"). The `SafeMode*` methods **throw
 [`TikConnectionCapabilityNotSupportedException`](Connection-types-and-capabilities#checking-capabilities-at-runtime)**.
 
 ```cs
 bool hasCrud     = conn.Supports(TikConnectionCapability.Crud);     // true
-bool hasListen   = conn.Supports(TikConnectionCapability.Listen);   // false
+bool hasListen   = conn.Supports(TikConnectionCapability.Listen);   // true  (polled — see below)
 bool hasSafeMode = conn.Supports(TikConnectionCapability.SafeMode); // false
 ```
 
-Need live notifications, streaming monitors or Safe Mode? Use the binary [API](SSL-connection) transport.
+> **New.** Up to and including 4.0.0, REST reported no `Listen`, and `LoadAsync`,
+> `LoadListenAsync` and `ExecuteAsync` all threw `TikConnectionCapabilityNotSupportedException`. They now
+> work. Nothing that used to work behaves differently — this only removes a refusal.
 
-This is RouterOS's own limitation, not a tik4net one. MikroTik's
-[REST API manual](https://manual.mikrotik.com/docs/developer-guides/rest-api/) states it directly:
+## Listen and async monitors
+
+`LoadListenAsync`, `LoadAsync` and `ExecuteAsync` work over REST, emulated by polling on a background
+worker — the same engine the Telnet/SSH/WinBox transports use, which needs nothing but a repeatable "read the
+table". A `/listen` re-reads the table once a second and reports what changed by `.id`; a continuous monitor
+re-issues a bounded snapshot on the same cadence; `ping`/`traceroute` run once and complete.
+
+```csharp
+var cmd = connection.LoadListenAsync<IpAddress>(
+    onAdded:   a => Console.WriteLine("added "   + a.Address),
+    onChanged: a => Console.WriteLine("changed " + a.Address),
+    onDeleted: a => Console.WriteLine("deleted " + a.Id));
+// ... later
+cmd.Cancel();
+```
+
+**Two things REST does differently, and both can surprise you:**
+
+**1. Rows arrive when the command ends, not as the router produces them.** RouterOS buffers the whole HTTP
+response, so an async `/ping count=20` delivers nothing for twenty seconds and then all twenty replies at
+once. Every other transport streams. If your code reacts to readings as they happen, use the binary
+[API](SSL-connection).
+
+**2. Closing the connection does not stop a command already running on the router**, and until it finishes,
+the router's REST session refuses everything else — including opening a *new* connection, because RouterOS
+reuses one session per (user, source address). Measured on 7.23.2: a `count=30` ping abandoned by the client
+after 5 s left REST unusable for the remaining ~23 s. So keep REST monitors short, and prefer an explicit
+`count`/`duration`.
+
+This is not tik4net choosing to poll where something better exists — RouterOS *does* expose
+`POST /rest/<path>/listen`, it is accepted, and it never emits a byte (measured: 0 bytes over three windows of
+20–30 s while an add, a set and 60 log lines happened inside them). MikroTik's
+[REST API manual](https://manual.mikrotik.com/docs/developer-guides/rest-api/) says the same thing from the
+other side:
 
 > The REST API does not support continuous commands such as `monitor`. Use the `monitor once` parameter
 > to print a single result.
 
-So the REST equivalent of a monitor is a **single-shot** read — e.g. `/interface/monitor-traffic` with
-`once`, polled by the caller — and there is no way to keep the request open for updates.
-
-That single-shot read works over REST the same way it does everywhere else:
+A synchronous single-shot read works over REST the same way it does everywhere else:
 
 ```csharp
 var reply    = ToolPing.Execute(connection, "8.8.8.8", 4);              // POST /rest/ping
@@ -150,7 +182,8 @@ var snapshot = connection.GetInterfaceMonitorTrafficSnapshot("ether1"); // POST 
 
 > **`once` is not optional if you build the command yourself.** `POST /rest/interface/monitor-traffic`
 > with only `{"interface":"ether1"}` never answers — the monitor keeps running and the HTTP request hangs
-> until the router's 60 s timeout. The shipped entity helpers above always send it.
+> until the router's 60 s timeout. The shipped entity helpers above always send it. (The *async* path adds
+> the bound for you: `once`, or `count=1`/`duration=…` for the verbs that reject `once`.)
 
 *(Before 4.0.x these went out as `POST /rest/ping/print` and RouterOS answered `400 no such command`;
 the path of a monitor command is the endpoint, there is no `print` under it.)*
