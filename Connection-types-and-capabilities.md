@@ -98,24 +98,34 @@ Whether concurrency is *faster* depends on round-trip latency, not on the flag: 
 trip is expensive (WinBox over the MAC layer most of all) and can cost slightly more than it saves on a
 transport whose round trip is already about a millisecond.
 
-### Don't hammer a single connection
+### There is a throughput ceiling, and it is shared
 
 Threads make the *client* faster; they do not make the router faster, and past a point they make it
-slower. Measured on a lab router (RouterOS 7.23.2), a connection issuing back-to-back commands
-degrades from a **0.45 ms** round trip to about **15 ms** once a couple of hundred kilobytes of replies
-have gone by, and it stays there while the load continues. This is the router's behaviour, not the
+slower. Measured on a lab router (RouterOS 7.23.2, virtualized), a burst of a couple of hundred
+commands runs at about a **1 ms** round trip and then hits a wall: round trips snap to **20 ms and
+worse** and stay there for as long as the load continues. This is the router's behaviour, not the
 library's — it happens on the binary API and on WinBox alike, over TCP and over the MAC layer.
 
-Two things about it are worth knowing, because they are what you can act on:
+The important part is that **the ceiling is aggregate, not per connection**. Driving the same work
+over more connections does not get more through; it reaches the wall sooner and then the connections
+queue behind each other:
 
-- It clears completely after a few seconds of idle. Pacing bulk work — a short pause every so often —
-  keeps a connection in the fast regime.
-- It is per session. A connection opened while another is degraded is immediately fast, so spreading
-  long-running bulk work over a few connections works where hammering one does not.
+| connections | commands before the wall (each) | combined |
+|---|---|---|
+| 1 | 216 | 216 |
+| 2 | ~66 | ~133 |
+| 4 | 31 | 124 |
+
+So the thing to do is **pace bulk work, not parallelize it**. The budget refills once the load stops
+— a short pause every so often keeps you in the fast regime, whereas opening a second connection to
+go faster achieves the opposite.
 
 On TCP transports the slowdown is lumpy rather than smooth (one delayed reply holds up the replies
 behind it), so a busy connection can go quiet for seconds at a time. Give commands a timeout that can
 sit through that; a request that times out under this load has usually not been lost, just delayed.
+
+How hard the ceiling bites will depend on your router and, if it is virtualized, on the resources it
+has been given — the numbers above are one lab router's, not a specification.
 
 ## Checking capabilities at runtime
 
