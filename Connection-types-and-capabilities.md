@@ -98,6 +98,25 @@ Whether concurrency is *faster* depends on round-trip latency, not on the flag: 
 trip is expensive (WinBox over the MAC layer most of all) and can cost slightly more than it saves on a
 transport whose round trip is already about a millisecond.
 
+### Don't hammer a single connection
+
+Threads make the *client* faster; they do not make the router faster, and past a point they make it
+slower. Measured on a lab router (RouterOS 7.23.2), a connection issuing back-to-back commands
+degrades from a **0.45 ms** round trip to about **15 ms** once a couple of hundred kilobytes of replies
+have gone by, and it stays there while the load continues. This is the router's behaviour, not the
+library's — it happens on the binary API and on WinBox alike, over TCP and over the MAC layer.
+
+Two things about it are worth knowing, because they are what you can act on:
+
+- It clears completely after a few seconds of idle. Pacing bulk work — a short pause every so often —
+  keeps a connection in the fast regime.
+- It is per session. A connection opened while another is degraded is immediately fast, so spreading
+  long-running bulk work over a few connections works where hammering one does not.
+
+On TCP transports the slowdown is lumpy rather than smooth (one delayed reply holds up the replies
+behind it), so a busy connection can go quiet for seconds at a time. Give commands a timeout that can
+sit through that; a request that times out under this load has usually not been lost, just delayed.
+
 ## Checking capabilities at runtime
 
 Test support before using a feature with the `Supports` extension:
