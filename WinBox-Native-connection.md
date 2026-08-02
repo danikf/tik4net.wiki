@@ -494,6 +494,16 @@ reply. The gain is concurrency between independent operations, not within one.
 > WinBox calls it *Ping To*). tik4net ships these aliases, but an exotic monitor may still need a
 > `FieldOverride(...)`; the thrown exception names the field and key to add.
 
+### Address fields
+
+WinBox stores an address *range* (a start and an end address) where the API shows one text value, so the
+transport has to render that pair back the way RouterOS itself does: a single host is bare
+(`192.0.2.74`, never `/32`), an aligned block is CIDR (`192.0.2.0/24`), and anything else is a span
+(`192.0.2.10-192.0.2.20`). All three forms are accepted on write. Before 4.0 this was wrong in both
+directions on optional fields — every firewall address read back with a nonsense prefix, and a written
+one was **dropped by the router**, leaving a rule that matched everything — so if you built a workaround
+for either, remove it. Values are now asserted against the binary API by the test suite.
+
 ## Native vs. WinBox CLI — which to use?
 
 Both use the same encrypted WinBox channel (TCP 8291, EC-SRP5 + AES). They differ above the channel:
