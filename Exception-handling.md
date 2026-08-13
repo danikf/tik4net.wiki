@@ -65,7 +65,7 @@ System.Exception
 | **`TikConnectionSSLErrorException`** | The TLS handshake fails because API-SSL is not correctly set up on the router. See [SSL connection](SSL-connection). |
 | **`TikConnectionCapabilityNotSupportedException`** | A feature is used on a transport that does not advertise the required [`TikConnectionCapability`](Connection-types-and-capabilities) (e.g. Safe Mode, streaming, listen, tagging, raw commands on a CLI transport). The unsupported `Capability` is exposed on the exception. Check support up front with `connection.Supports(...)`. |
 | **`TikSentenceException`** | A sentence received from the router cannot be parsed or is missing an expected word/field. Usually indicates a protocol mismatch or a malformed response. |
-| **`WinboxFieldResolutionException`** | (WinBox-native only) An API field name cannot be unambiguously mapped to an M2 key. The message explains how to recover (session override or use a `WinboxCli` connection). |
+| **`WinboxFieldResolutionException`** | (WinBox-native only) An API field name cannot be unambiguously mapped to an M2 key — or a value the **router sent** cannot be decoded as the type the catalog says the field has, on a field where every fallback would be a legal-looking answer (an address would become `0.0.0.0`, a netmask prefix `/0`). The message explains how to recover (session override or use a `WinboxCli` connection); see [WinBox native](WinBox-Native-connection#when-the-mapping-cant-be-resolved). |
 
 ### Command level — `TikCommandException`
 

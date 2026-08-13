@@ -103,6 +103,10 @@ Channels (the `channel` argument identifies the emit site):
 | `mactelnet.udp` | MAC-Telnet UDP packet payloads (by packet type)                             | `MacTelnet`/`WinboxCliMac` (MAC layer) |
 | `ssh.pty`       | raw SSH shell-stream bytes, plus prompt-settle / truncation notes            | `Ssh`                      |
 | `api.word`      | binary-API word bodies                                                       | `Api`/`ApiSsl`             |
+| `wbx.codec`     | notes only — a value the decoder could not read as a number (an enum, a flag set, a reference, an `.id`, a subtype discriminator) and therefore left as raw wire text, or a reference table it could not read | `WinboxNative`/`WinboxNativeMac` |
+| `wbx.catalog`   | notes only — `.jg` catalog entries that could not be parsed, and a catalog that ended up empty | all WinBox transports |
+| `wbxclimac.session` | notes only — a session that had to be reopened, and undecryptable/malformed M2 frames dropped by the MAC receive path | `WinboxCliMac`/`WinboxNativeMac` |
+| `rest.http`     | notes only — an HTTP error body that is not JSON and is therefore reported verbatim | `Rest`/`RestSsl`           |
 
 `TikWireDir` is `Send` / `Recv` / `Note` (a `Note` has no payload — e.g. `prompt seen @59ms`,
 `settled -> return @225ms`, `TIMEOUT @…`). The sink's `Emit` is called on whatever thread does the I/O
