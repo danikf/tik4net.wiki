@@ -107,6 +107,8 @@ Channels (the `channel` argument identifies the emit site):
 | `wbx.catalog`   | notes only — `.jg` catalog entries that could not be parsed, and a catalog that ended up empty | all WinBox transports |
 | `wbxclimac.session` | notes only — a session that had to be reopened, and undecryptable/malformed M2 frames dropped by the MAC receive path | `WinboxCliMac`/`WinboxNativeMac` |
 | `rest.http`     | notes only — an HTTP error body that is not JSON and is therefore reported verbatim | `Rest`/`RestSsl`           |
+| `cli.json`      | notes only — the router refused `:serialize to=json`, so this connection falls back to `as-value` (pre-7.13) | all CLI transports |
+| `cli.cancel`    | notes only — an in-flight cancel under `TikCancellationMode.AbandonAndClose` closed the connection | all CLI transports |
 
 `TikWireDir` is `Send` / `Recv` / `Note` (a `Note` has no payload — e.g. `prompt seen @59ms`,
 `settled -> return @225ms`, `TIMEOUT @…`). The sink's `Emit` is called on whatever thread does the I/O

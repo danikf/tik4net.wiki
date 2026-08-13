@@ -62,11 +62,11 @@ gets it natively.
 |---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
 | [`Api`](How-to-use-tik4net-library) / [`ApiSsl`](SSL-connection) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | —² | —² |
 | [`Rest`](REST-connection) / `RestSsl` | ✅ | ✅¹ | — | — | — | — | — | ✅³ | ✅³ |
-| [`Telnet`](Telnet-connection) | ✅ | ✅ | — | — | — | ✅ | ✅ | —² | — |
-| [`Ssh`](SSH-connection) | ✅ | ✅ | — | — | — | ✅ | ✅ | —² | — |
-| [`MacTelnet`](MAC-Telnet-connection) | ✅ | ✅ | — | — | — | ✅ | ✅ | —² | — |
-| [`WinboxCli`](WinBox-CLI-connection) | ✅ | ✅ | — | — | — | ✅ | ✅ | —² | — |
-| [`WinboxCliMac`](WinBox-CLI-MAC-connection) | ✅ | ✅ | — | — | — | ✅ | ✅ | —² | — |
+| [`Telnet`](Telnet-connection) | ✅ | ✅ | — | — | — | ✅ | ✅ | ✅⁴ | —⁴ |
+| [`Ssh`](SSH-connection) | ✅ | ✅ | — | — | — | ✅ | ✅ | ✅⁴ | —⁴ |
+| [`MacTelnet`](MAC-Telnet-connection) | ✅ | ✅ | — | — | — | ✅ | ✅ | ✅⁴ | —⁴ |
+| [`WinboxCli`](WinBox-CLI-connection) | ✅ | ✅ | — | — | — | ✅ | ✅ | ✅⁴ | —⁴ |
+| [`WinboxCliMac`](WinBox-CLI-MAC-connection) | ✅ | ✅ | — | — | — | ✅ | ✅ | ✅⁴ | —⁴ |
 | [`WinboxNative`](WinBox-Native-connection) | ✅ | ✅ | — | — | — | ✅ | — | —² | — |
 | [`WinboxNativeMac`](WinBox-Native-MAC-connection) | ✅ | ✅ | — | — | — | ✅ | — | —² | — |
 
@@ -79,16 +79,33 @@ relying on the timing. Up to and including 4.0.0, `Rest`/`RestSsl` reported no `
 
 ² **Not yet, rather than never.** The `Execute*Async` surface is being rolled out one transport at a time and
 these have not been converted; they throw `TikConnectionCapabilityNotSupportedException` instead of blocking a
-thread and calling it asynchronous. `CancelInFlight` is a different story per family: on the API it is
-reachable (`/cancel tag=N` is a real protocol verb) and planned, whereas on the CLI transports the ❌ is
-**permanent** — a PTY byte stream has no point at which an abandoned read can be resynchronized, so the library
-defers the cancel to the next safe point instead of leaving output for the next command to misparse.
+thread and calling it asynchronous. On the API `CancelInFlight` is reachable too (`/cancel tag=N` is a real
+protocol verb) and planned; on WinBox native the M2 request ids make it reachable later as well.
 
 ³ REST implements the async surface natively (`HttpClient` is async to the bottom) and is the cleanest
 cancellation story of all the transports: a cancelled token aborts the HTTP request, and since nothing is
 shared between requests, nothing that follows can be desynchronized. **What it does not do is stop the
 router** — RouterOS runs the command to the end and its REST session stays busy meanwhile, so cancelling a long
 monitor frees the caller, not the box. See [REST connection](REST-connection#task-based-commands-executeasync).
+
+⁴ The CLI family awaits its terminal socket, so `Execute*Async` is real there — but `CancelInFlight` is a
+**permanent** ❌, not a backlog entry. A RouterOS terminal answers with an unframed byte stream: no sentence
+boundary, no request id, nothing to skip to. A read abandoned mid-command would leave output that the *next*
+command reads as its own — and that does not throw, it returns the wrong answer. So your token is never handed
+to the read: it is honoured before dispatch, and a cancel after dispatch surfaces once the response has been
+drained. The call is correct, but no faster than the command. If you would rather lose the connection than
+wait, say so once:
+
+```cs
+var setup = new TikConnectionSetup(host, user, pass)
+{
+    CancellationMode = TikCancellationMode.AbandonAndClose,   // default: Cooperative
+};
+using var conn = setup.CreateTelnetConnection();
+```
+
+`AbandonAndClose` cuts the read **and closes the connection** — it cannot be reused afterwards, which is the
+point: a close is honest, a silent desynchronization is not.
 
 > **Need streaming monitors, tagged async or raw sentences? Use `Api` / `ApiSsl`.** It is the only transport
 > that supports the full set.

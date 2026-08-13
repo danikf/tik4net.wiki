@@ -87,8 +87,11 @@ fires (never wrapped in a `Tik*` exception, so generic async code can catch it).
 
 ### Which transports have it
 
-`AsyncCommands` is declared per transport and is being rolled out gradually — **[`Rest`/`RestSsl`](REST-connection)
-today**. Elsewhere these methods throw `TikConnectionCapabilityNotSupportedException` rather than blocking a
+`AsyncCommands` is declared per transport and is being rolled out gradually — today
+**[`Rest`/`RestSsl`](REST-connection)** and the whole **CLI family**
+([`Telnet`](Telnet-connection), [`Ssh`](SSH-connection), [`MacTelnet`](MAC-Telnet-connection),
+[`WinboxCli`](WinBox-CLI-connection), [`WinboxCliMac`](WinBox-CLI-MAC-connection)). On the binary API and
+WinBox native these methods still throw `TikConnectionCapabilityNotSupportedException` rather than blocking a
 thread-pool thread and calling the result asynchronous; use the synchronous methods there, or check first:
 
 ```cs
@@ -113,6 +116,29 @@ silently wrong result. The library never abandons a read it cannot resynchronize
 
 Note also that `CancelInFlight` is a promise about **your** side of the connection, not about the router.
 On REST in particular, aborting the HTTP request does not stop RouterOS executing the command.
+
+#### Trading the connection for a prompt return (CLI only)
+
+Waiting for a stuck terminal command is sometimes worse than losing the session. That is an explicit opt-in,
+set once on the connection rather than per call — it says how much you value the session, not what one command
+should do:
+
+```cs
+var setup = new TikConnectionSetup(host, user, pass)
+{
+    CancellationMode = TikCancellationMode.AbandonAndClose,   // default: Cooperative
+};
+using var conn = setup.CreateTelnetConnection();
+```
+
+| Mode | A token cancelled after dispatch |
+|---|---|
+| `Cooperative` *(default)* | The response is read to its end, then `OperationCanceledException`. The connection stays consistent and reusable. |
+| `AbandonAndClose` | The read is cut **and the connection is closed** — the next command throws `TikConnectionNotOpenException`. Open a new connection. |
+
+`AbandonAndClose` is never a silent skip: it closes rather than pretending the channel is still in step.
+Transports that report `CancelInFlight` (API, REST) ignore the setting — they cancel for real and stay usable,
+which is exactly what the capability means.
 
 ### Unit-testing code that awaits
 

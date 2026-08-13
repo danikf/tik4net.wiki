@@ -66,7 +66,18 @@ behaviour is identical).
 bool hasCrud     = conn.Supports(TikConnectionCapability.Crud);     // true
 bool hasListen   = conn.Supports(TikConnectionCapability.Listen);   // true
 bool hasSafeMode = conn.Supports(TikConnectionCapability.SafeMode); // true
+bool hasAsync    = conn.Supports(TikConnectionCapability.AsyncCommands);  // true
+bool hasCancel   = conn.Supports(TikConnectionCapability.CancelInFlight); // false — permanently
 ```
+
+**`AsyncCommands`** is reported: the terminal client awaits its socket, so `ExecuteListAsync` /
+`ExecuteScalarAsync` / `ExecuteNonQueryAsync` are a real async path, not a blocking call pushed onto a
+thread-pool thread. **`CancelInFlight` is not, and never will be** — a RouterOS terminal answers with an
+unframed byte stream, so a read abandoned mid-command would leave output that the *next* command reads as its
+own. Your `CancellationToken` is honoured before dispatch (nothing is sent) and, after dispatch, once the
+response has been drained; to trade the connection for a prompt return instead, set
+`TikConnectionSetup.CancellationMode = TikCancellationMode.AbandonAndClose`. See
+[ADO.NET-like API](ADO.NET-like-API#what-the-cancellationtoken-actually-does).
 
 `TikConnectionCapability.Streaming` (`ExecuteListWithDuration`) is **not** reported — use the API transport
 for that (a blocking read within one command exchange isn't possible over a terminal). That is only about
