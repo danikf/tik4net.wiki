@@ -87,12 +87,17 @@ fires (never wrapped in a `Tik*` exception, so generic async code can catch it).
 
 ### Which transports have it
 
-`AsyncCommands` is declared per transport and is being rolled out gradually — today
+`AsyncCommands` is declared per transport — today **[`Api`/`ApiSsl`](How-to-use-tik4net-library)**,
 **[`Rest`/`RestSsl`](REST-connection)** and the whole **CLI family**
 ([`Telnet`](Telnet-connection), [`Ssh`](SSH-connection), [`MacTelnet`](MAC-Telnet-connection),
-[`WinboxCli`](WinBox-CLI-connection), [`WinboxCliMac`](WinBox-CLI-MAC-connection)). On the binary API and
-WinBox native these methods still throw `TikConnectionCapabilityNotSupportedException` rather than blocking a
-thread-pool thread and calling the result asynchronous; use the synchronous methods there, or check first:
+[`WinboxCli`](WinBox-CLI-connection), [`WinboxCliMac`](WinBox-CLI-MAC-connection)). On WinBox native these
+methods still throw `TikConnectionCapabilityNotSupportedException` rather than blocking a thread-pool thread
+and calling the result asynchronous; use the synchronous methods there, or check first:
+
+The binary API is the transport where a mid-command cancel is at its strongest: it sends `/cancel tag=N`, the
+router answers the cancelled command with `!trap interrupted` + `!done`, and the connection carries straight on
+— so unlike REST, cancelling stops the **router**, not just your wait. Async commands are always tagged there,
+whatever `SendTagWithSyncCommand` says, because `/cancel` addresses a tag.
 
 ```cs
 if (connection.Supports(TikConnectionCapability.AsyncCommands))

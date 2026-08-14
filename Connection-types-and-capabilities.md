@@ -60,7 +60,7 @@ gets it natively.
 
 | Transport | Crud | Listen | Streaming | RawSentences | Tagging | SafeMode | RawCommand | AsyncCommands | CancelInFlight |
 |---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| [`Api`](How-to-use-tik4net-library) / [`ApiSsl`](SSL-connection) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | —² | —² |
+| [`Api`](How-to-use-tik4net-library) / [`ApiSsl`](SSL-connection) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅⁵ | ✅⁵ |
 | [`Rest`](REST-connection) / `RestSsl` | ✅ | ✅¹ | — | — | — | — | — | ✅³ | ✅³ |
 | [`Telnet`](Telnet-connection) | ✅ | ✅ | — | — | — | ✅ | ✅ | ✅⁴ | —⁴ |
 | [`Ssh`](SSH-connection) | ✅ | ✅ | — | — | — | ✅ | ✅ | ✅⁴ | —⁴ |
@@ -77,16 +77,23 @@ REST monitor an explicit bound, and see [REST connection](REST-connection#listen
 relying on the timing. Up to and including 4.0.0, `Rest`/`RestSsl` reported no `Listen` at all and every
 `LoadAsync`/`LoadListenAsync`/`ExecuteAsync` threw `TikConnectionCapabilityNotSupportedException`.
 
-² **Not yet, rather than never.** The `Execute*Async` surface is being rolled out one transport at a time and
-these have not been converted; they throw `TikConnectionCapabilityNotSupportedException` instead of blocking a
-thread and calling it asynchronous. On the API `CancelInFlight` is reachable too (`/cancel tag=N` is a real
-protocol verb) and planned; on WinBox native the M2 request ids make it reachable later as well.
+² **Not yet, rather than never.** The `Execute*Async` surface was rolled out one transport at a time and
+WinBox native has not been converted; it throws `TikConnectionCapabilityNotSupportedException` instead of
+blocking a thread and calling it asynchronous. Its M2 request ids make both flags reachable later.
 
 ³ REST implements the async surface natively (`HttpClient` is async to the bottom) and is the cleanest
 cancellation story of all the transports: a cancelled token aborts the HTTP request, and since nothing is
 shared between requests, nothing that follows can be desynchronized. **What it does not do is stop the
 router** — RouterOS runs the command to the end and its REST session stays busy meanwhile, so cancelling a long
 monitor frees the caller, not the box. See [REST connection](REST-connection#task-based-commands-executeasync).
+
+⁵ The binary API is the only transport where cancelling is the **protocol's own operation** rather than an
+abandon one hopes is safe. `ExecuteListAsync` and friends run over a single reader that dispatches each
+sentence to the tag that asked for it, so an async command holds no thread; a cancelled token makes the client
+send `/cancel tag=N`, the router answers the cancelled command with `!trap interrupted` + `!done`, both are
+consumed, and the very same connection answers the next command normally. Async commands are therefore always
+tagged, whatever `SendTagWithSyncCommand` says — an untagged command has no name for `/cancel` to address.
+Note what is cancelled: the router stops the command, unlike REST (footnote ³), where only the caller is freed.
 
 ⁴ The CLI family awaits its terminal socket, so `Execute*Async` is real there — but `CancelInFlight` is a
 **permanent** ❌, not a backlog entry. A RouterOS terminal answers with an unframed byte stream: no sentence
