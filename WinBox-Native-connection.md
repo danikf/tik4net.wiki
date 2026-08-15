@@ -429,16 +429,40 @@ router's log. Full measurement and the diagnostic trace channel:
 
 ## Capability
 
-CRUD, **Listen** and **Safe Mode** — native reports `Crud | Listen | SafeMode`, so the callback-based async
-APIs work in addition to the synchronous CRUD ones, and `SafeModeTake()` / `SafeModeRelease()` are available
-via the native M2 `toggleSafeMode` commands (**no in-place `SafeModeUnroll()`** — to roll back, drop the
-connection without releasing; see [Safe Mode](Safe-Mode)):
+CRUD, **Listen**, **Safe Mode**, and — since 4.0 — the **Task-based command surface** with a working
+mid-command cancel: native reports `Crud | Listen | SafeMode | AsyncCommands | CancelInFlight`. So the
+callback-based async APIs work in addition to the synchronous CRUD ones, `SafeModeTake()` /
+`SafeModeRelease()` are available via the native M2 `toggleSafeMode` commands (**no in-place
+`SafeModeUnroll()`** — to roll back, drop the connection without releasing; see [Safe Mode](Safe-Mode)), and
+`ExecuteListAsync`/`ExecuteNonQueryAsync`/… can be awaited:
 
 ```cs
-bool hasCrud     = conn.Supports(TikConnectionCapability.Crud);     // true
-bool hasListen   = conn.Supports(TikConnectionCapability.Listen);   // true
-bool hasSafeMode = conn.Supports(TikConnectionCapability.SafeMode); // true
+bool hasCrud     = conn.Supports(TikConnectionCapability.Crud);           // true
+bool hasListen   = conn.Supports(TikConnectionCapability.Listen);         // true
+bool hasSafeMode = conn.Supports(TikConnectionCapability.SafeMode);       // true
+bool hasAsync    = conn.Supports(TikConnectionCapability.AsyncCommands);  // true
+bool canCancel   = conn.Supports(TikConnectionCapability.CancelInFlight); // true
 ```
+
+### `Execute*Async` and cancellation
+
+The awaited path runs over the same reader loop that dispatches M2 replies by request id, so an awaiting
+command holds a registration rather than a thread. What a cancelled token buys you depends on what you
+cancelled:
+
+* **A streaming window** — `/tool/torch`, `/ping`, `/tool/traceroute`, scans, bandwidth-test — is stopped by
+  sending the window's own `cancelcmd`, the very message WinBox sends when you close that window. The router
+  stops. Every streaming window in the router's `.jg` catalog declares one (68 of them on RouterOS 7.23.2,
+  exactly one per `startcmd`), so this is a real stop, not a hopeful abandon.
+* **An ordinary round trip** (`getall`/`set`/`add`) has no cancel verb in M2. Cancelling frees you and drops
+  the request's registration while the router finishes the work — the same guarantee
+  [REST](REST-connection#task-based-commands-executeasync) gives. It cannot corrupt anything that follows,
+  because the late reply is identified by its request id and discarded rather than handed to the next command.
+
+One caveat: translating a referenced record between its friendly name and its numeric id — `interface=ether1`
+on a write, or decoding a reference field back to a name — can still issue a synchronous `getall` and block
+the awaiting thread for that one round trip. It is cached per handler for the connection's lifetime, and it
+does not happen at all when you address records by `.id`.
 
 `ExecuteAsync` / `LoadAsync` / `LoadListenAsync` are supported and cover three shapes:
 

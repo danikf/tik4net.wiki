@@ -67,8 +67,8 @@ gets it natively.
 | [`MacTelnet`](MAC-Telnet-connection) | ✅ | ✅ | — | — | — | ✅ | ✅ | ✅⁴ | —⁴ |
 | [`WinboxCli`](WinBox-CLI-connection) | ✅ | ✅ | — | — | — | ✅ | ✅ | ✅⁴ | —⁴ |
 | [`WinboxCliMac`](WinBox-CLI-MAC-connection) | ✅ | ✅ | — | — | — | ✅ | ✅ | ✅⁴ | —⁴ |
-| [`WinboxNative`](WinBox-Native-connection) | ✅ | ✅ | — | — | — | ✅ | — | —² | — |
-| [`WinboxNativeMac`](WinBox-Native-MAC-connection) | ✅ | ✅ | — | — | — | ✅ | — | —² | — |
+| [`WinboxNative`](WinBox-Native-connection) | ✅ | ✅ | — | — | — | ✅ | — | ✅² | ✅² |
+| [`WinboxNativeMac`](WinBox-Native-MAC-connection) | ✅ | ✅ | — | — | — | ✅ | — | ✅² | ✅² |
 
 ¹ Polled, like every non-API transport — but with one extra caveat that is REST's alone: **the rows of an
 async monitor arrive when the command ends, not as the router produces them.** RouterOS buffers the whole HTTP
@@ -77,9 +77,23 @@ REST monitor an explicit bound, and see [REST connection](REST-connection#listen
 relying on the timing. Up to and including 4.0.0, `Rest`/`RestSsl` reported no `Listen` at all and every
 `LoadAsync`/`LoadListenAsync`/`ExecuteAsync` threw `TikConnectionCapabilityNotSupportedException`.
 
-² **Not yet, rather than never.** The `Execute*Async` surface was rolled out one transport at a time and
-WinBox native has not been converted; it throws `TikConnectionCapabilityNotSupportedException` instead of
-blocking a thread and calling it asynchronous. Its M2 request ids make both flags reachable later.
+² WinBox native was the last transport to get the `Execute*Async` surface, and it awaits the same reader loop
+that dispatches M2 replies by request id — so an async command holds a registration, not a thread. Its
+`CancelInFlight` covers two cases with different strength, and the **stronger** one is why the flag is here:
+
+* **A streaming window** — torch, ping, scan, traceroute, bandwidth-test — is stopped by sending the window's
+  own `cancelcmd`, which is exactly what WinBox sends when you close that window. The router stops. The
+  router's `.jg` catalog declares one `cancelcmd` per `startcmd` for every streaming window (68 pairs on
+  RouterOS 7.23.2), so this is the protocol's own stop, the M2 counterpart of the API's `/cancel tag=N`.
+* **An ordinary round trip** (`getall`/`set`/`add`) has no cancel verb. Cancelling frees the caller and drops
+  the request's registration while the router finishes the work — the same guarantee REST gives (footnote ³).
+  It is safe because replies are dispatched by request id: the late reply is identified and discarded, never
+  handed to the command that asked next.
+
+One caveat worth knowing: translating a referenced record between its friendly name and its numeric id (for
+example `interface=ether1` on a write, or decoding a reference field back to a name) can still issue a
+synchronous `getall` and block the awaiting thread for that one round trip. It is cached per handler for the
+connection's lifetime, and it does not happen when you address records by `.id`.
 
 ³ REST implements the async surface natively (`HttpClient` is async to the bottom) and is the cleanest
 cancellation story of all the transports: a cancelled token aborts the HTTP request, and since nothing is

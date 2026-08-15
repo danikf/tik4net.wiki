@@ -116,17 +116,22 @@ fires (never wrapped in a `Tik*` exception, so generic async code can catch it).
 
 ### Which transports have it
 
-`AsyncCommands` is declared per transport — today **[`Api`/`ApiSsl`](How-to-use-tik4net-library)**,
-**[`Rest`/`RestSsl`](REST-connection)** and the whole **CLI family**
-([`Telnet`](Telnet-connection), [`Ssh`](SSH-connection), [`MacTelnet`](MAC-Telnet-connection),
-[`WinboxCli`](WinBox-CLI-connection), [`WinboxCliMac`](WinBox-CLI-MAC-connection)). On WinBox native these
-methods still throw `TikConnectionCapabilityNotSupportedException` rather than blocking a thread-pool thread
-and calling the result asynchronous; use the synchronous methods there, or check first:
+`AsyncCommands` is declared per transport, and every shipped transport now declares it —
+**[`Api`/`ApiSsl`](How-to-use-tik4net-library)**, **[`Rest`/`RestSsl`](REST-connection)**, the whole **CLI
+family** ([`Telnet`](Telnet-connection), [`Ssh`](SSH-connection), [`MacTelnet`](MAC-Telnet-connection),
+[`WinboxCli`](WinBox-CLI-connection), [`WinboxCliMac`](WinBox-CLI-MAC-connection)) and
+[`WinboxNative`](WinBox-Native-connection)/[`WinboxNativeMac`](WinBox-Native-MAC-connection). The flag is
+still worth checking, because a transport that could not await its I/O would throw
+`TikConnectionCapabilityNotSupportedException` rather than block a thread-pool thread and call the result
+asynchronous — and a custom `ITikConnection` may well be in that position:
 
 The binary API is the transport where a mid-command cancel is at its strongest: it sends `/cancel tag=N`, the
 router answers the cancelled command with `!trap interrupted` + `!done`, and the connection carries straight on
 — so unlike REST, cancelling stops the **router**, not just your wait. Async commands are always tagged there,
-whatever `SendTagWithSyncCommand` says, because `/cancel` addresses a tag.
+whatever `SendTagWithSyncCommand` says, because `/cancel` addresses a tag. WinBox native gets the same
+router-side stop for a **streaming window** (torch/ping/scan/traceroute) by sending the window's own
+`cancelcmd`, and REST's weaker guarantee for a plain round trip — see
+[Connection types and capabilities](Connection-types-and-capabilities#capability-matrix).
 
 ```cs
 if (connection.Supports(TikConnectionCapability.AsyncCommands))
@@ -171,8 +176,8 @@ using var conn = setup.CreateTelnetConnection();
 | `AbandonAndClose` | The read is cut **and the connection is closed** — the next command throws `TikConnectionNotOpenException`. Open a new connection. |
 
 `AbandonAndClose` is never a silent skip: it closes rather than pretending the channel is still in step.
-Transports that report `CancelInFlight` (API, REST) ignore the setting — they cancel for real and stay usable,
-which is exactly what the capability means.
+Transports that report `CancelInFlight` (API, REST, WinBox native) ignore the setting — they cancel for real
+and stay usable, which is exactly what the capability means.
 
 ### Unit-testing code that awaits
 
