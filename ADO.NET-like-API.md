@@ -23,7 +23,8 @@ ITikCommand command = connection.CreateCommand("/system/identity/print");
 * **ExecuteScalar** - executes command on router and ensures that operation returns one value (=ret parameter), which is returned as result. A command that returns *nothing* (any write — `set`, `unset`, `remove`, `enable`, …) belongs on **ExecuteNonQuery**; asking it for a scalar throws [`TikCommandEmptyResponseException`](Exception-handling#empty-response-vs-no-such-item).
 * **ExecuteSingleRow** - executes command on router and ensures that operation returns exactly one row (1x !re and 1x !done) as result.
 * **ExecuteList** - executes command on router and returns all result sentences (all !re sentences) as result.
-* **ExecuteListWithDuration** - Executes command on router and returns all result sentences (all !re sentences) which are returned during given duration. After this period, command is automatically stopped via Cancel command.
+* **ExecuteListWithDuration** - Executes command on router and returns all result sentences (all !re sentences) which are returned during given duration. After this period, command is automatically stopped via Cancel command. See [Bounded streaming reads](#bounded-streaming-reads-executelistwithduration--executelistuntildone).
+* **ExecuteListUntilDone** - Executes command on router and returns all !re sentences collected until the router sends `!done`, with an optional safety timeout. For commands that end by themselves (`/tool/ping count=N`, `/tool/traceroute count=N`); no `Cancel` is sent unless the timeout is reached.
 * **ExecuteAsync** - executes command on router asynchronously. Response is returned via callback when it is read from mikrotik (for tag, which has been dynamically assigned). Running command should be later canceled via Cancel method.
 
 ## How to use parameters
@@ -55,6 +56,34 @@ Console.WriteLine("Press ENTER");
 Console.ReadLine();
 torchCmd.CancelAndJoin();
 ```
+
+### Bounded streaming reads (`ExecuteListWithDuration` / `ExecuteListUntilDone`)
+
+Both run the command as a monitor and collect its rows for you, blocking the calling thread until the command
+ends — they differ in what "ends" means. Both need the `Streaming` capability, i.e. the **binary API**
+(`ExecuteListUntilDone` falls back to a plain `ExecuteList()` on the other transports).
+
+| | Ends when | On timeout/duration | Use for |
+|---|---|---|---|
+| `ExecuteListWithDuration(sec)` | the duration is spent, **or** the command ends first | sends `/cancel`, returns the rows collected | commands that never stop by themselves (`/tool/torch`) |
+| `ExecuteListUntilDone(sec?)` | `!done` arrives; the timeout is only a safety net | sends `/cancel`, throws `TikCommandAbortException` | commands that stop by themselves (`/tool/ping count=N`) |
+
+The wait ends **the moment the command does** — a `/tool/traceroute count=1` under a 30 s duration returns in
+the time the traceroute took, not in 30 s.
+
+```cs
+bool wasAborted;
+string abortReason;
+var rows = cmd.ExecuteListWithDuration(30, out wasAborted, out abortReason);
+if (wasAborted)
+    Console.WriteLine("stopped early: " + abortReason);
+```
+
+`wasAborted` is `false` when the duration was simply spent, and also when the command finished on its own
+`!done`. It is `true` only when something cut the command short, and then `abortReason` carries **what the
+other side said** — the router's own `!trap` message, or the reason the connection was lost (e.g.
+`connection lost: IOException: …`) rather than a generic "connection has been closed". The overload without
+the `out` parameters throws `TikCommandAbortException` with the same text instead.
 
 ## Task-based commands (`Execute*Async`)
 
