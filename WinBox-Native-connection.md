@@ -488,10 +488,12 @@ cancelled:
   [REST](REST-connection#task-based-commands-executeasync) gives. It cannot corrupt anything that follows,
   because the late reply is identified by its request id and discarded rather than handed to the next command.
 
-One caveat: translating a referenced record between its friendly name and its numeric id — `interface=ether1`
-on a write, or decoding a reference field back to a name — can still issue a synchronous `getall` and block
-the awaiting thread for that one round trip. It is cached per handler for the connection's lifetime, and it
-does not happen at all when you address records by `.id`.
+Translating a referenced record between its friendly name and its numeric id — `interface=ether1` on a
+write, or decoding a reference field back to a name — needs a `getall` of the referenced table. That lookup
+is made **before** the encode or decode runs and is awaited like any other round trip, so it never blocks
+the awaiting thread; several references to the same table cost one `getall` between them, not one each. The
+result is cached per table for the connection's lifetime, and none of it happens when you address records
+by `.id`.
 
 `ExecuteAsync` / `LoadAsync` / `LoadListenAsync` are supported and cover three shapes:
 
