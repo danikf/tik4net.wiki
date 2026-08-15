@@ -124,6 +124,13 @@ dashes. This is the spelling `PathAlias` (below) expects:
 | PPP ▸ Secrets → window *PPP Secret* | `/ppp/secrets/ppp-secret` | `/ppp/secret` |
 | System ▸ Resources → window *Resources* | `/system/resources/resources` | `/system/resource` |
 | IP ▸ Firewall ▸ Connections → window *Connection* | `/ip/firewall/connection` | `/ip/firewall/connection` — identical, the clean case |
+| Wireless ▸ CAPsMAN → window *CAPs Channel* | `/wireless/capsman/caps-channel` | `/caps-man/channel` |
+| PPP → window *L2TP Client* | `/ppp/l2tp-client` | `/interface/l2tp-client` |
+
+The irregularity is not a pattern you can compute. The shipped map is an explicit table for exactly that
+reason: a leaf-matching normalizer, tried against the real 7.23.2 catalog, confidently resolved
+`/routing/rule` to the *routing filter* rule window — both windows' labels end in "rule" — which would have
+answered with the wrong table instead of an error.
 
 ### How tik4net solves it
 
@@ -147,8 +154,13 @@ field type — e.g. an IP packs to a `u32`, an interface reference resolves to/f
 If a field name or path can't be resolved (an unusual label, or a table the built-in dictionary doesn't
 cover), the connection **throws a guiding exception** rather than guessing:
 
-* unknown **path** → `TikNoSuchCommandException` ("no M2 handler mapping for path … — add a `PathAlias` for
-  the WinBox menu labels, a `PathOverride` for a raw handler, or use a WinboxCli connection")
+* unknown **path** → `TikPathNotMappedException` ("no M2 handler mapping for path … — add a `PathAlias` for
+  the WinBox menu labels, a `PathOverride` for a raw handler, or use a WinboxCli connection"). It is a
+  subclass of `TikNoSuchCommandException` — so code that already handles "the router does not know this
+  command" keeps working — but a **distinct type on purpose**: it means *we* could not address the path and
+  the request was never sent, not that the router refused it. Anything that reports a missing path to a user
+  should catch this one first and say so differently; the same path is expected to work over the API and the
+  CLI transports. It carries the offending path as `ApiPath`.
 * unknown **field** → `WinboxFieldResolutionException` ("cannot resolve API field … — add a `FieldOverride`
   or use a WinboxCli connection")
 * a **value the router sent that cannot be decoded** as the type the catalog says the field has →
@@ -353,7 +365,16 @@ for an override.
 
 * **Paths** across the common menus (`/interface`, `/ip`, `/ipv6`, `/routing`, `/system`, `/tool`, `/ppp`,
   bridge, CAPsMAN/WiFi, …). Handlers come live from the `.jg`; irregular GUI labels are bridged by the
-  built-in alias dictionary.
+  built-in alias dictionary. Coverage is checked against the binary API rather than assumed: the diagnostic
+  `WinboxNativePathMapAuditTest` reads every O/R-mapper entity path over both transports and compares row
+  counts and field names, and on RouterOS 7.23.2 the native transport reaches every path the API does bar
+  one (`/routing/bgp/advertisements`, which WinBox exposes only as an action on the BGP session window).
+* **Interface subtypes** — `/interface/eoip`, `/interface/vlan`, `/interface/l2tp-client`,
+  `/interface/wireless`, `/interface/wifi`, … None of these is a handler of its own: they are the generic
+  interface table read with the numeric `type` filter the `.jg` declares per window, including the ones
+  declared through an inherit *chain* (the PPP tunnels inherit a base that itself inherits the interface
+  window). `/interface/ethernet` is filtered too, so it returns the ethernet interfaces rather than every
+  interface on the router.
 * **Singletons**, including **board-gated** ones — the per-board window is selected automatically, so a
   singleton like `/system/resource` or `/system/health` is read through the correct window for the device
   (on x86/CHR `/system/health` is the singleton sensor window). Singletons are **writable** too: a `Save`
@@ -399,6 +420,13 @@ for an override.
   itself offers no way to write a log line. These throw `NotSupportedException` naming the path, the verb
   and what the handler *does* declare. Use the [API](SSL-connection), [REST](REST-connection) or any
   [CLI transport](WinBox-CLI-connection) — all of them write the line.
+* **Some field vocabularies still differ from the API's** on tables the mapping only recently reached.
+  Three shapes, all in the field layer rather than the path layer: an enum/set/sentinel that comes back
+  in its wire form (`/ip/ssh` `ciphers`, `/ip/ipsec/proposal` `pfs-group`), a parameter the API prefixes
+  with the record's kind while WinBox labels it inside that kind's pane (`/queue/type` `pcq-rate`,
+  `/system/logging/action` `memory-lines`), and a field RouterOS has but no WinBox window does
+  (`/routing/ospf/*` `use-dn`). `Docs/protocol-coverage.md` lists the measured set; read those fields
+  over the [API](SSL-connection) meanwhile.
 * **Exotic tables / verbs** the built-in text bridge doesn't cover — add a
   [session mapping](#session-mappings) (`PathAlias` first, the numeric overrides as a fallback), or fall
   back to [WinBox CLI](WinBox-CLI-connection), which accepts any command the router's CLI does.
@@ -415,7 +443,8 @@ API/CLI transports**, so existing error-handling code keeps working:
 |---|---|
 | `already have such address` / already-exists | `TikAlreadyHaveSuchItemException` |
 | object doesn't exist / unresolvable `.id` | `TikNoSuchItemException` |
-| unmapped path / missing plugin | `TikNoSuchCommandException` |
+| missing plugin / path the router refuses | `TikNoSuchCommandException` |
+| path this transport cannot address (no handler mapping) | `TikPathNotMappedException` (a `TikNoSuchCommandException`) |
 | other M2 errors | `TikCommandTrapException` (message includes the router's error string) — the same generic fallback as the API/CLI/REST transports |
 
 ## Transient login refusals are retried automatically

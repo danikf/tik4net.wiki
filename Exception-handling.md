@@ -42,6 +42,7 @@ System.Exception
     └── TikCommandException                         (abstract) — error tied to a specific command
         ├── TikCommandTrapException                 router returned an error (!trap) — generic router refusal
         │   ├── TikNoSuchCommandException           invalid command / syntax ("no such command")
+        │   │   └── TikPathNotMappedException       WE could not address the path — the router was never asked
         │   ├── TikNoSuchItemException              item with the given id was not found ("no such item")
         │   └── TikAlreadyHaveSuchItemException     duplicate ("already have such …")
         ├── TikCommandFatalException                router returned a fatal error (!fatal)
@@ -74,7 +75,8 @@ System.Exception
 | Exception | Thrown when |
 |---|---|
 | **`TikCommandTrapException`** | The router answered with an error sentence (`!trap`). This is the generic "router refused the command" type and carries `Code` / `CodeDescription`. It is also the **fallback** for any router-reported error that does not match a more specific subtype, across all transports. |
-| **`TikNoSuchCommandException`** | The command path/syntax is invalid (`"no such command"`). |
+| **`TikNoSuchCommandException`** | The command path/syntax is invalid (`"no such command"`) — the **router** refused it. |
+| **`TikPathNotMappedException`** | The **client** could not address the path on this transport, so nothing was sent. Today only WinBox-native, which needs a path → M2 handler mapping (see [WinBox-Native-connection](WinBox-Native-connection)). It carries `ApiPath` and derives from `TikNoSuchCommandException`, so existing handling keeps working — but catch it *first* if your code reports "this router does not have that feature", because the same path normally works over API and CLI. |
 | **`TikNoSuchItemException`** | An operation targets an id that does not exist (`"no such item"`), or `LoadSingle`/`LoadById` finds nothing. |
 | **`TikAlreadyHaveSuchItemException`** | An insert collides with an existing record (`"already have such address"`, `"already have device with such name"`, …). |
 | **`TikCommandFatalException`** | The router returned a fatal error (`!fatal`), e.g. the session was torn down. |
