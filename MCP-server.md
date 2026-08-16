@@ -1,9 +1,11 @@
 # tik4net MCP server
 
 `Tools/tik4net.mcp` is a small [Model Context Protocol](https://modelcontextprotocol.io) server that
-exposes tik4net to an MCP client (Claude Code, Claude Desktop, …) as a single tool, **`mikrotik_call`**.
-It lets an AI assistant — or any MCP client — run a MikroTik command against a live router over **any**
-tik4net transport and get the result back as JSON.
+exposes tik4net to an MCP client (Claude Code, Claude Desktop, …). Its main tool, **`mikrotik_call`**,
+lets an AI assistant — or any MCP client — run a MikroTik command against a live router over **any**
+tik4net transport and get the result back as JSON. Two smaller tools sit beside it:
+**`mikrotik_cli_complete`** (enumerate a menu's writable fields through RouterOS Tab-completion) and
+**`mikrotik_discover`** (find routers on the local segment via MNDP, with no host or credentials).
 
 Its main purpose is **protocol debugging across transports**: because every transport shares the same
 low-level `CallCommandSync`, the exact same command/parameters run over `Api`, `Telnet`, `WinboxNative`,
@@ -16,7 +18,7 @@ wire trace (`bytes`) each transport exchanges.
 
 ## What it does
 
-The server has one tool. Internally it builds a [`TikConnectionSetup`](How-to-use-tik4net-library),
+Internally `mikrotik_call` builds a [`TikConnectionSetup`](How-to-use-tik4net-library),
 opens the chosen transport, runs the command via `ITikConnection.CallCommandSync`, and formats the
 `!re` sentences as a JSON array.
 
@@ -215,6 +217,42 @@ Build it once before first use:
 ```
 dotnet build Tools/tik4net.mcp/tik4net.mcp.csproj
 ```
+
+## `mikrotik_discover` — finding a router
+
+Listens for the **MNDP** broadcast (UDP 5678) that every RouterOS device sends. It takes **no host and no
+credentials**, which makes it the tool to use before you have either: after a VM rebuild that may have
+changed the IP, MAC or identity, or when several MikroTiks share a segment.
+
+```
+mikrotik_discover(timeoutSeconds = 6, stopWhenFirstFound = false)
+```
+
+| Parameter | Description |
+|---|---|
+| `timeoutSeconds` | how long to listen; default `6`, clamped to 1–60. 5–8 s is plenty — devices re-broadcast every few seconds. (`MndpHelper.Discover()` with no arguments defaults to 60 s.) |
+| `stopWhenFirstFound` | return as soon as one router answers. Faster, but it gives you whichever device broadcast first — leave it off when the point is to *choose* between routers. |
+
+Returns `{ timeoutSeconds, count, routers[] }`; each router carries `identity`, `ipv4`, `ipv6`, `mac`,
+`version`, `platform`, `boardName`, `uptime`, `softwareId` and `interfaceName`. The `mac` is what the
+MAC-layer transports (`MacTelnet`, `WinboxCliMac`, `WinboxNativeMac`) need.
+
+```jsonc
+{
+  "timeoutSeconds": 6,
+  "count": 2,
+  "routers": [
+    { "identity": "CHR", "ipv4": "192.168.4.236", "ipv6": "fe80::215:5dff:fe04:1f03",
+      "mac": "00:15:5D:04:1F:03", "version": "7.23.2 (stable) 2026-07-03 09:08:08",
+      "platform": "MikroTik", "boardName": "CHR", "uptime": "1.09:29:14",
+      "softwareId": "4K7icIl8tTB", "interfaceName": "ether1" }
+  ]
+}
+```
+
+> **An empty result does not mean an empty segment.** The usual cause is the *host* firewall dropping the
+> inbound UDP 5678 broadcast — it fails silently and looks exactly like "no routers here". MNDP also does
+> not cross a router, so a device on another subnet never appears.
 
 ## See also
 
