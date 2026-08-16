@@ -79,9 +79,59 @@ NOTE2: Many mikrotik fields seams to be typed (time, MAC, ...) but finally suppo
 
 ### Regular types
 * **string**
-* **int**
-* **long**
+* **int**, **long**, **byte**
+* **uint**, **ulong** — for counters that overflow the signed types (RouterOS byte counters do)
 * **bool**: supported variants: yes/no (R/O: true/false)
+* **TimeSpan** — a RouterOS duration (`1w2d3h4m5s`), via `TikTimeHelper`
+* **DateTime** — see below
+* **MacAddress** — validates the `00:00:00:00:00:00` form on assignment
+
+Every one of these can also be used as its **nullable** form (`int?`, `DateTime?`, …), which is what you
+want for any writable property that carries a router default — see the rules above.
+
+### DateTime
+
+RouterOS 7.10 and later print and accept `yyyy-MM-dd HH:mm:ss` (a date alone as `yyyy-MM-dd`); older
+versions printed `jul/25/2026 10:24:52`. The mapper **reads both** and **writes only the modern one**,
+because a current router does not accept the legacy shape and does not say so — a query filtered on a
+legacy-formatted date comes back with the wrong rows rather than an error.
+
+**The value carries no time zone, and the mapper does not invent one**: parsing yields
+`DateTimeKind.Unspecified`. What the string means is per field, not per format — `/system/clock` is the
+router's local time, while a certificate's `invalid-before` is UTC — so converting either one would corrupt
+the other. Use `TikDateTimeHelper` directly if you need to attach a zone yourself.
+
+### Other types — `ITikTypeConverter`
+
+For a property type the mapper does not know, implement `ITikTypeConverter` and register it once at
+start-up:
+
+```cs
+public sealed class IPAddressConverter : ITikTypeConverter
+{
+    public bool CanConvert(Type type) => type == typeof(IPAddress);
+    public object ConvertFromString(string value, Type targetType) => IPAddress.Parse(value);
+    public string ConvertToString(object value, Type sourceType) => ((IPAddress)value).ToString();
+}
+
+TikTypeConverters.Register(new IPAddressConverter());
+```
+
+Then `public IPAddress Endpoint { get; set; }` works on any entity like a built-in type.
+
+A converter is asked about the **underlying** type of a nullable property and never sees `null` — the
+mapper decides "the field was absent" and "the property was never assigned" before conversion. Exceptions
+it throws are wrapped in a `FormatException` naming the property and field, so there is no need to name
+them again.
+
+> **A converter cannot override a built-in type.** The built-ins listed above are tried first and a
+> converter is consulted only for a type none of them claims. A converter that answered `CanConvert` for
+> `string` or `bool` would otherwise silently re-route every entity in the process — including entities it
+> knows nothing about — and the damage would appear as wrong data on the router rather than as an error.
+> If you need different handling for a built-in type, wrap it in a type of your own.
+
+Registering after entities have already been loaded still works (the resolution is retried on the next
+conversion of a type nothing claimed), but registering at start-up is cheaper.
 
 ### Enums
 Engine supports custom enum types; enum items should be decorated with the **TikEnum** attribute to allow the O/R mapper to work.
