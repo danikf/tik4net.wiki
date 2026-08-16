@@ -106,6 +106,41 @@ Reads are unchanged: a `print` / `get` that matches nothing still throws `TikNoS
 because there the empty answer really does mean "no such item". Only the verb distinguishes the two
 cases — the response is identical — so tik4net decides on the verb, the same way on every transport.
 
+## Breaking change: every writable `bool` on an entity is now `bool?`
+
+A flag has three states on the router — `yes`, `no`, and **"you did not say"** — and a `bool` holds two.
+That gap was not academic: because the mapper decides whether to send a field by comparing the property
+against its declared default, 56 properties whose router default is `yes` were sent as `no` on **every**
+create, so `FirewallMangle.Passthrough`, `InterfaceEoip.ClampTcpMss`, `IpsecProfile.NatTraversal` and 53
+more silently created rows with the *opposite* of what the router would have chosen.
+
+Writable flags are therefore declared `bool?`. Read-only ones (`Running`, `Dynamic`, `Invalid`, …) are
+still `bool` — nothing is ever sent from them.
+
+```cs
+var rule = new FirewallMangle { Chain = "forward", Action = ActionType.MarkPacket };
+// Passthrough not assigned  → not sent → the router applies its own default (yes)
+rule.Passthrough = false;    // assigned    → sent as passthrough=no, as you asked
+```
+
+**What to change in your code.** Assignments are unaffected (`x.Disabled = true` still compiles). What
+breaks is *reading* a flag as a `bool`, which is a compile error rather than a silent change:
+
+```cs
+if (addressList.Disabled)              // was fine, no longer compiles
+if (addressList.Disabled == true)      // ✔ "the router says it is disabled"
+if (addressList.Disabled ?? false)     // ✔ same, when you want a plain bool
+bool disabled = x.Disabled.GetValueOrDefault();
+```
+
+Two consequences worth knowing:
+
+* **An explicitly assigned `false` now reaches the router.** Before, it was indistinguishable from
+  untouched and was dropped.
+* **Clearing a loaded flag to `null` unsets it** on the next `Save` — a field that was loaded *with* a value
+  and is now `null` was cleared by you, and that is an instruction. A field that was already `null`, or one
+  on an entity you never loaded, is left alone; silence is not an instruction.
+
 ## Other 4.0 changes
 
 Package layout is only part of the release. For the new transports (REST, Telnet, SSH, MAC-Telnet,
