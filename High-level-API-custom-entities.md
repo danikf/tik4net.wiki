@@ -31,7 +31,11 @@ Attribute to mark object property as readable/writable from/to mikrotik router. 
 * **FieldName**: Gets the name of the property (on mikrotik).
 * **IsMandatory**: Gets a value indicating whether this property is mandatory - should be always present in loaded resultset.
 * **IsReadOnly**: If the property is R/O (should not be updated during save modified entity).
-* **DefaultValue**: Property default value (if is different from type default).
+* **DefaultValue**: The property's default, written **the way the router spells it** — `"no"`/`"yes"` for a
+  `bool`, the `[TikEnum]` value for an enum, never a C# literal like `"False"`. The mapper compares the
+  serialized property against it to decide whether the field is worth sending on `/add`: equal means "leave
+  it out and let the router choose", so a value the serializer can never produce means the field is sent on
+  every create and every set.
 * **UnsetOnDefault**: If unset command should be called when saving modified object and marked property contains DefaultValue or null (set to default value will be used when false).
 * **IsFreeText**: The field holds free-form text that may contain `;`, `=` or newlines — a file body, a script source. Those are exactly the separators of the CLI's unescaped `as-value` output, which cannot represent such a value at all, so marking the property makes the O/R mapper read the whole entity through `:serialize to=json` on CLI transports (`Telnet`/`Ssh`/`MacTelnet`/`WinboxCli`/`WinboxCliMac`). Other transports frame their values themselves and are unaffected. Needs RouterOS 7.13+; see [Command translation on non-API transports](Command-translation-on-non-API-transports) for the fallback and for why a binary file body is lossy on every transport.
 
