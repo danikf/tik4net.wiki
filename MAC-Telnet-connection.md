@@ -146,9 +146,13 @@ bool hasAsync    = conn.Supports(TikConnectionCapability.AsyncCommands);  // tru
 bool hasCancel   = conn.Supports(TikConnectionCapability.CancelInFlight); // false — permanently
 ```
 
-**`AsyncCommands`** is reported: the terminal client awaits its socket, so `ExecuteListAsync` /
-`ExecuteScalarAsync` / `ExecuteNonQueryAsync` are a real async path, not a blocking call pushed onto a
-thread-pool thread. **`CancelInFlight` is not, and never will be** — a RouterOS terminal answers with an
+**`AsyncCommands`** is reported: `ExecuteListAsync` / `ExecuteScalarAsync` / `ExecuteNonQueryAsync` are a
+real async path, not a blocking call pushed onto a thread-pool thread. The shape here is specific to this
+transport — a background pump owns the UDP socket from login onwards (it has to: RouterOS drops a MAC-Telnet
+console whose output goes unacknowledged), and a command awaits the pump rather than the socket. So a
+command that waits thirty seconds for the router occupies no thread for those thirty seconds. Opening the
+connection is the exception and stays on a worker: the EC-SRP5 handshake runs before the pump exists and is
+synchronous down through the crypto. **`CancelInFlight` is not, and never will be** — a RouterOS terminal answers with an
 unframed byte stream, so a read abandoned mid-command would leave output that the *next* command reads as its
 own. Your `CancellationToken` is honoured before dispatch (nothing is sent) and, after dispatch, once the
 response has been drained; to trade the connection for a prompt return instead, set
