@@ -34,6 +34,36 @@ existingAddressList[0].Comment = "New comment";
 //save differences into mikrotik  (existingAddressList=modified, listClonedBackup=unmodified)
 connection.SaveListDifferences(existingAddressList, listClonedBackup); //performs 1 delete, 1 insert and 1 update
 ```
+
+#### Ordered entities
+
+On an entity declared `IsOrdered` — firewall `filter`, `mangle`, `nat`, `raw`, bridge filter/NAT — the
+**order of the modified list is applied to the router**, with the `/move` commands the difference needs:
+
+```cs
+var rules = connection.LoadList<FirewallMangle>(connection.CreateParameter("chain", "prerouting")).ToList();
+var backup = rules.CloneEntityList();
+
+rules.Insert(0, rules[2]);      // promote a rule to the top
+rules.RemoveAt(3);
+
+connection.SaveListDifferences(rules, backup);   // fields AND positions now match the list
+```
+
+Two things follow from this:
+
+* **Reordering the list is a change like any other.** Moving a rule without touching a single field still
+  rewrites the chain — which is the point, because a rule in the wrong position does the wrong thing while
+  every field on it reads correct.
+* **A new rule goes where the list puts it.** The router *appends* a created row, so a rule inserted in the
+  middle of the list owes its final position entirely to the follow-up move. Keep the entity instances you
+  passed in: the move uses the `.id` that `Save` writes back onto the new entity.
+
+On an unordered entity nothing is moved and the list order carries no meaning.
+
+For building expected state from scratch — where rows are matched by a business key rather than by `.id`,
+and where you want per-field control, filters, logging or a dry run — use
+[`CreateMerge`](High-level-API-advanced#merging-lists) instead. It reorders the same way.
 ### Asynchronous loading
 The main reason is that sometimes you cannot wait for a result (it never ends). For example with torch, scan, sniffer, ...
 Then you have to start listening, handle responses asynchronously, and finally cancel the running operation.
