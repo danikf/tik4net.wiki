@@ -384,7 +384,20 @@ for an override.
   enums, and **interface references** (resolved to/from the target object's name).
 * **List / number-range fields** — multi-value number ranges such as bridge-VLAN `vlan-ids` and firewall
   port/DSCP/PCP ranges (`dst-port` / `src-port` / `dscp` / `pcp`) are encoded as the M2 `u32` array WinBox
-  uses (`"10,20-30"` ↔ `[10,10,20,30]`), with `!`-negation where the field allows it.
+  uses (`"10,20-30"` ↔ `[10,10,20,30]`), with `!`-negation where the field allows it. A field that carries
+  its own presence flag sends it too, so the router does not accept the request and ignore the list.
+* **Element lists** — a list whose members are *values* rather than ranges: interface references
+  (bridge-VLAN `tagged` / `untagged`), a static enum, or plain numbers. Each element is encoded by the same
+  rules a single value would be, so names resolve to the referenced records:
+
+  ```cs
+  conn.Save(new BridgeVlan { Bridge = "bridge1", VlanIds = "3999", Tagged = "ether1,ether2" });
+  ```
+
+  An element that names nothing real raises a `WinboxFieldValueException` — a dropped element would send a
+  shorter list the router accepts without complaint, i.e. a typo that looks like success.
+* **Per-element negation** — `/system/logging` `topics` accepts the API's own form, `"info,!debug"`
+  (WinBox stores the plain and the negated members on two separate keys).
 * **`opt` / `not`-wrapped fields** — for fields the GUI wraps in a presence/negation flag (e.g. firewall
   `protocol`), the flag is emitted alongside the value, so the router doesn't silently ignore the setting.
 * **Standalone action commands** — paths that are an *operation* rather than a table, backed by a WinBox
@@ -402,10 +415,10 @@ for an override.
 
 **Needs an override or another transport** (genuine current limits, not bugs)
 
-* **Interface-reference *list* fields** — e.g. bridge-VLAN `tagged` / `untagged` (a list of interface
-  references). These are **not yet encodable** over native; the resolver **throws a guiding
-  `WinboxFieldResolutionException`** rather than silently dropping the value. Set such fields over the
-  [API](SSL-connection) / a [CLI transport](WinBox-CLI-connection).
+* **The remaining array shapes** — a handful of multi-value controls other than the element and range lists
+  above (multi-value networks and MAC networks, string lists). These are **not yet encodable** over native;
+  the resolver **throws a guiding `WinboxFieldResolutionException`** rather than silently dropping the
+  value. Set such fields over the [API](SSL-connection) / a [CLI transport](WinBox-CLI-connection).
 * **Creating sub-type interfaces** — `/interface add type=bridge|vlan|…` is rejected by the router over
   native ("unsupported device type"). Create the interface over API/CLI; native `get` / `set` / `remove` on
   the already-existing interface works normally.
@@ -420,13 +433,17 @@ for an override.
   itself offers no way to write a log line. These throw `NotSupportedException` naming the path, the verb
   and what the handler *does* declare. Use the [API](SSL-connection), [REST](REST-connection) or any
   [CLI transport](WinBox-CLI-connection) — all of them write the line.
-* **Some field vocabularies still differ from the API's** on tables the mapping only recently reached.
-  Three shapes, all in the field layer rather than the path layer: an enum/set/sentinel that comes back
-  in its wire form (`/ip/ssh` `ciphers`, `/ip/ipsec/proposal` `pfs-group`), a parameter the API prefixes
-  with the record's kind while WinBox labels it inside that kind's pane (`/queue/type` `pcq-rate`,
-  `/system/logging/action` `memory-lines`), and a field RouterOS has but no WinBox window does
-  (`/routing/ospf/*` `use-dn`). `Docs/protocol-coverage.md` lists the measured set; read those fields
-  over the [API](SSL-connection) meanwhile.
+* **A field RouterOS has and no WinBox window does** — `/routing/ospf/instance` `use-dn` is the worked
+  example. It has no M2 key to be written on, so native refuses it by name. Set it over the
+  [API](SSL-connection) or a [CLI transport](WinBox-CLI-connection).
+* **Some values still read back in a form the API spells differently** — the path and the field names are
+  right, the value's *rendering* is not. Measured on RouterOS 7.23.2 across 26 tables, and all of it comes
+  down to a few missing decoders: a duration arrives as raw seconds where the API prints `0s` / `5m` / `1w`
+  (`interim-update`, `cache-max-ttl`, `dpd-interval`, …), a MAC as undelimited hex on windows that do not
+  type it as one (`/ip/arp`, `/ip/neighbor`, `/interface/ethernet`), a `0` or `4294967295` where the API
+  prints a word (`disabled`, `unlimited`, `none`, `all`), an empty list as `[]`, a flag set in a different
+  order, and a date as a unix stamp (`/system/clock`, `/certificate`). Read those fields over the
+  [API](SSL-connection) meanwhile. `Docs/protocol-coverage.md` lists the measured set.
 * **Exotic tables / verbs** the built-in text bridge doesn't cover — add a
   [session mapping](#session-mappings) (`PathAlias` first, the numeric overrides as a fallback), or fall
   back to [WinBox CLI](WinBox-CLI-connection), which accepts any command the router's CLI does.
