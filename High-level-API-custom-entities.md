@@ -20,6 +20,13 @@ Attribute that is used to decorate tik entity class. Every entity class have to 
 * **IsSingleton**:  If entity exists in single instance. (for example /system/resource) Read it with
   `LoadSingle`; a `Save` sends `/path/set` **without** an `.id`, so a singleton entity needs no `Id`
   property. Set this whenever the menu holds one object — without it `Save` demands an `.id` and throws.
+  A singleton menu returns **no `.id` word at all**, so if you do declare an `Id` on one, leave
+  `IsMandatory` off — otherwise every load throws on the missing field.
+
+> The `.id` property of a **list** entity is always
+> `[TikProperty(".id", IsReadOnly = true, IsMandatory = true)]`. Read-only because otherwise the mapper
+> offers `.id` as a settable field on `/set`; mandatory because a row that arrives without one silently
+> becomes an entity with an empty id, which then fails at `Save`/`Delete` far from the cause.
 
 ```cs
 [TikEntity("/log", IsReadOnly = true)]
