@@ -158,6 +158,28 @@ Whether concurrency is *faster* depends on round-trip latency, not on the flag: 
 trip is expensive (WinBox over the MAC layer most of all) and can cost slightly more than it saves on a
 transport whose round trip is already about a millisecond.
 
+### The rest of the contract
+
+Calling from several threads is **safe on every transport** — the serialized ones queue whole commands
+internally rather than interleaving them. Three things are not covered by that, on any transport:
+
+* **A monitor observing a change you make yourself.** `LoadListenAsync` / `ExecuteAsync` alongside ordinary
+  commands never corrupts anything, but on the serialized transports the monitor's worker occupies the
+  terminal on its own cadence, and a change made over the *same* connection may go unreported — measured on
+  Telnet and WinBox CLI, a listen missed it 3 times in 4, and triggering harder made it worse. Make the
+  change over a **second connection**, or use the binary API, where the tag makes the two independent.
+* **Closing.** `Close()` and `Dispose()` tear the channel down under whatever is using it. A command in
+  flight at that moment fails, and on a terminal transport it can fail as a truncated read rather than as an
+  error. Finish or cancel outstanding work first.
+* **[Safe Mode](Safe-Mode).** It is connection-wide router state, not a per-command option: do not drive
+  `SafeModeTake`/`SafeModeRelease` from two threads, and remember that every command issued while it is held
+  takes part in it.
+
+The [O/R mapper](High-level-API-with-O-R-mapper) follows the connection, and its
+[change tracking](Change-tracking) is per connection and safe for distinct entities. Saving *the same*
+entity object from two threads is not — for the ordinary reason that two threads are then editing one
+object.
+
 ### There is a throughput ceiling, and it is shared
 
 Threads make the *client* faster; they do not make the router faster, and past a point they make it
