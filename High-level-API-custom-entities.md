@@ -43,6 +43,14 @@ Attribute to mark object property as readable/writable from/to mikrotik router. 
 > (`yes`, `no`, "you did not say") and only `bool?` can hold all three; a plain `bool` makes an unassigned
 > property indistinguishable from an explicit `false`, and there is no `DefaultValue` that repairs it.
 > A unit test enforces this over every entity.
+>
+> **The same goes for a number or an enum that carries the router's default.** An unassigned `int` is `0`
+> and an unassigned enum is its *zero member*, neither of which is "you did not say" — so the field is sent
+> on every create, with `0` (which the router usually rejects: `value out of range`) or with whatever the
+> enum happens to list first. Make the property `int?` / `MyEnum?` and leave the router's default declared.
+> Do **not** instead set `DefaultValue` to the CLR default: that silently drops an explicitly assigned value,
+> and `0` is meaningful on plenty of fields (`max-sessions=0` is *unlimited*). A property whose constructor
+> already assigns the router's default is fine as it is. Unit tests enforce both rules.
 * **UnsetOnDefault**: If unset command should be called when saving modified object and marked property contains DefaultValue or null (set to default value will be used when false).
 * **IsFreeText**: The field holds free-form text that may contain `;`, `=` or newlines — a file body, a script source. Those are exactly the separators of the CLI's unescaped `as-value` output, which cannot represent such a value at all, so marking the property makes the O/R mapper read the whole entity through `:serialize to=json` on CLI transports (`Telnet`/`Ssh`/`MacTelnet`/`WinboxCli`/`WinboxCliMac`). Other transports frame their values themselves and are unaffected. Needs RouterOS 7.13+; see [Command translation on non-API transports](Command-translation-on-non-API-transports) for the fallback and for why a binary file body is lossy on every transport.
 

@@ -141,6 +141,42 @@ Two consequences worth knowing:
   and is now `null` was cleared by you, and that is an instruction. A field that was already `null`, or one
   on an entity you never loaded, is left alone; silence is not an instruction.
 
+## Breaking change: numeric and enum properties that carry a router default are nullable too
+
+The same defect, one type over. The mapper compares a property's serialized value against its declared
+default and sends the field when they differ — so an entity whose `int` is `0` while the declared default
+says `8080` puts **`0`** on the wire, which the router mostly rejects outright (`value out of range`).
+Twenty-six numeric properties did this, among them `IpProxy.Port`, `IpSocks.Port`, `ToolEmail.Port`,
+`IpSsh.HostKeySize`, `InterfaceWireguard.ListenPort`, `Certificate.DaysValid` and every `Mtu`.
+
+Thirteen enum properties had the mirror image of it: an untouched enum is its **zero member**, so a
+certificate was created with `md5` / 1024 where the router would have chosen `sha256` / 2048, and
+`IpsecPolicy.Action` got `none` instead of `encrypt`.
+
+Both are now nullable, and the declared default stays the *router's*:
+
+```cs
+var proxy = new IpProxy { Enabled = true };
+// Port not assigned → not sent → the router applies 8080
+proxy.Port = 3128;      // assigned → sent, as you asked
+proxy.MaxSessions = 0;  // assigned → sent — and 0 means *unlimited*, which is why "declare 0 as the
+                        //   default" would have been the wrong fix: it makes this line do nothing
+```
+
+**What to change in your code.** As with flags, assignments are unaffected; reading the value as a plain
+`int` or enum is a compile error:
+
+```cs
+int port = proxy.Port;                    // no longer compiles
+int port = proxy.Port ?? 8080;            // ✔ your own fallback
+int port = proxy.Port.GetValueOrDefault();
+if (cert.DigestAlgorithm == Certificate.DigestAlgorithmType.Sha256)   // ✔ still fine
+```
+
+Properties whose constructor already assigns the router's default are unchanged — `BridgePort.Priority`
+and `BridgePort.PathCost` are set in the constructor, so a fresh entity already agrees with what it
+declares and nothing spurious was ever sent.
+
 ## Other 4.0 changes
 
 Package layout is only part of the release. For the new transports (REST, Telnet, SSH, MAC-Telnet,
