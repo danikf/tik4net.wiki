@@ -68,3 +68,31 @@ foreach(ITikSentence sentence in result)
     throw new NotImplementedException("Unknown sentence type");
 }
 ```
+## `CallCommandAsync` is deprecated
+
+The low-level asynchronous entry point — `connection.CallCommandAsync(rows, tag, callback)` — is marked
+`[Obsolete]` and will be **removed in 5.0**. It hands back a `System.Threading.Thread`, which a caller can
+neither await, nor cancel meaningfully, nor observe a failure on; the only way to stop it is to know the
+`tag` you passed in and call `CancelAsyncCommand` with it.
+
+Two replacements, depending on what you want:
+
+```cs
+// a command that keeps producing rows (torch, listen, monitor) — the callback form
+ITikCommand cmd = connection.CreateCommand("/interface/monitor-traffic", ...);
+cmd.ExecuteAsync(re => Console.WriteLine(re.Words["rx-bits-per-second"]));
+// ... later
+cmd.CancelAndJoin();
+
+// a command with one answer — awaited
+IList<ITikReSentence> rows = await connection.CreateCommand("/ip/address/print")
+    .ExecuteListAsync(cancellationToken);
+```
+
+`ExecuteAsync` is exactly what `CallCommandAsync` was being used to build, and it works on every transport
+that reports [`Listen`](Connection-types-and-capabilities#capabilities) rather than on the binary API alone.
+The awaitable form is gated on [`AsyncCommands`](ADO.NET-like-API#task-based-commands-executeasync), which
+every shipped transport reports.
+
+`CallCommandSync` is **not** deprecated — a raw sentence exchange has no replacement and is still the right
+tool when you need one.
