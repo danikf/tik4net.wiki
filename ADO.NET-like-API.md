@@ -120,8 +120,15 @@ fires (never wrapped in a `Tik*` exception, so generic async code can catch it).
 **[`Api`/`ApiSsl`](How-to-use-tik4net-library)**, **[`Rest`/`RestSsl`](REST-connection)**, the whole **CLI
 family** ([`Telnet`](Telnet-connection), [`Ssh`](SSH-connection), [`MacTelnet`](MAC-Telnet-connection),
 [`WinboxCli`](WinBox-CLI-connection), [`WinboxCliMac`](WinBox-CLI-MAC-connection)) and
-[`WinboxNative`](WinBox-Native-connection)/[`WinboxNativeMac`](WinBox-Native-MAC-connection). The flag is
-still worth checking, because a transport that could not await its I/O would throw
+[`WinboxNative`](WinBox-Native-connection)/[`WinboxNativeMac`](WinBox-Native-MAC-connection).
+
+What it promises is that **a command waiting for the router occupies no thread while it waits**. The API,
+REST, Telnet and SSH deliver that by awaiting the socket; the terminal transports over WinBox and the MAC
+layer cannot — a receive deadline that fires part-way through a frame leaves their stream desynchronized —
+so they await a readiness signal instead. Opening a connection is excluded: MAC-Telnet, WinBox CLI and
+WinBox native still run their handshake on a worker, because it is synchronous down through the crypto.
+
+The flag is still worth checking, because a transport that could not await its I/O would throw
 `TikConnectionCapabilityNotSupportedException` rather than block a thread-pool thread and call the result
 asynchronous — and a custom `ITikConnection` may well be in that position:
 

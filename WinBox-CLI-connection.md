@@ -127,9 +127,13 @@ bool hasAsync    = conn.Supports(TikConnectionCapability.AsyncCommands);  // tru
 bool hasCancel   = conn.Supports(TikConnectionCapability.CancelInFlight); // false — permanently
 ```
 
-**`AsyncCommands`** is reported: the terminal client awaits its socket, so `ExecuteListAsync` /
-`ExecuteScalarAsync` / `ExecuteNonQueryAsync` are a real async path, not a blocking call pushed onto a
-thread-pool thread. **`CancelInFlight` is not, and never will be** — a RouterOS terminal answers with an
+**`AsyncCommands`** is reported: `ExecuteListAsync` / `ExecuteScalarAsync` / `ExecuteNonQueryAsync` are a
+real async path, not a blocking call pushed onto a thread-pool thread. The terminal client does not await
+the socket directly — a receive deadline that fires part-way through an encrypted frame would leave the
+stream unrecoverably desynchronized, so it takes a frame only once the channel reports one is arriving and
+awaits a short interval otherwise. The effect is the one that matters: a command waiting thirty seconds for
+the router holds no thread for those thirty seconds. Opening the connection is the exception and stays on a
+worker — the EC-SRP5 handshake is synchronous. **`CancelInFlight` is not, and never will be** — a RouterOS terminal answers with an
 unframed byte stream, so a read abandoned mid-command would leave output that the *next* command reads as its
 own. Your `CancellationToken` is honoured before dispatch (nothing is sent) and, after dispatch, once the
 response has been drained; to trade the connection for a prompt return instead, set
