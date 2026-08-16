@@ -197,4 +197,4 @@ It does **not** list default values; for those use the per-feature pages on
 [help.mikrotik.com](https://help.mikrotik.com/docs/) or read them off the router.
 
 ## Tools
-You can create entity class manually, but if you want some help, see [this wiki page](High-level-API-tools).
+You can create the entity class manually; for help getting a first draft out of a live router, see [scaffolding a custom entity](High-level-API-tools).

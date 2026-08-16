@@ -1,31 +1,45 @@
-There are tools that can help with creating [custom entities](High-level-API-custom-entities).
-* **tik4net.entitygenerator.exe** - creates entity code by parsing loaded result from mikrotik
-* **tik4net.entityWikiImporter.exe** - creates entity code by parsing mikrotik wiki html. (**currently used**)
+# Scaffolding a custom entity
 
-Both tools are just helper - you have to finalize entity code yourself.
+An entity is an ordinary C# class — see [custom entities](High-level-API-custom-entities) for the
+attributes and the conventions. This page is about getting a first draft of one without typing out forty
+properties by hand.
 
-## tik4net.entitygenerator.exe
-Main goal of this helper application is support for semi-automatic creating tik entities (C# source code generator)
-from your MikroTik router. Just prepare the entity on the router, start the application, fill in the entity path and generate the source.
+## The two sources, and why you need both
 
-NOTE: you could edit tik4net.entitygenerator.exe.config configuration and prepare your credential.
+Whatever you scaffold with, the division of labour is the same:
 
-* Prepare entity on mikrotik router
-* fill entity API path (with /print)
-* Press **Load and generate**
+* **The router is the source of truth for which fields exist** and for their live values (which is what
+  tells you a field is a number, a duration, or an enum). Read a menu with `=detail=` and take the
+  **union of field keys across all rows** — different rows expose different optional fields.
+* **The documentation is the source of truth for types, defaults and the read-only split.** A `print`
+  only shows fields that happen to have a value on some current row; it cannot tell you what the router
+  would default to, and it cannot tell you which fields it will refuse to set.
 
-## tik4net.entityWikiImporter.exe
-Main goal of this helper application is support for semi-automatic creating tik entities (C# source code generator)
-from official mikrotik wiki. Just start application, fill wiki page url, parse it (you can manually fill html of property tables (**table** tag) into textboxes if parser does not work properly) and generate source.
+Two things settle the read-only question faster than prose: the **CLI reference**
+(<https://manual.mikrotik.com/docs/cli-reference/>) mirrors the menu tree 1:1 and splits *Arguments* from
+*Read-only Arguments*; and on a live router, Tab-completing `/some/menu set ` lists exactly the fields
+that menu accepts.
 
-* Find mikrotik wiki documentation page
-* Put its url into textbox of wiki imported app
-* Press **Load and Resolve**
-* Optionaly fill manually _Html with properties_ and _Html with R/O properties_ with html of the mikrotik wiki (copy/paste **table** tag of property list.
-* Optionaly fill _List of unset properties_ by result of the mikrotik command (above)
-* Press **Generate code**
+## Working in the tik4net repository
 
-NOTE: this application uses HtmlAgility pack (as nuGet package).
+The repo ships an **`entity-generator` skill** for AI coding assistants (Claude Code). It runs the whole
+workflow above against a live router through the [MCP server](MCP-server) — over *any* transport, so it
+can also read the WinBox GUI names — and applies the conventions on this wiki, including the nullable
+rules for defaults. Ask for an entity for a given path and it scaffolds the class, the extension methods
+and the two integration tests.
 
-### Advanced usage tutorial
-... comming soon ...
+## Writing one yourself
+
+There is nothing magic in the generated code, and a hand-written entity is a normal thing to contribute.
+Copy a neighbouring class in the same folder as a template — `Interface/InterfaceVlan.cs` (enums,
+read-only fields, defaults), `Ip/Firewall/FirewallFilter.cs` (ordered menu, a large enum), `Log.cs`
+(read-only) — and follow [custom entities](High-level-API-custom-entities). Two reflection tests in CI
+check the conventions for you, so a mistake in the attributes fails the build rather than the first load.
+
+---
+
+> **Removed in 4.0:** the two WinForms helpers, `tik4net.entitygenerator.exe` (parsed a live router) and
+> `tik4net.entityWikiImporter.exe` (parsed MikroTik wiki HTML). They emitted the pre-4.0 conventions —
+> notably a non-nullable `bool`/`int` carrying the router's default, which the mapper now rejects — and
+> the wiki HTML they scraped has since moved to help.mikrotik.com. They are no longer built, and the
+> release zip that carried them is gone. Earlier releases still have it if you need the old binaries.

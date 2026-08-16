@@ -96,7 +96,7 @@ Drop legacy targets (net35 / net40 / netcoreapp1.x are already gone as of 3.6). 
 
 ## Documentation
 * **Supported-entities index** — a generated wiki page listing all built-in `[TikEntity]` classes with their API paths, so users can see coverage at a glance.
-* **Refresh [High-level API tools](High-level-API-tools)** — re-verify the entity generator / wiki importer workflow (the MikroTik wiki the importer parses has moved to help.mikrotik.com) and finish the "advanced usage" section.
+* ~~**Refresh [High-level API tools](High-level-API-tools)**~~ — done differently: the two WinForms generators were deleted in 4.0 and replaced by the repo's `entity-generator` skill, which reads a live router over any transport. The page now documents the workflow rather than the executables.
 * **Compile-checked wiki samples** — extract the wiki's C# code blocks into a compile-only test project so samples cannot drift from the API again.
 
 ---

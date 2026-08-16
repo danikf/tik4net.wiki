@@ -21,7 +21,7 @@ var interfaces = connection.LoadAll<Interface>();
 * [Async CRUD (`LoadAllAsync` / `SaveAsync` / `DeleteAsync`)](High-level-API-async-CRUD)
 * [Advanced scenarios](High-level-API-advanced)
 * [How to create custom entity](High-level-API-custom-entities)
-* How to use [provided tools](High-level-API-tools) to create custom entities
+* How to [scaffold a custom entity](High-level-API-tools) from a live router
 
 ## Single row modify sample
 ```cs
