@@ -7,6 +7,9 @@ All data-modify methods are implemented as extension methods of **ITikConnection
 * **Move**: Moves given entityToMove before given entityToMoveBefore.
 * **MoveToEnd**: Moves given entityToMove to the end (make it last entity in the list).
 
+> `Save` and `Delete` have awaitable counterparts — `SaveAsync` and `DeleteAsync`, with the same rules.
+> See [async CRUD](High-level-API-async-CRUD).
+
 ### Save
 Saves entity to the MikroTik router. Does insert (**/add**) when the entity has an empty id, and update (**/set** + **/unset**) when an id is present.
 

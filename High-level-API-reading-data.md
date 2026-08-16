@@ -15,6 +15,11 @@ All data-read methods are implemented as extension methods of **ITikConnection**
 * connection.**LoadListenAsync<TEntity>**: Starts real-time monitoring of an entity list via the RouterOS `/listen` command. Streams change notifications until cancelled.
 * command.**LoadListenAsync<TEntity>**: -dtto-
 
+> The `Load*` methods above have awaitable counterparts — `LoadAllAsync`, `LoadListAsync`,
+> `LoadByIdAsync` and friends; see [async CRUD](High-level-API-async-CRUD). Note that `LoadAsync` and
+> `LoadListenAsync` are **not** part of that family despite the name: they are the callback monitors
+> described below, and they return a command rather than a `Task`.
+
 ### LoadAll<TEntity>
 Alias to LoadList<TEntity> without filter. You can filter list via LINQ on client side.
 ```cs

@@ -92,6 +92,10 @@ the `out` parameters throws `TikCommandAbortException` with the same text instea
 > ordinary commands, awaited: one round trip, one result, `await` instead of blocking the calling thread. The
 > names are unfortunately close; the capability flags are `Listen` for the first and `AsyncCommands` for these.
 
+> Working with entities rather than sentences? The O/R mapper has the same surface —
+> `LoadAllAsync` / `SaveAsync` / `DeleteAsync`, built on the methods described here. See
+> [async CRUD](High-level-API-async-CRUD).
+
 Every `Execute*` method has an `Execute*Async` sibling taking a `CancellationToken`. They are extension methods
 on `ITikCommand`, so nothing needs to be cast:
 

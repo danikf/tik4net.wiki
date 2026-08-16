@@ -18,6 +18,7 @@ var interfaces = connection.LoadAll<Interface>();
 * [Data entities](High-level-API-entities)
 * [Reading data entities](High-level-API-reading-data)
 * [Create, update, delete entities](High-level-API-CRUD)
+* [Async CRUD (`LoadAllAsync` / `SaveAsync` / `DeleteAsync`)](High-level-API-async-CRUD)
 * [Advanced scenarios](High-level-API-advanced)
 * [How to create custom entity](High-level-API-custom-entities)
 * How to use [provided tools](High-level-API-tools) to create custom entities
