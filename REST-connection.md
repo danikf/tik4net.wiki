@@ -111,6 +111,33 @@ var setup = new TikConnectionSetup("192.168.4.1", "admin", "")
 using var conn = setup.CreateRestSslConnection();
 ```
 
+### Timeouts
+
+`TikConnectionSetup.ConnectTimeout` (default 15 s) bounds the **open** — the
+`GET /rest/system/resource` probe that verifies connectivity and credentials. Without it an unreachable
+or black-holed router held `Create*RestConnection()` for the OS connect default.
+
+```cs
+var setup = new TikConnectionSetup("192.168.4.1", "admin", "")
+{
+    ConnectTimeout = TimeSpan.FromSeconds(5),
+};
+using var conn = setup.CreateRestConnection();   // fails within ~5 s if the router does not answer
+```
+
+Every request **after** the open is bounded by `SendTimeout`/`ReceiveTimeout` (30 s each by default), not
+by `ConnectTimeout`. Both bounds surface as `TikConnectionReceiveTimeoutException`; on the open it is
+wrapped in the usual `IOException` reporting a failed REST connection, and that message names
+`ConnectTimeout` so the two are told apart. A value of 0 or less means "no bound".
+
+> Unlike the binary API, REST cannot bound the TCP handshake separately from the rest of the request:
+> `SocketsHttpHandler.ConnectTimeout` — the only knob that separates them — does not exist on the
+> `netstandard2.0` target the library builds for. `ConnectTimeout` therefore bounds the whole probe
+> request. Since that probe is one small `GET`, the practical guarantee is the same.
+
+> As with the certificate knobs above, this is only reachable through `TikConnectionSetup` —
+> connections created by `ConnectionFactory.OpenConnection` keep the 15 s default.
+
 ## Connection reuse and concurrency
 
 **Reuse the connection**, and it may be used from several threads at once — several commands can be in flight and each caller gets its own reply. REST is stateless, so nothing has to be set up for it. See
