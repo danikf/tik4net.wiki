@@ -118,7 +118,16 @@ The [MCP server](MCP-server)'s `traceLevel='bytes'` option is just this sink wra
 `--- WIRE TRACE (bytes) ---` section appended to the response.
 
 # API syntax testing
-If you are not sure about API syntax and you want to test it, you can use sample project [SampleConsole](https://github.com/danikf/tik4net/tree/master/tik4net.console) to test your commands and see response.
+If you are not sure about API syntax and you want to test it, use the sample app's `console` command — it
+takes raw API words at a prompt and echoes every word in both directions:
+
+```bash
+dotnet run --project samples/tik4net.samples -- console --host 192.168.88.1 --user admin
+```
+
+See [samples/tik4net.samples](https://github.com/danikf/tik4net/tree/master/samples/tik4net.samples) (it
+also has `torch` for a streaming read and `crud` for the O/R mapper, all over any transport via
+`--transport`).
 
 Alternatively, the [MCP server](MCP-server) (`Tools/tik4net.mcp`) lets you run any command over any
 transport and see the response (and, optionally, the raw protocol trace) from an MCP client such as
