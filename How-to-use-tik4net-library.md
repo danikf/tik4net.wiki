@@ -1,11 +1,22 @@
 > New to tik4net? Start with the [Getting started](Getting-started) tutorial — a step-by-step first
 > project from `dotnet add package` to your first CRUD. This page is the API-level overview.
 
-The main entry point is mikrotik router connection object (**ITikConnection**). Instance of connection object should be instantiated via factory (**ConnectionFactory**).
+The main entry point is the mikrotik router connection object (**ITikConnection**). The simplest way to
+get one is the **ConnectionFactory**:
 ```cs
 using tik4net;
 // ...
 connection = ConnectionFactory.OpenConnection(TikConnectionType.Api, HOST, USER, PASS);
+```
+
+For anything beyond the defaults — timeouts, encoding, certificate validation, a MAC-layer router
+address — use **[`TikConnectionSetup`](Connection-types-and-capabilities#configuring-a-connection-tikconnectionsetup)**
+instead, which is the preferred entry point for new code:
+```cs
+using tik4net;
+// ...
+var setup = new TikConnectionSetup(HOST, USER, PASS) { ConnectTimeout = TimeSpan.FromSeconds(5) };
+connection = setup.Create(TikConnectionType.Api);
 ```
 
 When using tik4Net library, you should consider which API you would like to use:

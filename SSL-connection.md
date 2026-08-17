@@ -67,11 +67,15 @@ var setup = new TikConnectionSetup(host, user, pass)
 using var connection = setup.CreateApiSslConnection(); // or CreateApiSslConnectionAsync()
 ```
 
-> **Note:** `ConnectionFactory` (the older/classic entry point) has no way to configure this —
-> `ApiConnection` is `internal`, so only `TikConnectionSetup` can reach these properties. This
-> mirrors the existing gap for `ConnectTimeout`, which is likewise honored by `TikConnectionSetup`
-> but not by every transport created via `ConnectionFactory`. `ConnectionFactory.OpenConnection`
-> connections keep the historical accept-all behavior.
+> **Note:** `ConnectionFactory` (the compatibility shim) has no way to configure this — `ApiConnection`
+> is `internal`, so only `TikConnectionSetup` can reach these properties (through
+> [`ITikTlsConnection`](Connection-types-and-capabilities#configuring-a-connection-tikconnectionsetup)).
+> `ConnectionFactory.OpenConnection` connections keep the historical accept-all behavior. This is
+> different from `ConnectTimeout`, which lives directly on `ITikConnection` and is honored by every
+> transport whether it is set through `TikConnectionSetup` or on the connection object directly. The
+> certificate options (and `RouterMac`, `CancellationMode`) live on the small interfaces instead, so
+> reaching them on a connection you already hold means casting it — `if (conn is ITikTlsConnection tls)`
+> — which is exactly what `TikConnectionSetup.ApplyTo` does for you.
 
 The default (`AllowInvalidCertificate = true`) is unchanged from prior tik4net versions, so existing
 code keeps working as-is; a future major version may flip the default to `false`.

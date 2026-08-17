@@ -85,6 +85,19 @@ using (var conn = ConnectionFactory.OpenConnection(
 This is only needed for the `TikConnectionType.Ssh` factory path — `setup.CreateSshConnection()` works
 without it.
 
+## Options and timeouts
+
+`setup.CreateSshConnection()` applies every `TikConnectionSetup` option — timeouts, `Encoding`,
+`CancellationMode` — through the same `ApplyTo` machinery every built-in transport uses; SSH is not a
+second-class citizen for configuration purposes even though it lives in a satellite package.
+`ConnectTimeout` (default **15 s**) bounds the SSH connect and authentication; the shell settle that
+follows it and every later command are bounded by `ReceiveTimeout` (default 30 s):
+
+```cs
+var setup = new TikConnectionSetup("192.168.4.1", "admin", "") { ConnectTimeout = TimeSpan.FromSeconds(10) };
+using (var conn = setup.CreateSshConnection()) { /* ... */ }
+```
+
 ## Connection reuse and concurrency
 
 **Reuse the connection** — opening one per command is pure overhead here (the EC-SRP5/login handshake and terminal negotiation dominate), and an open connection costs the router a session either way.

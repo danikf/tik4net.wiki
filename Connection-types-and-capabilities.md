@@ -42,6 +42,54 @@ gets it natively.
 > See [Command translation on non-API transports](Command-translation-on-non-API-transports) — what gets
 > translated into what, and in which layer.
 
+## Configuring a connection: `TikConnectionSetup`
+
+[`TikConnectionSetup`](How-to-use-tik4net-library) is the entry point for opening a connection with
+options — one object carrying the router coordinates plus every connection option, and one
+`Create(TikConnectionType)` (plus `CreateAsync` / `CreateUnopened` / the per-transport
+`Create<Transport>Connection[Async]()` helpers) that applies them and opens the transport you name.
+
+```cs
+var setup = new TikConnectionSetup(host, user, pass)
+{
+    ConnectTimeout = TimeSpan.FromSeconds(5),
+    ReceiveTimeout = TimeSpan.FromSeconds(30),
+    AllowInvalidCertificate = false,
+};
+using var conn = setup.Create(TikConnectionType.ApiSsl);
+```
+
+Some options are universal — every transport has somewhere to put them, so they live directly on
+[`ITikConnection`](ADO.NET-like-API). Others only mean something to a subset of transports, and each of
+those declares its interest by implementing a small interface; `TikConnectionSetup.ApplyTo` applies the
+option only when the connection implements the matching interface, so there is no case where a value is
+set here and silently dropped.
+
+| Option | Applies via | Default | Transports |
+|---|---|---|---|
+| `Port` | passed to `Open` | transport default (API 8728/8729, REST 80/443, …) | all |
+| `ConnectTimeout` | `ITikConnection.ConnectTimeout` | 15 s | all |
+| `ReceiveTimeout` | `ITikConnection.ReceiveTimeout` | 30 s | all |
+| `SendTimeout` | `ITikConnection.SendTimeout` | 30 s | all |
+| `Encoding` | `ITikConnection.Encoding` | UTF-8 | all |
+| `SendTagWithSyncCommand` | `ITikConnection.SendTagWithSyncCommand` | `false` | all (only the binary API acts on it) |
+| `DebugEnabled` | `ITikConnection.DebugEnabled` | `null` = transport default | all |
+| `AllowInvalidCertificate` | `ITikTlsConnection` | `true` | `Api`/`ApiSsl`, `Rest`/`RestSsl` |
+| `CertificateValidationCallback` | `ITikTlsConnection` | `null` | `Api`/`ApiSsl`, `Rest`/`RestSsl` |
+| `RouterMac` | `ITikMacLayerConnection` | `null` (MNDP discovery) | `MacTelnet`, `WinboxCliMac`, `WinboxNativeMac` |
+| `CancellationMode` | `ITikCancellationModeConnection` | `Cooperative` | `Telnet`, `Ssh`, `MacTelnet`, `WinboxCli`, `WinboxCliMac` |
+
+`ApplyTo(ITikConnection)` is the piece that does the applying, and it is public so that satellite
+transport packages (`tik4net.ssh`) can configure their own connection type exactly the way the built-in
+ones are configured, rather than copying each property by hand.
+
+[`ConnectionFactory`](How-to-use-tik4net-library) remains as a thin compatibility shim over the same
+internal registry. Connections it returns carry **transport defaults and no options** — there is nowhere
+on `ConnectionFactory` to state a timeout, a certificate policy or a router MAC, so prefer
+`TikConnectionSetup` in new code. A unit-test matrix
+(`tik4net.unittests/Connection/TikConnectionSetupOptionMatrixTests.cs`) checks that every option in the
+table above reaches every transport listed for it.
+
 ## Capabilities
 
 | Flag | Meaning |

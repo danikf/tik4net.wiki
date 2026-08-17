@@ -35,8 +35,11 @@ mapper used in this tutorial. You only need the other packages for specific scen
 
 ## 2. Open a connection
 
-Everything starts from an `ITikConnection`, created by `ConnectionFactory`. Always dispose it
-(`using`) so the socket and login session are released.
+Everything starts from an `ITikConnection`. `ConnectionFactory` (below) is the shortest way to open one
+with defaults; once you need to set a timeout, an encoding, or anything else, switch to
+[`TikConnectionSetup`](Connection-types-and-capabilities#configuring-a-connection-tikconnectionsetup),
+the preferred entry point. Always dispose the connection (`using`) so the socket and login session are
+released.
 
 ```cs
 using tik4net;
