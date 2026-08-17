@@ -67,10 +67,12 @@ connection.SafeModeRelease();   // skip on error → RouterOS rolls back on disc
 **Reuse the connection** — the binary API keeps one authenticated session and a command is just a
 sentence on it, so opening a connection per command only pays the login cost again.
 
-It can also be used **from several threads at once**, with one thing to switch on first:
+It can also be used **from several threads at once**, with one thing to switch on first: cast to
+`ITikTaggedConnection` (the interface `SendTagWithSyncCommand` lives on — there is no plain-
+`ITikConnection` extension method for it) and set the flag:
 
 ```cs
-connection.SendTagWithSyncCommand = true;   // required before multi-threaded use
+((ITikTaggedConnection)connection).SendTagWithSyncCommand = true;   // required before multi-threaded use
 ```
 
 The router correlates a reply to its caller by the `.tag` word, and tik4net sends it on synchronous

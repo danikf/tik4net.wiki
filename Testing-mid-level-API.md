@@ -138,10 +138,11 @@ Assert.AreEqual("12", row.GetResponseField("cpu-load"));
 
 ## ExecuteAsync
 
-Async commands (torch, listen, …) run on a background thread. (`TikFakeCommand` implements `ExecuteAsync`
-on the deprecated `CallCommandAsync`, exactly as `ApiCommand` does — see
-[Low-level API](Low-level-API#callcommandasync-is-deprecated); your code should call `ExecuteAsync`.)
-Register the sentences exactly as for sync — they will be delivered via callback:
+Async commands (torch, listen, …) run on a background thread. (`TikFakeCommand.ExecuteAsync` is built on
+an `internal CallCommandAsync` helper, exactly as `ApiCommand`/`ApiConnection` build it — see
+[Low-level API](Low-level-API#callcommandasync-is-gone); that helper is not public API, so your code
+should call `ExecuteAsync`.) Register the sentences exactly as for sync — they will be delivered via
+callback:
 
 ```cs
 var received = new List<string>();

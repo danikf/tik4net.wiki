@@ -194,5 +194,5 @@ and stay usable, which is exactly what the capability means.
 
 [`TikFakeConnection`](Communication-debugging-&-testing) supports this surface — its commands complete
 synchronously, so an `await` in the code under test returns immediately. It declares
-`Crud | Listen | AsyncCommands` by default; assign `Capabilities` to simulate a transport that lacks something
-and check that your fallback path is exercised.
+`Crud | Listen | AsyncCommands | SafeMode` by default; assign `Capabilities` to simulate a transport that
+lacks something and check that your fallback path is exercised.

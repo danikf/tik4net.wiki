@@ -2,6 +2,12 @@ First option is to use low-level API like other mikrotik libraries do. It allows
 
 The main entry point is the MikroTik router connection object (**ITikConnection**). An instance of the connection object should be instantiated via a factory (**ConnectionFactory**).
 
+`CallCommandSync` itself lives on **`ITikRawSentenceConnection`**, which every shipped transport
+implements; `connection.CallCommandSync(...)` on a plain `ITikConnection` keeps compiling via an
+extension method that casts for you and throws `TikConnectionCapabilityNotSupportedException` if the
+connection does not implement the interface (`connection.AsRawSentenceConnection()` does the same cast
+explicitly).
+
 ```cs
 using tik4net;
 // ...
@@ -68,12 +74,12 @@ foreach(ITikSentence sentence in result)
     throw new NotImplementedException("Unknown sentence type");
 }
 ```
-## `CallCommandAsync` is deprecated
+## `CallCommandAsync` is gone
 
-The low-level asynchronous entry point — `connection.CallCommandAsync(rows, tag, callback)` — is marked
-`[Obsolete]` and will be **removed in 5.0**. It hands back a `System.Threading.Thread`, which a caller can
-neither await, nor cancel meaningfully, nor observe a failure on; the only way to stop it is to know the
-`tag` you passed in and call `CancelAsyncCommand` with it.
+The low-level asynchronous entry point — `connection.CallCommandAsync(rows, tag, callback)` — is
+**removed as of 5.0**. It handed back a `System.Threading.Thread`, which a caller could neither await,
+nor cancel meaningfully, nor observe a failure on; the only way to stop it was to know the `tag` you
+passed in and call `CancelAsyncCommand` with it. No `Thread` appears in any public tik4net signature now.
 
 Two replacements, depending on what you want:
 

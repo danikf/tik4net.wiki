@@ -7,6 +7,10 @@ using (ITikConnection connection = ConnectionFactory.CreateConnection(TikConnect
   connection.Open(HOST, USER, PASS);
 ```
 
+> `connection.CallCommandSync(...)` below is an extension method (`TikRawSentenceExtensions`) that casts
+> to `ITikRawSentenceConnection` for you — every shipped transport implements it, so the snippets work
+> unchanged. See [Low-level API](Low-level-API) for the interface itself.
+
 # Create entities
 Create IP address via [Low-level API](Low-level-API)
 ```cs

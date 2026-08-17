@@ -72,12 +72,12 @@ set here and silently dropped.
 | `ReceiveTimeout` | `ITikConnection.ReceiveTimeout` | 30 s | all |
 | `SendTimeout` | `ITikConnection.SendTimeout` | 30 s | all |
 | `Encoding` | `ITikConnection.Encoding` | UTF-8 | all |
-| `SendTagWithSyncCommand` | `ITikConnection.SendTagWithSyncCommand` | `false` | all (only the binary API acts on it) |
 | `DebugEnabled` | `ITikConnection.DebugEnabled` | `null` = transport default | all |
 | `AllowInvalidCertificate` | `ITikTlsConnection` | `true` | `Api`/`ApiSsl`, `Rest`/`RestSsl` |
 | `CertificateValidationCallback` | `ITikTlsConnection` | `null` | `Api`/`ApiSsl`, `Rest`/`RestSsl` |
 | `RouterMac` | `ITikMacLayerConnection` | `null` (MNDP discovery) | `MacTelnet`, `WinboxCliMac`, `WinboxNativeMac` |
 | `CancellationMode` | `ITikCancellationModeConnection` | `Cooperative` | `Telnet`, `Ssh`, `MacTelnet`, `WinboxCli`, `WinboxCliMac` |
+| `SendTagWithSyncCommand` | `ITikTaggedConnection.SendTagWithSyncCommand` | `false` | `Api`/`ApiSsl` only |
 
 `ApplyTo(ITikConnection)` is the piece that does the applying, and it is public so that satellite
 transport packages (`tik4net.ssh`) can configure their own connection type exactly the way the built-in
@@ -97,8 +97,8 @@ table above reaches every transport listed for it.
 | `Crud` | Create / read / update / delete of RouterOS records (`LoadAll`, `Save`, `Delete`). Every transport. |
 | `Listen` | Live `/path/listen` change notifications and async loads (`LoadAsync` / `LoadListenAsync` / `ExecuteAsync`). Native on the API; emulated by poll+diff on CLI / WinBox. Also covers the async monitor pattern for streaming-monitor commands (`/tool/torch`, `/interface/monitor-traffic`, …) — genuinely supported on WinBox Native via its `.jg` `query` windows (typed M2 fields, not text), and on all four CLI transports via a dedicated `freeze-frame-interval`+`proplist` builder for `torch` specifically, since its usual `once`/`as-value` snapshot form prints nothing (see [Command translation](Command-translation-on-non-API-transports#async--listen--monitor-on-cli)). |
 | `Streaming` | **Blocking, synchronous** streaming reads on a single command execution — i.e. `ExecuteListWithDuration`, where the caller says how long to keep one command exchange open. Binary API only; use the async pattern (`Listen`) elsewhere. **This is not what a one-shot monitor needs.** `ToolPing.Execute`, `ToolTraceroute.Execute` and `InterfaceMonitorTraffic.GetSnapshot` are ordinary bounded reads (`LoadList` with a `count`/`once`) and work on every transport that has `Crud` — don't gate them on `Streaming`. |
-| `RawSentences` | Direct access to raw `!re` / `!done` / `!trap` sentences below the O/R mapper. |
-| `Tagging` | Per-command `.tag` multiplexing of concurrent commands on one channel (`CallCommandAsync`). |
+| `RawSentences` | Direct access to raw `!re` / `!done` / `!trap` sentences below the O/R mapper — `ITikRawSentenceConnection.CallCommandSync`. Every shipped transport implements the interface. |
+| `Tagging` | Per-command `.tag` multiplexing of concurrent **synchronous** commands on one channel — `ITikTaggedConnection.SendTagWithSyncCommand`. Binary API only; the other transports correlate replies by their own means and never implemented this meaningfully. |
 | `SafeMode` | Connection-bound RouterOS Safe Mode (`SafeModeTake` / `SafeModeRelease` / `SafeModeUnroll` / `SafeModeGet`) — see [Safe Mode](Safe-Mode). Requires a persistent, session-bound channel. |
 | `AsyncCommands` | The Task-based command surface — `ExecuteListAsync` / `ExecuteScalarAsync` / `ExecuteNonQueryAsync` / … , each taking a `CancellationToken`, as extension methods on `ITikCommand`. Declared only where a command waiting for the router occupies no thread while it waits; tik4net never wraps a blocking call in `Task.Run` to claim it. The API, REST, Telnet and SSH await the socket itself; the terminal transports over WinBox and the MAC layer await a readiness signal instead, because a deadline firing part-way through a frame would desynchronize their stream. See [ADO.NET-like API](ADO.NET-like-API#task-based-commands-executeasync). |
 | `CancelInFlight` | A token cancelled **after** the command was dispatched really stops the wait *and leaves the connection usable*. Without it the token still works before dispatch and between monitor rows, but a mid-command cancel is deferred to the next safe point — the library never abandons a read it cannot resynchronize. |
@@ -192,14 +192,15 @@ Not a capability flag, but the same kind of question. Two groups:
 | **Concurrent** | `Api`, `ApiSsl`, `Rest`, `RestSsl`, `WinboxNative`, `WinboxNativeMac` | several commands may be in flight on one connection; each caller gets its own reply |
 | **Serialized** | `Telnet`, `Ssh`, `MacTelnet`, `WinboxCli`, `WinboxCliMac` | they drive a single request/reply terminal, so commands queue |
 
-On the **binary API** this requires opting in — set `connection.SendTagWithSyncCommand = true` before
-using one connection from several threads, so every synchronous command carries the `.tag` word the
-router echoes back. It defaults to `false`, and without it concurrent synchronous commands cross-deliver
-rows between callers. The other concurrent transports correlate replies by their own means and need no
-setting.
+On the **binary API** this requires opting in — cast to `ITikTaggedConnection` (the interface that
+carries `SendTagWithSyncCommand` since 5.0; there is no plain-`ITikConnection` extension method for it)
+and set `SendTagWithSyncCommand = true` before using one connection from several threads, so every
+synchronous command carries the `.tag` word the router echoes back. It defaults to `false`, and without
+it concurrent synchronous commands cross-deliver rows between callers. The other concurrent transports
+correlate replies by their own means and need no setting.
 
 ```cs
-connection.SendTagWithSyncCommand = true;   // API only; harmless elsewhere
+((ITikTaggedConnection)connection).SendTagWithSyncCommand = true;   // API only
 ```
 
 Whether concurrency is *faster* depends on round-trip latency, not on the flag: it pays off where a round

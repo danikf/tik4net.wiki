@@ -5,7 +5,9 @@ configuration change is recorded, and if the session that owns safe mode **disco
 RouterOS automatically **rolls back** all those changes. This is exactly what saves you when a firewall or
 interface change locks you out of the router — drop the connection and the box reverts itself.
 
-tik4net exposes the four RouterOS safe-mode verbs on `ITikConnection`:
+tik4net exposes the four RouterOS safe-mode verbs through `ITikSafeModeConnection`, implemented by every
+transport that can bind safe mode to a session (`Api`/`ApiSsl`, the CLI family incl. SSH, and native
+WinBox — not `Rest`):
 
 ```cs
 void SafeModeTake();      // /safe-mode/take    — enter safe mode, bound to THIS connection
@@ -13,6 +15,15 @@ void SafeModeRelease();   // /safe-mode/release — keep the changes and leave s
 void SafeModeUnroll();    // /safe-mode/unroll  — discard the changes now, stay connected (rollback)
 bool SafeModeGet();       // is safe mode currently held by this connection? (client-side tracked)
 ```
+
+You normally don't need to cast: extension methods in `TikSafeModeExtensions` let you call
+`connection.SafeModeTake()` etc. directly on a plain `ITikConnection` — they throw
+`TikConnectionCapabilityNotSupportedException` if the transport does not implement
+`ITikSafeModeConnection` (`SafeModeGet()` answers `false` instead of throwing, so a `finally` block
+checking it never fails on the way out). Cast to `ITikSafeModeConnection` yourself only if you need to
+pass it around as a typed reference (`connection is ITikSafeModeConnection`, or
+`connection.AsSafeModeConnection()`, answer the same question as
+`connection.Supports(TikConnectionCapability.SafeMode)`).
 
 The most important behaviour needs **no method call at all**: if you take safe mode and the connection drops
 before `SafeModeRelease()`, RouterOS rolls everything back on its own. `SafeModeUnroll()` is the *explicit*,

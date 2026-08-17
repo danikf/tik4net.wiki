@@ -21,9 +21,12 @@ Assert.AreEqual(1, list.Count());
 
 ## Capabilities and async code
 
-`TikFakeConnection` declares `Crud | Listen | AsyncCommands` — the last one means code that awaits
+`TikFakeConnection` declares `Crud | Listen | AsyncCommands | SafeMode` — the third means code that awaits
 [`Execute*Async`](ADO.NET-like-API#task-based-commands-executeasync) can be unit-tested against it. The fake's
 commands complete synchronously, so an `await` returns immediately and the test needs no timing tricks.
+It also implements `ITikRawSentenceConnection` (so `CallCommandSync` works) and `ITikSafeModeConnection`
+(`SafeModeTake`/`Release`/`Unroll`/`Get` are recorded via counters, not performed against a real router —
+see [Safe Mode](Safe-Mode)); it does not implement `ITikTaggedConnection`, since a fake has no wire to tag.
 
 Assign `Capabilities` to test the other branch — what your code does against a transport that lacks something:
 
@@ -34,8 +37,9 @@ var conn = new TikFakeConnection { Capabilities = TikConnectionCapability.Crud }
 ```
 
 The default set is deliberately not "everything": a fake that claims every capability cannot be used to test
-the fail-closed paths, and claiming one it does not implement (`RawCommand`, `SafeMode`) would only move the
-failure later. Note it does not report `CancelInFlight` either — there is no in-flight request to abort.
+the fail-closed paths, and claiming one it does not implement (`RawCommand`) would only move the failure
+later. Note it does not report `CancelInFlight` either — there is no in-flight request to abort. Clear
+`SafeMode` from `Capabilities` to test the branch where a transport has no safe mode (e.g. REST).
 
 ---
 

@@ -19,8 +19,8 @@ wire trace (`bytes`) each transport exchanges.
 ## What it does
 
 Internally `mikrotik_call` builds a [`TikConnectionSetup`](How-to-use-tik4net-library),
-opens the chosen transport, runs the command via `ITikConnection.CallCommandSync`, and formats the
-`!re` sentences as a JSON array.
+opens the chosen transport, runs the command via `CallCommandSync` (`ITikRawSentenceConnection`), and
+formats the `!re` sentences as a JSON array.
 
 ```
 mikrotik_call(host, username, password, command,
