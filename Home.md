@@ -6,6 +6,10 @@ to a fully typed O/R mapper, all behind one `ITikConnection` interface. Tested a
 
 > 🆕 **tik4net 4.0.0-alpha is out!** All new transports (SSH, Telnet, REST, MAC-Telnet, WinBox CLI, WinBox Native) are released as [`v4.0.0-alpha`](https://github.com/danikf/tik4net/releases/tag/v4.0.0-alpha) — alpha means tested and functional, but the API may still change before the final 4.0 release. See [Connection types & capabilities](Connection-types-and-capabilities).
 
+> **Upgrading from 4.x?** 5.0 flips two connection defaults (`AllowInvalidCertificate`,
+> `SendTagWithSyncCommand`) and makes three `Interface` entity properties read-only — see the
+> [5.0 migration guide](https://github.com/danikf/tik4net/blob/master/MIGRATION-5.0.md).
+
 ---
 
 ## Install

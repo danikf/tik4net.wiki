@@ -83,9 +83,10 @@ using (var conn = await setup.CreateRestConnectionAsync())
 }
 ```
 
-> The HTTPS connection does **not** verify the certificate chain when `AllowInvalidCertificate` is `true`
-> (the default) — the traffic is encrypted, but you are not protected against a man-in-the-middle. Assign a
-> trusted certificate and set `AllowInvalidCertificate = false` for stronger guarantees.
+> By default, since 5.0, the HTTPS connection **does** verify the certificate chain against the OS trust
+> store — a self-signed certificate (the RouterOS norm) is rejected unless you opt out. Set
+> `AllowInvalidCertificate = true`, as above, to accept any server certificate instead; that trades the
+> man-in-the-middle protection away in exchange for not needing a trusted certificate.
 
 ### Certificate validation
 

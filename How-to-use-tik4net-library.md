@@ -67,18 +67,18 @@ connection.SafeModeRelease();   // skip on error → RouterOS rolls back on disc
 **Reuse the connection** — the binary API keeps one authenticated session and a command is just a
 sentence on it, so opening a connection per command only pays the login cost again.
 
-It can also be used **from several threads at once**, with one thing to switch on first: cast to
-`ITikTaggedConnection` (the interface `SendTagWithSyncCommand` lives on — there is no plain-
-`ITikConnection` extension method for it) and set the flag:
+It can also be used **from several threads at once**. The router correlates a reply to its caller by the
+`.tag` word, and tik4net sends it on synchronous commands when `SendTagWithSyncCommand` — on
+`ITikTaggedConnection`, the interface it lives on; there is no plain-`ITikConnection` extension method
+for it — is set. It defaults to `true` since 5.0, so multi-threaded use needs no setup:
 
 ```cs
-((ITikTaggedConnection)connection).SendTagWithSyncCommand = true;   // required before multi-threaded use
+((ITikTaggedConnection)connection).SendTagWithSyncCommand = false;   // opt back into the pre-5.0, untagged wire format
 ```
 
-The router correlates a reply to its caller by the `.tag` word, and tik4net sends it on synchronous
-commands only when this is set. It defaults to `false`, and **without it concurrent synchronous
-commands cross-deliver rows between callers** — you get a `Missing word with name '…'` or a row that
-belongs to someone else's command, not an error saying what happened. Asynchronous commands
+**Without the tag, concurrent synchronous commands cross-deliver rows between callers** — you get a
+`Missing word with name '…'` or a row that belongs to someone else's command, not an error saying what
+happened — so only turn it off on a connection you know will stay single-threaded. Asynchronous commands
 (`ExecuteAsync` / `LoadAsync`) are always tagged and are unaffected.
 
 See [Using one connection from several threads](Connection-types-and-capabilities#using-one-connection-from-several-threads)

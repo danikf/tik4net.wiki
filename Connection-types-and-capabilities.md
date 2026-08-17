@@ -73,11 +73,11 @@ set here and silently dropped.
 | `SendTimeout` | `ITikConnection.SendTimeout` | 30 s | all |
 | `Encoding` | `ITikConnection.Encoding` | UTF-8 | all |
 | `DebugEnabled` | `ITikConnection.DebugEnabled` | `null` = transport default | all |
-| `AllowInvalidCertificate` | `ITikTlsConnection` | `true` | `Api`/`ApiSsl`, `Rest`/`RestSsl` |
+| `AllowInvalidCertificate` | `ITikTlsConnection` | `false` since 5.0 (was `true`) | `Api`/`ApiSsl`, `Rest`/`RestSsl` |
 | `CertificateValidationCallback` | `ITikTlsConnection` | `null` | `Api`/`ApiSsl`, `Rest`/`RestSsl` |
 | `RouterMac` | `ITikMacLayerConnection` | `null` (MNDP discovery) | `MacTelnet`, `WinboxCliMac`, `WinboxNativeMac` |
 | `CancellationMode` | `ITikCancellationModeConnection` | `Cooperative` | `Telnet`, `Ssh`, `MacTelnet`, `WinboxCli`, `WinboxCliMac` |
-| `SendTagWithSyncCommand` | `ITikTaggedConnection.SendTagWithSyncCommand` | `false` | `Api`/`ApiSsl` only |
+| `SendTagWithSyncCommand` | `ITikTaggedConnection.SendTagWithSyncCommand` | `true` since 5.0 (was `false`) | `Api`/`ApiSsl` only |
 
 `ApplyTo(ITikConnection)` is the piece that does the applying, and it is public so that satellite
 transport packages (`tik4net.ssh`) can configure their own connection type exactly the way the built-in
@@ -192,16 +192,18 @@ Not a capability flag, but the same kind of question. Two groups:
 | **Concurrent** | `Api`, `ApiSsl`, `Rest`, `RestSsl`, `WinboxNative`, `WinboxNativeMac` | several commands may be in flight on one connection; each caller gets its own reply |
 | **Serialized** | `Telnet`, `Ssh`, `MacTelnet`, `WinboxCli`, `WinboxCliMac` | they drive a single request/reply terminal, so commands queue |
 
-On the **binary API** this requires opting in — cast to `ITikTaggedConnection` (the interface that
-carries `SendTagWithSyncCommand` since 5.0; there is no plain-`ITikConnection` extension method for it)
-and set `SendTagWithSyncCommand = true` before using one connection from several threads, so every
-synchronous command carries the `.tag` word the router echoes back. It defaults to `false`, and without
-it concurrent synchronous commands cross-deliver rows between callers. The other concurrent transports
-correlate replies by their own means and need no setting.
+On the **binary API** this needs the `.tag` word on every synchronous command, so the router can tell
+which caller a reply belongs to — `SendTagWithSyncCommand` on `ITikTaggedConnection` (there is no plain-
+`ITikConnection` extension method for it). It defaults to `true` since 5.0, so multi-threaded use of one
+`Api`/`ApiSsl` connection needs no setup. Only turn it off if you specifically need the untagged 4.x
+wire format and are not sharing the connection across threads:
 
 ```cs
-((ITikTaggedConnection)connection).SendTagWithSyncCommand = true;   // API only
+((ITikTaggedConnection)connection).SendTagWithSyncCommand = false;   // API only — opts back into pre-5.0 wire format
 ```
+
+Without the tag, concurrent synchronous commands cross-deliver rows between callers. The other
+concurrent transports correlate replies by their own means and need no setting.
 
 Whether concurrency is *faster* depends on round-trip latency, not on the flag: it pays off where a round
 trip is expensive (WinBox over the MAC layer most of all) and can cost slightly more than it saves on a
