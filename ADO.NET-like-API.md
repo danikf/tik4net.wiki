@@ -25,6 +25,7 @@ ITikCommand command = connection.CreateCommand("/system/identity/print");
 * **ExecuteList** - executes command on router and returns all result sentences (all !re sentences) as result.
 * **ExecuteListWithDuration** - Executes command on router and returns all result sentences (all !re sentences) which are returned during given duration. After this period, command is automatically stopped via Cancel command. See [Bounded streaming reads](#bounded-streaming-reads-executelistwithduration--executelistuntildone).
 * **ExecuteListUntilDone** - Executes command on router and returns all !re sentences collected until the router sends `!done`, with an optional safety timeout. For commands that end by themselves (`/tool/ping count=N`, `/tool/traceroute count=N`); no `Cancel` is sent unless the timeout is reached.
+* **ExecuteListWithDurationAsync** / **ExecuteListUntilDoneAsync** (`net8.0` only) - the same two reads as `IAsyncEnumerable<ITikReSentence>`, delivering rows as the router sends them instead of collecting them into a list first. See [Async streaming](#async-streaming-net80-only).
 * **ExecuteAsync** - executes command on router asynchronously. Response is returned via callback when it is read from mikrotik (for tag, which has been dynamically assigned). Running command should be later canceled via Cancel method.
 
 ## How to use parameters
@@ -84,6 +85,31 @@ if (wasAborted)
 other side said** — the router's own `!trap` message, or the reason the connection was lost (e.g.
 `connection lost: IOException: …`) rather than a generic "connection has been closed". The overload without
 the `out` parameters throws `TikCommandAbortException` with the same text instead.
+
+#### Async streaming (`net8.0` only)
+
+`ExecuteListWithDurationAsync` / `ExecuteListUntilDoneAsync` are the async counterparts: same `Streaming`
+capability, same end conditions, but rows reach the caller **as the router sends them** instead of being
+collected into a list that is handed over once the read ends. They live on `ITikStreamingCommand`, reached
+from a plain `ITikCommand` via the `TikCommandStreamingExtensions` extension methods:
+
+```csharp
+using tik4net;   // TikCommandStreamingExtensions
+
+var torch = connection.CreateCommand("/tool/torch",
+    connection.CreateParameter("interface", "ether1"),
+    connection.CreateParameter("duration", "10"));
+
+await foreach (var row in torch.ExecuteListWithDurationAsync(10, cancellationToken))
+{
+    Console.WriteLine(row.GetResponseField("tx"));
+}
+```
+
+A router `!trap`/`!fatal` is thrown out of the enumeration as `TikCommandAbortException` after whatever rows
+already arrived. This surface is only present on the `net8.0` build of the `tik4net` package — reaching
+`IAsyncEnumerable<T>` from `netstandard2.0` would mean every consumer, including ones on .NET Framework/Unity
+who will never call it, taking a dependency on `Microsoft.Bcl.AsyncInterfaces`.
 
 ## Task-based commands (`Execute*Async`)
 

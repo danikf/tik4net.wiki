@@ -131,10 +131,11 @@ by `ConnectTimeout`. Both bounds surface as `TikConnectionReceiveTimeoutExceptio
 wrapped in the usual `IOException` reporting a failed REST connection, and that message names
 `ConnectTimeout` so the two are told apart. A value of 0 or less means "no bound".
 
-> Unlike the binary API, REST cannot bound the TCP handshake separately from the rest of the request:
-> `SocketsHttpHandler.ConnectTimeout` — the only knob that separates them — does not exist on the
-> `netstandard2.0` target the library builds for. `ConnectTimeout` therefore bounds the whole probe
-> request. Since that probe is one small `GET`, the practical guarantee is the same.
+> Unlike the binary API, REST does not bound the TCP handshake separately from the rest of the request:
+> `SocketsHttpHandler.ConnectTimeout` — the only knob that separates them — does not exist on
+> `netstandard2.0`, and the transport deliberately behaves the same on both target frameworks rather than
+> being tighter on one of them. `ConnectTimeout` therefore bounds the whole probe request. Since that
+> probe is one small `GET`, the practical guarantee is the same.
 
 > As with the certificate knobs above, this is only reachable through `TikConnectionSetup` —
 > connections created by `ConnectionFactory.OpenConnection` keep the 15 s default.

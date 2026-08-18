@@ -88,7 +88,7 @@ Scoped lifetime (DbContext-style). Connection pooling TBD.
 ---
 
 ## Platform targets cleanup
-Drop legacy targets (net35 / net40 / netcoreapp1.x are already gone as of 3.6). For 4.x we plan to target `net6.0` / `net8.0` + `netstandard2.0` / `netstandard2.1`, and enable `#nullable` reference types across the codebase.
+Drop legacy targets (net35 / net40 / netcoreapp1.x are already gone as of 3.6). Shipped in 5.0: the packages multi-target `netstandard2.0` + `net8.0`, and `#nullable` reference types are enabled across the codebase.
 
 **.NET Framework 4.8 remains fully supported** via `netstandard2.0` and will continue to be tested.
 
@@ -142,4 +142,4 @@ See [Exception handling](Exception-handling) for the full tree and per-type sema
 - **`Save` default mode changed to `OnlyChanges`** — `Save` diffs against a local snapshot instead of performing a `LoadById` round-trip. Entities not loaded via `Load*` are sent in full. To restore 3.x behavior globally: `TikDefaults.SaveMode = TikSaveMode.FullUpdate;` See [Change tracking](Change-tracking).
 
 ### Platform targets
-- Legacy targets dropped; 4.x targets `net6.0` / `net8.0` + `netstandard2.0` / `netstandard2.1` with `#nullable` enabled. **.NET Framework 4.8 remains supported** via `netstandard2.0`. (See *Platform targets cleanup* above.)
+- Legacy targets dropped; since 5.0 the packages carry `netstandard2.0` + `net8.0` with `#nullable` enabled. **.NET Framework 4.8 remains supported** via `netstandard2.0`. (See *Platform targets cleanup* above.)
