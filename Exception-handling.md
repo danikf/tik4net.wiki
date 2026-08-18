@@ -102,7 +102,7 @@ identically on every transport.
 Until 4.0 both cases raised `TikNoSuchItemException`, which reported a successful write as a missing
 record. `TikCommandEmptyResponseException` deliberately does **not** derive from
 `TikNoSuchItemException`, so an existing `catch (TikNoSuchItemException)` cannot keep mistaking one
-for the other. See [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0#behaviour-change-executescalar-on-a-command-that-returns-nothing).
+for the other. See [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0#executescalar-on-a-command-that-returns-nothing).
 
 ## Transport translation (internal exceptions)
 

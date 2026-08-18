@@ -6,9 +6,9 @@ to a fully typed O/R mapper, all behind one `ITikConnection` interface. Tested a
 
 > 🆕 **tik4net 4.0.0-alpha is out!** All new transports (SSH, Telnet, REST, MAC-Telnet, WinBox CLI, WinBox Native) are released as [`v4.0.0-alpha`](https://github.com/danikf/tik4net/releases/tag/v4.0.0-alpha) — alpha means tested and functional, but the API may still change before the final 4.0 release. See [Connection types & capabilities](Connection-types-and-capabilities).
 
-> **Upgrading from 4.x?** 5.0 flips two connection defaults (`AllowInvalidCertificate`,
-> `SendTagWithSyncCommand`) and makes three `Interface` entity properties read-only — see the
-> [5.0 migration guide](https://github.com/danikf/tik4net/blob/master/MIGRATION-5.0.md).
+> **Upgrading from 3.x?** 4.0 flips two connection defaults (`AllowInvalidCertificate`,
+> `SendTagWithSyncCommand`), makes entity properties nullable and merges the `tik4net.objects`
+> package into `tik4net` — see [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0).
 
 ---
 
@@ -21,7 +21,7 @@ dotnet add package tik4net.ssh        # SSH transport — separate package becau
 ```
 
 > **Coming from 3.x?** The O/R mapper used to live in a separate `tik4net.objects` package.
-> Since 4.0 it ships inside `tik4net` — remove the old reference, keep your code as it is.
+> Since 4.0 it ships inside `tik4net` — remove the old reference.
 > See [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0).
 
 ## Quick start — read the router identity
@@ -100,7 +100,7 @@ using (ITikConnection connection = ConnectionFactory.CreateConnection(TikConnect
 
 * **Brand new?** [Getting started](Getting-started) — a step-by-step first project (NuGet → connect → CRUD).
 * **New here?** [How to use tik4net](How-to-use-tik4net-library) — picks the right API level for you.
-* **Coming from 3.x?** [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0) — package changes, no code changes.
+* **Coming from 3.x?** [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0) — package changes, two flipped defaults, nullable entity properties.
 * [CRUD examples for all APIs](CRUD-examples-for-all-APIs) — the same operations across all three API levels.
 * [High-level API with O/R mapper](High-level-API-with-O-R-mapper) (_recommended_) — strongly-typed entities.
 * [ADO.NET-like API](ADO.NET-like-API) — commands, parameters, scalars/lists.

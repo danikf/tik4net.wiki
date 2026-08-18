@@ -1,9 +1,16 @@
 # Upgrading from 3.x to 4.0
 
-The short version: **your code does not change, your package references do.**
+The short version: **fix your package references first, then two run-time defaults, then a handful
+of compile errors.**
 
 Namespaces (`tik4net`, `tik4net.Objects`, …), class names and assembly file names are all the same
-as in 3.x. The only thing that moved is how the assemblies are distributed on NuGet.
+as in 3.x — nothing was renamed. What changed is how the assemblies are distributed on NuGet, two
+connection defaults that were unsafe or surprising, and a set of entity properties that are now
+nullable because the router really does leave fields out.
+
+Start with the package steps below; they are the ones that stop the build outright. Then read
+[Behaviour changes at run time](#behaviour-changes-at-run-time) — those two change what your program
+does without the compiler saying a word.
 
 ---
 
@@ -82,7 +89,53 @@ from the core — and in practice almost everyone installed both. One package al
 recurring source of confusion between the package ID, the assembly name and the third-party
 republication mentioned above.
 
-## Behaviour change: `ExecuteScalar` on a command that returns nothing
+## Behaviour changes at run time
+
+These two do not stop the compiler. They change what a working 3.x program does, so read them before
+anything else.
+
+### An invalid TLS certificate is now rejected
+
+`AllowInvalidCertificate` defaults to **`false`** (was `true`) on API-SSL and REST-SSL. A RouterOS
+device normally presents a **self-signed** certificate, so a connection that worked in 3.x can now
+fail to open with a TLS error.
+
+```cs
+// 3.x behaviour, stated explicitly
+var setup = new TikConnectionSetup(host, user, pass) { AllowInvalidCertificate = true };
+using var conn = setup.Create(TikConnectionType.ApiSsl);
+```
+
+Better than trusting everything, if you know which router you are talking to — pin its certificate:
+
+```cs
+var setup = new TikConnectionSetup(host, user, pass)
+{
+    CertificateValidationCallback = (sender, cert, chain, errors) =>
+        cert != null && cert.GetCertHashString() == expectedThumbprint,
+};
+```
+
+The callback wins outright when set; `AllowInvalidCertificate` is then ignored. Both options reach
+API-SSL and REST-SSL alike.
+
+### Synchronous commands are tagged
+
+`SendTagWithSyncCommand` defaults to **`true`** (was `false`) on the binary API. Every command —
+including the login sentence — now carries a `.tag` word, and RouterOS echoes it back. This is what
+makes one connection usable from several threads: without it, concurrent synchronous commands
+cross-deliver rows to the wrong caller, which is a wrong *answer* rather than an error.
+
+Nothing needs changing for it. Turn it off only if you need the 3.x bytes on the wire:
+
+```cs
+var setup = new TikConnectionSetup(host, user, pass) { SendTagWithSyncCommand = false };
+```
+
+If you script a fake RouterOS in your own tests, **echo the tag back** — a reply that does not carry
+the request's tag is now addressed to nobody and the caller waits for its receive timeout.
+
+### `ExecuteScalar` on a command that returns nothing
 
 In 3.x, calling `ExecuteScalar()` on a command that succeeds **without returning a value** — every
 `set` / `unset` / `remove` / `enable` / `disable` / `comment`, i.e. a bare `!done` with no `=ret=` —
@@ -106,7 +159,9 @@ Reads are unchanged: a `print` / `get` that matches nothing still throws `TikNoS
 because there the empty answer really does mean "no such item". Only the verb distinguishes the two
 cases — the response is identical — so tik4net decides on the verb, the same way on every transport.
 
-## Breaking change: every writable `bool` on an entity is now `bool?`
+## Breaking changes in your source
+
+### Every writable `bool` on an entity is now `bool?`
 
 A flag has three states on the router — `yes`, `no`, and **"you did not say"** — and a `bool` holds two.
 That gap was not academic: because the mapper decides whether to send a field by comparing the property
@@ -141,7 +196,7 @@ Two consequences worth knowing:
   and is now `null` was cleared by you, and that is an instruction. A field that was already `null`, or one
   on an entity you never loaded, is left alone; silence is not an instruction.
 
-## Breaking change: numeric and enum properties that carry a router default are nullable too
+### Numeric and enum properties that carry a router default are nullable too
 
 The same defect, one type over. The mapper compares a property's serialized value against its declared
 default and sends the field when they differ — so an entity whose `int` is `0` while the declared default
@@ -177,10 +232,183 @@ Properties whose constructor already assigns the router's default are unchanged 
 and `BridgePort.PathCost` are set in the constructor, so a fresh entity already agrees with what it
 declares and nothing spurious was ever sent.
 
-## Other 4.0 changes
 
-Package layout is only part of the release. For the new transports (REST, Telnet, SSH, MAC-Telnet,
-WinBox CLI and native) and the API changes, see [Version history](History) and
+### Nullable reference types are on, and entity properties say so
+
+`tik4net`, `tik4net.objects`, `tik4net.ssh` and `tik4net.testing` all build with
+`<Nullable>enable</Nullable>` now. This does not change what the compiler does to *your* project —
+nullability annotations are only enforced where you have opted in yourself — but if you do build with
+nullable enabled, you will see new warnings wherever code dereferences a tik4net type without checking
+it first.
+
+The part every consumer will notice: every mapped reference-typed property on every `[TikEntity]` class
+is now nullable. This is the truthful annotation, not a formality — a RouterOS record only carries the
+fields the router actually sent, a partial `.proplist` load populates fewer still, and the mapper builds
+entities through a parameterless constructor, so a property can be unset at the moment you read it.
+
+```cs
+// 3.x
+public class Interface
+{
+    public string Id { get; private set; }
+    public string Name { get; set; }
+}
+
+// 4.0
+public class Interface
+{
+    public string? Id { get; private set; }
+    public string? Name { get; set; }
+}
+```
+
+If you compile with nullable enabled, this surfaces as a warning everywhere you dereference an entity
+field without checking it — that is the point, not a defect. Fix it the way you would fix any nullable
+warning: null-check, use `?.`/`??`, or the `!` operator where you know the field is always loaded (for
+example a mandatory property right after `LoadAll`). Value-typed properties (`bool?`, `long`, enums) are
+unchanged — they were never a source of `NullReferenceException` and carry no new annotation.
+
+A handful of other public members are now annotated to match what their own XML docs always said:
+`ITikCommand.ExecuteScalarOrDefault()` (all three overloads) and `ExecuteSingleRowOrDefault()`, and their
+async counterparts `ExecuteScalarOrDefaultAsync`/`ExecuteSingleRowOrDefaultAsync` on `ITikCommandAsync`,
+now return nullable — they document "returns null when not found" and always did return null.
+`ITikConnection.OnReadRow`/`OnWriteRow` are nullable events, and `TikConnectionSetup.RouterMac`,
+`TikConnectionSetup.CertificateValidationCallback`, `ITikTlsConnection.CertificateValidationCallback` and
+`ITikMacLayerConnection.RouterMac` are nullable — all four were already optional in behaviour.
+
+### `SendTagWithSyncCommand` moved to `ITikTaggedConnection`
+
+It is a binary-API concept (`TikConnectionCapability.Tagging`); the other transports correlate replies
+by their own means and implemented it as a property nothing read.
+
+```cs
+// 3.x
+connection.SendTagWithSyncCommand = true;
+
+// 4.0 — either state it as an option before opening…
+var setup = new TikConnectionSetup(host, user, pass) { SendTagWithSyncCommand = true };
+
+// …or ask the connection whether it tags at all
+if (connection is ITikTaggedConnection tagged)
+    tagged.SendTagWithSyncCommand = true;
+```
+
+### Three `Interface` entity properties are read-only
+
+`Type`, `MacAddress` and `FastPath` on `tik4net.objects.Interface` are read-only in 4.0. `/interface
+set` accepts only `comment disabled l2mtu mtu name numbers` (RouterOS 7.23), so assigning them built a
+command the router refuses. Assign them on the concrete interface menu instead — `InterfaceEthernet`
+has a writable `MacAddress`. `Interface` gained `L2Mtu`, which `/interface set` does accept.
+
+### `CallCommandAsync` is gone
+
+The `[Obsolete]` low-level entry point that returned a `System.Threading.Thread` is removed; no
+`Thread` appears in any public tik4net signature now. Use `ITikCommand.ExecuteAsync` for the callback
+form, or the Task-based `Execute*Async` extension methods
+(`TikConnectionCapability.AsyncCommands`) to await a command.
+
+### Implementing `ITikConnection` yourself
+
+The interface is now lifecycle, configuration and command factory. If you implement it — a custom
+transport, or a hand-written test double — you no longer have to provide raw sentences or safe mode,
+and you must add `ConnectTimeout`:
+
+| Member | Where it lives in 4.0 | Capability |
+|---|---|---|
+| `CallCommandSync` (both overloads) | `ITikRawSentenceConnection` | `RawSentences` |
+| `SafeModeTake` / `Release` / `Unroll` / `Get` | `ITikSafeModeConnection` | `SafeMode` |
+| `SendTagWithSyncCommand` | `ITikTaggedConnection` | `Tagging` |
+| `CallCommandAsync` | removed | — |
+| `ConnectTimeout` *(new)* | `ITikConnection` | — |
+
+**Calling** them is unchanged: extension methods keep `connection.CallCommandSync(...)` and
+`connection.SafeModeTake()` working on a plain `ITikConnection`, throwing
+`TikConnectionCapabilityNotSupportedException` when the transport does not have the feature.
+`SafeModeGet()` is the exception: it answers `false` rather than throwing, so a `finally` block asking
+whether it holds safe mode never fails on the way out.
+
+`connection is ITikSafeModeConnection` and `connection.Supports(TikConnectionCapability.SafeMode)`
+answer the same question; use whichever reads better.
+
+### `tik4net.testing`
+
+`TikFakeConnection` implements `ITikRawSentenceConnection` and `ITikSafeModeConnection`, and its
+default capability set now includes `SafeMode` (clear it to test the branch where a transport has
+none). It no longer has `SendTagWithSyncCommand` — it has no wire to put a tag on. Its
+`CallCommandAsync` is internal, so `TikFakeCommand.ExecuteAsync` still works and nothing else calls it.
+
+## New in 4.0, nothing to migrate
+
+### One entry point: `TikConnectionSetup`
+
+`TikConnectionSetup` carries every connection option, including ones that had no home before —
+`ReceiveTimeout`, `SendTimeout`, `Encoding`, `DebugEnabled` and `RouterMac`:
+
+```cs
+var setup = new TikConnectionSetup(host, user, pass)
+{
+    ConnectTimeout = TimeSpan.FromSeconds(5),
+    RouterMac = "AA:BB:CC:DD:EE:FF",     // MAC-layer transports; skips a 5 s MNDP discovery
+};
+using var conn = setup.Create(TikConnectionType.MacTelnet);
+```
+
+`ConnectionFactory` still works and is still supported; it simply has nowhere to state an option, which
+is the reason to prefer `TikConnectionSetup` in new code. Both create connections through the same
+registry, so every transport is reachable from either.
+
+`ConnectTimeout` is on `ITikConnection` now, so it applies on every transport rather than on the few
+that happened to declare it. Which option reaches which transport is a table in
+[Connection types and capabilities](Connection-types-and-capabilities), and a unit-test matrix keeps
+it true.
+
+### The packages now multi-target `net8.0` too
+
+`tik4net`, `tik4net.ssh` and `tik4net.testing` build for `netstandard2.0;net8.0` and every `.nupkg` carries
+both `lib/netstandard2.0/` and `lib/net8.0/`. This is **not a breaking change for anyone** — `netstandard2.0`
+is not going away, so .NET Framework, Xamarin and Unity consumers keep working exactly as before. A consumer
+on .NET 8+ now gets the `net8.0` assembly automatically, which trims dependencies: on that TFM the packages
+have **no runtime dependencies at all** (`System.Text.Json` is referenced only on the `netstandard2.0` leg,
+where net8.0's shared framework already carries it).
+
+### Streaming reads as `IAsyncEnumerable<ITikReSentence>` — net8.0 only
+
+`ITikStreamingCommand.ExecuteListWithDurationAsync` / `ExecuteListUntilDoneAsync`, and the
+`TikCommandStreamingExtensions` that reach them from a plain `ITikCommand`, are the async counterparts of
+`ExecuteListWithDuration` / `ExecuteListUntilDone` — same `Streaming` capability (binary API only), same end
+conditions, but rows reach the caller **as the router sends them** instead of being collected into a list
+that is handed over once the read ends:
+
+```cs
+using tik4net;   // TikCommandStreamingExtensions
+
+var torch = connection.CreateCommand("/tool/torch",
+    connection.CreateParameter("interface", "ether1"),
+    connection.CreateParameter("duration", "10"));
+
+await foreach (var row in torch.ExecuteListWithDurationAsync(10, cancellationToken))
+{
+    Console.WriteLine(row.GetResponseField("tx"));
+}
+```
+
+A router `!trap`/`!fatal` is thrown out of the enumeration as `TikCommandAbortException` after whatever rows
+already arrived. This surface only exists on the `net8.0` build — reaching `IAsyncEnumerable<T>` from
+`netstandard2.0` would mean every consumer, including ones who will never call it, taking a dependency on
+`Microsoft.Bcl.AsyncInterfaces`. Nothing about the existing synchronous `ExecuteListWithDuration` /
+`ExecuteListUntilDone` changes.
+
+### The binary API's word reader rents its buffers
+
+`ApiConnection`'s word reader now rents its scratch buffer from `ArrayPool<byte>.Shared` instead of
+allocating a new `byte[]` per word. Not observable from outside the library — this is a lower-allocation
+implementation of the same read, not a behaviour change.
+
+### The new transports
+
+4.0 also adds REST, Telnet, SSH, MAC-Telnet and the four WinBox transports (CLI and native, each over
+TCP and over the MAC layer). Nothing in 3.x code has to change for them — they are additional values
+of `TikConnectionType`. See [Version history](History) and
 [Connection types and capabilities](Connection-types-and-capabilities).
 
 ## Still stuck?

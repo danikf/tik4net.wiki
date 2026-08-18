@@ -70,10 +70,10 @@ sentence on it, so opening a connection per command only pays the login cost aga
 It can also be used **from several threads at once**. The router correlates a reply to its caller by the
 `.tag` word, and tik4net sends it on synchronous commands when `SendTagWithSyncCommand` — on
 `ITikTaggedConnection`, the interface it lives on; there is no plain-`ITikConnection` extension method
-for it — is set. It defaults to `true` since 5.0, so multi-threaded use needs no setup:
+for it — is set. It defaults to `true` since 4.0, so multi-threaded use needs no setup:
 
 ```cs
-((ITikTaggedConnection)connection).SendTagWithSyncCommand = false;   // opt back into the pre-5.0, untagged wire format
+((ITikTaggedConnection)connection).SendTagWithSyncCommand = false;   // opt back into the pre-4.0, untagged wire format
 ```
 
 **Without the tag, concurrent synchronous commands cross-deliver rows between callers** — you get a

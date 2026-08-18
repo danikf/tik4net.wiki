@@ -77,7 +77,7 @@ foreach(ITikSentence sentence in result)
 ## `CallCommandAsync` is gone
 
 The low-level asynchronous entry point — `connection.CallCommandAsync(rows, tag, callback)` — is
-**removed as of 5.0**. It handed back a `System.Threading.Thread`, which a caller could neither await,
+**removed as of 4.0**. It handed back a `System.Threading.Thread`, which a caller could neither await,
 nor cancel meaningfully, nor observe a failure on; the only way to stop it was to know the `tag` you
 passed in and call `CancelAsyncCommand` with it. No `Thread` appears in any public tik4net signature now.
 

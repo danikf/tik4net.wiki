@@ -83,7 +83,7 @@ using (var conn = await setup.CreateRestConnectionAsync())
 }
 ```
 
-> By default, since 5.0, the HTTPS connection **does** verify the certificate chain against the OS trust
+> By default, since 4.0, the HTTPS connection **does** verify the certificate chain against the OS trust
 > store — a self-signed certificate (the RouterOS norm) is rejected unless you opt out. Set
 > `AllowInvalidCertificate = true`, as above, to accept any server certificate instead; that trades the
 > man-in-the-middle protection away in exchange for not needing a trusted certificate.

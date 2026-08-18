@@ -73,11 +73,11 @@ set here and silently dropped.
 | `SendTimeout` | `ITikConnection.SendTimeout` | 30 s | all |
 | `Encoding` | `ITikConnection.Encoding` | UTF-8 | all |
 | `DebugEnabled` | `ITikConnection.DebugEnabled` | `null` = transport default | all |
-| `AllowInvalidCertificate` | `ITikTlsConnection` | `false` since 5.0 (was `true`) | `Api`/`ApiSsl`, `Rest`/`RestSsl` |
+| `AllowInvalidCertificate` | `ITikTlsConnection` | `false` since 4.0 (was `true`) | `Api`/`ApiSsl`, `Rest`/`RestSsl` |
 | `CertificateValidationCallback` | `ITikTlsConnection` | `null` | `Api`/`ApiSsl`, `Rest`/`RestSsl` |
 | `RouterMac` | `ITikMacLayerConnection` | `null` (MNDP discovery) | `MacTelnet`, `WinboxCliMac`, `WinboxNativeMac` |
 | `CancellationMode` | `ITikCancellationModeConnection` | `Cooperative` | `Telnet`, `Ssh`, `MacTelnet`, `WinboxCli`, `WinboxCliMac` |
-| `SendTagWithSyncCommand` | `ITikTaggedConnection.SendTagWithSyncCommand` | `true` since 5.0 (was `false`) | `Api`/`ApiSsl` only |
+| `SendTagWithSyncCommand` | `ITikTaggedConnection.SendTagWithSyncCommand` | `true` since 4.0 (was `false`) | `Api`/`ApiSsl` only |
 
 `ApplyTo(ITikConnection)` is the piece that does the applying, and it is public so that satellite
 transport packages (`tik4net.ssh`) can configure their own connection type exactly the way the built-in
@@ -194,12 +194,12 @@ Not a capability flag, but the same kind of question. Two groups:
 
 On the **binary API** this needs the `.tag` word on every synchronous command, so the router can tell
 which caller a reply belongs to — `SendTagWithSyncCommand` on `ITikTaggedConnection` (there is no plain-
-`ITikConnection` extension method for it). It defaults to `true` since 5.0, so multi-threaded use of one
+`ITikConnection` extension method for it). It defaults to `true` since 4.0, so multi-threaded use of one
 `Api`/`ApiSsl` connection needs no setup. Only turn it off if you specifically need the untagged 4.x
 wire format and are not sharing the connection across threads:
 
 ```cs
-((ITikTaggedConnection)connection).SendTagWithSyncCommand = false;   // API only — opts back into pre-5.0 wire format
+((ITikTaggedConnection)connection).SendTagWithSyncCommand = false;   // API only — opts back into the pre-4.0 wire format
 ```
 
 Without the tag, concurrent synchronous commands cross-deliver rows between callers. The other
