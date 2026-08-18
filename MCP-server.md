@@ -38,7 +38,7 @@ mikrotik_call(host, username, password, command,
 | `command`         | string   | API command path, e.g. `/ip/address/print`, `/system/resource/print`, `/ip/address/add` |
 | `transport`       | string   | Transport name (case-insensitive), default `Api` — see table below |
 | `port`            | int      | TCP/UDP port; `0` = transport default |
-| `routerMac`       | string   | Router MAC `AA:BB:CC:DD:EE:FF` — **only** `MacTelnet` / `WinboxCliMac`; omitted → MNDP discovery (~5 s) |
+| `routerMac`       | string   | Router MAC `AA:BB:CC:DD:EE:FF` — **only** the MAC-layer transports `MacTelnet` / `WinboxCliMac` / `WinboxNativeMac`; omitted → MNDP discovery (~5 s) |
 | `traceLevel`      | string   | `off` (default), `words` (raw words/CLI lines), or `bytes` (words **plus** a byte/frame-level wire trace) — see [RAW trace](#raw-trace--debugging-the-protocol) below |
 | `traceChannels`   | string[] | `bytes` only: keep just these emit-site channels (`wbxcli.mepty`, `wbxtcp.frame`, `telnet.sock`, `mactelnet.udp`, `api.word`); omit = all |
 | `includeRawTrace` | bool     | Back-compat alias for `traceLevel='words'`, default `false` |
@@ -73,8 +73,8 @@ The `parameters` array uses MikroTik API sentence words, identical on every tran
 
 All transports accept the same `command` / `parameters`. The tool runs **one-shot request/response
 commands** — Listen/streaming commands are not usable through it (use the library directly for those).
-`Ssh` (satellite package) and `WinboxNativeMac` are **not wired into the MCP tool**; every other
-`TikConnectionType` is:
+Every `TikConnectionType` is available, including `Ssh` — its satellite package (`tik4net.ssh`) is
+bundled into the server and registered at startup:
 
 | `transport`    | Wire                         | Default port | Router prerequisite |
 |----------------|------------------------------|--------------|---------------------|
@@ -83,10 +83,12 @@ commands** — Listen/streaming commands are not usable through it (use the libr
 | `Rest`         | HTTP REST                    | 80           | `www` service, RouterOS 7.1+ |
 | `RestSsl`      | HTTPS REST                   | 443          | `www-ssl` service + cert, 7.1+ |
 | `Telnet`       | plain CLI                    | 23           | `/ip/service set telnet disabled=no` |
+| `Ssh`          | [CLI over an SSH PTY shell](SSH-connection) | 22 | `/ip/service set ssh disabled=no` |
 | `MacTelnet`    | [CLI over MAC layer](MAC-Telnet-connection) (UDP) | 20561 | `/tool/mac-server set allowed-interface-list=all` |
 | `WinboxCli`    | [encrypted terminal CLI](WinBox-CLI-connection)   | 8291  | winbox service (default) |
 | `WinboxCliMac` | [encrypted CLI over MAC](WinBox-CLI-MAC-connection) (UDP) | 20561 | `/tool/mac-server/mac-winbox set allowed-interface-list=all` |
 | `WinboxNative` ⚠️ alpha-preview | [structured M2](WinBox-Native-connection) (no terminal) | 8291 | winbox service (default) |
+| `WinboxNativeMac` ⚠️ alpha-preview | [structured M2 over MAC](WinBox-Native-connection) (UDP) | 20561 | `/tool/mac-server/mac-winbox set allowed-interface-list=all` |
 
 ## RAW trace — debugging the protocol
 

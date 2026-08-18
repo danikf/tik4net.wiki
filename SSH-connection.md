@@ -131,6 +131,12 @@ response has been drained; to trade the connection for a prompt return instead, 
 `TikConnectionSetup.CancellationMode = TikCancellationMode.AbandonAndClose`. See
 [ADO.NET-like API](ADO.NET-like-API#what-the-cancellationtoken-actually-does).
 
+**Tab-completion.** Like the other CLI transports, SSH implements `ITikCliCompletion`
+(`CompleteCli` / `CompleteCliRaw`): it types `<partial line><Tab>` into the PTY and returns what RouterOS
+offers — child menus and verbs after a menu path, the settable parameter names after `add `/`set `. That is
+the scriptable way to enumerate an object's writable fields, and it is what the
+[MCP server](MCP-server)'s `mikrotik_cli_complete` drives.
+
 `TikConnectionCapability.Streaming` (`ExecuteListWithDuration`) is **not** reported — use the API
 transport for that (a blocking read within one command exchange isn't possible over a terminal).
 That is only about `ExecuteListWithDuration`: a **one-shot** monitor read — `ToolPing.Execute`,
