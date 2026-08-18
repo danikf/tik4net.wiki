@@ -55,7 +55,7 @@ Each `Save` call can specify a `TikSaveMode` to override the default behavior:
 |---|---|
 | `TikSaveMode.Default` | Uses `TikDefaults.SaveMode` (see below) |
 | `TikSaveMode.OnlyChanges` | Diff against snapshot; no snapshot → send all fields |
-| `TikSaveMode.FullUpdate` | Round-trip `LoadById` to compute diff, same as 3.x |
+| `TikSaveMode.FullUpdate` | Round-trip `LoadById` to compute the diff |
 
 ```cs
 // Force full update for this one call
@@ -67,7 +67,7 @@ connection.Save(rule, usedFieldsFilter: new[] { "comment", "disabled" });
 
 ### Global default
 
-To restore 3.x behavior for the whole application:
+To make one mode the default for the whole application:
 
 ```cs
 // In your startup / Program.cs
@@ -76,20 +76,10 @@ TikDefaults.SaveMode = TikSaveMode.FullUpdate;
 
 ---
 
-## ⚠️ Breaking change vs 3.x
+## Coming from 3.x
 
-In **3.x**, `Save` always performed a `LoadById` round-trip before the `/set` call to compute the diff.
-
-In **4.x**, `Save` uses the local snapshot instead. The observable difference:
-
-| Scenario | 3.x | 4.x |
-|---|---|---|
-| Entity loaded via `Load*`, one field changed | round-trip + sends 1 field | no round-trip, sends 1 field |
-| Entity loaded via `Load*`, nothing changed | round-trip + sends 0 fields (no-op `/set`) | no round-trip, no API call |
-| Entity created with `new` and id set manually | round-trip + diff | sends all writable fields (no snapshot) |
-| Entity created with `new`, no id | insert `/add` | insert `/add` (unchanged) |
-
-**Migration:** Code that relies on the round-trip refreshing the entity state before save will behave differently. If you need the old behavior, set `TikDefaults.SaveMode = TikSaveMode.FullUpdate` globally or pass `saveMode: TikSaveMode.FullUpdate` per call.
+`Save` no longer round-trips by default — see
+[Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0#save-uses-the-local-snapshot-instead-of-a-round-trip).
 
 ---
 

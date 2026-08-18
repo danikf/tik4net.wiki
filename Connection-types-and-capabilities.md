@@ -73,11 +73,11 @@ set here and silently dropped.
 | `SendTimeout` | `ITikConnection.SendTimeout` | 30 s | all |
 | `Encoding` | `ITikConnection.Encoding` | UTF-8 | all |
 | `DebugEnabled` | `ITikConnection.DebugEnabled` | `null` = transport default | all |
-| `AllowInvalidCertificate` | `ITikTlsConnection` | `false` since 4.0 (was `true`) | `Api`/`ApiSsl`, `Rest`/`RestSsl` |
+| `AllowInvalidCertificate` | `ITikTlsConnection` | `false` since 4.0 | `Api`/`ApiSsl`, `Rest`/`RestSsl` |
 | `CertificateValidationCallback` | `ITikTlsConnection` | `null` | `Api`/`ApiSsl`, `Rest`/`RestSsl` |
 | `RouterMac` | `ITikMacLayerConnection` | `null` (MNDP discovery) | `MacTelnet`, `WinboxCliMac`, `WinboxNativeMac` |
 | `CancellationMode` | `ITikCancellationModeConnection` | `Cooperative` | `Telnet`, `Ssh`, `MacTelnet`, `WinboxCli`, `WinboxCliMac` |
-| `SendTagWithSyncCommand` | `ITikTaggedConnection.SendTagWithSyncCommand` | `true` since 4.0 (was `false`) | `Api`/`ApiSsl` only |
+| `SendTagWithSyncCommand` | `ITikTaggedConnection.SendTagWithSyncCommand` | `true` since 4.0 | `Api`/`ApiSsl` only |
 
 `ApplyTo(ITikConnection)` is the piece that does the applying, and it is public so that satellite
 transport packages (`tik4net.ssh`) can configure their own connection type exactly the way the built-in
@@ -122,11 +122,10 @@ table above reaches every transport listed for it.
 async monitor arrive when the command ends, not as the router produces them.** RouterOS buffers the whole HTTP
 response, so an async `/ping count=20` delivers nothing for 20 seconds and then all 20 replies at once. Give a
 REST monitor an explicit bound, and see [REST connection](REST-connection#listen-and-async-monitors) before
-relying on the timing. Up to and including 4.0.0, `Rest`/`RestSsl` reported no `Listen` at all and every
-`LoadAsync`/`LoadListenAsync`/`ExecuteAsync` threw `TikConnectionCapabilityNotSupportedException`.
+relying on the timing.
 
-² WinBox native was the last transport to get the `Execute*Async` surface, and it awaits the same reader loop
-that dispatches M2 replies by request id — so an async command holds a registration, not a thread. Its
+² WinBox native's `Execute*Async` surface awaits the same reader loop that dispatches M2 replies by request
+id — so an async command holds a registration, not a thread. Its
 `CancelInFlight` covers two cases with different strength, and the **stronger** one is why the flag is here:
 
 * **A streaming window** — torch, ping, scan, traceroute, bandwidth-test — is stopped by sending the window's
@@ -195,11 +194,11 @@ Not a capability flag, but the same kind of question. Two groups:
 On the **binary API** this needs the `.tag` word on every synchronous command, so the router can tell
 which caller a reply belongs to — `SendTagWithSyncCommand` on `ITikTaggedConnection` (there is no plain-
 `ITikConnection` extension method for it). It defaults to `true` since 4.0, so multi-threaded use of one
-`Api`/`ApiSsl` connection needs no setup. Only turn it off if you specifically need the untagged 4.x
-wire format and are not sharing the connection across threads:
+`Api`/`ApiSsl` connection needs no setup. Only turn it off if you specifically need the untagged wire
+format and are not sharing the connection across threads:
 
 ```cs
-((ITikTaggedConnection)connection).SendTagWithSyncCommand = false;   // API only — opts back into the pre-4.0 wire format
+((ITikTaggedConnection)connection).SendTagWithSyncCommand = false;   // API only — opts into the untagged wire format
 ```
 
 Without the tag, concurrent synchronous commands cross-deliver rows between callers. The other

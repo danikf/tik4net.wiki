@@ -277,9 +277,9 @@ GetInterfaceMonitorTrafficSnapshot("ether1")
 ```
 
 The distinction matters because the two shapes disagree about what the command's parameters *mean*: a
-print turns them into a `where` clause, a monitor emits them as the command's own inputs. Before 4.0.x
-these went through the print builder, which kept neither — `/ping` went out as `:put [/ping as-value]`
-and the router answered `failure: resolve failed`.
+print turns them into a `where` clause, a monitor emits them as the command's own inputs. Sending a
+monitor through the print builder keeps neither: `/ping` goes out as `:put [/ping as-value]` and the
+router answers `failure: resolve failed`.
 
 Two consequences worth knowing:
 
@@ -289,7 +289,7 @@ Two consequences worth knowing:
   one.
 * **A monitor that prints text but no record is an error**, whatever the wording. RouterOS answers a bad
   `interface=` with `input does not match any value of interface` and nothing else — a phrase no error
-  classifier matches — so it used to be reported to the caller as success with zero rows. Since a
+  classifier matches, so phrase-matching alone would report it as success with zero rows. Since a
   successful snapshot always prints at least one record, "output with no record" is the signal, and it
   raises `TikCommandTrapException` like the binary API does.
 
@@ -313,8 +313,8 @@ polling** (that's why CLI reports `Listen` but not `Streaming`):
   The bare form is deliberate. `:put` is handed an already-complete array, so RouterOS emits **nothing**
   until the command has finished: measured on 7.23.2, `:put [/ping … count=5 as-value]` produced its
   first byte of data at +4019 ms and all five rows at once, while the same ping unwrapped printed a row
-  every ~1000 ms. So `LoadAsync<ToolPing>(count=20)` used to deliver 0 rows for 20 s and then all 20;
-  it now streams, on all five CLI transports.
+  every ~1000 ms. Wrapped, `LoadAsync<ToolPing>(count=20)` would deliver 0 rows for 20 s and then all 20;
+  bare, it streams, on all five CLI transports.
 
   The output is RouterOS's fixed-width table rather than an as-value line, read **by column offset** —
   a column can be empty (a timed-out ping row carries only `SEQ`, `HOST` and `STATUS`), so splitting on
@@ -405,9 +405,9 @@ path to a URL, with `System.Text.Json` for the body (`RestRequestBuilder`):
 > **"Any other verb" is decided by which method you called, not by the path.** REST cannot tell an action
 > verb from a menu name by looking at the text — `/log/error` and `/ip/address` are the same shape. So a
 > call that expects **no rows back** (`ExecuteNonQuery()`) treats an unrecognised trailing segment as an
-> action and POSTs the path as given; a read keeps the historic meaning and lists it with an implicit
-> `print`. Up to 4.0 the builder was never told which one called it, so `connection.LogError(…)` went out
-> as `GET /rest/log/error` and RouterOS answered `400 no such command`.
+> action and POSTs the path as given; a read keeps the menu meaning and lists it with an implicit
+> `print`. The builder has to be told which one called it — otherwise `connection.LogError(…)` goes out
+> as `GET /rest/log/error` and RouterOS answers `400 no such command`.
 >
 > Note the rule POSTs **the whole path**, rather than splitting the last segment off as a verb. Both give
 > the same URL, but the split is a guess about which segment names the operation — and for `/tool/wol` the

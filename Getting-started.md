@@ -26,8 +26,8 @@ mapper used in this tutorial. You only need the other packages for specific scen
 | `tik4net.ssh` | the `Ssh` transport (separate because of the `Renci.SshNet` dependency) |
 | `tik4net.testing` | unit tests without a live router (`TikFakeConnection`) |
 
-> Up to 4.0 the O/R mapper was published separately — as `tik4net.objects` in the 3.x line, then
-> briefly as `tik4net.entities`. Both are obsolete; see [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0).
+> The O/R mapper ships inside `tik4net` itself. If your project still references `tik4net.objects` or
+> `tik4net.entities`, see [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0).
 
 > **RouterOS setup:** the default `Api` transport needs the API service enabled on the router
 > (`/ip/service` → `api`, TCP port 8728). It is enabled by default on most installs. The `Api`

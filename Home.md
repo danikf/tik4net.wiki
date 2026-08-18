@@ -20,9 +20,8 @@ dotnet add package tik4net.testing    # unit-testing support (TikFakeConnection)
 dotnet add package tik4net.ssh        # SSH transport — separate package because of Renci.SshNet
 ```
 
-> **Coming from 3.x?** The O/R mapper used to live in a separate `tik4net.objects` package.
-> Since 4.0 it ships inside `tik4net` — remove the old reference.
-> See [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0).
+> **Coming from 3.x?** The O/R mapper ships inside `tik4net` — remove any separate `tik4net.objects`
+> reference. See [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0).
 
 ## Quick start — read the router identity
 

@@ -159,6 +159,22 @@ Reads are unchanged: a `print` / `get` that matches nothing still throws `TikNoS
 because there the empty answer really does mean "no such item". Only the verb distinguishes the two
 cases — the response is identical — so tik4net decides on the verb, the same way on every transport.
 
+### `Save` uses the local snapshot instead of a round-trip
+
+In 3.x, `Save` always performed a `LoadById` round-trip before the `/set` call to compute the diff. In
+4.0 it diffs against the snapshot the entity already carries. The observable difference:
+
+| Scenario | 3.x | 4.0 |
+|---|---|---|
+| Entity loaded via `Load*`, one field changed | round-trip + sends 1 field | no round-trip, sends 1 field |
+| Entity loaded via `Load*`, nothing changed | round-trip + sends 0 fields (no-op `/set`) | no round-trip, no API call |
+| Entity created with `new` and id set manually | round-trip + diff | sends all writable fields (no snapshot) |
+| Entity created with `new`, no id | insert `/add` | insert `/add` (unchanged) |
+
+Code that relied on the round-trip refreshing entity state before the save behaves differently. To keep
+the 3.x behaviour, set `TikDefaults.SaveMode = TikSaveMode.FullUpdate` globally, or pass
+`saveMode: TikSaveMode.FullUpdate` per call. See [Change tracking](Change-tracking) for the modes.
+
 ## Breaking changes in your source
 
 ### Every writable `bool` on an entity is now `bool?`

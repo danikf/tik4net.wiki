@@ -110,10 +110,7 @@ for you:
   `TikConnectionLoginException`, so existing catch blocks are unaffected), carrying the router's own
   wording in `RouterMessage`.
 
-Up to and including 4.0.0 this refusal was not recognised at all: the login sat waiting for a shell
-prompt that was never coming and failed after the full `ConnectTimeout` with a message about *our*
-timeout rather than about the router's answer. If you are reading an old log, that is what a refused
-MAC-Telnet login looked like. Full measurement and the diagnostic trace channel:
+Full measurement and the diagnostic trace channel:
 [WinBox CLI connection](WinBox-CLI-connection#transient-login-refusals-are-retried-automatically).
 
 ## Connection reuse and concurrency

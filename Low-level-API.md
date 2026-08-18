@@ -74,14 +74,13 @@ foreach(ITikSentence sentence in result)
     throw new NotImplementedException("Unknown sentence type");
 }
 ```
-## `CallCommandAsync` is gone
+## Asynchronous low-level commands
 
-The low-level asynchronous entry point — `connection.CallCommandAsync(rows, tag, callback)` — is
-**removed as of 4.0**. It handed back a `System.Threading.Thread`, which a caller could neither await,
-nor cancel meaningfully, nor observe a failure on; the only way to stop it was to know the `tag` you
-passed in and call `CancelAsyncCommand` with it. No `Thread` appears in any public tik4net signature now.
+There is no `connection.CallCommandAsync(rows, tag, callback)`, and no `System.Threading.Thread` in any
+public tik4net signature — see [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0#callcommandasync-is-gone)
+if you are porting code that used it.
 
-Two replacements, depending on what you want:
+Two entry points, depending on what you want:
 
 ```cs
 // a command that keeps producing rows (torch, listen, monitor) — the callback form
@@ -95,8 +94,8 @@ IList<ITikReSentence> rows = await connection.CreateCommand("/ip/address/print")
     .ExecuteListAsync(cancellationToken);
 ```
 
-`ExecuteAsync` is exactly what `CallCommandAsync` was being used to build, and it works on every transport
-that reports [`Listen`](Connection-types-and-capabilities#capabilities) rather than on the binary API alone.
+`ExecuteAsync` works on every transport that reports
+[`Listen`](Connection-types-and-capabilities#capabilities), not on the binary API alone.
 The awaitable form is gated on [`AsyncCommands`](ADO.NET-like-API#task-based-commands-executeasync), which
 every shipped transport reports.
 

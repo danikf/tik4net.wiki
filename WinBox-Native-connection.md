@@ -475,7 +475,7 @@ router's log. Full measurement and the diagnostic trace channel:
 
 ## Capability
 
-CRUD, **Listen**, **Safe Mode**, and — since 4.0 — the **Task-based command surface** with a working
+CRUD, **Listen**, **Safe Mode**, and the **Task-based command surface** with a working
 mid-command cancel: native reports `Crud | Listen | SafeMode | AsyncCommands | CancelInFlight`. So the
 callback-based async APIs work in addition to the synchronous CRUD ones, `SafeModeTake()` /
 `SafeModeRelease()` are available via the native M2 `toggleSafeMode` commands (**no in-place
@@ -550,7 +550,7 @@ moment.
 
 The native transport multiplexes the M2 channel: every request carries a request id that the router
 echoes back, so a single reader dispatches each reply to the caller that is waiting for it. In practice
-that means **a running monitor no longer blocks CRUD calls on other threads** — the poll loop and your
+that means **a running monitor does not block CRUD calls on other threads** — the poll loop and your
 `LoadAll`/`Save` share the connection instead of queueing behind one another.
 
 ```cs
@@ -564,11 +564,10 @@ What this does **not** change: a single logical operation is not made faster. Re
 resolution still issue their follow-up requests in sequence, because each one depends on the previous
 reply. The gain is concurrency between independent operations, not within one.
 
-> The MAC variant ([WinBox Native MAC](WinBox-Native-MAC-connection)) multiplexes too, since 4.0. It was
-> serialized at first — the concern being that its MAC layer interleaves ACK/keepalive traffic with reads —
-> but the sends were already serialized by a lock, and what actually needed fixing was one level down: the
-> MAC layer tracked a single unacknowledged packet for retransmission, which is only enough while one
-> request is in flight at a time.
+> The MAC variant ([WinBox Native MAC](WinBox-Native-MAC-connection)) multiplexes too. Its MAC layer
+> interleaves ACK/keepalive traffic with reads, so it queues unacknowledged packets for retransmission
+> rather than tracking a single one — a single slot is only enough while one request is in flight at a
+> time.
 
 > Note: a few monitor windows label fields differently from the API (e.g. `/ping` takes `address` where
 > WinBox calls it *Ping To*). tik4net ships these aliases, but an exotic monitor may still need a
@@ -579,10 +578,10 @@ reply. The gain is concurrency between independent operations, not within one.
 WinBox stores an address *range* (a start and an end address) where the API shows one text value, so the
 transport has to render that pair back the way RouterOS itself does: a single host is bare
 (`192.0.2.74`, never `/32`), an aligned block is CIDR (`192.0.2.0/24`), and anything else is a span
-(`192.0.2.10-192.0.2.20`). All three forms are accepted on write. Before 4.0 this was wrong in both
-directions on optional fields — every firewall address read back with a nonsense prefix, and a written
-one was **dropped by the router**, leaving a rule that matched everything — so if you built a workaround
-for either, remove it. Values are now asserted against the binary API by the test suite.
+(`192.0.2.10-192.0.2.20`). All three forms are accepted on write, on optional fields included, and the
+values are asserted against the binary API by the test suite. If you carry a workaround for firewall
+addresses reading back with a nonsense prefix, or for a written one being dropped by the router, remove
+it.
 
 ## Native vs. WinBox CLI — which to use?
 

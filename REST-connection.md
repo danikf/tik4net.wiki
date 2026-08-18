@@ -161,12 +161,7 @@ bool hasCancel   = conn.Supports(TikConnectionCapability.CancelInFlight); // tru
 bool hasSafeMode = conn.Supports(TikConnectionCapability.SafeMode);       // false
 ```
 
-> **New.** Up to and including 4.0.0, REST reported no `Listen`, and `LoadAsync`,
-> `LoadListenAsync` and `ExecuteAsync` all threw `TikConnectionCapabilityNotSupportedException`. They now
-> work. Nothing that used to work behaves differently — this only removes a refusal.
-
-> **New.** `AsyncCommands` and `CancelInFlight` are new too, and REST is the first transport to report either.
-> Both only add — no synchronous behaviour changed.
+> REST is the first transport to report `AsyncCommands` and `CancelInFlight`.
 
 ## Listen and async monitors
 
@@ -219,8 +214,8 @@ var snapshot = connection.GetInterfaceMonitorTrafficSnapshot("ether1"); // POST 
 > until the router's 60 s timeout. The shipped entity helpers above always send it. (The *async* path adds
 > the bound for you: `once`, or `count=1`/`duration=…` for the verbs that reject `once`.)
 
-*(Before 4.0.x these went out as `POST /rest/ping/print` and RouterOS answered `400 no such command`;
-the path of a monitor command is the endpoint, there is no `print` under it.)*
+*(The path of a monitor command is the endpoint itself — there is no `print` under it, and
+`POST /rest/ping/print` is answered `400 no such command`.)*
 
 The same page also documents a hard **60-second server-side timeout** that applies to *any* request:
 
@@ -311,9 +306,9 @@ group, radius` — so a row can be attributed to a *host*, never to a process or
 * **Action commands run with `ExecuteNonQuery()` are POSTed to the path as given.** REST has no way to tell
   an action verb from a menu name by looking at the path — `/log/error` and `/ip/address` are the same shape
   — so the request builder takes it from the method you called: a call that expects no rows back is an
-  action. That is what makes `connection.LogError(…)` work over REST (up to 4.0 it went out as
-  `GET /rest/log/error`, which the router answers `400 no such command`). Reads are unaffected: a path with
-  no recognised verb is still listed with an implicit `print`.
+  action. That is what makes `connection.LogError(…)` work over REST; sent as `GET /rest/log/error` the
+  router answers `400 no such command`. Reads are unaffected: a path with no recognised verb is listed
+  with an implicit `print`.
 
 ## See also
 

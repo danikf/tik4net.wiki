@@ -28,12 +28,10 @@ using (var connection = ConnectionFactory.CreateConnection(TikConnectionType.Api
 }
 ```
 
-## Why `Api_v2` / `ApiSsl_v2` are obsolete
+## There is no `Api_v2` / `ApiSsl_v2`
 
-Earlier tik4net versions exposed separate `Api_v2` / `ApiSsl_v2` constants for the 6.43+ login. The login
-process has been unified (see [History](History) for when), so those constants are **obsolete and removed
-from use** — `Api` / `ApiSsl` handle both. Replace any `Api_v2` / `ApiSsl_v2` in old code with
-`Api` / `ApiSsl`.
+`Api` / `ApiSsl` negotiate both login forms themselves, so there is one constant per transport and no
+separate 6.43+ variant. Code carrying `Api_v2` / `ApiSsl_v2` should use `Api` / `ApiSsl` instead.
 
 ## See also
 

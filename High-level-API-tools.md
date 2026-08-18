@@ -38,8 +38,8 @@ check the conventions for you, so a mistake in the attributes fails the build ra
 
 ---
 
-> **Removed in 4.0:** the two WinForms helpers, `tik4net.entitygenerator.exe` (parsed a live router) and
-> `tik4net.entityWikiImporter.exe` (parsed MikroTik wiki HTML). They emitted the pre-4.0 conventions —
-> notably a non-nullable `bool`/`int` carrying the router's default, which the mapper now rejects — and
-> the wiki HTML they scraped has since moved to help.mikrotik.com. They are no longer built, and the
-> release zip that carried them is gone. Earlier releases still have it if you need the old binaries.
+> **Looking for `tik4net.entitygenerator.exe` / `tik4net.entityWikiImporter.exe`?** The two WinForms
+> helpers are not part of tik4net — they emit conventions the mapper rejects (notably a non-nullable
+> `bool`/`int` carrying the router's default). Write entities by hand against
+> [custom entities](High-level-API-custom-entities), or use the repository's `entity-generator` skill,
+> which scaffolds from a live router over any transport.

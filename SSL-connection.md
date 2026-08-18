@@ -50,7 +50,7 @@ shared with the [REST](REST-connection) `RestSsl` transport:
 
 * **`AllowInvalidCertificate`** (`bool`, default `false` since 4.0) — the default applies standard OS
   chain and hostname validation, so the connection fails unless the certificate is trusted. Set it to
-  `true` to accept any server certificate instead (matches tik4net's pre-4.0 default behavior).
+  `true` to accept any server certificate instead.
 * **`CertificateValidationCallback`** (`RemoteCertificateValidationCallback`) — an optional custom
   validation delegate. When set, it takes full control of the decision and `AllowInvalidCertificate`
   is ignored. Use this for certificate pinning or trusting a private CA without installing it into
@@ -79,10 +79,9 @@ using var connection = setup.CreateApiSslConnection(); // or CreateApiSslConnect
 > reaching them on a connection you already hold means casting it — `if (conn is ITikTlsConnection tls)`
 > — which is exactly what `TikConnectionSetup.ApplyTo` does for you.
 
-The default flipped in 4.0: through 3.x, `AllowInvalidCertificate` defaulted to `true` (accept-all); since
-4.0 it defaults to `false` (standard OS validation). Code that relied on the old accept-all default and
-talks to a router with a self-signed certificate needs `AllowInvalidCertificate = true` added explicitly
-— see [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0).
+Code carried over from 3.x, where the default was accept-all, needs `AllowInvalidCertificate = true`
+added explicitly to keep talking to a router with a self-signed certificate — see
+[Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0).
 
 ## Notes
 

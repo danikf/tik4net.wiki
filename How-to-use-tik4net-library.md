@@ -73,7 +73,7 @@ It can also be used **from several threads at once**. The router correlates a re
 for it — is set. It defaults to `true` since 4.0, so multi-threaded use needs no setup:
 
 ```cs
-((ITikTaggedConnection)connection).SendTagWithSyncCommand = false;   // opt back into the pre-4.0, untagged wire format
+((ITikTaggedConnection)connection).SendTagWithSyncCommand = false;   // opt into the untagged wire format
 ```
 
 **Without the tag, concurrent synchronous commands cross-deliver rows between callers** — you get a

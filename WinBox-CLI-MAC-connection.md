@@ -156,11 +156,10 @@ window plus a fresh EC-SRP5 login) instead of failing. You do not need a keepali
 should not build one — inventing idle traffic was measured four different ways on a MAC console and
 every one of them made the session die sooner.
 
-Shorter quiet stretches are safe as of 4.0. Until then a console could also be lost *below* the 30 s
-window whenever RouterOS wrote to it unprompted — a logged event, or a [Safe Mode](Safe-Mode) rollback
-on a different connection — because the MAC layer expects every such write to be acknowledged and
-nothing was reading the socket between commands. The connection now services itself while idle, and a
-Safe Mode rollback that used to cost the held console ~4.3 s every time no longer disturbs it.
+Shorter quiet stretches are safe. The MAC layer expects every unprompted router write to be
+acknowledged — a logged event, or a [Safe Mode](Safe-Mode) rollback on a different connection — so the
+connection services itself while idle rather than leaving the socket unread between commands. A Safe
+Mode rollback therefore does not disturb a held console.
 
 ```cs
 var setup = new TikConnectionSetup("192.168.4.1", "admin", "");
@@ -196,9 +195,7 @@ Three things to know about it:
   read is ~193 ms here against ~216 ms over the TCP [WinBox CLI](WinBox-CLI-connection); opening the
   connection is ~1 s either way *provided* `RouterMac` is set, because MNDP discovery otherwise adds up
   to 5 s. Prefer TCP when an IP route is available — it needs no MAC-layer server and no discovery — but
-  not on the assumption that commands are slower over MAC. (Until 4.0 they were, by about 25×: the
-  channel reported "data available" for every ACK and PING, and each false positive cost a full 5 s
-  frame timeout.)
+  not on the assumption that commands are slower over MAC.
 * **The MAC layer underneath is a single cumulative byte stream** with per-packet ACKs and oldest-first retransmission — shared with [MAC-Telnet](MAC-Telnet-connection#protocol-details-worth-knowing) and [WinBox Native MAC](WinBox-Native-MAC-connection), and worth reading about there, because it explains both the per-frame cost and why one lost datagram holds up everything behind it. Because the acknowledgement is cumulative, nothing sent past an unacknowledged packet can be processed either, so as of 4.0 the terminal stops its background polling while the stream is blocked and resumes the moment the router catches up — your command still goes out as issued.
 * Requires RouterOS 6.43+ (EC-SRP5). The MAC transport does not implement the legacy MD5 path.
 

@@ -180,14 +180,12 @@ Understanding the router-side model explains the edge cases you will meet:
   longer — a few minutes. So a `Close()` followed immediately by a read on another connection can still
   see the un-rolled-back state; poll for the change to disappear rather than assuming it is gone.
 * **The rollback reaches other sessions, not just the owner's.** It is a router-wide operation, and
-  RouterOS announces it on any console that is open at the time. That is harmless in itself, but before
-  4.0 it cost a
+  RouterOS announces it on any console that is open at the time. That is harmless to your code: a
   [WinBox-CLI-MAC](WinBox-CLI-MAC-connection#dropped-sessions-and-automatic-reconnect) console held on a
-  *different* connection its session, every time (5 of 5 on RouterOS 7.23.2), because the announcement
-  went unacknowledged on a carrier that requires acknowledgement. That connection now services itself
-  while idle and is unaffected; on older versions tik4net recovered it anyway, at a cost of ~4.3 s. The
-  delay above is what made it confusing to diagnose: the console died a couple of seconds *after* the
-  connection that caused it closed, so the operation that appeared to fail was an unrelated later one.
+  *different* connection services itself while idle, so it acknowledges the announcement on a carrier
+  that requires acknowledgement and keeps its session. Worth knowing when diagnosing by hand, because the
+  delay above makes the effect land late: a console dies a couple of seconds *after* the connection that
+  caused it closed, so the operation that appears to fail is an unrelated later one.
 * **The lock can linger after a drop — the key gotcha.** When the owning session disconnects *without*
   releasing, RouterOS rolls the changes back but may keep the **lock itself held by that now-dead session** until
   the timeout expires. A new connection then sees `enabled=true` and gets
