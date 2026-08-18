@@ -66,13 +66,13 @@ Attribute to mark object property as readable/writable from/to mikrotik router. 
     public class Log
     {
         [TikProperty(".id", IsReadOnly = true, IsMandatory = true)]
-        public string Id { get; private set; }
+        public string? Id { get; private set; }
 
         [TikProperty("message", IsReadOnly = true, IsMandatory = true)]
-        public string Message { get; private set; }
+        public string? Message { get; private set; }
 
         [TikProperty("time", IsReadOnly = true, IsMandatory = true)]
-        public string Time { get; private set; }
+        public string? Time { get; private set; }
        
         // ...
 ```
@@ -95,6 +95,12 @@ NOTE2: Many mikrotik fields seams to be typed (time, MAC, ...) but finally suppo
 
 Every one of these can also be used as its **nullable** form (`int?`, `DateTime?`, …), which is what you
 want for any writable property that carries a router default — see the rules above.
+
+**`string` properties are declared `string?`.** The library builds with nullable reference types enabled,
+and a reference-typed field is genuinely optional: a partial `.proplist` load, an entity built through
+its parameterless constructor, or a field the router simply didn't send all leave the property unset.
+Value-typed properties (`bool?`, `int`, enums) already say this through their own type and need no `?`
+beyond what the rules above call for.
 
 ### DateTime
 

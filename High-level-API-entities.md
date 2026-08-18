@@ -14,12 +14,16 @@ C# entity: **tik4net.Objects.Interface.Interface**
 ```cs
 public class Interface
 {
-  public string Id { get; private set; }
-  public string Name { get; set; }
-  public string Type { get; set; }
-  public string Mtu { get; set; }
+  public string? Id { get; private set; }
+  public string? Name { get; set; }
+  public string? Type { get; set; }
+  public string? Mtu { get; set; }
 }
 ```
+
+Properties are declared `string?` (nullable): a RouterOS record only carries the fields the router
+actually sent, and the mapper builds entities through a parameterless constructor, so a property can be
+unset at the point you read it.
 
 To enable O/R mapper functionality we must tell engine names of the fields corresponding to our properties. We have to tell API url as well. So - we have to decorate our entity with attributes:
 ```cs
@@ -27,10 +31,10 @@ To enable O/R mapper functionality we must tell engine names of the fields corre
 public class Interface
 {
     [TikProperty(".id", IsReadOnly = true, IsMandatory = true)]
-    public string Id { get; private set; }
+    public string? Id { get; private set; }
 
     [TikProperty("name", IsMandatory = true)]
-    public string Name { get; set; }
+    public string? Name { get; set; }
  
    // ...
 }
