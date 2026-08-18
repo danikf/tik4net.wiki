@@ -1,5 +1,82 @@
 # Version history
 
+## 4.0.0-alpha3 (2026-08)
+
+The Track D release: the connection surface settles into its 4.0 shape, and two defaults flip.
+**Read [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0) before installing** — the two
+default changes alter what a working 3.x program does without stopping the compiler.
+
+### ⚠️ Behaviour changes at run time
+
+* **An invalid TLS certificate is now rejected.** `AllowInvalidCertificate` defaults to `false`
+  (was `true`) on API-SSL and REST-SSL. A RouterOS device normally presents a self-signed
+  certificate, so a connection that opened in 3.x can now fail with a TLS error. Ask for
+  "encrypted but unauthenticated" explicitly, or pin the certificate with
+  `CertificateValidationCallback`.
+* **Synchronous commands are tagged.** `SendTagWithSyncCommand` defaults to `true` (was `false`)
+  on the binary API. Every command, login included, carries a `.tag`. This is what makes one
+  connection usable from several threads. If you script a fake RouterOS in your own tests,
+  **echo the tag back**.
+* **`ExecuteScalar` on a command that returns nothing** throws the new
+  `TikCommandEmptyResponseException` instead of `TikNoSuchItemException`. It does *not* derive from
+  `TikNoSuchItemException`, because after a write an empty answer means success, not "not found".
+
+### ⚠️ Breaking changes in your source
+
+* **One entry point.** `TikConnectionSetup` configures every transport; `ConnectionFactory` is a
+  shim over the same registry. Options are applied in one place, and a transport declares what it
+  can honour by implementing `ITikTlsConnection` / `ITikMacLayerConnection` /
+  `ITikCancellationModeConnection`. No option is set and quietly dropped. `ConnectTimeout` moved
+  onto `ITikConnection`; `ReceiveTimeout`, `SendTimeout`, `Encoding`, `SendTagWithSyncCommand`,
+  `DebugEnabled` and `RouterMac` now have a home.
+* **`ITikConnection` is lifecycle and command factory, and nothing else.** Four members moved to
+  facet interfaces: `CallCommandSync` → `ITikRawSentenceConnection`, the Safe Mode methods →
+  `ITikSafeModeConnection`, `SendTagWithSyncCommand` → `ITikTaggedConnection`. Extension methods
+  keep `conn.CallCommandSync(…)` and the Safe Mode calls compiling. `CallCommandAsync` (the
+  `Thread`-returning one) is **removed** — no `System.Threading.Thread` appears in any public
+  signature now.
+* **Nullable reference types are on** across all four shipping projects, and every mapped
+  reference-typed entity property is `string?`. Every writable `bool` is `bool?`, as are the
+  numeric and enum properties that carry a router default — `null` means "the router decides",
+  which a non-nullable `bool` could not express.
+* **`TikConnectionType.Api_v2` / `ApiSsl_v2` are gone.** They were `[Obsolete(error: true)]`, so
+  no source could name them.
+* **Three `Interface` properties are read-only** (`Type`, `MacAddress`, `FastPath`) — `/interface
+  set` does not accept them. `L2Mtu` was added, which it does.
+
+### New
+
+* **The packages multi-target `netstandard2.0;net8.0`.** netstandard2.0 stays for Unity, Xamarin
+  and .NET Framework reach; the net8.0 leg is where the modern surface lives.
+* **Streaming reads as `IAsyncEnumerable<ITikReSentence>`** (net8.0 only) — `await foreach` over a
+  live monitor, with real cancellation.
+* **Async CRUD on the O/R mapper** — the same rules, awaited, not a second mapper.
+* **Async and cancellation across every transport** — the CLI, REST, MAC and WinBox families no
+  longer hold a thread while waiting on the router, and a cancel actually cancels.
+* **One sample application** on net8.0, replacing the three old demo projects. The two WinForms
+  entity generators are gone; scaffolding entities is now the `entity-generator` agent skill.
+
+### Fixed
+
+Roughly a hundred defects found by running the full suite over all eleven transports. The ones
+worth naming:
+
+* **Safe Mode was broken on every CLI transport**, and a timed-out CLI read reported its partial
+  output as success. A truncated read now throws, and a timeout says what the other side sent.
+* **Monitor / `listen` reads** were broken on every transport but the binary API, each in its own
+  way — the command sent, the four-second cut-off, and the capability gate that made ten of eleven
+  transports skip the test rather than run it.
+* **WinBox Native** decodes what it reads: durations, ages, epochs, MAC addresses, signed and
+  unsigned numerics, list families, compound list elements, and one M2 key that carries two fields.
+  Action verbs now send their arguments; 86 paths that were never asked about are mapped.
+* **REST** could not tell an action verb from a menu name; an address is not a string, and IPv6 is
+  its own field type.
+* **MAC-layer transports** service their socket between commands, bind to the NIC they name in the
+  packet, and reconnect when the router logs the console out.
+* **Certificate validation** is wired into API-SSL and REST-SSL; connect and receive are bounded on
+  every transport.
+* Enum mapping is ~5× faster — the tables are built once per type.
+
 ## 4.0.0-alpha2 (2026-07)
 
 ### ⚠️ Packaging change
