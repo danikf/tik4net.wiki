@@ -1,5 +1,11 @@
 # Version history
 
+> ⚠️ **4.0 has not shipped yet.** The 4.0.0 line is in prerelease — the published packages are
+> `4.0.0-alpha`, `-alpha2`, `-alpha3`, … and at least one further prerelease is expected before
+> 4.0.0 stable. Behaviour and public API may still change between prereleases, and the non-API
+> transports are previews. Coming from 3.x? Start at
+> [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0).
+
 ## 4.0.0-alpha3 (2026-08)
 
 The Track D release: the connection surface settles into its 4.0 shape, and two defaults flip.
@@ -95,57 +101,36 @@ worth naming:
 First public release of the 4.x line. All packages published on [NuGet.org](https://www.nuget.org/profiles/danikf): `tik4net`, `tik4net.entities`, `tik4net.ssh`, `tik4net.testing`, `tik4net.mcp`.
 
 ### New transports
-All new transports implement the same `ITikConnection` / `LoadAll<T>()` / `Save<T>()` interface:
-- **REST / REST-SSL** (`Rest`, `RestSsl`) — HTTP REST API, requires RouterOS 7.1+
-- **Telnet** (`Telnet`) — plain-text CLI over TCP 23
-- **MAC-Telnet** (`MacTelnet`) — encrypted CLI over UDP 20561, no IP route needed (EC-SRP5 auth)
-- **WinBox CLI** (`WinboxCli`) — encrypted WinBox terminal over TCP 8291 (EC-SRP5 + AES)
-- **WinBox CLI over MAC** (`WinboxCliMac`) — same but over the MAC layer (UDP 20561)
-- **WinBox Native** (`WinboxNative`) — structured M2 CRUD over TCP 8291, no terminal (alpha ⚠️)
-- **WinBox Native over MAC** (`WinboxNativeMac`) — native M2 over the MAC layer (alpha ⚠️)
-- **SSH** (`Ssh`, in separate `tik4net.ssh` package) — encrypted CLI over TCP 22 via SSH PTY
+All new transports implement the same `ITikConnection` / `LoadAll<T>()` / `Save<T>()` interface, and all are
+_alpha previews_ — see [Connection types & capabilities](Connection-types-and-capabilities):
+- **[REST / REST-SSL](REST-connection)** (`Rest`, `RestSsl`) — HTTP REST API, requires RouterOS 7.1+
+- **[Telnet](Telnet-connection)** (`Telnet`) — plain-text CLI over TCP 23
+- **[MAC-Telnet](MAC-Telnet-connection)** (`MacTelnet`) — encrypted CLI over UDP 20561, no IP route needed (EC-SRP5 auth)
+- **[WinBox CLI](WinBox-CLI-connection)** (`WinboxCli`) — encrypted WinBox terminal over TCP 8291 (EC-SRP5 + AES)
+- **[WinBox CLI over MAC](WinBox-CLI-MAC-connection)** (`WinboxCliMac`) — same but over the MAC layer (UDP 20561)
+- **[WinBox Native](WinBox-Native-connection)** (`WinboxNative`) — structured M2 CRUD over TCP 8291, no terminal
+- **[WinBox Native over MAC](WinBox-Native-MAC-connection)** (`WinboxNativeMac`) — native M2 over the MAC layer
+- **[SSH](SSH-connection)** (`Ssh`, in separate `tik4net.ssh` package) — encrypted CLI over TCP 22 via SSH PTY
 
 ### New features
-- **Change tracking** — `Save<T>()` diffs against the load-time snapshot; only changed fields sent
-- **Safe Mode** — `SafeModeTake()` / `SafeModeRelease()` / `SafeModeUnroll()` with auto-rollback on disconnect
+- **[Change tracking](Change-tracking)** — automatic snapshot on every `Load*`; `Save<T>()` sends only the changed
+  fields, and a no-op save skips the call entirely. New types: `TikChangeTracker`, `TikSnapshot`, `TikDefaults`,
+  `TikSaveMode`; new extension `connection.ChangeTracker()`.
+- **[Safe Mode](Safe-Mode)** — `SafeModeTake()` / `SafeModeRelease()` / `SafeModeUnroll()` with auto-rollback on disconnect, across API / CLI / WinBox transports
 - **Streaming monitors** — `ExecuteAsync` / `LoadListenAsync` for live data (WinBox Native; listen poll+diff on CLI transports)
 - **`TikConnectionSetup`** — unified connection configuration builder
-- **Connection capability model** — `connection.Supports(TikConnectionCapability.Listen)` etc.
-- **Raw command pass-through** — `CreateRawCommand` for commands outside the O/R mapper
-- **WinBox GUI-name addressing** — address entities by WinBox display name on `WinboxNative`
-- **MCP server tool** (`tik4net.mcp`) — run any command over any transport from an AI assistant
+- **Connection capability model** — `TikConnectionCapability` flags plus `Supports` / `Require`; an unsupported feature fails closed with `TikConnectionCapabilityNotSupportedException`
+- **Raw command pass-through** — `connection.CreateRawCommand(raw)` sends a payload in the transport's own dialect. See [Command translation](Command-translation-on-non-API-transports#raw-command-pass-through-createrawcommand)
+- **WinBox GUI-name addressing** — opt-in `connection.UseGuiNames = true`, plus `PathAlias(apiPath, winboxMenuPath)`
+  to map a whole path by the labels WinBox shows (upgrade-safe, unlike the numeric `PathOverride`).
+  See [Session mappings](WinBox-Native-connection#session-mappings)
+- **[MCP server](MCP-server)** (`tik4net.mcp`) — run any command over any transport from an AI assistant
 
-### Breaking changes (from 3.6)
+### ⚠️ Breaking changes (from 3.6)
+- **`Save` defaults to `TikSaveMode.OnlyChanges`** — it diffs against a local snapshot instead of performing a `LoadById` round-trip. An entity not loaded via `Load*` has no snapshot and is sent in full. To restore the 3.x behaviour globally: `TikDefaults.SaveMode = TikSaveMode.FullUpdate;` See [Change tracking](Change-tracking)
 - **Exception hierarchy unified** — `TikCommandException` subtypes restructured; review `catch` blocks on specific subtypes
 - **SSH is now a satellite package** — add `tik4net.ssh` and call `Tik4NetSsh.Register()` at startup
 - **`TikConnectionType.Api_v2` / `ApiSsl_v2`** — still `[Obsolete(error)]` as in 3.6; no action needed unless you haven't migrated yet
-
----
-
-## 4.0.0 (in development)
-
-### ⚠️ Breaking changes
-* **`Save` default mode changed to `OnlyChanges`** — `Save` now diffs against a local snapshot instead of performing a `LoadById` round-trip. Entities not loaded via `Load*` are sent in full. To restore 3.x behavior globally: `TikDefaults.SaveMode = TikSaveMode.FullUpdate;` See [Change tracking](Change-tracking).
-
-### New features
-* **[Change tracking](Change-tracking)** — automatic snapshot on all `Load*` calls; `Save` sends only changed fields; no-op saves skip the API call. New types: `TikChangeTracker`, `TikSnapshot`, `TikDefaults`, `TikSaveMode`. New extension: `connection.ChangeTracker()`.
-* **New transports behind the same `ITikConnection`** (all _alpha preview_ — see [Connection types & capabilities](Connection-types-and-capabilities)):
-  * [REST](REST-connection) (`Rest` / `RestSsl`, RouterOS 7.1+)
-  * [Telnet](Telnet-connection) (`Telnet`, TCP 23)
-  * [SSH](SSH-connection) (`Ssh`, TCP 22 — satellite package `tik4net.ssh`)
-  * [MAC-Telnet](MAC-Telnet-connection) (`MacTelnet`, Layer-2 UDP 20561)
-  * [WinBox CLI](WinBox-CLI-connection) (`WinboxCli`) and [over MAC](WinBox-CLI-MAC-connection) (`WinboxCliMac`)
-  * [WinBox Native M2](WinBox-Native-connection) (`WinboxNative`) and [over MAC](WinBox-Native-MAC-connection) (`WinboxNativeMac`)
-* **[Safe Mode](Safe-Mode)** — `SafeModeTake()` / `SafeModeRelease()` / `SafeModeUnroll()` with automatic rollback-on-disconnect, across API / CLI / WinBox transports.
-* **Capability model** — `TikConnectionCapability` flags + `Supports` / `Require`; unsupported features fail closed with `TikConnectionCapabilityNotSupportedException`.
-* **Raw command pass-through** — `connection.CreateRawCommand(raw)` sends a payload in the transport's own dialect. See [Command translation](Command-translation-on-non-API-transports#raw-command-pass-through-createrawcommand).
-* **WinBox Native addressing by GUI names** — opt-in `connection.UseGuiNames = true`, plus
-  `PathAlias(apiPath, winboxMenuPath)` to map a whole path by the labels WinBox shows (upgrade-safe, unlike
-  the numeric `PathOverride`). See [Session mappings](WinBox-Native-connection#session-mappings).
-* **[MCP server](MCP-server)** — drive any command over any transport from an AI assistant.
-
-> ⚠️ The non-API transports are **alpha previews** and the whole 4.0.0 line is still in development —
-> behaviour and API may change before release.
 
 ---
 
