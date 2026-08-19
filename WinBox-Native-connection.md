@@ -436,14 +436,14 @@ for an override.
 * **A field RouterOS has and no WinBox window does** — `/routing/ospf/instance` `use-dn` is the worked
   example. It has no M2 key to be written on, so native refuses it by name. Set it over the
   [API](SSL-connection) or a [CLI transport](WinBox-CLI-connection).
-* **Some values still read back in a form the API spells differently** — the path and the field names are
-  right, the value's *rendering* is not. Measured on RouterOS 7.23.2 across 26 tables, and all of it comes
-  down to a few missing decoders: a duration arrives as raw seconds where the API prints `0s` / `5m` / `1w`
-  (`interim-update`, `cache-max-ttl`, `dpd-interval`, …), a MAC as undelimited hex on windows that do not
-  type it as one (`/ip/arp`, `/ip/neighbor`, `/interface/ethernet`), a `0` or `4294967295` where the API
-  prints a word (`disabled`, `unlimited`, `none`, `all`), an empty list as `[]`, a flag set in a different
-  order, and a date as a unix stamp (`/system/clock`, `/certificate`). Read those fields over the
-  [API](SSL-connection) meanwhile. `Docs/protocol-coverage.md` lists the measured set.
+* **Three values read back in a form the API spells differently**, and on two of them the API is the side
+  that knows less: `/routing/table` `fib` (a valueless presence flag over the API, which the mapper can only
+  read as `false`; native reads the router's own bool), `/system/ntp/client` `system-offset` (whole
+  milliseconds on the wire against the API's fractions, and it drifts), and `/interface/ethernet`
+  `auto-negotiation` (the LINK's live state against the SETTING — two fields, one label). The rendering
+  gaps the first audit found across 26 tables — durations as raw seconds, undelimited MACs, `0` and
+  `4294967295` where the API prints a word, dates as unix stamps — are decoded now. `Docs/protocol-coverage.md`
+  carries the measured set.
 * **Exotic tables / verbs** the built-in text bridge doesn't cover — add a
   [session mapping](#session-mappings) (`PathAlias` first, the numeric overrides as a fallback), or fall
   back to [WinBox CLI](WinBox-CLI-connection), which accepts any command the router's CLI does.
@@ -463,6 +463,14 @@ API/CLI transports**, so existing error-handling code keeps working:
 | missing plugin / path the router refuses | `TikNoSuchCommandException` |
 | path this transport cannot address (no handler mapping) | `TikPathNotMappedException` (a `TikNoSuchCommandException`) |
 | other M2 errors | `TikCommandTrapException` (message includes the router's error string) — the same generic fallback as the API/CLI/REST transports |
+
+One case is ours rather than the router's, and it is deliberately loud. A **duration written to a `.jg`
+`interval` field** is converted to the count of `1/scale`-second units the wire carries, and all three of
+RouterOS's spellings are accepted: `5m`, `1w2d3h`, `500ms`; the clock form `00:05:00` or `1d 00:05:00`
+(what `/system/scheduler` prints for `interval` and `/ip/hotspot/user` for `limit-uptime`); and a bare
+number, meaning seconds. Anything else raises `WinboxFieldResolutionException` naming the field and the
+accepted forms. It is not passed through as text: text on a numeric key is a message the router **accepts,
+answers with success, and ignores** — a write that reports it worked and changed nothing.
 
 ## Transient login refusals are retried automatically
 
