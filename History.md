@@ -1,10 +1,27 @@
 # Version history
 
 > ⚠️ **4.0 has not shipped yet.** The 4.0.0 line is in prerelease — the published packages are
-> `4.0.0-alpha`, `-alpha2`, `-alpha3`, … and at least one further prerelease is expected before
-> 4.0.0 stable. Behaviour and public API may still change between prereleases, and the non-API
-> transports are previews. Coming from 3.x? Start at
+> `4.0.0-alpha`, `-alpha2`, `-alpha3`, `-alpha4`, … and at least one further prerelease is expected
+> before 4.0.0 stable. Behaviour and public API may still change between prereleases, and the
+> non-API transports are previews. Coming from 3.x? Start at
 > [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0).
+
+## 4.0.0-alpha4 (2026-08)
+
+A RouterOS-compatibility fix and MCP/SSH gaps closed — no public API changes.
+
+* **RouterOS 7.24 rejects a bare `[find .id=X]`.** Every CLI-based transport (Telnet, SSH,
+  MacTelnet, WinboxCli, WinboxCliMac) now builds record selectors as
+  `[find where .id=X or name=X]`. RouterOS 7.24 answers the old bare form with "bad parameter
+  .id"/"bad parameter name" instead of falling through to the `or` clause; the `where`-qualified
+  form still works back to 7.21.4, so this is safe across the whole supported range. Anyone on
+  7.24+ using `Save()`/`Delete()`/`Enable()`/`Disable()`/`Move()` over a CLI transport was hitting
+  this.
+* **`tik4net.mcp` now covers every transport.** `Ssh` and `WinboxNativeMac` are registered at
+  startup — `Ssh` previously had no reason to work because its satellite package was never
+  referenced by the tool. SSH also gained Tab-completion, matching the other CLI transports.
+
+Tested and debugged against RouterOS 7.24 (stable).
 
 ## 4.0.0-alpha3 (2026-08)
 
