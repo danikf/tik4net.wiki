@@ -96,6 +96,11 @@ NOTE2: Many mikrotik fields seams to be typed (time, MAC, ...) but finally suppo
 Every one of these can also be used as its **nullable** form (`int?`, `DateTime?`, …), which is what you
 want for any writable property that carries a router default — see the rules above.
 
+**Numbers convert under the invariant culture, never the thread's.** RouterOS's wire form is invariant, and
+the digits being identical everywhere is not enough: a few cultures (sv-SE, fi-FI) render minus as U+2212
+MINUS SIGN rather than U+002D, which the router will not parse. So a negative `int`, `long` or `byte`
+reaches the router the same way whatever `CultureInfo.CurrentCulture` is set to on the calling thread.
+
 **`string` properties are declared `string?`.** The library builds with nullable reference types enabled,
 and a reference-typed field is genuinely optional: a partial `.proplist` load, an entity built through
 its parameterless constructor, or a field the router simply didn't send all leave the property unset.
