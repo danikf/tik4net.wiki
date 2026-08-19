@@ -130,6 +130,45 @@ The MAC layer carries a single cumulative byte stream underneath, so a lost pack
 behind it until the retransmission gets through — concurrency hides latency here, it does not remove the
 per-packet ACK cost. For high-rate concurrent work prefer the TCP transport when an IP route exists.
 
+## Dropped sessions and automatic reconnect
+
+**An idle session is dropped after roughly 30 seconds** — the router's own rule, the same one the
+[WinBox CLI over MAC](WinBox-CLI-MAC-connection#dropped-sessions-and-automatic-reconnect) and
+[MAC-Telnet](MAC-Telnet-connection#idle-sessions-and-automatic-reconnect) transports live with, and it
+applies to a structured-M2 session just as it does to a console. It is not announced: no error comes
+back, the UDP socket stays open, and the session simply stops answering.
+
+tik4net handles it for you. When a request's bytes are never acknowledged, the connection **re-opens
+the session and re-issues the read once**, so such a read costs a few extra seconds (the retransmit
+window plus a fresh EC-SRP5 login and catalog load) instead of failing after the full `ReceiveTimeout`.
+Do not build a keepalive of your own — inventing idle traffic was measured four different ways on a MAC
+session and every one of them made it die sooner.
+
+```cs
+var setup = new TikConnectionSetup("192.168.4.1", "admin", "");
+using (var conn = setup.CreateWinboxNativeMacConnection(c => c.RouterMac = "AA:BB:CC:DD:EE:FF"))
+{
+    var a = conn.LoadAll<Interface>();
+    Thread.Sleep(TimeSpan.FromMinutes(5));   // the session is long gone
+    var b = conn.LoadAll<Interface>();       // reconnects transparently and succeeds
+}
+```
+
+Three things to know about it:
+
+* **Reads only.** A `Save`, `Add`, `Delete` or `Move` is never re-issued. "The router never took these
+  bytes" is a statement about the carrier, and re-adding a row on the strength of it would be a guess;
+  a read is idempotent, so re-running one is not a second execution. A write that hits a dropped
+  session raises `TikConnectionSessionClosedException` — and because the bytes were provably never
+  acknowledged, that exception means the write **did not run**, which is what makes it safe for you to
+  retry yourself.
+* **Safe Mode suppresses it.** Inside [Safe Mode](Safe-Mode), losing the session is precisely the event
+  you asked to be protected by (the router rolls your changes back), and a new session would not hold
+  Safe Mode anyway. There you get the exception instead — see [Exception handling](Exception-handling).
+* **The TCP [WinBox Native](WinBox-Native-connection) transport has none of this**, and needs none: TCP
+  has no per-message acknowledgement to notice the absence of, and a router that drops the connection
+  sends a FIN/RST that surfaces as an ordinary I/O error.
+
 ## Capability
 
 CRUD, **Listen** and **Safe Mode** (`Crud | Listen | SafeMode`) — same as the TCP native transport. The callback-based async
