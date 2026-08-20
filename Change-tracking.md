@@ -127,6 +127,36 @@ tracker.TakeSnapshot(clonedRule, metadata);
 | `LoadWithDuration` | No snapshot — time-windowed results are not intended for save |
 | Singleton entity (`IsSingleton = true`) | Snapshot taken; diff works; `.id` is not required |
 | Multiple threads | `TikChangeTracker` is thread-safe |
+| **Loaded on one connection, saved on another** | **Not recommended — see below.** No snapshot on the saving connection → sends all writable fields |
+
+---
+
+## Load and save on the same connection
+
+The snapshot is scoped to the `ITikConnection` the entity was **loaded** on — the tracker is keyed on the
+connection (`ConditionalWeakTable`). So this is not the pattern it looks like:
+
+```cs
+var entity = apiConnection.LoadById<InterfaceEthernet>("*2");   // snapshot lives on apiConnection
+entity.Comment = "changed";
+nativeConnection.Save(entity);                                  // no snapshot here
+```
+
+Under `TikSaveMode.OnlyChanges` (the 4.x default) "no snapshot" means **every writable field is sent**, not
+just `comment`. Each of those fields carries the value the *loading* transport produced, so anything the two
+transports spell differently is written back in the loading transport's spelling.
+
+`TikSaveMode.FullUpdate` does not have this problem — it computes the difference by re-reading the row over
+the **saving** connection, so a value is only ever compared against itself. That is a mitigation, not an
+endorsement: use one connection for the load and the save.
+
+If you genuinely need to hand an entity between connections, take a snapshot on the target first:
+
+```cs
+TikChangeTracker.For(nativeConnection).TakeSnapshot(entity, metadata, null);
+```
+
+…but only when the entity's current values are the ones you want treated as the baseline.
 
 ---
 
