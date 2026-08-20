@@ -155,7 +155,10 @@ If a field name or path can't be resolved (an unusual label, or a table the buil
 cover), the connection **throws a guiding exception** rather than guessing:
 
 * unknown **path** → `TikPathNotMappedException` ("no M2 handler mapping for path … — add a `PathAlias` for
-  the WinBox menu labels, a `PathOverride` for a raw handler, or use a WinboxCli connection"). It is a
+  the WinBox menu labels, a `PathOverride` for a raw handler, or use a WinboxCli connection"). Where WinBox
+  genuinely has **no window** for a path the same exception says so instead ("… has no WinBox window … this
+  is not a mapping gap"), because there is nothing an alias could be pointed at —
+  `/routing/bgp/advertisements` is the one such path today. It is a
   subclass of `TikNoSuchCommandException` — so code that already handles "the router does not know this
   command" keeps working — but a **distinct type on purpose**: it means *we* could not address the path and
   the request was never sent, not that the router refused it. Anything that reports a missing path to a user
@@ -367,8 +370,11 @@ for an override.
   bridge, CAPsMAN/WiFi, …). Handlers come live from the `.jg`; irregular GUI labels are bridged by the
   built-in alias dictionary. Coverage is checked against the binary API rather than assumed: the diagnostic
   `WinboxNativePathMapAuditTest` reads every O/R-mapper entity path over both transports and compares row
-  counts and field names, and on RouterOS 7.23.2 the native transport reaches every path the API does bar
-  one (`/routing/bgp/advertisements`, which WinBox exposes only as an action on the BGP session window).
+  counts, field names **and values**, and on RouterOS 7.24 the native transport agrees with the API on every
+  path it reaches bar one (`/interface/wireless/security-profiles`, whose RADIUS fields still need aliases).
+  The single path it cannot reach is `/routing/bgp/advertisements`: WinBox offers only the BGP session
+  window's *Dump Adv.* action, which writes a **file** rather than listing anything, so there is no window
+  to read — the transport raises an error saying exactly that rather than inviting an alias.
 * **Interface subtypes** — `/interface/eoip`, `/interface/vlan`, `/interface/l2tp-client`,
   `/interface/wireless`, `/interface/wifi`, … None of these is a handler of its own: they are the generic
   interface table read with the numeric `type` filter the `.jg` declares per window, including the ones
