@@ -2,7 +2,7 @@
 
 **tik4net** is a .NET library for talking to MikroTik RouterOS devices. It scales from raw API access up
 to a fully typed O/R mapper, all behind one `ITikConnection` interface. Tested and debugged against
-**RouterOS 7.23.2** (latest stable) — every transport is verified against a live router on that version.
+**RouterOS 7.24** (latest stable) — every transport is verified against a live router on that version.
 
 > 🆕 **tik4net 4.0.0-alpha is out!** All new transports (SSH, Telnet, REST, MAC-Telnet, WinBox CLI, WinBox Native) are released as [`v4.0.0-alpha`](https://github.com/danikf/tik4net/releases/tag/v4.0.0-alpha) — alpha means tested and functional, but the API may still change before the final 4.0 release. See [Connection types & capabilities](Connection-types-and-capabilities).
 
@@ -72,7 +72,9 @@ using (ITikConnection connection = ConnectionFactory.CreateConnection(TikConnect
 ```
 
 The same thing with the **low-level** and **ADO.NET-like** APIs, plus update/delete for all three levels,
-is on the [CRUD examples for all APIs](CRUD-examples-for-all-APIs) page.
+is on the [CRUD examples for all APIs](CRUD-examples-for-all-APIs) page. To see one task written at all
+three levels **and** run over every transport, see
+[One task on every transport and API level](One-task-on-every-transport-and-API-level).
 
 ## Asynchronous / streaming commands (e.g. torch)
 
@@ -101,6 +103,7 @@ using (ITikConnection connection = ConnectionFactory.CreateConnection(TikConnect
 * **New here?** [How to use tik4net](How-to-use-tik4net-library) — picks the right API level for you.
 * **Coming from 3.x?** [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0) — package changes, two flipped defaults, nullable entity properties.
 * [CRUD examples for all APIs](CRUD-examples-for-all-APIs) — the same operations across all three API levels.
+* [One task on every transport and API level](One-task-on-every-transport-and-API-level) — find a row, keep its `.id`, write back: three API levels × 11 transports, and what actually differs.
 * [High-level API with O/R mapper](High-level-API-with-O-R-mapper) (_recommended_) — strongly-typed entities.
 * [ADO.NET-like API](ADO.NET-like-API) — commands, parameters, scalars/lists.
 * [Low-level API](Low-level-API) — raw sentences, like other MikroTik libraries.

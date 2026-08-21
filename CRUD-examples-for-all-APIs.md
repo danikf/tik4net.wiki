@@ -1,5 +1,10 @@
 This page is tutorial how to create/receive(load)/update/delete items on mikrotik router with all APIs. 
 
+> Every snippet here opens `TikConnectionType.Api`, but none of them is API-specific — the same code runs
+> over all 11 transports. For one task written at all three levels *and* carried across every transport,
+> with the differences that do exist, see
+> [One task on every transport and API level](One-task-on-every-transport-and-API-level).
+
 The connection to the MikroTik router must be opened before performing other operations:
 ```cs
 using (ITikConnection connection = ConnectionFactory.CreateConnection(TikConnectionType.Api))

@@ -543,4 +543,5 @@ Both features are listed on the [4.x roadmap](Roadmap-4x).
 * [WinBox-Native-connection](WinBox-Native-connection) — the API↔M2 mapping in depth
 * [SSH-connection](SSH-connection) · [MAC-Telnet-connection](MAC-Telnet-connection) · [WinBox-CLI-connection](WinBox-CLI-connection)
 * [CRUD examples for all APIs](CRUD-examples-for-all-APIs)
+* [One task on every transport and API level](One-task-on-every-transport-and-API-level) — the caller's view of what this page translates
 * [Communication debugging & testing](Communication-debugging-&-testing) — see the translated wire form
