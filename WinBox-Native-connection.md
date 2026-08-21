@@ -370,8 +370,8 @@ for an override.
   bridge, CAPsMAN/WiFi, …). Handlers come live from the `.jg`; irregular GUI labels are bridged by the
   built-in alias dictionary. Coverage is checked against the binary API rather than assumed: the diagnostic
   `WinboxNativePathMapAuditTest` reads every O/R-mapper entity path over both transports and compares row
-  counts, field names **and values**, and on RouterOS 7.24 the native transport agrees with the API on every
-  path it reaches bar one (`/interface/wireless/security-profiles`, whose RADIUS fields still need aliases).
+  counts, field names **and values**, and on RouterOS 7.24 the native transport agrees with the API on **every
+  path it reaches** — no mismatch, no value difference, nothing unmapped.
   The single path it cannot reach is `/routing/bgp/advertisements`: WinBox offers only the BGP session
   window's *Dump Adv.* action, which writes a **file** rather than listing anything, so there is no window
   to read — the transport raises an error saying exactly that rather than inviting an alias.
