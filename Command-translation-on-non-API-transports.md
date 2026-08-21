@@ -177,6 +177,30 @@ is passed through as-is (that is how a multi-line script source round-trips).
 (`print detail as-value` for config + `print stats as-value` for byte/packet counters) and merged by
 `.id`, because RouterOS exposes those columns only under the `stats` modifier.
 
+### Secrets are write-only on the CLI transports
+
+RouterOS's own CLI does not print a **secret** field — a pre-shared key, a WEP key, a RADIUS or MSCHAPv2
+password. The field is not empty in `print as-value`, it is **absent**, and `detail` does not bring it back.
+The catalog types 166 fields this way, so this affects far more than one menu.
+
+One wireless security profile carrying `wpa2-pre-shared-key=SuperSecret123`, read on RouterOS 7.24:
+
+| transport | what you get |
+|---|---|
+| `Api` · `ApiSsl` · `Rest` · `RestSsl` | `SuperSecret123` |
+| `WinboxNative` · `WinboxNativeMac` | `SuperSecret123` |
+| `Telnet` · `Ssh` · `MacTelnet` · `WinboxCli` · `WinboxCliMac` | the field is not in the record |
+
+So on a CLI transport such a property reads back `null`, and that `null` is indistinguishable from a secret
+the router genuinely holds empty. **Writing** works normally everywhere — these fields are write-only, not
+unsupported.
+
+What to watch for: a read-modify-write cycle over a CLI transport must not send the secret back. The default
+diff-based `Save` is safe, because a field that was never read cannot differ from its snapshot. A
+`TikSaveMode.FullUpdate` save, or your own code copying an entity field by field, will write the `null` and
+blank the router's secret. If you need to change one field of an entity that has secrets, either save on a
+transport that can read them or restrict the save with `usedFieldsFilter`.
+
 ### Free-text fields: the JSON read
 
 `as-value` has **no escaping**. Records are separated by `;`, fields by `;` and `=`, and nothing marks
