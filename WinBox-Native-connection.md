@@ -412,6 +412,22 @@ for an override.
   ```cs
   conn.Save(new QueueSimple { Name = "q1", Target = "192.168.251.0/24,lo", MaxLimit = "1M/2M" });
   ```
+* **Per-element negation inside a list** — a list whose entries each carry their own `!`, which is how
+  `/tool/sniffer` spells its filters. The negation belongs to the one entry, not to the field:
+
+  ```cs
+  conn.CreateCommandAndParameters("/tool/sniffer/set",
+      "filter-ip-address", "!192.168.251.0/24,10.0.0.1/32",
+      "filter-port", "80,!443").ExecuteNonQuery();
+  ```
+* **Lists of address ranges and networks** — `/ip/pool` `ranges` and the multi-value network / MAC-network
+  controls. A range, a single address and a prefix are all accepted, and read back the way the API spells
+  them:
+
+  ```cs
+  conn.CreateCommandAndParameters("/ip/pool/add",
+      "name", "pool1", "ranges", "192.168.251.10-192.168.251.20,192.168.253.0/24").ExecuteNonQuery();
+  ```
 * **Value lists** — a list of addresses, strings, MAC addresses or IPv6 addresses is written as the one
   array the M2 model keeps it in, with each element encoded by its own type:
 
@@ -450,12 +466,14 @@ for an override.
 
 **Needs an override or another transport** (genuine current limits, not bugs)
 
-* **A few remaining list controls** — an element the GUI wraps in a negation flag (switch ACL
-  `custom-fields`), and the multi-value network / MAC-network controls. These are **not yet encodable**
-  over native; the resolver **throws a guiding `WinboxFieldResolutionException`** rather than silently
-  dropping the value. Set such fields over the [API](SSL-connection) / a
-  [CLI transport](WinBox-CLI-connection). Every other list — addresses, strings, numbers, MAC addresses,
-  ranges, unions and tuples — is written normally (above).
+* **A handful of list controls with no encoder** — read-only status tables (a radio's signal strengths and
+  tx powers), a wireless tx-power grid, the IPv6 flavour of the multi-value network control (only on
+  traffic-generator templates), and the 64-bit counter lists, which the WinBox catalog does not expose to
+  us at all. These are **not encodable** over native; the resolver **throws a guiding
+  `WinboxFieldResolutionException`** rather than silently dropping the value. Set such fields over the
+  [API](SSL-connection) / a [CLI transport](WinBox-CLI-connection). Every other list — addresses, strings,
+  numbers, MAC addresses, ranges, networks, unions, tuples and negated entries — is written normally
+  (above).
 * **Creating sub-type interfaces** — `/interface add type=bridge|vlan|…` is rejected by the router over
   native ("unsupported device type"). Create the interface over API/CLI; native `get` / `set` / `remove` on
   the already-existing interface works normally.
