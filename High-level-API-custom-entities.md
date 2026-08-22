@@ -83,14 +83,20 @@ Handled properties should be of some specific supported types or enums. Property
 
 NOTE: For details about implementation see TikEntityPropertyAccessor methods.
 
-NOTE2: Many mikrotik fields seams to be typed (time, MAC, ...) but finally supports exotic values like **none** (and these values are different for different mikrotik versions). This is the main reason for many of these properties are left as untyped strings.
+NOTE2: Many mikrotik fields seem to be typed (time, MAC, ...) but also accept words like **none**, and
+which words differ between RouterOS versions. That is why many of these properties are untyped strings.
+Durations are the exception, and are typed — see `TikDuration` below: leaving them as strings turned out
+to expose a difference the caller should never see, because the router writes the same duration two
+different ways depending on which transport asked.
 
 ### Regular types
 * **string**
 * **int**, **long**, **byte**
 * **uint**, **ulong** — for counters that overflow the signed types (RouterOS byte counters do)
 * **bool**: supported variants: yes/no (R/O: true/false)
-* **TimeSpan** — a RouterOS duration (`1w2d3h4m5s`), via `TikTimeHelper`
+* **TimeSpan** — a RouterOS duration, for a field that is always a length of time
+* **TikDuration** — a RouterOS duration field, including the ones that also accept `none` / `disabled` /
+  `auto`. **Prefer this for durations** — see below
 * **DateTime** — see below
 * **MacAddress** — validates the `00:00:00:00:00:00` form on assignment
 
@@ -101,6 +107,50 @@ want for any writable property that carries a router default — see the rules a
 the digits being identical everywhere is not enough: a few cultures (sv-SE, fi-FI) render minus as U+2212
 MINUS SIGN rather than U+002D, which the router will not parse. So a negative `int`, `long` or `byte`
 reaches the router the same way whatever `CultureInfo.CurrentCulture` is set to on the calling thread.
+
+### Durations: use `TikDuration`
+
+The router writes the same duration **two different ways depending on which transport asked**. The binary
+API, REST and native WinBox use the compact form; the CLI transports (Telnet, SSH, MAC-Telnet, WinBox CLI)
+read `print as-value` and get the clock form:
+
+| Field | API / REST / WinBox-native | CLI transports |
+|---|---|---|
+| `channel-time` | `200ms` | `00:00:00.200` |
+| `icmp-timeout` | `10s` | `00:00:10` |
+| `tcp-established-timeout` | `1d` | `1d00:00:00` |
+| `uptime` | `21h16m40s` | `21:16:40` |
+
+A `string` property hands that straight to you, so the same field compares unequal to itself across
+transports, and a field sitting at its default looks *changed* to `Save`. `TikDuration` reads both forms
+into one value and writes the compact one, which every transport accepts:
+
+```cs
+[TikProperty("channel-time", DefaultValue = "200ms")]
+public TikDuration? ChannelTime { get; set; }
+
+// reading — the same value on every transport
+TimeSpan? t = sniffer.ChannelTime?.Value;      // 200 ms
+
+// writing
+sniffer.ChannelTime = TimeSpan.FromMilliseconds(500);   // implicit conversion
+```
+
+`TimeSpan` alone is not enough for most of these fields, because RouterOS also answers with words:
+`lease-time=none`, `keepalive-timeout=disabled`, `enabled=auto`. Those are a state of the field, not a
+duration of zero, and `TikDuration` keeps them:
+
+```cs
+var timeout = entry.Timeout;             // TikDuration?
+if (timeout?.HasValue == true)
+    Console.WriteLine(timeout.Value.Value);   // a length of time
+else
+    Console.WriteLine(timeout?.Token);        // "none", "disabled", …
+```
+
+Not everything that looks like a duration is one: `build-time` and `last-link-up-time` are timestamps,
+firewall `ttl` is a hop count, and a tunnel's `keepalive` packs an interval and a retry count into one
+field. Those stay strings.
 
 **`string` properties are declared `string?`.** The library builds with nullable reference types enabled,
 and a reference-typed field is genuinely optional: a partial `.proplist` load, an entity built through
