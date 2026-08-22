@@ -97,6 +97,8 @@ different ways depending on which transport asked.
 * **TimeSpan** — a RouterOS duration, for a field that is always a length of time
 * **TikDuration** — a RouterOS duration field, including the ones that also accept `none` / `disabled` /
   `auto`. **Prefer this for durations** — see below
+* **TikDataRate** — a rate or size written either plainly or with a decimal suffix (`1M` == `1000000`)
+* **TikRatePair** — the `upload/download` pair RouterOS uses for the `/queue/simple` rate fields
 * **DateTime** — see below
 * **MacAddress** — validates the `00:00:00:00:00:00` form on assignment
 
@@ -151,6 +153,38 @@ else
 Not everything that looks like a duration is one: `build-time` and `last-link-up-time` are timestamps,
 firewall `ttl` is a hop count, and a tunnel's `keepalive` packs an interval and a retry count into one
 field. Those stay strings.
+
+### Rates: the same problem, one notation over
+
+`/queue/simple max-limit` reads `1000000/2000000` over the API and `1M/2M` over the CLI transports, so
+the paired rate fields are typed too:
+
+```cs
+[TikProperty("max-limit")]
+public TikRatePair? MaxLimit { get; set; }
+
+queue.MaxLimit = "1M/2M";                       // still compiles — implicit from string
+long up = queue.MaxLimit.Value.Upload.Value;    // 1000000, on every transport
+```
+
+The suffixes are decimal (`500k` is 500 000, not 512 000), and a value with one side only means upload
+with download zero — `max-limit=1M` reads back as `1000000/0`. The single-valued form of the same field
+on `/queue/tree` reads the same on both transports and stays a plain `long`.
+
+### The value types convert implicitly
+
+`TikDuration`, `TikDataRate` and `TikRatePair` all convert implicitly from `string`, so code written
+against the older string-typed properties keeps compiling:
+
+```cs
+sniffer.ChannelTime = "200ms";      // and "00:00:00.500", and "none"
+queue.MaxLimit      = "1M/2M";
+rate                = 1000000;      // TikDataRate also converts from a number
+```
+
+They convert back to `string` as well. Neither `TikDuration` nor `TikRatePair` converts to a single
+number, and deliberately: a duration field may hold a word rather than a length, and a pair holds two
+values — picking one would be a guess. Read `Value`, `Token`, `Upload` or `Download` instead.
 
 **`string` properties are declared `string?`.** The library builds with nullable reference types enabled,
 and a reference-typed field is genuinely optional: a partial `.proplist` load, an entity built through
