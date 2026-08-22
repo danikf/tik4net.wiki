@@ -452,6 +452,18 @@ for an override.
   ```
 * **`opt` / `not`-wrapped fields** — for fields the GUI wraps in a presence/negation flag (e.g. firewall
   `protocol`), the flag is emitted alongside the value, so the router doesn't silently ignore the setting.
+* **Row-state fields** — `dynamic`, `invalid` and `default` (spelled `inactive` and `builtin` on the paths
+  where RouterOS spells them that way) describe the ROW rather than its configuration, and the router sends
+  them on most tables. WinBox has no window field for any of them, so they used to reach you on the API and
+  CLI transports and not on native:
+
+  ```cs
+  // which ARP entries the router learned, rather than the ones you configured
+  var learned = conn.LoadList<IpArp>().Where(a => a.Dynamic);
+  ```
+
+  They are **read-only** on every transport — the router computes them, and a write is refused rather than
+  silently dropped.
 * **Standalone action commands** — paths that are an *operation* rather than a table, backed by a WinBox
   "do it" window with no record list (e.g. `/tool/wol`). They take their arguments as ordinary parameters
   and return no data:
