@@ -452,6 +452,18 @@ for an override.
   ```
 * **`opt` / `not`-wrapped fields** — for fields the GUI wraps in a presence/negation flag (e.g. firewall
   `protocol`), the flag is emitted alongside the value, so the router doesn't silently ignore the setting.
+* **IPv6 address/prefix lists** — the IPv6 flavour of the multi-value network control, on
+  `/tool/traffic-generator/packet-template`. Each entry is an address and a prefix length, and RouterOS
+  spells the length out even at `/128` (WinBox's own display hides it there):
+
+  ```cs
+  conn.CreateCommandAndParameters("/tool/traffic-generator/packet-template/set",
+      "ipv6-src", "2001:db8:1::/64", TikSpecialProperties.Id, id).ExecuteNonQuery();
+  // a bare address means /128 going in, and reads back as "2001:db8:2::5/128"
+  ```
+* **64-bit counter lists** — the per-queue and per-port statistics a switch chip reports
+  (`multibignumber`). These read as their comma-joined values like any other list; on hardware without a
+  switch chip the router simply does not send them.
 * **Row-state fields** — `dynamic`, `invalid` and `default` (spelled `inactive` and `builtin` on the paths
   where RouterOS spells them that way) describe the ROW rather than its configuration, and the router sends
   them on most tables. WinBox has no window field for any of them, so they used to reach you on the API and
@@ -479,14 +491,13 @@ for an override.
 
 **Needs an override or another transport** (genuine current limits, not bugs)
 
-* **A handful of list controls with no encoder** — read-only status tables (a radio's signal strengths and
-  tx powers), a wireless tx-power grid, the IPv6 flavour of the multi-value network control (only on
-  traffic-generator templates), and the 64-bit counter lists, which the WinBox catalog does not expose to
-  us at all. These are **not encodable** over native; the resolver **throws a guiding
-  `WinboxFieldResolutionException`** rather than silently dropping the value. Set such fields over the
-  [API](SSL-connection) / a [CLI transport](WinBox-CLI-connection). Every other list — addresses, strings,
-  numbers, MAC addresses, ranges, networks, unions, tuples and negated entries — is written normally
-  (above).
+* **Four list controls with no encoder** — a radio's read-only signal-strength and tx-power tables, and a
+  wireless tx-power grid. All are on radio hardware and all are read-only in WinBox too. These are **not
+  encodable** over native; the resolver **throws a guiding `WinboxFieldResolutionException`** rather than
+  silently dropping the value. Set such fields over the [API](SSL-connection) / a
+  [CLI transport](WinBox-CLI-connection). Every other list — addresses, strings, numbers, MAC addresses,
+  ranges, networks, IPv6 networks, 64-bit counter lists, unions, tuples and negated entries — is written
+  normally (above).
 * **Creating sub-type interfaces** — `/interface add type=bridge|vlan|…` is rejected by the router over
   native ("unsupported device type"). Create the interface over API/CLI; native `get` / `set` / `remove` on
   the already-existing interface works normally.
