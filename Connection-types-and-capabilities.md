@@ -59,6 +59,32 @@ var setup = new TikConnectionSetup(host, user, pass)
 using var conn = setup.Create(TikConnectionType.ApiSsl);
 ```
 
+### Where the router is: `TikRouterAddress`
+
+The first constructor argument is a `TikRouterAddress` — a host name / IP address, a MAC address, or
+both. A bare string converts implicitly and is read for what it looks like, so ordinary code is
+unchanged; the named factories say it outright:
+
+```cs
+new TikConnectionSetup("192.168.88.1", "admin", "")                                   // a host
+new TikConnectionSetup("AA:BB:CC:DD:EE:FF", "admin", "")                              // a MAC
+new TikConnectionSetup(TikRouterAddress.FromHost("192.168.88.1"), "admin", "")
+new TikConnectionSetup(TikRouterAddress.FromMac("AA:BB:CC:DD:EE:FF"), "admin", "")
+new TikConnectionSetup(TikRouterAddress.FromHostAndMac("192.168.88.1", "AA:BB:CC:DD:EE:FF"), "admin", "")
+```
+
+Which coordinate is **required** depends on the transport, so it is checked when the connection is
+created rather than when the setup is built:
+
+| | host | MAC |
+|---|---|---|
+| IP transports (`Api`, `ApiSsl`, `Rest`, `RestSsl`, `Telnet`, `Ssh`, `WinboxCli`, `WinboxNative`) | required | not used |
+| MAC-layer transports (`MacTelnet`, `WinboxCliMac`, `WinboxNativeMac`) | optional — selects the local interface, and lets MNDP find the MAC | identifies the router; required when there is no host |
+
+A MAC-only setup handed to an IP transport throws at `Create` with a message naming the missing
+coordinate. A MAC-only setup on a MAC transport is the router-with-no-IP case — see
+[MAC-Telnet connection](MAC-Telnet-connection#connecting-to-a-router-that-has-no-ip-address).
+
 Some options are universal — every transport has somewhere to put them, so they live directly on
 [`ITikConnection`](ADO.NET-like-API). Others only mean something to a subset of transports, and each of
 those declares its interest by implementing a small interface; `TikConnectionSetup.ApplyTo` applies the
@@ -75,7 +101,7 @@ set here and silently dropped.
 | `DebugEnabled` | `ITikConnection.DebugEnabled` | `null` = transport default | all |
 | `AllowInvalidCertificate` | `ITikTlsConnection` | `false` since 4.0 | `Api`/`ApiSsl`, `Rest`/`RestSsl` |
 | `CertificateValidationCallback` | `ITikTlsConnection` | `null` | `Api`/`ApiSsl`, `Rest`/`RestSsl` |
-| `RouterMac` | `ITikMacLayerConnection` | `null` (MNDP discovery) | `MacTelnet`, `WinboxCliMac`, `WinboxNativeMac` |
+| `RouterMac` | `ITikMacLayerConnection` | the address's MAC, else `null` (MNDP discovery) | `MacTelnet`, `WinboxCliMac`, `WinboxNativeMac` |
 | `CancellationMode` | `ITikCancellationModeConnection` | `Cooperative` | `Telnet`, `Ssh`, `MacTelnet`, `WinboxCli`, `WinboxCliMac` |
 | `SendTagWithSyncCommand` | `ITikTaggedConnection.SendTagWithSyncCommand` | `true` since 4.0 | `Api`/`ApiSsl` only |
 

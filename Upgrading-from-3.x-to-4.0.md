@@ -369,6 +369,19 @@ var setup = new TikConnectionSetup(host, user, pass)
 using var conn = setup.Create(TikConnectionType.MacTelnet);
 ```
 
+The first argument is a `TikRouterAddress` rather than a host string, so the router can be named by MAC
+instead — which is what makes the MAC-layer transports usable against a router that has **no IP address
+at all**:
+
+```cs
+var setup = new TikConnectionSetup(TikRouterAddress.FromMac("AA:BB:CC:DD:EE:FF"), user, pass);
+using var conn = setup.Create(TikConnectionType.MacTelnet);
+```
+
+A bare string still converts implicitly and is read for what it looks like, so existing
+`new TikConnectionSetup(host, user, pass)` code compiles and behaves unchanged. `TikConnectionSetup.Host`
+is now `string?` — it is `null` for a MAC-only setup.
+
 `ConnectionFactory` still works and is still supported; it simply has nowhere to state an option, which
 is the reason to prefer `TikConnectionSetup` in new code. Both create connections through the same
 registry, so every transport is reachable from either.
