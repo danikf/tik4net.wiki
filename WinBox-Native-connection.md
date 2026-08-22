@@ -404,6 +404,27 @@ for an override.
   shorter list the router accepts without complaint, i.e. a typo that looks like success.
 * **Per-element negation** — `/system/logging` `topics` accepts the API's own form, `"info,!debug"`
   (WinBox stores the plain and the negated members on two separate keys).
+* **Value lists** — a list of addresses, strings, MAC addresses or IPv6 addresses is written as the one
+  array the M2 model keeps it in, with each element encoded by its own type:
+
+  ```cs
+  conn.CreateCommandAndParameters("/ip/dns/forwarders/set",
+      "dns-servers", "9.9.9.9,2001:db8::1",           // a list of addresses
+      "doh-servers", "https://dns.example/dns-query", // a list of strings
+      TikSpecialProperties.Id, id).ExecuteNonQuery();
+  ```
+
+  Writing such a field **empty clears it**, the same as over the API. An element that cannot be converted
+  raises a `WinboxFieldValueException` rather than shortening the list.
+* **Bitmask fields** — a firewall rule's `src-address-type`, its `tcp-flags` (where each member may carry
+  its own `!`), and the permission sets whose members are a router table (`/user/group` `policy`, a
+  script's or scheduler entry's `policy`). A write settles the members it names and leaves the rest of the
+  row alone, which is what the binary API does for the same command:
+
+  ```cs
+  conn.CreateCommandAndParameters("/user/group/set",
+      "policy", "read,write,!ftp", TikSpecialProperties.Id, id).ExecuteNonQuery();
+  ```
 * **`opt` / `not`-wrapped fields** — for fields the GUI wraps in a presence/negation flag (e.g. firewall
   `protocol`), the flag is emitted alongside the value, so the router doesn't silently ignore the setting.
 * **Standalone action commands** — paths that are an *operation* rather than a table, backed by a WinBox
@@ -421,10 +442,12 @@ for an override.
 
 **Needs an override or another transport** (genuine current limits, not bugs)
 
-* **The remaining array shapes** — a handful of multi-value controls other than the element and range lists
-  above (multi-value networks and MAC networks, string lists). These are **not yet encodable** over native;
-  the resolver **throws a guiding `WinboxFieldResolutionException`** rather than silently dropping the
-  value. Set such fields over the [API](SSL-connection) / a [CLI transport](WinBox-CLI-connection).
+* **Lists whose element is a compound** — a few multi-value controls whose single element is itself
+  several values joined by a separator (a switch port's `priority-to-queue`, `0:1`, and the multi-value
+  network / MAC-network controls). These are **not yet encodable** over native; the resolver **throws a
+  guiding `WinboxFieldResolutionException`** rather than silently dropping the value. Set such fields over
+  the [API](SSL-connection) / a [CLI transport](WinBox-CLI-connection). Plain value lists — addresses,
+  strings, numbers, MAC addresses, ranges — are written normally (above).
 * **Creating sub-type interfaces** — `/interface add type=bridge|vlan|…` is rejected by the router over
   native ("unsupported device type"). Create the interface over API/CLI; native `get` / `set` / `remove` on
   the already-existing interface works normally.
