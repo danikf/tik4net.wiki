@@ -404,6 +404,14 @@ for an override.
   shorter list the router accepts without complaint, i.e. a typo that looks like success.
 * **Per-element negation** — `/system/logging` `topics` accepts the API's own form, `"info,!debug"`
   (WinBox stores the plain and the negated members on two separate keys).
+* **Lists of compound elements** — a list whose element is itself a small structure: an address, one
+  dropdown, a choice of families, or several parts joined by a separator. `/queue/simple` `target` is the
+  last kind of all three — an IPv4 network, an IPv6 network or an interface — so a queue can be created
+  with its target over native like any other row:
+
+  ```cs
+  conn.Save(new QueueSimple { Name = "q1", Target = "192.168.251.0/24,lo", MaxLimit = "1M/2M" });
+  ```
 * **Value lists** — a list of addresses, strings, MAC addresses or IPv6 addresses is written as the one
   array the M2 model keeps it in, with each element encoded by its own type:
 
@@ -442,12 +450,12 @@ for an override.
 
 **Needs an override or another transport** (genuine current limits, not bugs)
 
-* **Lists whose element is a compound** — a few multi-value controls whose single element is itself
-  several values joined by a separator (a switch port's `priority-to-queue`, `0:1`, and the multi-value
-  network / MAC-network controls). These are **not yet encodable** over native; the resolver **throws a
-  guiding `WinboxFieldResolutionException`** rather than silently dropping the value. Set such fields over
-  the [API](SSL-connection) / a [CLI transport](WinBox-CLI-connection). Plain value lists — addresses,
-  strings, numbers, MAC addresses, ranges — are written normally (above).
+* **A few remaining list controls** — an element the GUI wraps in a negation flag (switch ACL
+  `custom-fields`), and the multi-value network / MAC-network controls. These are **not yet encodable**
+  over native; the resolver **throws a guiding `WinboxFieldResolutionException`** rather than silently
+  dropping the value. Set such fields over the [API](SSL-connection) / a
+  [CLI transport](WinBox-CLI-connection). Every other list — addresses, strings, numbers, MAC addresses,
+  ranges, unions and tuples — is written normally (above).
 * **Creating sub-type interfaces** — `/interface add type=bridge|vlan|…` is rejected by the router over
   native ("unsupported device type"). Create the interface over API/CLI; native `get` / `set` / `remove` on
   the already-existing interface works normally.
