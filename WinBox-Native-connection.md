@@ -402,8 +402,17 @@ for an override.
 
   An element that names nothing real raises a `WinboxFieldValueException` — a dropped element would send a
   shorter list the router accepts without complaint, i.e. a typo that looks like success.
-* **Per-element negation** — `/system/logging` `topics` accepts the API's own form, `"info,!debug"`
+* **Per-member negation** — `/system/logging` `topics` accepts the API's own form, `"info,!debug"`
   (WinBox stores the plain and the negated members on two separate keys).
+* **Per-entry negation** — a list whose *entries* each carry their own `!`, which is how `/tool/sniffer`
+  spells its filters. A different mechanism from the one above — the flag rides inside the entry — and the
+  same API text either way:
+
+  ```cs
+  conn.CreateCommandAndParameters("/tool/sniffer/set",
+      "filter-ip-address", "!192.168.251.0/24,10.0.0.1/32",
+      "filter-port", "80,!443").ExecuteNonQuery();
+  ```
 * **Lists of compound elements** — a list whose element is itself a small structure: an address, one
   dropdown, a choice of families, or several parts joined by a separator. `/queue/simple` `target` is the
   last kind of all three — an IPv4 network, an IPv6 network or an interface — so a queue can be created
@@ -411,14 +420,6 @@ for an override.
 
   ```cs
   conn.Save(new QueueSimple { Name = "q1", Target = "192.168.251.0/24,lo", MaxLimit = "1M/2M" });
-  ```
-* **Per-element negation inside a list** — a list whose entries each carry their own `!`, which is how
-  `/tool/sniffer` spells its filters. The negation belongs to the one entry, not to the field:
-
-  ```cs
-  conn.CreateCommandAndParameters("/tool/sniffer/set",
-      "filter-ip-address", "!192.168.251.0/24,10.0.0.1/32",
-      "filter-port", "80,!443").ExecuteNonQuery();
   ```
 * **Lists of address ranges and networks** — `/ip/pool` `ranges` and the multi-value network / MAC-network
   controls. A range, a single address and a prefix are all accepted, and read back the way the API spells
