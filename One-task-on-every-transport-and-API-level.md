@@ -183,7 +183,7 @@ Transport reference: [Api](How-to-use-tik4net-library).
 //   /interface set [find default-name=ether1] comment="managed-by-tik4net"
 //
 // INPUT      Host / User / Password — router coordinates
-//            RouterMacAddress       — the router's MAC; omit it to discover by MNDP
+//            RouterMacAddress       — the router's MAC; omit it to discover by MNDP (needs Host)
 //            Marker                 — the comment that identifies the row
 //            NewComment             — what gets written back
 //
@@ -385,7 +385,7 @@ Transport reference: [Rest](REST-connection).
 //   /interface set [find default-name=ether1] comment="managed-by-tik4net"
 //
 // INPUT      Host / User / Password — router coordinates
-//            RouterMacAddress       — the router's MAC; omit it to discover by MNDP
+//            RouterMacAddress       — the router's MAC; omit it to discover by MNDP (needs Host)
 //            Marker                 — the comment that identifies the row
 //            NewComment             — what gets written back
 //
@@ -696,7 +696,7 @@ Transport reference: [Ssh](SSH-connection).
 //   /interface set [find default-name=ether1] comment="managed-by-tik4net"
 //
 // INPUT      Host / User / Password — router coordinates
-//            RouterMacAddress       — the router's MAC; omit it to discover by MNDP
+//            RouterMacAddress       — the router's MAC; omit it to discover by MNDP (needs Host)
 //            Marker                 — the comment that identifies the row
 //            NewComment             — what gets written back
 //
@@ -705,9 +705,13 @@ Transport reference: [Ssh](SSH-connection).
 //            prints  "no interface carries comment=..." and returns when nothing matches
 //
 // WATCH OUT
-//   No IP route to the router is needed — this is the recovery/bootstrap transport.
-//   Host is still passed and still selects the local network path, so keep it pointing at
-//   the router's segment; RouterMac is what addresses the router.
+//   No IP route to the router is needed — this is the recovery/bootstrap transport, and a
+//   router with NO IP ADDRESS AT ALL is reachable: drop Host entirely and address the setup
+//   with TikRouterAddress.FromMac(RouterMacAddress). The MAC then has to be given (MNDP
+//   answers "the MAC of the router at this address", which there is no address to ask about),
+//   and the local interface is found by trying each adapter until one is answered.
+//   Host, when passed, still selects the local network path, so keep it pointing at the
+//   router's segment; RouterMac is what addresses the router.
 //   If your machine has several NICs, broadcast can leave through the wrong one — MNDP will
 //   still answer, which makes the failure look like the router's fault. See the linked page.
 //   Noticeably slower than the IP transports.
@@ -910,7 +914,7 @@ Transport reference: [WinboxCli](WinBox-CLI-connection).
 //   /interface set [find default-name=ether1] comment="managed-by-tik4net"
 //
 // INPUT      Host / User / Password — router coordinates
-//            RouterMacAddress       — the router's MAC; omit it to discover by MNDP
+//            RouterMacAddress       — the router's MAC; omit it to discover by MNDP (needs Host)
 //            Marker                 — the comment that identifies the row
 //            NewComment             — what gets written back
 //
@@ -1117,7 +1121,7 @@ Transport reference: [WinboxNative](WinBox-Native-connection).
 //   /interface set [find default-name=ether1] comment="managed-by-tik4net"
 //
 // INPUT      Host / User / Password — router coordinates
-//            RouterMacAddress       — the router's MAC; omit it to discover by MNDP
+//            RouterMacAddress       — the router's MAC; omit it to discover by MNDP (needs Host)
 //            Marker                 — the comment that identifies the row
 //            NewComment             — what gets written back
 //
@@ -1319,7 +1323,7 @@ Transport reference: [Api](How-to-use-tik4net-library).
 //   /interface set [find default-name=ether1] comment="managed-by-tik4net"
 //
 // INPUT      Host / User / Password — router coordinates
-//            RouterMacAddress       — the router's MAC; omit it to discover by MNDP
+//            RouterMacAddress       — the router's MAC; omit it to discover by MNDP (needs Host)
 //            Marker                 — the comment that identifies the row
 //            NewComment             — what gets written back
 //
@@ -1516,7 +1520,7 @@ Transport reference: [Rest](REST-connection).
 //   /interface set [find default-name=ether1] comment="managed-by-tik4net"
 //
 // INPUT      Host / User / Password — router coordinates
-//            RouterMacAddress       — the router's MAC; omit it to discover by MNDP
+//            RouterMacAddress       — the router's MAC; omit it to discover by MNDP (needs Host)
 //            Marker                 — the comment that identifies the row
 //            NewComment             — what gets written back
 //
@@ -1820,7 +1824,7 @@ Transport reference: [Ssh](SSH-connection).
 //   /interface set [find default-name=ether1] comment="managed-by-tik4net"
 //
 // INPUT      Host / User / Password — router coordinates
-//            RouterMacAddress       — the router's MAC; omit it to discover by MNDP
+//            RouterMacAddress       — the router's MAC; omit it to discover by MNDP (needs Host)
 //            Marker                 — the comment that identifies the row
 //            NewComment             — what gets written back
 //
@@ -1829,9 +1833,13 @@ Transport reference: [Ssh](SSH-connection).
 //            prints  "no interface carries comment=..." and returns when nothing matches
 //
 // WATCH OUT
-//   No IP route to the router is needed — this is the recovery/bootstrap transport.
-//   Host is still passed and still selects the local network path, so keep it pointing at
-//   the router's segment; RouterMac is what addresses the router.
+//   No IP route to the router is needed — this is the recovery/bootstrap transport, and a
+//   router with NO IP ADDRESS AT ALL is reachable: drop Host entirely and address the setup
+//   with TikRouterAddress.FromMac(RouterMacAddress). The MAC then has to be given (MNDP
+//   answers "the MAC of the router at this address", which there is no address to ask about),
+//   and the local interface is found by trying each adapter until one is answered.
+//   Host, when passed, still selects the local network path, so keep it pointing at the
+//   router's segment; RouterMac is what addresses the router.
 //   If your machine has several NICs, broadcast can leave through the wrong one — MNDP will
 //   still answer, which makes the failure look like the router's fault. See the linked page.
 //   Noticeably slower than the IP transports.
@@ -2030,7 +2038,7 @@ Transport reference: [WinboxCli](WinBox-CLI-connection).
 //   /interface set [find default-name=ether1] comment="managed-by-tik4net"
 //
 // INPUT      Host / User / Password — router coordinates
-//            RouterMacAddress       — the router's MAC; omit it to discover by MNDP
+//            RouterMacAddress       — the router's MAC; omit it to discover by MNDP (needs Host)
 //            Marker                 — the comment that identifies the row
 //            NewComment             — what gets written back
 //
@@ -2232,7 +2240,7 @@ Transport reference: [WinboxNative](WinBox-Native-connection).
 //   /interface set [find default-name=ether1] comment="managed-by-tik4net"
 //
 // INPUT      Host / User / Password — router coordinates
-//            RouterMacAddress       — the router's MAC; omit it to discover by MNDP
+//            RouterMacAddress       — the router's MAC; omit it to discover by MNDP (needs Host)
 //            Marker                 — the comment that identifies the row
 //            NewComment             — what gets written back
 //
@@ -2432,7 +2440,7 @@ Transport reference: [Api](How-to-use-tik4net-library).
 //   /interface set [find default-name=ether1] comment="managed-by-tik4net"
 //
 // INPUT      Host / User / Password — router coordinates
-//            RouterMacAddress       — the router's MAC; omit it to discover by MNDP
+//            RouterMacAddress       — the router's MAC; omit it to discover by MNDP (needs Host)
 //            Marker                 — the comment that identifies the row
 //            NewComment             — what gets written back
 //
@@ -2631,7 +2639,7 @@ Transport reference: [Rest](REST-connection).
 //   /interface set [find default-name=ether1] comment="managed-by-tik4net"
 //
 // INPUT      Host / User / Password — router coordinates
-//            RouterMacAddress       — the router's MAC; omit it to discover by MNDP
+//            RouterMacAddress       — the router's MAC; omit it to discover by MNDP (needs Host)
 //            Marker                 — the comment that identifies the row
 //            NewComment             — what gets written back
 //
@@ -2924,7 +2932,7 @@ Transport reference: [Ssh](SSH-connection).
 //   /interface set [find default-name=ether1] comment="managed-by-tik4net"
 //
 // INPUT      Host / User / Password — router coordinates
-//            RouterMacAddress       — the router's MAC; omit it to discover by MNDP
+//            RouterMacAddress       — the router's MAC; omit it to discover by MNDP (needs Host)
 //            Marker                 — the comment that identifies the row
 //            NewComment             — what gets written back
 //
@@ -2933,9 +2941,13 @@ Transport reference: [Ssh](SSH-connection).
 //            prints  "no interface carries comment=..." and returns when nothing matches
 //
 // WATCH OUT
-//   No IP route to the router is needed — this is the recovery/bootstrap transport.
-//   Host is still passed and still selects the local network path, so keep it pointing at
-//   the router's segment; RouterMac is what addresses the router.
+//   No IP route to the router is needed — this is the recovery/bootstrap transport, and a
+//   router with NO IP ADDRESS AT ALL is reachable: drop Host entirely and address the setup
+//   with TikRouterAddress.FromMac(RouterMacAddress). The MAC then has to be given (MNDP
+//   answers "the MAC of the router at this address", which there is no address to ask about),
+//   and the local interface is found by trying each adapter until one is answered.
+//   Host, when passed, still selects the local network path, so keep it pointing at the
+//   router's segment; RouterMac is what addresses the router.
 //   If your machine has several NICs, broadcast can leave through the wrong one — MNDP will
 //   still answer, which makes the failure look like the router's fault. See the linked page.
 //   Noticeably slower than the IP transports.
@@ -3122,7 +3134,7 @@ Transport reference: [WinboxCli](WinBox-CLI-connection).
 //   /interface set [find default-name=ether1] comment="managed-by-tik4net"
 //
 // INPUT      Host / User / Password — router coordinates
-//            RouterMacAddress       — the router's MAC; omit it to discover by MNDP
+//            RouterMacAddress       — the router's MAC; omit it to discover by MNDP (needs Host)
 //            Marker                 — the comment that identifies the row
 //            NewComment             — what gets written back
 //
@@ -3319,7 +3331,7 @@ Transport reference: [WinboxNative](WinBox-Native-connection).
 //   /interface set [find default-name=ether1] comment="managed-by-tik4net"
 //
 // INPUT      Host / User / Password — router coordinates
-//            RouterMacAddress       — the router's MAC; omit it to discover by MNDP
+//            RouterMacAddress       — the router's MAC; omit it to discover by MNDP (needs Host)
 //            Marker                 — the comment that identifies the row
 //            NewComment             — what gets written back
 //

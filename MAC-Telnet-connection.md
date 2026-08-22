@@ -30,6 +30,52 @@ Or restrict to a specific interface list:
 The router's MAC address is discovered automatically via **MNDP** (see [MNDP](MNDP)) — no manual
 configuration needed as long as the router responds to MNDP broadcasts on your subnet.
 
+## Connecting to a router that has no IP address
+
+This is what the MAC transports are for, and it needs no host address at all — only the router's MAC.
+Address the setup with `TikRouterAddress.FromMac(...)`:
+
+```cs
+var setup = new TikConnectionSetup(TikRouterAddress.FromMac("AA:BB:CC:DD:EE:FF"), "admin", "");
+using (var conn = setup.CreateMacTelnetConnection())
+{
+    // full CRUD on a router with no address assigned yet
+}
+```
+
+A bare string is read for what it looks like, so this says the same thing:
+
+```cs
+var setup = new TikConnectionSetup("AA:BB:CC:DD:EE:FF", "admin", "");
+```
+
+Two things follow from there being no IP anywhere:
+
+* **The MAC must be given.** MNDP discovery answers "what is the MAC of the router at *this address*",
+  which is a question a MAC-only session cannot ask.
+* **The local interface is found by trying.** With no address to name one, the connection sends its
+  session-start on each eligible network interface in turn and keeps the first one the router answers
+  on. Allow for that in `ConnectTimeout` on a machine with many adapters (VPN, Hyper-V, WSL).
+
+Asking an **IP transport** for a MAC-only setup throws at `Create` with a message naming what is
+missing — the address is checked against the transport, not against the setup:
+
+```cs
+var setup = new TikConnectionSetup(TikRouterAddress.FromMac("AA:BB:CC:DD:EE:FF"), "admin", "");
+setup.CreateApiConnection();   // InvalidOperationException: ... needs the router's host name or IP address
+```
+
+## Host and MAC together
+
+Giving both is the fastest form: the host names the local interface to use and the MAC identifies the
+router, so nothing has to be discovered.
+
+```cs
+var setup = new TikConnectionSetup(
+    TikRouterAddress.FromHostAndMac("192.168.4.1", "AA:BB:CC:DD:EE:FF"), "admin", "");
+using (var conn = setup.CreateMacTelnetConnection()) { /* ... */ }
+```
+
 ## Basic usage
 
 ```cs
@@ -48,7 +94,7 @@ using (var conn = ConnectionFactory.OpenConnection(
 ## Bypass MNDP with a known MAC address
 
 MNDP discovery waits up to 5 seconds for the router to respond. If you already know the router's MAC
-address, skip the wait by setting `RouterMac` on the connection object:
+address, skip the wait by passing it per connection (or by putting it in the address, above):
 
 ```cs
 var setup = new TikConnectionSetup("192.168.4.1", "admin", "");

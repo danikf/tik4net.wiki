@@ -29,6 +29,34 @@ Enable the MAC WinBox server (this is **separate** from the MAC-Telnet server):
 The router's MAC address is discovered automatically via **MNDP** (see [MNDP](MNDP)); set `RouterMac` to
 skip the discovery wait (below).
 
+## Connecting to a router that has no IP address
+
+The MAC transports work without an IP route to the router — and without the router having an address at
+all. Name it by MAC and give no host:
+
+```cs
+var setup = new TikConnectionSetup(TikRouterAddress.FromMac("AA:BB:CC:DD:EE:FF"), "admin", "");
+using (var conn = setup.CreateWinboxNativeMacConnection())
+{
+    // ...
+}
+```
+
+Two things follow from there being no IP anywhere: the **MAC must be given** (MNDP answers "what is the
+MAC of the router at *this address*", which a MAC-only session cannot ask), and the **local interface is
+found by trying** each eligible adapter until the router answers — allow for that in `ConnectTimeout` on
+a machine with many adapters.
+
+Giving both coordinates is the fastest form — the host names the local interface, the MAC identifies the
+router, nothing is discovered:
+
+```cs
+var setup = new TikConnectionSetup(
+    TikRouterAddress.FromHostAndMac("192.168.4.1", "AA:BB:CC:DD:EE:FF"), "admin", "");
+```
+
+See [MAC-Telnet connection](MAC-Telnet-connection) for the same options on the other MAC transport.
+
 ## Basic usage
 
 ```cs
