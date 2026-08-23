@@ -86,6 +86,12 @@ Two normalizations happen before the hook is called, identical on every transpor
 
 * **Multi-line command** — a command text like `"/interface/print\n?type=ether"` is split into the path
   plus parsed `?`(Filter)/`=`(NameValue) parameters (`NormalizeMultilineCommand`).
+* **Row parsing** — the same `?`/`=` words given to `CallCommandSync` are parsed into typed parameters
+  (`TikCommandRow`). The binary API puts a row on the wire verbatim and lets the ROUTER judge it; these
+  transports have to understand it first, so a row that is neither a parameter nor an API sentence marker
+  (`.tag`, `.proplist`, which they genuinely cannot express and ignore) is an **`ArgumentException`**
+  naming the row. `CallCommandSync("/ip/address/add", "address=10.0.0.1/24")` — one leading `=` short —
+  used to send an add with no fields at all and report success.
 * **Read parameter coercion** — for reads, bare `Default` parameters are promoted to **Filter**
   (`?name=value`) form, because on a read they mean "filter by", not "set" (`ResolveParamsForRead`).
 
@@ -144,12 +150,20 @@ are returned to the O/R mapper as `!re` sentences.
 | `?~comment=eth` (regex) | `where comment~eth` |
 | `?comment` (no value — "is set") | `where comment` |
 | `?comment=` (empty value — "equals empty") | `where comment=""` |
-| multiple filters | joined with `&&` |
+| several filters, no operator | joined with `&&` |
+| `?a ?b ?#\|` | `where (a \|\| b)` |
+| `?a ?b ?#&` | `where (a && b)` |
+| `?a ?#!` | `where !(a)` |
 
-Note the last two: they are **different queries**, exactly as they are over the binary API. A filter
-parameter whose value is `null` asks whether the property is set; one whose value is the empty string asks
-whether it equals the empty string. On RouterOS 7.23.2 they return complementary row sets, so the
-distinction is not cosmetic.
+Note `?comment` and `?comment=`: they are **different queries**, exactly as they are over the binary API.
+A filter parameter whose value is `null` asks whether the property is set; one whose value is the empty
+string asks whether it equals the empty string. On RouterOS 7.23.2 they return complementary row sets, so
+the distinction is not cosmetic.
+
+The last three are the API's **postfix query stack** — the operands come first, then the word that
+combines them — and it nests: `?a ?b ?#| ?c ?#&` is `where ((a || b) && c)`. Anything left on the stack
+unconsumed is `&&`-ed onto the result, which is what a query with no operators at all means. An operator
+with nothing under it is an `ArgumentException` rather than a guess.
 
 Values that contain characters the CLI parser treats as operators (`/` in `192.168.1.1/24`, `:` in MACs)
 are quoted in the `where` clause (`QuoteForWhere`); name=value arguments with spaces, `;`, `#`, `"`, `$`,
