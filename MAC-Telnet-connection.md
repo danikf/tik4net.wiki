@@ -155,6 +155,10 @@ for you:
 * **Wrong** credentials — the failure surfaces as `TikConnectionLoginRefusedException` (a
   `TikConnectionLoginException`, so existing catch blocks are unaffected), carrying the router's own
   wording in `RouterMessage`.
+* The router can also open the session and then answer **nothing** to the handshake. Same retry, and if it
+  never clears you get `TikConnectionLoginNoAnswerException` — a different exception because there is no
+  router text to quote; it carries what the session had done instead. Raised only once the router has
+  acknowledged the session, so an unreachable one still fails once and fast.
 
 Full measurement and the diagnostic trace channel:
 [WinBox CLI connection](WinBox-CLI-connection#transient-login-refusals-are-retried-automatically).
