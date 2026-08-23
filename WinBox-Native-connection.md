@@ -373,8 +373,8 @@ for an override.
   counts, field names **and values**, and on RouterOS 7.24 the native transport agrees with the API on **every
   path it reaches** — no mismatch, no value difference, nothing unmapped.
 
-  Agreeing on every value is not the same as reporting every field, and the run says so separately: **41 of
-  669 API field names (6%)** still have no counterpart on native, spread over two dozen paths. A field
+  Agreeing on every value is not the same as reporting every field, and the run says so separately: **37 of
+  669 API field names (5%)** still have no counterpart on native, spread over two dozen paths. A field
   missing there reads as absent, never as wrong. Where the two differ only in SPELLING — the API's
   `address` for the window's 'IP Address', its `loop-protect-send-interval` for the Loop Protect tab's
   'Send Interval' — the row comes back under the **API's** name, so the same code reads it on any
