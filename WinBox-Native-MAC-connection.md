@@ -1,11 +1,18 @@
-# WinBox Native (M2) over MAC Connection ⚠️ Alpha-preview
+# WinBox Native (M2) over MAC Connection ⚠️ Experimental
 
-> ⚠️ **Alpha-preview** — ships in [`v4.0.0-alpha`](https://github.com/danikf/tik4net/releases/tag/v4.0.0-alpha). Same maturity caveat as [WinBox Native](WinBox-Native-connection): the API ↔ M2
-> mapping is reconstructed from the WinBox `.jg` catalog and covers common tables, but exotic tables/verbs
-> may need a [session mapping](WinBox-Native-connection#session-mappings). On top of that this transport rides the **MAC layer**, which is
-> slower and lossier than TCP (UDP with per-packet ACKs). For production prefer the
-> [API](SSL-connection); when you need the WinBox channel without an IP route, the encrypted
-> [WinBox CLI over MAC](WinBox-CLI-MAC-connection) is the more battle-tested option.
+> ⚠️ **Experimental** — ships in [`v4.0.0-alpha`](https://github.com/danikf/tik4net/releases/tag/v4.0.0-alpha), for the same specific reason as [WinBox Native](WinBox-Native-connection):
+> **the translation between RouterOS API syntax and the WinBox M2 protocol is not a straightforward
+> one.** M2 addresses everything by number, and the API name ↔ WinBox key mapping is reconstructed from
+> the router's own `.jg` catalog rather than being a published contract — see
+> [The mapping problem](WinBox-Native-connection#the-mapping-problem-api-names--winbox-keys) for what
+> that involves and where it can still fall short. An exotic table or verb may need a
+> [session mapping](WinBox-Native-connection#session-mappings). On top of that this transport rides the
+> **MAC layer**, which is slower and lossier than TCP (UDP with per-packet ACKs).
+>
+> **For production work use [WinBox CLI over MAC](WinBox-CLI-MAC-connection)** — the stable, proven
+> transport on the same encrypted channel and the same MAC carrier, which drives the router's own CLI and
+> so needs no name mapping at all. The two are interchangeable at the `ITikConnection` level, so moving
+> between them is a one-line change.
 
 WinBox **Native over MAC** (`TikConnectionType.WinboxNativeMac`) is the same **structured M2 CRUD** engine as
 [WinBox Native](WinBox-Native-connection) — `getall` / `get` / `set` / `add` / `remove` / `move` handlers, no

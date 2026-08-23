@@ -1,10 +1,18 @@
-# WinBox Native (M2) Connection ⚠️ Alpha-preview
+# WinBox Native (M2) Connection ⚠️ Experimental
 
-> ⚠️ **Alpha-preview** — ships in [`v4.0.0-alpha`](https://github.com/danikf/tik4net/releases/tag/v4.0.0-alpha). This transport is the newest and least battle-tested in tik4net. The API/field
-> mapping is reconstructed from the WinBox `.jg` catalog and covers common tables, but exotic
-> tables/verbs may need a [session mapping](#session-mappings), and details may still change. For production
-> use prefer the [API](SSL-connection) or, on the WinBox channel, the
-> [WinBox CLI](WinBox-CLI-connection) transport. Bug reports and mapping fixes are welcome.
+> ⚠️ **Experimental** — ships in [`v4.0.0-alpha`](https://github.com/danikf/tik4net/releases/tag/v4.0.0-alpha), and is experimental for one specific reason: **the translation between
+> RouterOS API syntax and the WinBox M2 protocol is not a straightforward one.** M2 addresses everything
+> by number, and the API name ↔ WinBox key mapping is reconstructed from the router's own `.jg` catalog
+> rather than being a published contract — see [The mapping problem](#the-mapping-problem-api-names--winbox-keys)
+> for what that involves and where it can still fall short. It covers common tables, but an exotic
+> table or verb may need a [session mapping](#session-mappings), and mapping details may still change
+> between releases.
+>
+> **For production work use [WinBox CLI](WinBox-CLI-connection)** — the stable, proven transport on the
+> same encrypted WinBox channel (same port, same crypto), which drives the router's own CLI and so needs
+> no name mapping at all. The two are interchangeable at the `ITikConnection` level, so moving between
+> them is a one-line change; see [Native vs. WinBox CLI](#native-vs-winbox-cli--which-to-use). Bug reports
+> and mapping fixes for the native transport are welcome.
 
 WinBox **Native** (`TikConnectionType.WinboxNative`) connects over the **encrypted WinBox channel on TCP
 port 8291** — the same port and crypto as the WinBox application — but instead of driving a terminal it
@@ -687,12 +695,13 @@ Both use the same encrypted WinBox channel (TCP 8291, EC-SRP5 + AES). They diffe
 | Field mapping | API ↔ M2 keys via the live `.jg` + dictionary | none — uses CLI text directly |
 | Coverage | broad ([what native maps today](#coverage--what-native-maps-today)); exotic tables/verbs may need an override | every command the CLI accepts |
 | Speed | no prompt/echo/paging overhead | terminal round-trips |
-| Best when | you want clean structured CRUD on common tables | you need a command the native mapping doesn't cover yet, or full CLI parity |
+| Maturity | **experimental** — the API ↔ M2 name mapping is reconstructed, not published | **stable and proven** — no name mapping to get wrong |
+| Best when | you want clean structured CRUD on common tables and can verify the fields you use | production work, full CLI parity, or a command the native mapping doesn't cover |
 
-**[WinBox CLI](WinBox-CLI-connection) is the fallback** whenever native mapping is incomplete for your
-workload: it accepts any command the router's CLI does, at the cost of text parsing. The two are
-interchangeable at the `ITikConnection` level, so switching is a one-line change to the
-`TikConnectionType` / factory call.
+**[WinBox CLI](WinBox-CLI-connection) is the one to use in production**, and the fallback whenever native
+mapping is incomplete for your workload: it accepts any command the router's CLI does, at the cost of
+text parsing. The two are interchangeable at the `ITikConnection` level, so switching is a one-line
+change to the `TikConnectionType` / factory call.
 
 ## Acknowledgements
 
