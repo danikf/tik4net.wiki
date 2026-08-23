@@ -36,6 +36,37 @@ var cmd = connection.CreateCommand("/log/" + logLevelCommandSufix,
 cmd.ExecuteNonQuery();
 ```
 
+### What a parameter IS: filter or name-value
+
+RouterOS distinguishes a **filter** (`?name=value` — "only rows where…") from a **name-value**
+(`=name=value` — "set this", or a modifier such as `detail`). `TikCommandParameterFormat` says which, and
+it is resolved most-specific-first:
+
+1. the parameter's own format, when it names one;
+2. the command's `DefaultParameterFormat`, when one was set;
+3. otherwise the use case — **`Filter` on a read**, `NameValue` on a write.
+
+So all three of these mean the same thing, and the third is the one to reach for when only some parameters
+need the non-default format:
+
+```cs
+// 1 - on the parameter
+conn.CreateCommand("/interface/ethernet/print",
+    conn.CreateParameter("detail", "", TikCommandParameterFormat.NameValue));
+
+// 2 - on the command
+conn.CreateCommandAndParameters("/interface/ethernet/print",
+    TikCommandParameterFormat.NameValue, "detail", "");
+
+// 3 - mixed: a filter and a modifier in one read
+var cmd = conn.CreateCommand("/interface/ethernet/print",
+    conn.CreateParameter("name", "ether1"),                                  // filter, by rule 3
+    conn.CreateParameter("detail", "", TikCommandParameterFormat.NameValue));
+```
+
+Getting it wrong is quiet rather than loud: a modifier sent as a filter becomes `where detail=""`, which
+matches no row, so the call succeeds and returns an empty table.
+
 ## Support for asynchronous commands
 Sometimes you need to perform a command for a longer time and read response messages. A typical example is using torch. For this reason the command.ExecuteAsync method is provided. It handles all **.tag** magic (see mikrotik wiki) in the background.
 
