@@ -1,10 +1,80 @@
 # Version history
 
 > ⚠️ **4.0 has not shipped yet.** The 4.0.0 line is in prerelease — the published packages are
-> `4.0.0-alpha`, `-alpha2`, `-alpha3`, `-alpha4`, … and at least one further prerelease is expected
+> `4.0.0-alpha`, `-alpha2`, `-alpha3`, `-alpha4`, `-alpha5`, … and at least one further prerelease is expected
 > before 4.0.0 stable. Behaviour and public API may still change between prereleases, and the
 > non-API transports are previews. Coming from 3.x? Start at
 > [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0).
+
+## 4.0.0-alpha5 (2026-08)
+
+The WinBox-native transports grow up: after an audit that compares every mapped path against the
+binary API **field by field and value by value**, and 61 write probes on top of the reads, the
+structured-M2 transports write what they are told and refuse what they cannot express. Also here:
+four typed value structs replacing `string` on 28 entity properties, and a handful of CLI parsing
+fixes.
+
+### ⚠️ Source-breaking: typed entity properties
+
+Twenty-eight properties that were `string?` are now one of four value types — `TikDuration`,
+`TikDataRate`, `TikRatePair` and `TikRouterAddress`. Each converts implicitly to and from `string`,
+so assignments and interpolation keep compiling; code that stored one in a `string` variable, or
+called a `string` member on it, does not. The point is that RouterOS spells the same value two ways
+depending on who asks — `/queue/simple max-limit` is `1000000/2000000` over the API and `1M/2M` over
+the CLI transports, a duration is `5s` over the API and `00:00:05` over the CLI — and comparing the
+two spellings as text was wrong on every transport pair.
+
+`TikRouterAddress` is the same story one layer down: a router is reached by IP **or** by MAC, and the
+two had been carried in one string. The MAC-layer transports were sending to the router's IP when
+both were known.
+
+### WinBox native — writes
+
+* **Every array wire type encodes now.** `u32[]`, `string[]`, bitmask sets, `multinumber`,
+  `multinumberrange`, tuples, unions, negated elements and pair lists. A value the encoder cannot
+  express **throws** instead of being dropped: a dropped element used to send a shorter list, which
+  the router accepts without complaint.
+* **A `u64` field was written as `u32`** — accepted, answered and ignored by the router. All 356
+  fields of that shape were surveyed; nothing else shares it.
+* **A field is cleared by naming it**, not by writing an empty value into it (`0xFF0014`).
+* **Durations, hex radixes, scaled fixed-point and `s`/`ms` units** all encode and decode the way the
+  window declares them, including the `00:05:00` clock form RouterOS prints for `/system/scheduler`.
+* **Enum members match exactly first**, case-insensitively only as a fallback — one insensitive pass
+  returned whichever of an upper/lower twin came first, which silently flipped `/interface/wireless`
+  MAC formats on a read-modify-write.
+
+### WinBox native — reads
+
+* **A paginated read that cannot finish now throws**, naming the rows and pages it is discarding. It
+  used to return the pages that fit — a short list indistinguishable from a small table.
+* **A dropped MAC-layer session is noticed and the read reissued**, instead of waiting out the full
+  receive timeout and reporting "no reply".
+* **`last-link-up-time` / `last-link-down-time` read as a 1970 date.** The window declares them on the
+  router's uptime clock in hundredths, not as unix-epoch seconds.
+* Fields that were missing, mis-named or answered from the wrong window are mapped: `/interface`'s
+  MAC address, `/ip/route`'s two address families and its scope columns, `/system/health`'s state
+  pair, the wireless security profile's static keys and RADIUS tab, the sniffer's settings,
+  `/ip/hotspot`'s `radius-interim-update`, `icmp-type`, and the tabs RouterOS prefixes.
+* **`/interface/ethernet auto-negotiation` was writing to the read-only twin** of its own label — the
+  router accepted, answered and ignored every write.
+
+### CLI transports
+
+* **`as-value` output is the router talking to a script**, and was being passed on verbatim. It is
+  parsed now — and read through `:serialize to=json` where the framing needs it, so a value
+  containing a separator no longer shreds the row.
+* **An unquoted CLI value is parsed by the parameter's type**, not as text.
+* **Reordering a `/routing/rule` in the same second its rows were added wedged RouterOS 7.24's routing
+  menus.** The move waits for the rows to settle; the boundary was measured.
+
+### Elsewhere
+
+* **`TikConnectionLoginNoAnswerException`** — the router can open the session and then say nothing,
+  which used to surface as a bare timeout with nothing in it.
+* Numbers convert under the **invariant** culture, not the calling thread's.
+* `tik4net.mcp` states which build answered every call.
+
+Tested and debugged against RouterOS 7.24 (stable), over all eleven transports.
 
 ## 4.0.0-alpha4 (2026-08)
 
