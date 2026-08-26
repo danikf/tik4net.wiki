@@ -85,13 +85,21 @@ build + parse — is transport-specific.
 Two normalizations happen before the hook is called, identical on every transport:
 
 * **Multi-line command** — a command text like `"/interface/print\n?type=ether"` is split into the path
-  plus parsed `?`(Filter)/`=`(NameValue) parameters (`NormalizeMultilineCommand`).
-* **Row parsing** — the same `?`/`=` words given to `CallCommandSync` are parsed into typed parameters
-  (`TikCommandRow`). The binary API puts a row on the wire verbatim and lets the ROUTER judge it; these
-  transports have to understand it first, so a row that is neither a parameter nor an API sentence marker
-  (`.tag`, `.proplist`, which they genuinely cannot express and ignore) is an **`ArgumentException`**
-  naming the row. `CallCommandSync("/ip/address/add", "address=10.0.0.1/24")` — one leading `=` short —
-  used to send an add with no fields at all and report success.
+  plus its rows, which are parsed into typed `?`(Filter)/`=`(NameValue) parameters
+  (`NormalizeMultilineCommand`, which delegates the row parsing to `TikCommandRow`).
+
+  The binary API puts a row on the wire verbatim and lets the ROUTER judge it, so a typo there comes back
+  as a trap. These transports have to understand the row before they can build CLI text, a REST body or an
+  M2 field — so **a row they cannot parse is an `ArgumentException` naming it**, rather than a parameter
+  quietly missing from the command. `"/ip/address/add\naddress=10.0.0.1/24"` — one leading `=` short —
+  used to send an add with no fields at all and report success; `"…\n=comment"` (no value, which is
+  `=comment=`) was dropped the same way. The one thing still passed over in silence is an API sentence
+  **marker** — a row whose name begins with `.`, such as `.tag` or `.proplist` — because those are words
+  of the API's own protocol that these transports genuinely cannot express.
+
+  Both spellings of a filter are understood: `?name=value` and the redundant `?=name=value` the API also
+  accepts, plus the bare `?name` ("this property is set"), whose value stays `null` rather than becoming
+  `""` — a presence test, not an equality test against nothing.
 * **Read parameter coercion** — for reads, bare `Default` parameters are promoted to **Filter**
   (`?name=value`) form, because on a read they mean "filter by", not "set" (`ResolveParamsForRead`).
 
