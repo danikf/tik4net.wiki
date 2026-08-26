@@ -1,9 +1,12 @@
 This page is tutorial how to create/receive(load)/update/delete items on mikrotik router with all APIs. 
 
-> Every snippet here opens `TikConnectionType.Api`, but none of them is API-specific — the same code runs
-> over all 11 transports. For one task written at all three levels *and* carried across every transport,
-> with the differences that do exist, see
-> [One task on every transport and API level](One-task-on-every-transport-and-API-level).
+> Every snippet here opens `TikConnectionType.Api`. The **mid-level (`ITikCommand`) and high-level (O/R
+> mapper)** snippets are not API-specific — the same code runs over all 11 transports. The **low-level
+> `CallCommandSync`** ones are: that level is written in the transport's own language, so the API sentence
+> rows below belong to `Api`/`ApiSsl`, the CLI transports take RouterOS CLI text instead, and REST and
+> WinBox native do not offer it at all. See [Low-level API](Low-level-API#the-low-level-api-is-written-in-the-transports-own-language).
+> For one task written at all three levels *and* carried across every transport, with the differences that
+> do exist, see [One task on every transport and API level](One-task-on-every-transport-and-API-level).
 
 The connection to the MikroTik router must be opened before performing other operations:
 ```cs
@@ -13,8 +16,9 @@ using (ITikConnection connection = ConnectionFactory.CreateConnection(TikConnect
 ```
 
 > `connection.CallCommandSync(...)` below is an extension method (`TikRawSentenceExtensions`) that casts
-> to `ITikRawSentenceConnection` for you — every shipped transport implements it, so the snippets work
-> unchanged. See [Low-level API](Low-level-API) for the interface itself.
+> to `ITikRawSentenceConnection` for you, throwing `TikConnectionCapabilityNotSupportedException` on a
+> transport that has no command language of its own (REST, WinBox native). See
+> [Low-level API](Low-level-API) for the interface itself.
 
 # Create entities
 Create IP address via [Low-level API](Low-level-API)

@@ -2,11 +2,29 @@ First option is to use low-level API like other mikrotik libraries do. It allows
 
 The main entry point is the MikroTik router connection object (**ITikConnection**). An instance of the connection object should be instantiated via a factory (**ConnectionFactory**).
 
-`CallCommandSync` itself lives on **`ITikRawSentenceConnection`**, which every shipped transport
-implements; `connection.CallCommandSync(...)` on a plain `ITikConnection` keeps compiling via an
-extension method that casts for you and throws `TikConnectionCapabilityNotSupportedException` if the
-connection does not implement the interface (`connection.AsRawSentenceConnection()` does the same cast
-explicitly).
+`CallCommandSync` itself lives on **`ITikRawSentenceConnection`**.
+`connection.CallCommandSync(...)` on a plain `ITikConnection` compiles via an extension method that casts
+for you and throws `TikConnectionCapabilityNotSupportedException` if the connection does not implement the
+interface (`connection.AsRawSentenceConnection()` does the same cast explicitly).
+
+> ### The low-level API is written in the transport's own language
+>
+> This level is deliberately **not** transport-portable, and that is what makes it useful: the command you
+> write is sent unchanged, so anything the router understands is reachable — including scripting and menus
+> tik4net has no entity for.
+>
+> * **`Api` / `ApiSsl`** — rows are API sentence words, exactly as on this page.
+> * **The CLI family** (`Telnet`, `Ssh`, `MacTelnet`, `WinboxCli`, `WinboxCliMac`) — rows are **RouterOS CLI
+>   text**: `connection.CallCommandSync(":put [/interface print as-value]")`. Several rows are joined with a
+>   space. Note that RouterOS prints nothing for a bare `print as-value` at a terminal, so wrap a read in
+>   `:put [ … ]` yourself; output with no record structure comes back as the `ret` word of one `!done`.
+> * **`Rest` / `RestSsl`, `WinboxNative` / `WinboxNativeMac`** — not available. Neither has a command
+>   language a caller could write, so they declare neither `RawSentences` nor `RawCommand`, and the call
+>   throws `TikConnectionCapabilityNotSupportedException`.
+>
+> Check with `connection.Supports(TikConnectionCapability.RawSentences)`. If you want one piece of code that
+> runs everywhere, use [`ITikCommand`](ADO.NET-like-API) or the
+> [O/R mapper](High-level-API-with-O-R-mapper) instead — those are the portable levels.
 
 ```cs
 using tik4net;
