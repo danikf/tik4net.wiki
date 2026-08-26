@@ -541,7 +541,7 @@ for an override.
 * **Exotic tables / verbs** the built-in text bridge doesn't cover — add a
   [session mapping](#session-mappings) (`PathAlias` first, the numeric overrides as a fallback), or fall
   back to [WinBox CLI](WinBox-CLI-connection), which accepts any command the router's CLI does.
-* **Protocol-model features** — no Streaming / RawSentences / Tagging / RawCommand; the M2 model has no
+* **Protocol-model features** — no Streaming / Tagging / RawCommand; the M2 model has no
   equivalent. The two raw paths in particular need a *command language* the caller can write, and M2 has
   none — it addresses windows and fields numerically, so there is no line to send verbatim. (A native raw
   form for M2 is conceivable but its syntax is not obvious; it is not implemented.) Use `Api` / `ApiSsl`, or

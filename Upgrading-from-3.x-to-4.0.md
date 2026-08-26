@@ -331,7 +331,7 @@ and you must add `ConnectTimeout`:
 
 | Member | Where it lives in 4.0 | Capability |
 |---|---|---|
-| `CallCommandSync` (both overloads) | `ITikRawSentenceConnection` | `RawSentences` |
+| `CallCommandSync` (both overloads) | `ITikRawSentenceConnection` | `RawCommand` (`RawSentences` is an obsolete alias) |
 | `SafeModeTake` / `Release` / `Unroll` / `Get` | `ITikSafeModeConnection` | `SafeMode` |
 | `SendTagWithSyncCommand` | `ITikTaggedConnection` | `Tagging` |
 | `CallCommandAsync` | removed | — |

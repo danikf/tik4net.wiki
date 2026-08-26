@@ -19,10 +19,11 @@ interface (`connection.AsRawSentenceConnection()` does the same cast explicitly)
 >   space. Note that RouterOS prints nothing for a bare `print as-value` at a terminal, so wrap a read in
 >   `:put [ … ]` yourself; output with no record structure comes back as the `ret` word of one `!done`.
 > * **`Rest` / `RestSsl`, `WinboxNative` / `WinboxNativeMac`** — not available. Neither has a command
->   language a caller could write, so they declare neither `RawSentences` nor `RawCommand`, and the call
+>   language a caller could write, so they do not declare `RawCommand`, and the call
 >   throws `TikConnectionCapabilityNotSupportedException`.
 >
-> Check with `connection.Supports(TikConnectionCapability.RawSentences)`. If you want one piece of code that
+> Check with `connection.Supports(TikConnectionCapability.RawCommand)` — one flag gates both raw levels
+> (`RawSentences` is an obsolete alias of it). If you want one piece of code that
 > runs everywhere, use [`ITikCommand`](ADO.NET-like-API) or the
 > [O/R mapper](High-level-API-with-O-R-mapper) instead — those are the portable levels.
 

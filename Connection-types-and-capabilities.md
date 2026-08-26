@@ -123,26 +123,25 @@ table above reaches every transport listed for it.
 | `Crud` | Create / read / update / delete of RouterOS records (`LoadAll`, `Save`, `Delete`). Every transport. |
 | `Listen` | Live `/path/listen` change notifications and async loads (`LoadWithCallback` / `LoadListenWithCallback` / `ExecuteAsync`). Native on the API; emulated by poll+diff on CLI / WinBox. Also covers the async monitor pattern for streaming-monitor commands (`/tool/torch`, `/interface/monitor-traffic`, …) — genuinely supported on WinBox Native via its `.jg` `query` windows (typed M2 fields, not text), and on all four CLI transports via a dedicated `freeze-frame-interval`+`proplist` builder for `torch` specifically, since its usual `once`/`as-value` snapshot form prints nothing (see [Command translation](Command-translation-on-non-API-transports#async--listen--monitor-on-cli)). |
 | `Streaming` | Streaming reads on a single command execution — `ExecuteListWithDuration`/`ExecuteListUntilDone` (blocking), and, on **`net8.0`**, their `IAsyncEnumerable<ITikReSentence>` counterparts `ExecuteListWithDurationAsync`/`ExecuteListUntilDoneAsync` — where the caller says how long to keep one command exchange open. Binary API only; use the async pattern (`Listen`) elsewhere. **This is not what a one-shot monitor needs.** `ToolPing.Execute`, `ToolTraceroute.Execute` and `InterfaceMonitorTraffic.GetSnapshot` are ordinary bounded reads (`LoadList` with a `count`/`once`) and work on every transport that has `Crud` — don't gate them on `Streaming`. |
-| `RawSentences` | Run a command written in **the transport's own language**, below the O/R mapper — `ITikRawSentenceConnection.CallCommandSync`. Nothing is translated: on `Api`/`ApiSsl` you write API sentence words, on the CLI transports you write RouterOS CLI text (`:put [/interface print as-value]`) and that exact line is sent. The reply comes back as `!re`/`!done` sentences where the output has record structure, as text otherwise. This is the low-level half of what `RawCommand` (`CreateRawCommand`) gives at the `ITikCommand` level, so the two flags travel together — both exist to reach what the mapper cannot express. REST and WinBox native have neither: a request shape is not a command language. |
 | `Tagging` | Per-command `.tag` multiplexing of concurrent **synchronous** commands on one channel — `ITikTaggedConnection.SendTagWithSyncCommand`. Binary API only; the other transports correlate replies by their own means and never implemented this meaningfully. |
 | `SafeMode` | Connection-bound RouterOS Safe Mode (`SafeModeTake` / `SafeModeRelease` / `SafeModeUnroll` / `SafeModeGet`) — see [Safe Mode](Safe-Mode). Requires a persistent, session-bound channel. |
 | `AsyncCommands` | The Task-based command surface — `ExecuteListAsync` / `ExecuteScalarAsync` / `ExecuteNonQueryAsync` / … , each taking a `CancellationToken`, as extension methods on `ITikCommand`. Declared only where a command waiting for the router occupies no thread while it waits; tik4net never wraps a blocking call in `Task.Run` to claim it. The API, REST, Telnet and SSH await the socket itself; the terminal transports over WinBox and the MAC layer await a readiness signal instead, because a deadline firing part-way through a frame would desynchronize their stream. See [ADO.NET-like API](ADO.NET-like-API#task-based-commands-executeasync). |
 | `CancelInFlight` | A token cancelled **after** the command was dispatched really stops the wait *and leaves the connection usable*. Without it the token still works before dispatch and between monitor rows, but a mid-command cancel is deferred to the next safe point — the library never abandons a read it cannot resynchronize. |
-| `RawCommand` | Raw command pass-through (`CreateRawCommand`) — send a payload in the transport's own dialect (API sentence / verbatim CLI line) verbatim, bypassing the builder/mapper. See [Command translation](Command-translation-on-non-API-transports#raw-command-pass-through-createrawcommand). Distinct from `RawSentences` (reading raw response sentences). |
+| `RawCommand` | The transport has a **command language a caller can write**, so a command can be sent in it unchanged, bypassing the structured builder and the O/R mapper. One flag, two entry points: `CreateRawCommand` at the `ITikCommand` level, and `ITikRawSentenceConnection.CallCommandSync` one level down, which answers with `!re`/`!done` sentences directly. The language is the transport's own — API sentence words on `Api`/`ApiSsl`, a verbatim CLI line on the five CLI transports (`:put [/interface print as-value]`) — and nothing is translated on the way out, which is what makes the level able to reach scripting, `/export` and menus tik4net has no entity for. Both entry points raise a `TikCommandTrapException` when the router reports an error instead of returning the error text as a value. REST and WinBox native do not report it: an HTTP request shape and numeric M2 handler/field keys are not a language. **`RawSentences` is an obsolete alias of this same flag** — it used to gate the low-level half alone, and the two were always set together. |
 
 ## Capability matrix
 
-| Transport | Crud | Listen | Streaming | RawSentences | Tagging | SafeMode | RawCommand | AsyncCommands | CancelInFlight |
-|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| [`Api`](How-to-use-tik4net-library) / [`ApiSsl`](SSL-connection) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅⁵ | ✅⁵ |
-| [`Rest`](REST-connection) / `RestSsl` | ✅ | ✅¹ | — | — | — | — | — | ✅³ | ✅³ |
-| [`Telnet`](Telnet-connection) | ✅ | ✅ | — | ✅⁶ | — | ✅ | ✅ | ✅⁴ | —⁴ |
-| [`Ssh`](SSH-connection) | ✅ | ✅ | — | ✅⁶ | — | ✅ | ✅ | ✅⁴ | —⁴ |
-| [`MacTelnet`](MAC-Telnet-connection) | ✅ | ✅ | — | ✅⁶ | — | ✅ | ✅ | ✅⁴ | —⁴ |
-| [`WinboxCli`](WinBox-CLI-connection) | ✅ | ✅ | — | ✅⁶ | — | ✅ | ✅ | ✅⁴ | —⁴ |
-| [`WinboxCliMac`](WinBox-CLI-MAC-connection) | ✅ | ✅ | — | ✅⁶ | — | ✅ | ✅ | ✅⁴ | —⁴ |
-| [`WinboxNative`](WinBox-Native-connection) | ✅ | ✅ | — | — | — | ✅ | — | ✅² | ✅² |
-| [`WinboxNativeMac`](WinBox-Native-MAC-connection) | ✅ | ✅ | — | — | — | ✅ | — | ✅² | ✅² |
+| Transport | Crud | Listen | Streaming | Tagging | SafeMode | RawCommand | AsyncCommands | CancelInFlight |
+|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| [`Api`](How-to-use-tik4net-library) / [`ApiSsl`](SSL-connection) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅⁵ | ✅⁵ |
+| [`Rest`](REST-connection) / `RestSsl` | ✅ | ✅¹ | — | — | — | — | ✅³ | ✅³ |
+| [`Telnet`](Telnet-connection) | ✅ | ✅ | — | — | ✅ | ✅⁶ | ✅⁴ | —⁴ |
+| [`Ssh`](SSH-connection) | ✅ | ✅ | — | — | ✅ | ✅⁶ | ✅⁴ | —⁴ |
+| [`MacTelnet`](MAC-Telnet-connection) | ✅ | ✅ | — | — | ✅ | ✅⁶ | ✅⁴ | —⁴ |
+| [`WinboxCli`](WinBox-CLI-connection) | ✅ | ✅ | — | — | ✅ | ✅⁶ | ✅⁴ | —⁴ |
+| [`WinboxCliMac`](WinBox-CLI-MAC-connection) | ✅ | ✅ | — | — | ✅ | ✅⁶ | ✅⁴ | —⁴ |
+| [`WinboxNative`](WinBox-Native-connection) | ✅ | ✅ | — | — | ✅ | — | ✅² | ✅² |
+| [`WinboxNativeMac`](WinBox-Native-MAC-connection) | ✅ | ✅ | — | — | ✅ | — | ✅² | ✅² |
 
 ¹ Polled, like every non-API transport — but with one extra caveat that is REST's alone: **the rows of an
 async monitor arrive when the command ends, not as the router produces them.** RouterOS buffers the whole HTTP
@@ -182,7 +181,7 @@ consumed, and the very same connection answers the next command normally. Async 
 tagged, whatever `SendTagWithSyncCommand` says — an untagged command has no name for `/cancel` to address.
 Note what is cancelled: the router stops the command, unlike REST (footnote ³), where only the caller is freed.
 
-⁶ **Native syntax, sent unchanged.** On a terminal transport `CallCommandSync` takes RouterOS CLI text and puts that exact line on the wire — no path rewriting, no `where` building, no `proplist`. Several rows are joined with a space, so `CallCommandSync(":put [/interface print", "as-value]")` and the one-piece spelling are the same command. Remember that RouterOS prints nothing for a bare `print as-value` typed at a terminal, so wrap a read in `:put [ … ]` yourself if you want records back; output without record structure is returned as the `ret` word of a single `!done` instead of being guessed at. Router errors in the output are raised as `TikCommandTrapException`.
+⁶ **Native syntax, sent unchanged.** On a terminal transport the raw levels take RouterOS CLI text and put that exact line on the wire — no path rewriting, no `where` building, no `proplist`. `CallCommandSync` joins several rows with a space, so `CallCommandSync(":put [/interface print", "as-value]")` and the one-piece spelling are the same command; `CreateRawCommand` takes the line whole and offers `wrapAsValue` to add the `:put [ … as-value]` for you. Remember that RouterOS prints nothing for a bare `print as-value` typed at a terminal, so a read has to be wrapped one way or the other if you want records back; output without record structure comes back as the `ret` word of a single `!done` rather than being guessed at. A router error in the output raises `TikCommandTrapException` on both levels instead of being returned as a value.
 
 ⁴ The CLI family awaits its terminal socket, so `Execute*Async` is real there — but `CancelInFlight` is a
 **permanent** ❌, not a backlog entry. A RouterOS terminal answers with an unframed byte stream: no sentence
