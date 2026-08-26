@@ -15,10 +15,10 @@ using (ITikConnection connection = ConnectionFactory.CreateConnection(TikConnect
   connection.Open(HOST, USER, PASS);
 ```
 
-> `connection.CallCommandSync(...)` below is an extension method (`TikRawSentenceExtensions`) that casts
-> to `ITikRawSentenceConnection` for you, throwing `TikConnectionCapabilityNotSupportedException` on a
-> transport that has no command language of its own (REST, WinBox native). See
-> [Low-level API](Low-level-API) for the interface itself.
+> `CallCommandSync` is a member of `ITikRawSentenceConnection`, which the API connection returned by
+> `setup.CreateApiConnection()` carries — there is no shim for it on a plain `ITikConnection`. On a
+> transport with no command language of its own (REST, WinBox native) the facet is absent entirely. See
+> [Low-level API](Low-level-API).
 
 # Create entities
 Create IP address via [Low-level API](Low-level-API)

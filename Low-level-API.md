@@ -2,10 +2,12 @@ First option is to use low-level API like other mikrotik libraries do. It allows
 
 The main entry point is the MikroTik router connection object (**ITikConnection**). An instance of the connection object should be instantiated via a factory (**ConnectionFactory**).
 
-`CallCommandSync` itself lives on **`ITikRawSentenceConnection`**.
-`connection.CallCommandSync(...)` on a plain `ITikConnection` compiles via an extension method that casts
-for you and throws `TikConnectionCapabilityNotSupportedException` if the connection does not implement the
-interface (`connection.AsRawSentenceConnection()` does the same cast explicitly).
+`CallCommandSync` lives on **`ITikRawSentenceConnection`**, and there is no shim for it on a plain
+`ITikConnection` — a call that compiles on all eleven transports and works on six is worse than one the
+compiler rejects. Get it either from the transport's own factory, which returns a type that has it
+(`setup.CreateApiConnection()` → `ITikApiConnection`, `setup.CreateTelnetConnection()` →
+`ITikCliConnection`), or by pattern-matching a connection whose transport was chosen at runtime
+(`if (conn is ITikRawSentenceConnection raw)`).
 
 > ### The low-level API is written in the transport's own language
 >

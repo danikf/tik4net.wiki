@@ -337,14 +337,32 @@ and you must add `ConnectTimeout`:
 | `CallCommandAsync` | removed | — |
 | `ConnectTimeout` *(new)* | `ITikConnection` | — |
 
-**Calling** them is unchanged: extension methods keep `connection.CallCommandSync(...)` and
-`connection.SafeModeTake()` working on a plain `ITikConnection`, throwing
-`TikConnectionCapabilityNotSupportedException` when the transport does not have the feature.
-`SafeModeGet()` is the exception: it answers `false` rather than throwing, so a `finally` block asking
-whether it holds safe mode never fails on the way out.
+**Calling** them changed too, and this is the part to look at when 3.x code stops compiling. There is no
+shim on a plain `ITikConnection` — a call that compiled on every transport and threw on most of them was
+a compile error traded for a runtime one. Two replacements, by whether you know the transport:
 
-`connection is ITikSafeModeConnection` and `connection.Supports(TikConnectionCapability.SafeMode)`
-answer the same question; use whichever reads better.
+```cs
+// Known while writing the code — the transport's own factory returns a type that has the members.
+using tik4net.Api;
+using var conn = setup.CreateApiConnection();          // ITikApiConnection
+conn.CallCommandSync("/system/identity/print");
+conn.SafeModeTake();
+
+// Chosen at runtime — pattern-match for the facet you need.
+using var conn = setup.Create(transportFromConfig);    // ITikConnection
+if (conn is ITikRawSentenceConnection raw) raw.CallCommandSync(/* … */);
+if (conn is ITikSafeModeConnection safe) safe.SafeModeTake();
+```
+
+Each transport has a composite interface — `ITikApiConnection`, `ITikRestConnection`,
+`ITikCliConnection`, `ITikMacCliConnection`, `ITikWinboxNativeConnection`,
+`ITikWinboxNativeMacConnection` — carrying exactly the facets that transport has, so what is available is
+visible in IntelliSense instead of discovered by exception. See
+[Connection types and capabilities](Connection-types-and-capabilities).
+
+`connection is ITikSafeModeConnection` and `connection.Supports(TikConnectionCapability.SafeMode)` answer
+the same question for the transports; `Supports` additionally covers what the ROUTER's version allows,
+which no type can know.
 
 ### `tik4net.testing`
 

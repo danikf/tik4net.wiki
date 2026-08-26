@@ -16,14 +16,26 @@ void SafeModeUnroll();    // /safe-mode/unroll  — discard the changes now, sta
 bool SafeModeGet();       // is safe mode currently held by this connection? (client-side tracked)
 ```
 
-You normally don't need to cast: extension methods in `TikSafeModeExtensions` let you call
-`connection.SafeModeTake()` etc. directly on a plain `ITikConnection` — they throw
-`TikConnectionCapabilityNotSupportedException` if the transport does not implement
-`ITikSafeModeConnection` (`SafeModeGet()` answers `false` instead of throwing, so a `finally` block
-checking it never fails on the way out). Cast to `ITikSafeModeConnection` yourself only if you need to
-pass it around as a typed reference (`connection is ITikSafeModeConnection`, or
-`connection.AsSafeModeConnection()`, answer the same question as
-`connection.Supports(TikConnectionCapability.SafeMode)`).
+These live on **`ITikSafeModeConnection`**, and you get one of two ways:
+
+```cs
+using tik4net.Api;
+
+// Transport known here, so the factory hands back a type that already has Safe Mode.
+using var conn = setup.CreateApiConnection();     // ITikApiConnection
+conn.SafeModeTake();
+
+// Transport chosen at runtime — pattern-match for the facet.
+using var any = setup.Create(transportFromConfig);
+if (any is ITikSafeModeConnection safe)
+    safe.SafeModeTake();
+```
+
+There is deliberately **no** `connection.SafeModeTake()` shim on a plain `ITikConnection`. There used to be,
+and it threw `TikConnectionCapabilityNotSupportedException` on the transports that cannot do this — a call
+that compiled everywhere and worked in most places, which is the shape worth removing. A REST connection is
+not an `ITikSafeModeConnection` at all, so the mistake is now a compile error; `finally { if (conn is
+ITikSafeModeConnection s && s.SafeModeGet()) … }` is the pattern for a connection you did not name.
 
 The most important behaviour needs **no method call at all**: if you take safe mode and the connection drops
 before `SafeModeRelease()`, RouterOS rolls everything back on its own. `SafeModeUnroll()` is the *explicit*,
