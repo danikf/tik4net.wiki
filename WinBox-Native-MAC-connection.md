@@ -207,7 +207,7 @@ Three things to know about it:
 ## Capability
 
 CRUD, **Listen** and **Safe Mode** (`Crud | Listen | SafeMode`) — same as the TCP native transport. The callback-based async
-APIs (`ExecuteAsync` / `LoadAsync` / `LoadListenAsync`) work and cover streaming monitors, async lists, and
+APIs (`ExecuteAsync` / `LoadWithCallback` / `LoadListenWithCallback`) work and cover streaming monitors, async lists, and
 change-listen exactly as described on [WinBox Native](WinBox-Native-connection#capability). Polling over the
 MAC layer is slow (per-packet ACKs) — prefer the TCP native transport or the [SSL API](SSL-connection) for
 high-rate monitoring when an IP route is available.

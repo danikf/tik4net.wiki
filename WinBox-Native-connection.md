@@ -617,13 +617,13 @@ the awaiting thread; several references to the same table cost one `getall` betw
 result is cached per table for the connection's lifetime, and none of it happens when you address records
 by `.id`.
 
-`ExecuteAsync` / `LoadAsync` / `LoadListenAsync` are supported and cover three shapes:
+`ExecuteAsync` / `LoadWithCallback` / `LoadListenWithCallback` are supported and cover three shapes:
 
 | Call shape | Example | How native does it |
 |---|---|---|
 | **Streaming monitor** | `/tool/torch`, `/tool/profile`, `/ping`, `/tool/traceroute` | starts a `.jg` monitor window and reads it over the normal M2 channel (WinBox has no server push — webfig polls too); each record is pushed to your row callback as it arrives. Two shapes are handled automatically: a **stream** (`/ping`, `/tool/profile`) where the router hands back one record at a time and blocks until the next one exists, ending when it flags the operation complete; and a **snapshot** (`/tool/torch`, scans) whose read finishes at once and is repeated every `autorefresh` ms. `/tool/torch` is confirmed working here (live, `WinboxNative`/`WinboxNativeMac`) — M2 decodes typed fields (`bitrate`, `number`, `ipaddr`) directly, so no text parsing is involved at all. The CLI transports support it too, but via a different, dedicated mechanism (`freeze-frame-interval`+`proplist`, since torch's usual `as-value` snapshot prints nothing) — see [Command translation](Command-translation-on-non-API-transports#async--listen--monitor-on-cli). |
-| **Async list** | `cmd.LoadAsync<Interface>(...)` on a `/print` | runs the read on a background thread, emits each row, then completes |
-| **Change listen** | `conn.LoadListenAsync<Interface>(onChange, onDeleted, …)` | polls the table and diffs snapshots by `.id`; a changed row fires `onChange`, a vanished `.id` fires `onDeleted` (config fields only — runtime counters are ignored so it doesn't fire on every tick) |
+| **Async list** | `cmd.LoadWithCallback<Interface>(...)` on a `/print` | runs the read on a background thread, emits each row, then completes |
+| **Change listen** | `conn.LoadListenWithCallback<Interface>(onChange, onDeleted, …)` | polls the table and diffs snapshots by `.id`; a changed row fires `onChange`, a vanished `.id` fires `onDeleted` (config fields only — runtime counters are ignored so it doesn't fire on every tick) |
 
 Cancel a running async command with `Cancel()` / `CancelAndJoin()`, or by closing the connection (a close
 mid-stream stops cleanly without surfacing an error). `TikConnectionCapability.Streaming`

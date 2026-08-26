@@ -79,7 +79,7 @@ for it — is set. It defaults to `true` since 4.0, so multi-threaded use needs 
 **Without the tag, concurrent synchronous commands cross-deliver rows between callers** — you get a
 `Missing word with name '…'` or a row that belongs to someone else's command, not an error saying what
 happened — so only turn it off on a connection you know will stay single-threaded. Asynchronous commands
-(`ExecuteAsync` / `LoadAsync`) are always tagged and are unaffected.
+(`ExecuteAsync` / `LoadWithCallback`) are always tagged and are unaffected.
 
 See [Using one connection from several threads](Connection-types-and-capabilities#using-one-connection-from-several-threads)
 for how the other transports behave.

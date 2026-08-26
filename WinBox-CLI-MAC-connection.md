@@ -135,8 +135,8 @@ snapshot on a background worker:
 |---|---|---|
 | **Streaming monitor** | `/interface/monitor-traffic`, `/tool/profile` | re-issues `:put [… <once> as-value]` (snapshot modifier per command) every ~500 ms and pushes each polled record to your row callback |
 | **Finite command** | `/ping`, `/tool/traceroute` | runs once (its own `count`/`duration` bounds it), emits the rows, completes |
-| **Change listen** | `conn.LoadListenAsync<Interface>(onChange, onDeleted, …)` | polls the table and diffs by `.id` — a changed row fires `onChange`, a vanished `.id` fires `onDeleted` |
-| **Async list** | `cmd.LoadAsync<Interface>(…)` on a `/print` | runs the read on a background thread, emits each row, completes |
+| **Change listen** | `conn.LoadListenWithCallback<Interface>(onChange, onDeleted, …)` | polls the table and diffs by `.id` — a changed row fires `onChange`, a vanished `.id` fires `onDeleted` |
+| **Async list** | `cmd.LoadWithCallback<Interface>(…)` on a `/print` | runs the read on a background thread, emits each row, completes |
 
 ```cs
 bool hasCrud     = conn.Supports(TikConnectionCapability.Crud);     // true

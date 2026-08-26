@@ -179,7 +179,7 @@ conn.AssertWasSent("/ip/address/add");    // new entry added
 
 ---
 
-## LoadAsync (streaming)
+## LoadWithCallback (streaming)
 
 ```cs
 var received = new List<string>();
@@ -190,7 +190,7 @@ var conn = new TikFakeConnection()
         new ToolTorch().WithValue("tx", 1000L).WithValue("rx", 500L),
         new ToolTorch().WithValue("tx", 2000L).WithValue("rx", 800L));
 
-ITikCommand torchCmd = conn.LoadAsync<ToolTorch>(
+ITikCommand torchCmd = conn.LoadWithCallback<ToolTorch>(
     onLoadItemCallback:  item  => received.Add(item.Tx.ToString()),
     onExceptionCallback: error => Assert.Fail(error.Message),
     conn.CreateParameter("interface", "ether1"),

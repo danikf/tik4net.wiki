@@ -165,13 +165,13 @@ bool hasSafeMode = conn.Supports(TikConnectionCapability.SafeMode);       // fal
 
 ## Listen and async monitors
 
-`LoadListenAsync`, `LoadAsync` and `ExecuteAsync` work over REST, emulated by polling on a background
+`LoadListenWithCallback`, `LoadWithCallback` and `ExecuteAsync` work over REST, emulated by polling on a background
 worker — the same engine the Telnet/SSH/WinBox transports use, which needs nothing but a repeatable "read the
 table". A `/listen` re-reads the table once a second and reports what changed by `.id`; a continuous monitor
 re-issues a bounded snapshot on the same cadence; `ping`/`traceroute` run once and complete.
 
 ```csharp
-var cmd = connection.LoadListenAsync<IpAddress>(
+var cmd = connection.LoadListenWithCallback<IpAddress>(
     onAdded:   a => Console.WriteLine("added "   + a.Address),
     onChanged: a => Console.WriteLine("changed " + a.Address),
     onDeleted: a => Console.WriteLine("deleted " + a.Id));
@@ -254,7 +254,7 @@ Two smaller notes:
 * A cancelled token surfaces as `OperationCanceledException`. An expired `SendTimeout`/`ReceiveTimeout`
   surfaces as `TikConnectionReceiveTimeoutException` — `HttpClient` reports its own timeout as a cancellation
   too, and the two are deliberately told apart so a misconfigured timeout cannot look like a caller's cancel.
-* `Execute*Async` is *not* the same thing as `ExecuteAsync`/`LoadListenAsync`; those are the callback monitors
+* `Execute*Async` is *not* the same thing as `ExecuteAsync`/`LoadListenWithCallback`; those are the callback monitors
   described in the previous section, and they are gated on `Listen`.
 
 ## Known RouterOS defect: REST logins are never released

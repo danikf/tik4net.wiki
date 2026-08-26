@@ -122,8 +122,8 @@ tracker.TakeSnapshot(clonedRule, metadata);
 | `Save` twice without changes | Second call is a no-op (snapshot already reset after first save) |
 | Read-only properties changed in code | Never included in diff |
 | Entity GC'd | Snapshot released automatically (`ConditionalWeakTable`) |
-| `LoadAsync` | Snapshot taken in the callback, same as synchronous load |
-| `LoadListenAsync` | No snapshot — push events represent current state, not a prior baseline |
+| `LoadWithCallback` | Snapshot taken in the callback, same as synchronous load |
+| `LoadListenWithCallback` | No snapshot — push events represent current state, not a prior baseline |
 | `LoadWithDuration` | No snapshot — time-windowed results are not intended for save |
 | Singleton entity (`IsSingleton = true`) | Snapshot taken; diff works; `.id` is not required |
 | Multiple threads | `TikChangeTracker` is thread-safe |

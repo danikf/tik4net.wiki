@@ -182,8 +182,8 @@ run on a background worker — a continuous monitor by
 |---|---|---|
 | **Streaming monitor** | `/interface/monitor-traffic`, `/tool/profile` | re-issues `:put [… <once> as-value]` (snapshot modifier per command) every ~500 ms and pushes each polled record to your row callback |
 | **Finite command** | `/ping`, `/tool/traceroute` | runs once (its own `count`/`duration` bounds it) in its **bare interactive** form, emitting each row **as the router prints it** — a `count=20` ping delivers a row a second, not 20 rows at the end. The `:put [… as-value]` wrapper cannot stream: `:put` is handed a completed array, so the router prints nothing until the command has finished |
-| **Change listen** | `conn.LoadListenAsync<Interface>(onChange, onDeleted, …)` | polls the table and diffs by `.id` — a changed row fires `onChange`, a vanished `.id` fires `onDeleted` |
-| **Async list** | `cmd.LoadAsync<Interface>(…)` on a `/print` | runs the read on a background thread, emits each row, completes |
+| **Change listen** | `conn.LoadListenWithCallback<Interface>(onChange, onDeleted, …)` | polls the table and diffs by `.id` — a changed row fires `onChange`, a vanished `.id` fires `onDeleted` |
+| **Async list** | `cmd.LoadWithCallback<Interface>(…)` on a `/print` | runs the read on a background thread, emits each row, completes |
 
 ```cs
 bool hasCrud     = conn.Supports(TikConnectionCapability.Crud);     // true

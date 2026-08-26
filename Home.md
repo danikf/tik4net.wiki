@@ -88,7 +88,7 @@ is on the [CRUD examples for all APIs](CRUD-examples-for-all-APIs) page.
 using (ITikConnection connection = ConnectionFactory.CreateConnection(TikConnectionType.Api))
 {
   connection.Open(HOST, USER, PASS);
-  var loadingContext = connection.LoadAsync<ToolTorch>(
+  var loadingContext = connection.LoadWithCallback<ToolTorch>(
     torchItem => Console.WriteLine(torchItem.ToString()),
     error => Console.WriteLine(error.ToString()),
     connection.CreateParameter("interface", interfaceName),

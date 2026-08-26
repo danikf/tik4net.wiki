@@ -10,15 +10,17 @@ All data-read methods are implemented as extension methods of **ITikConnection**
 * command.**LoadList<TEntity>**: --dtto--
 * connection.**LoadWithDuration<TEntity>**: Calls command and reads all returned rows for given period.
 * command.**LoadWithDuration<TEntity>**: --dtto--
-* connection.**LoadAsync<TEntity>**: Calls command and starts a background reading thread. After that returns control to the calling thread. All read rows are returned as callbacks
-* command.**LoadAsync<TEntity>**: -dtto-
-* connection.**LoadListenAsync<TEntity>**: Starts real-time monitoring of an entity list via the RouterOS `/listen` command. Streams change notifications until cancelled.
-* command.**LoadListenAsync<TEntity>**: -dtto-
+* connection.**LoadWithCallback<TEntity>**: Calls command and starts a background reading thread. After that returns control to the calling thread. All read rows are returned as callbacks
+* command.**LoadWithCallback<TEntity>**: -dtto-
+* connection.**LoadListenWithCallback<TEntity>**: Starts real-time monitoring of an entity list via the RouterOS `/listen` command. Streams change notifications until cancelled.
+* command.**LoadListenWithCallback<TEntity>**: -dtto-
 
 > The `Load*` methods above have awaitable counterparts — `LoadAllAsync`, `LoadListAsync`,
-> `LoadByIdAsync` and friends; see [async CRUD](High-level-API-async-CRUD). Note that `LoadAsync` and
-> `LoadListenAsync` are **not** part of that family despite the name: they are the callback monitors
-> described below, and they return a command rather than a `Task`.
+> `LoadByIdAsync` and friends; see [async CRUD](High-level-API-async-CRUD). `LoadWithCallback` and
+> `LoadListenWithCallback` are a different thing: they are the callback monitors described below, and they
+> return a running command rather than a `Task`. Before 4.0 they were named `LoadAsync` and
+> `LoadListenAsync`, which read as if `await` would work on them; the old names still compile and are
+> `[Obsolete]` pointing at the new ones.
 
 ### LoadAll<TEntity>
 Alias to LoadList<TEntity> without filter. You can filter list via LINQ on client side.
@@ -64,7 +66,7 @@ foreach (Log log in logs)
 Calls command and reads all returned rows for given durationSec period.
 After this period calls cancel on the MikroTik router and returns all loaded rows.
 Throws exception if any 'trap' row occurs.
-### LoadAsync
+### LoadWithCallback
 Calls command and starts a background reading thread. After that returns control to the calling thread.
 All read rows are returned as callbacks (onLoadItemCallback, onExceptionCallback) from the loading thread.
 
@@ -74,7 +76,7 @@ callbacks are called from a non-UI thread.
 The running load can be terminated by **Cancel** **CancelAndJoin** call on command object. 
 Command is returned as result of the method.
 ```cs
-var cmd = connection.LoadAsync<ToolTorch>(
+var cmd = connection.LoadWithCallback<ToolTorch>(
     item => Console.WriteLine(item.ToString()), 
     error => Console.WriteLine("ERROR: " + error.ToString()),
     connection.CreateParameter("interface", interfaceName),
@@ -86,9 +88,9 @@ var cmd = connection.LoadAsync<ToolTorch>(
 
    cmd.Cancel();
 ```
-### LoadListenAsync
+### LoadListenWithCallback
 Starts real-time monitoring of an entity list via the RouterOS `/listen` command.
-Unlike `LoadAsync` (which uses `/print`), `/listen` sends `!re` sentences only when an item changes — it never sends `!done`.
+Unlike `LoadWithCallback` (which uses `/print`), `/listen` sends `!re` sentences only when an item changes — it never sends `!done`.
 Useful for watching interface state, IP address changes, routing table updates, etc.
 
 Deleted items (RouterOS sends `=.dead=true`) are routed to the optional **onDeletedCallback** with the item's `.id`.
@@ -96,7 +98,7 @@ Stop monitoring by calling **Cancel** or **CancelAndJoin** on the returned comma
 
 REMARKS: callbacks are called from a non-UI thread — use synchronization if updating UI.
 ```cs
-var listenCmd = connection.LoadListenAsync<Interface>(
+var listenCmd = connection.LoadListenWithCallback<Interface>(
     onChangeCallback:    iface => Console.WriteLine($"{iface.Name} changed, running={iface.Running}"),
     onDeletedCallback:   id    => Console.WriteLine($"Interface {id} deleted"),
     onExceptionCallback: ex    => Console.WriteLine("Error: " + ex.Message));

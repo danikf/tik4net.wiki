@@ -66,9 +66,11 @@ wire differs by transport — see
 ## Not here
 
 * **`LoadWithDuration`** needs the `Streaming` capability (binary API only) and has no async form.
-* **`LoadAsync` / `LoadListenAsync`** are *not* part of this family despite the name — they are the
-  callback monitors described in [reading data](High-level-API-reading-data#loadasync), gated on
-  `Listen`. The names are unfortunately close.
+* **`LoadWithCallback` / `LoadListenWithCallback`** are not part of this family: they are the callback
+  monitors described in [reading data](High-level-API-reading-data#loadwithcallback), gated on `Listen`, and
+  they hand you a running `ITikCommand` rather than a `Task`. They were called `LoadAsync` /
+  `LoadListenAsync` before 4.0 — a name that put them next to this family in IntelliSense while not being
+  awaitable. The old names still work and are `[Obsolete]`.
 * **`SaveListDifferences`, `DeleteAll`, `Move`, `MoveToEnd`** stay synchronous. Each is a sequence of the
   primitives above, and an async form of them raises a question about what should happen when the third
   of five writes fails — a design decision, not a mechanical translation.

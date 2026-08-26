@@ -30,7 +30,7 @@ This page explains **what gets translated, into what, and in which layer**.
    │   • ExecuteList / ExecuteScalar / ExecuteSingleRow → read   → RunPrint        │
    │   • ExecuteNonQuery                                 → write  → RunNonQuery     │
    │   • (add verb / ExecuteScalar on add)              → insert → RunAdd          │
-   │   • ExecuteAsync / LoadAsync / LoadListenAsync     → monitor → RunMonitorAsync │
+   │   • ExecuteAsync / LoadWithCallback / LoadListenWithCallback     → monitor → RunMonitorAsync │
    │   • verb is the LAST path segment (print/add/set/remove/move/…)               │
    └───────────────────────────────┼─────────────────────────────────────────────┘
                                    │  (transport-neutral: path + ITikCommandParameter list)
@@ -79,7 +79,7 @@ build + parse — is transport-specific.
 | `ExecuteNonQuery()` | `add` | `RunAdd` | — |
 | `ExecuteNonQuery()` | `set`/`remove`/`unset`/`move`/`enable`/`disable`/`comment` | `RunNonQuery` | — |
 | `ExecuteNonQuery()` | action verb (`run`, `reboot`, …) | `RunNonQuery` | — |
-| `ExecuteAsync` / `LoadAsync` / `LoadListenAsync` | `print`/`listen`/monitor | `RunMonitorAsync` *(if supported)* | rows via callback |
+| `ExecuteAsync` / `LoadWithCallback` / `LoadListenWithCallback` | `print`/`listen`/monitor | `RunMonitorAsync` *(if supported)* | rows via callback |
 | `ExecuteListWithDuration` (streaming) | — | — | **throws** `…CapabilityNotSupportedException` |
 
 Two normalizations happen before the hook is called, identical on every transport:
@@ -333,14 +333,14 @@ Two consequences worth knowing:
 
 `torch` is the exception: it has no working one-shot CLI form (its `as-value` output is empty and it
 rejects the modifier), so a synchronous `ExecuteList` on `/tool/torch` is not supported over CLI — use
-`LoadAsync`, which drives it through the freeze-frame machinery described below.
+`LoadWithCallback`, which drives it through the freeze-frame machinery described below.
 
 ### Async / listen / monitor on CLI
 
-A terminal has no server push, so `ExecuteAsync`/`LoadAsync`/`LoadListenAsync` are **emulated by
+A terminal has no server push, so `ExecuteAsync`/`LoadWithCallback`/`LoadListenWithCallback` are **emulated by
 polling** (that's why CLI reports `Listen` but not `Streaming`):
 
-* `/path/print` (LoadAsync) — runs the read once on a worker, emits rows, completes.
+* `/path/print` (LoadWithCallback) — runs the read once on a worker, emits rows, completes.
 * `/path/listen` — re-reads the table on a timer and diffs snapshots by `.id`; an added/changed row fires
   your callback, a vanished `.id` fires a synthetic delete.
 * a continuous monitor verb (`monitor-traffic`, `profile`, …) — re-issues a one-shot
@@ -351,7 +351,7 @@ polling** (that's why CLI reports `Listen` but not `Streaming`):
   The bare form is deliberate. `:put` is handed an already-complete array, so RouterOS emits **nothing**
   until the command has finished: measured on 7.23.2, `:put [/ping … count=5 as-value]` produced its
   first byte of data at +4019 ms and all five rows at once, while the same ping unwrapped printed a row
-  every ~1000 ms. Wrapped, `LoadAsync<ToolPing>(count=20)` would deliver 0 rows for 20 s and then all 20;
+  every ~1000 ms. Wrapped, `LoadWithCallback<ToolPing>(count=20)` would deliver 0 rows for 20 s and then all 20;
   bare, it streams, on all five CLI transports.
 
   The output is RouterOS's fixed-width table rather than an as-value line, read **by column offset** —
