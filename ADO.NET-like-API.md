@@ -231,6 +231,8 @@ set once on the connection rather than per call — it says how much you value t
 should do:
 
 ```cs
+using tik4net.Telnet;   // the per-transport factories live in their transport's namespace
+
 var setup = new TikConnectionSetup(host, user, pass)
 {
     CancellationMode = TikCancellationMode.AbandonAndClose,   // default: Cooperative

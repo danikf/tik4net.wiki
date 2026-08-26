@@ -46,8 +46,21 @@ gets it natively.
 
 [`TikConnectionSetup`](How-to-use-tik4net-library) is the entry point for opening a connection with
 options — one object carrying the router coordinates plus every connection option, and one
-`Create(TikConnectionType)` (plus `CreateAsync` / `CreateUnopened` / the per-transport
-`Create<Transport>Connection[Async]()` helpers) that applies them and opens the transport you name.
+`Create(TikConnectionType)` (plus `CreateAsync` / `CreateUnopened`) that applies them and opens the
+transport you name.
+
+There are two ways to name the transport, and they are for different situations:
+
+| | Use when | Import needed |
+|---|---|---|
+| `setup.Create(TikConnectionType.Telnet)` | the transport is chosen at **runtime** — from config, a command-line switch, a test matrix | none |
+| `setup.CreateTelnetConnection()` | the transport is known when you write the code | **`using tik4net.Telnet;`** |
+
+The per-transport factories are extension methods living in the namespace of the transport they create —
+`CreateApiConnection` in `tik4net.Api`, `CreateWinboxNativeConnection` in `tik4net.WinboxNative`,
+`CreateSshConnection` in `tik4net.Ssh` (the satellite package), and so on. **They will not appear in
+IntelliSense until you import that namespace**, which is the one cost of keeping each transport's entry
+point next to the transport itself. Both routes apply exactly the same options and end at the same code.
 
 ```cs
 var setup = new TikConnectionSetup(host, user, pass)
@@ -192,6 +205,8 @@ drained. The call is correct, but no faster than the command. If you would rathe
 wait, say so once:
 
 ```cs
+using tik4net.Telnet;   // the per-transport factories live in their transport's namespace
+
 var setup = new TikConnectionSetup(host, user, pass)
 {
     CancellationMode = TikCancellationMode.AbandonAndClose,   // default: Cooperative

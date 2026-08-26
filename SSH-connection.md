@@ -44,7 +44,9 @@ using (var conn = setup.CreateSshConnection())
 
 ## Using `TikConnectionSetup`
 
-The `tik4net.ssh` package adds `CreateSshConnection` / `CreateSshConnectionAsync` extension methods:
+The `tik4net.ssh` package adds `CreateSshConnection` / `CreateSshConnectionAsync` extension methods in the
+`tik4net.Ssh` namespace — the same shape every transport uses (`CreateApiConnection` in `tik4net.Api`,
+`CreateTelnetConnection` in `tik4net.Telnet`, …), so the `using` is what makes them visible:
 
 ```cs
 using tik4net;

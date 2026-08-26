@@ -62,7 +62,7 @@ missing — the address is checked against the transport, not against the setup:
 
 ```cs
 var setup = new TikConnectionSetup(TikRouterAddress.FromMac("AA:BB:CC:DD:EE:FF"), "admin", "");
-setup.CreateApiConnection();   // InvalidOperationException: ... needs the router's host name or IP address
+setup.CreateApiConnection();   // (using tik4net.Api;) InvalidOperationException: ... needs the router's host name or IP address
 ```
 
 ## Host and MAC together
