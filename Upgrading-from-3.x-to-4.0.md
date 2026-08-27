@@ -316,12 +316,15 @@ set` accepts only `comment disabled l2mtu mtu name numbers` (RouterOS 7.23), so 
 command the router refuses. Assign them on the concrete interface menu instead — `InterfaceEthernet`
 has a writable `MacAddress`. `Interface` gained `L2Mtu`, which `/interface set` does accept.
 
-### `CallCommandAsync` is gone
+### `CallCommandAsync` means something else now
 
-The `[Obsolete]` low-level entry point that returned a `System.Threading.Thread` is removed; no
-`Thread` appears in any public tik4net signature now. Use `ITikCommand.ExecuteAsync` for the callback
-form, or the Task-based `Execute*Async` extension methods
-(`TikConnectionCapability.AsyncCommands`) to await a command.
+The 3.x `[Obsolete]` entry point of that name returned a `System.Threading.Thread`, and it is removed — no
+`Thread` appears in any public tik4net signature. Use `ITikCommand.ExecuteAsync` for the callback form.
+
+**The name is now the awaitable low-level call**, a member of `ITikRawSentenceConnection` beside
+`CallCommandSync`, returning `Task<IList<ITikSentence>>` and taking a `CancellationToken`. Code that used
+the 3.x method will not compile against it — the signature is different in every respect — which is the
+intent: the two do not do the same thing.
 
 ### Implementing `ITikConnection` yourself
 
@@ -334,7 +337,7 @@ and you must add `ConnectTimeout`:
 | `CallCommandSync` (both overloads) | `ITikRawSentenceConnection` | `RawCommand` (`RawSentences` is an obsolete alias) |
 | `SafeModeTake` / `Release` / `Unroll` / `Get` | `ITikSafeModeConnection` | `SafeMode` |
 | `SendTagWithSyncCommand` | `ITikTaggedConnection` | `Tagging` |
-| `CallCommandAsync` | removed | — |
+| `CallCommandAsync` *(the `Thread` one)* | removed — the name now belongs to the awaitable low-level call | — |
 | `ConnectTimeout` *(new)* | `ITikConnection` | — |
 
 **Calling** them changed too, and this is the part to look at when 3.x code stops compiling. There is no

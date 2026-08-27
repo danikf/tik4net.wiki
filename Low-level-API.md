@@ -97,11 +97,28 @@ foreach(ITikSentence sentence in result)
 ```
 ## Asynchronous low-level commands
 
-There is no `connection.CallCommandAsync(rows, tag, callback)`, and no `System.Threading.Thread` in any
-public tik4net signature — see [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0#callcommandasync-is-gone)
-if you are porting code that used it.
+**`CallCommandAsync` is the awaitable form of the call on this page** — same rows, same
+connection-specific format, same sentences back, plus a `CancellationToken`:
 
-Two entry points, depending on what you want:
+```cs
+using tik4net.Api;
+using var conn = setup.CreateApiConnection();          // ITikApiConnection
+
+var sentences = await conn.CallCommandAsync(new[] { "/interface/print" }, ct);
+```
+
+On the CLI transports the asynchronous form is the implementation and the synchronous one blocks on it, so
+the two cannot disagree about what they send. What the token means depends on the transport, and it is the
+same contract the `Execute*Async` command surface has: on the binary API cancelling sends `/cancel tag=N`
+and the connection stays usable; on a terminal it is honoured before dispatch and deferred to the next safe
+point after it, because an abandoned read would leave output for the next command to misparse.
+
+The 3.x `connection.CallCommandAsync(rows, tag, callback)` — which returned a `System.Threading.Thread` —
+is a different thing and is gone; no `Thread` appears in any public tik4net signature. See
+[Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0#callcommandasync-is-gone) if you are porting code
+that used it.
+
+Two further entry points, depending on what you want:
 
 ```cs
 // a command that keeps producing rows (torch, listen, monitor) — the callback form
