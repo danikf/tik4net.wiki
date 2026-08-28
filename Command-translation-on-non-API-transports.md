@@ -288,6 +288,45 @@ These select the target by `.id` with a `[find …]` expression:
    →  /ip firewall filter unset [find .id=*1] value-name=connection-mark
 ```
 
+### Reading one value (`get`)
+
+`get` is the one verb that does **not** select its row with `[find .id=…]` — RouterOS refuses that here.
+It takes `number=`, which accepts an `.id` despite the name, and the field name as `value-name=`:
+
+```
+/interface/get  =.id=*2  =value-name=name
+   →  :put [/interface get number=*2 value-name=name]        →  "ether1"
+
+/system/identity/get  =value-name=name          (a singleton — no id to give)
+   →  :put [/system identity get value-name=name]            →  "CHR"
+
+/interface/get  =.id=*2                          (no field named)
+   →  :put [/interface get number=*2]                        →  the whole row as one as-value string
+```
+
+The last shape is worth knowing: with no `value-name`, `get` returns the entire row as a **single**
+`.id=*2;name=ether1;…` string rather than as a record — which is exactly what the binary API puts in
+`=ret=` for the same command. Neither transport gives you a row there, so read it with `ExecuteScalar()`,
+and use `print` when you want a record.
+
+`ExecuteScalar()` itself does not go through `get` on any transport: `value-name=.id` is refused by
+RouterOS, so a scalar is read by picking the value out of a `print` row instead. The translation above is
+for callers who name the `get` verb themselves.
+
+**Every transport honours it**, but only the CLI family sends a `get` — the other two reach the same answer
+differently, because `get` is a narrowing of a read rather than an operation of its own:
+
+| transport | how |
+|---|---|
+| CLI family | `:put [/path get number=*N value-name=field]` |
+| REST | `GET /rest/path/*N?.proplist=field` — the row is addressed by URL |
+| WinBox native | the window is read as usual, then the row and field are picked from it |
+
+> **One case the binary API cannot answer precisely.** A `get` for a row that does not exist and a `get` of a
+> field that is empty are the SAME response on the API — `!done` with an empty `=ret=` — so it returns the
+> empty value rather than reporting "not found". The CLI and REST transports can tell the two apart and do
+> report not-found. Either way you get nothing usable; only the exception differs.
+
 > **`unset` and `comment` are per-menu commands.** RouterOS exposes them only on menus that declare
 > them — `/ip firewall filter` has `unset`, while `/interface` and `/ip firewall address-list` do not,
 > and the **binary API refuses the same call on the same menu** with `no such command`. So a failing
