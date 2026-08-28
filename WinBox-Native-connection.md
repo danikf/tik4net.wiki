@@ -381,8 +381,8 @@ for an override.
   counts, field names **and values**, and on RouterOS 7.24 the native transport agrees with the API on **every
   path it reaches** — no mismatch, no value difference, nothing unmapped.
 
-  Agreeing on every value is not the same as reporting every field, and the run says so separately: **37 of
-  669 API field names (5%)** still have no counterpart on native, spread over two dozen paths. A field
+  Agreeing on every value is not the same as reporting every field, and the run says so separately: **96 of
+  1342 API field names (7%)** still have no counterpart on native, spread over two dozen paths. A field
   missing there reads as absent, never as wrong. Where the two differ only in SPELLING — the API's
   `address` for the window's 'IP Address', its `loop-protect-send-interval` for the Loop Protect tab's
   'Send Interval' — the row comes back under the **API's** name, so the same code reads it on any
@@ -476,6 +476,23 @@ for an override.
       "ipv6-src", "2001:db8:1::/64", TikSpecialProperties.Id, id).ExecuteNonQuery();
   // a bare address means /128 going in, and reads back as "2001:db8:2::5/128"
   ```
+* **Upload/download pairs** — RouterOS prints one field where the WinBox model keeps two scalars, so
+  `/queue/simple` has `upload-max-limit` beside `download-max-limit` and no `max-limit` at all. Native
+  joins the halves and reports the **API's** field, in both directions, so a queue reads and writes the
+  same way on every transport — configuration (`max-limit`, `limit-at`, `burst-limit`,
+  `burst-threshold`, `priority`, `bucket-size`) and the read-only statistics alike (`bytes`, `packets`,
+  `dropped`, `rate`, `packet-rate`, `queued-bytes`, `queued-packets`):
+
+  ```cs
+  var q = conn.LoadList<QueueSimple>().Single(x => x.Name == "q1");
+  q.MaxLimit.Value.Download;   // 2000000, however the transport spelled it
+  q.Rate;                      // "0/0" — the statistics arrive here too
+  ```
+
+  Two of the menu's pairs are deliberately left as their halves rather than joined into a
+  plausible-looking wrong answer: `burst-time`, whose halves are untyped numbers where the API says
+  `10s/20s`, and `queue`, whose halves are queue-type ids where the API prints the type's name. A filter
+  on a paired field is refused rather than silently matching one half.
 * **64-bit counter lists** — the per-queue and per-port statistics a switch chip reports
   (`multibignumber`). These read as their comma-joined values like any other list; on hardware without a
   switch chip the router simply does not send them.
