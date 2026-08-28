@@ -172,9 +172,10 @@ The suffixes are decimal (`500k` is 500 000, not 512 000), and a value with one 
 with download zero — `max-limit=1M` reads back as `1000000/0`. The single-valued form of the same field
 on `/queue/tree` reads the same on both transports and stays a plain `long`.
 
-The read-only statistics of the same menu are pairs as well — `rate` and `packet-rate` read `0/0` on an
-idle queue — and are typed the same way. They arrive over the binary API and REST only: the CLI transports
-read `print as-value`, which omits the statistics block entirely, so those properties stay null there.
+The read-only statistics of the same menu are pairs as well — `rate` and `packet-rate` read `0/0` on an idle
+queue — but they are **still strings**, because the CLI transports spell `rate` as `0bps/0bps` and `bps` is
+not one of the suffixes `TikDataRate` reads. Typing that field throws a `FormatException` on load, and for
+the whole entity rather than the one property.
 
 **Do not reach for `TikRatePair` on the strength of a name or a slash.** One `/queue/simple` row carries
 eight fields written `a/b` and only some are rates: `queue` is a pair of queue-type names, `priority=8/8` a
@@ -182,7 +183,8 @@ pair of small integers, `bucket-size=0.1/0.1` a pair of decimals the type would 
 a pair of durations. The other way round, most rate-sounding names are single values or something else
 entirely — `/interface/ethernet/monitor rate` is `1Gbps`, a unit `TikDataRate` does not read at all,
 `icmp-rate-mask` is a bitmask, `rate-set` is an enum, and a PPP or Hotspot `rate-limit` packs up to six
-pairs into one string. Read the field on a live router before typing it.
+pairs into one string. **Read the field on a live router, over the transports you care about, before
+typing it** — the `0bps/0bps` above is exactly the kind of thing only a measurement tells you.
 
 ### The value types convert implicitly
 
