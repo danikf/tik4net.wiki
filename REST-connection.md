@@ -41,7 +41,7 @@ using tik4net;
 
 // plain HTTP (port 80)
 using (var conn = ConnectionFactory.OpenConnection(
-    TikConnectionType.Rest, "192.168.4.1", "admin", ""))
+    TikConnectionType.Rest, "192.168.88.1", "admin", ""))
 {
     var ifaces = conn.LoadAll<tik4net.Objects.Interface.Interface>().ToList();
     Console.WriteLine($"Found {ifaces.Count} interfaces");
@@ -49,7 +49,7 @@ using (var conn = ConnectionFactory.OpenConnection(
 
 // HTTPS (port 443)
 using (var conn = ConnectionFactory.OpenConnection(
-    TikConnectionType.RestSsl, "192.168.4.1", "admin", ""))
+    TikConnectionType.RestSsl, "192.168.88.1", "admin", ""))
 {
     // ...
 }
@@ -61,7 +61,7 @@ using (var conn = ConnectionFactory.OpenConnection(
 ## Using `TikConnectionSetup`
 
 ```cs
-var setup = new TikConnectionSetup("192.168.4.1", "admin", "");
+var setup = new TikConnectionSetup("192.168.88.1", "admin", "");
 
 using (var conn = setup.CreateRestConnection())        // HTTP
 {
@@ -70,7 +70,7 @@ using (var conn = setup.CreateRestConnection())        // HTTP
 }
 
 // HTTPS; AllowInvalidCertificate controls whether self-signed certs are accepted
-var sslSetup = new TikConnectionSetup("192.168.4.1", "admin", "") { AllowInvalidCertificate = true };
+var sslSetup = new TikConnectionSetup("192.168.88.1", "admin", "") { AllowInvalidCertificate = true };
 using (var conn = sslSetup.CreateRestSslConnection())
 {
     // ...
@@ -103,7 +103,7 @@ two knobs on the setup instance before calling `CreateRestSslConnection()`:
 ```cs
 using tik4net;
 
-var setup = new TikConnectionSetup("192.168.4.1", "admin", "")
+var setup = new TikConnectionSetup("192.168.88.1", "admin", "")
 {
     AllowInvalidCertificate = false,
     CertificateValidationCallback = (sender, cert, chain, errors) =>
@@ -119,7 +119,7 @@ using var conn = setup.CreateRestSslConnection();
 or black-holed router held `Create*RestConnection()` for the OS connect default.
 
 ```cs
-var setup = new TikConnectionSetup("192.168.4.1", "admin", "")
+var setup = new TikConnectionSetup("192.168.88.1", "admin", "")
 {
     ConnectTimeout = TimeSpan.FromSeconds(5),
 };
@@ -286,7 +286,7 @@ application closes its connections.
 
 ```
 /log print where message~"rest-api"
-    user admin logged in from 192.168.4.31 via rest-api
+    user admin logged in from 192.168.88.10 via rest-api
 ```
 
 Comparing login vs. logout counts per `via` in the `account` log topic (caught by the default `info`
