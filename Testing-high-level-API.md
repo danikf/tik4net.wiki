@@ -1,6 +1,6 @@
 # Testing with TikFakeConnection — High-level (O/R mapper) API
 
-> ⚠️ **Alpha API** — `tik4net.testing` is in early development. The builder methods and class names may change in future releases.
+> ⚠️ **Alpha** — ships in [`v4.0.0-alpha`](https://github.com/danikf/tik4net/releases/tag/v4.0.0-alpha): tested and functional, but the API may still change before the final 4.0 release. See [Connection types & capabilities](Connection-types-and-capabilities).
 
 > **Package:** `tik4net.testing` (NuGet) — add it to your test project only.  
 > **See also:** [Testing low-level API](Testing-low-level-API) · [Testing mid-level API](Testing-mid-level-API)
