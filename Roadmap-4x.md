@@ -134,9 +134,30 @@ Running list of behavioural / API-surface changes on the `4.x` line that need to
 ### Exception model
 - **`TikSentenceException` now derives from `TikConnectionException`** (was `System.Exception`). Catching `TikConnectionException` now also catches malformed-sentence errors — the documented "one root catches everything" contract. *Source-compatible* (a widening: existing `catch (TikSentenceException)` / `catch (Exception)` still work); *binary-breaking* (base type changed).
 - **Exception serialization removed.** `[Serializable]`, the `ISerializable`/`SerializationInfo` constructors and `GetObjectData` were dropped from `TikConnectionException` and `TikConnectionCapabilityNotSupportedException` (the plumbing was incomplete across leaf types, carried non-serializable members, and `BinaryFormatter` is obsolete on the `netstandard2.0`/`2.1` targets). Code relying on binary/remoting serialization of tik4net exceptions must use `ToString()` / structured logging instead.
+- **An `add` over a CLI transport whose `.id` does not come back now throws `TikAddIdNotReadException`**
+  instead of returning an empty (or, worse, an arbitrarily-shaped) id. The row is very likely on the
+  router either way; what changes is that the caller is told, rather than ending up with an untrackable
+  entity and a leftover row. See [Exception handling](Exception-handling#an-add-whose-id-was-lost) for the
+  recovery pattern. Code that checked for an empty id after `Save` should catch the exception instead.
 - **WinBox Native error mapping changed.** An unrecognized router-reported M2 error now surfaces as **`TikCommandTrapException`** instead of `TikCommandUnexpectedResponseException`, matching the API/CLI/REST generic-error fallback. Callers that special-cased `TikCommandUnexpectedResponseException` for WinBox-native router errors should catch `TikCommandTrapException` (or its base `TikCommandException`) instead.
 
 See [Exception handling](Exception-handling) for the full tree and per-type semantics.
+
+### Value types
+- **`TikDataRate.Value` is now `long?`, not `long`, and the implicit conversion to `long` is gone** —
+  replaced by an *explicit* `long?`. A rate field can hold a word rather than a number
+  (`/interface/ethernet bandwidth` defaults to `unlimited/unlimited`), and the type keeps it in a new
+  `Token` property the same way `TikDuration` keeps `none`. Code doing `long x = someRate;` becomes
+  `long? x = (long?)someRate;`, and `.Value` is null exactly when `Token` is not. *Source-breaking*, and
+  deliberately so: the alternative is a type that answers "how many bits per second is `unlimited`" with a
+  number it invented.
+- **`TikDataRate.Parse` no longer throws on an unrecognised spelling** — it keeps the value as a `Token`.
+  A spelling the type does not read used to fail the load of the whole entity, not just the one property.
+  Its `TryParse` stays strict (numbers only), because callers deciding how to put a value on the WIRE need
+  to tell a number from a word.
+- **`/queue/simple` `rate` and `packet-rate`, and `/interface/ethernet` `bandwidth`, are now
+  `TikRatePair?`** rather than `string?`. They were the last string-typed paired rates; the CLI transports
+  spell `rate` as `0bps/0bps` where the API says `0/0`, and typed they compare equal.
 
 ### Save semantics
 - **`Save` default mode changed to `OnlyChanges`** — `Save` diffs against a local snapshot instead of performing a `LoadById` round-trip. Entities not loaded via `Load*` are sent in full. To restore 3.x behavior globally: `TikDefaults.SaveMode = TikSaveMode.FullUpdate;` See [Change tracking](Change-tracking).

@@ -49,6 +49,7 @@ System.Exception
         ├── TikCommandFatalException                router returned a fatal error (!fatal)
         ├── TikCommandAbortException                command was aborted / timed out
         ├── TikCommandUnexpectedResponseException   response shape/framing was not what the command expected
+        │   └── TikAddIdNotReadException            an add reached the router but its new .id was not read back
         ├── TikCommandEmptyResponseException        a value was asked of a command that returns nothing
         └── TikCommandAmbiguousResultException      exactly one item expected but more than one was returned
 ```
@@ -84,8 +85,44 @@ System.Exception
 | **`TikCommandFatalException`** | The router returned a fatal error (`!fatal`), e.g. the session was torn down. |
 | **`TikCommandAbortException`** | The command was aborted (cancelled) or did not finish within the configured timeout. |
 | **`TikCommandUnexpectedResponseException`** | The response did not have the shape the command required (e.g. a single row was expected but several were returned at the protocol level, or framing was wrong). This is a *protocol-shape* error, distinct from a router-reported `!trap`. |
+| **`TikAddIdNotReadException`** | An `add` reached the router but no `.id` came back. **The row has very likely been created** — the router did not refuse anything, it answered and the answer had no id in it. See [below](#an-add-whose-id-was-lost). |
 | **`TikCommandEmptyResponseException`** | `ExecuteScalar()` was called on a command that **succeeded and has no return value** — see [below](#empty-response-vs-no-such-item). Not a router error: the command applied. Use `ExecuteNonQuery()`, or `ExecuteScalarOrDefault()` when the output is optional. |
 | **`TikCommandAmbiguousResultException`** | A single-result API (`LoadSingle`, `ExecuteSingleRow`, …) matched more than one item. The count is included in the message. |
+
+### An `add` whose id was lost
+
+`TikAddIdNotReadException` is the one exception on this page that means **the router probably did the
+thing**. It occurs only on the CLI transports (Telnet, SSH, MAC-Telnet, WinBox CLI and WinBox CLI over
+MAC), and it comes from how a terminal answers: an unframed byte stream terminated by a prompt going
+quiet. A reply that arrives after the read has settled is not late — it is gone. The row it named is on
+the router, with nothing referring to it.
+
+So do **not** retry the add: that makes a second row. Look the row up by a field the add set — a name or a
+comment you chose:
+
+```cs
+try
+{
+    connection.Save(eoip);                       // eoip.Name is "t4n-tunnel-1"
+}
+catch (TikAddIdNotReadException)
+{
+    // The add landed; only the id did not come back. Find it by what we set.
+    var created = connection.LoadList<InterfaceEoip>()
+                            .SingleOrDefault(i => i.Name == eoip.Name);
+    if (created != null)
+        connection.Delete(created);              // …or keep it, having recovered the id
+}
+```
+
+The message carries what the router actually said, because "nothing arrived" and "something arrived that
+was not an id" are different diagnoses. An add the router **refused** is not this exception — a recognised
+router error surfaces as itself (`TikCommandTrapException` and its subtypes), so `catch` order does not
+matter here.
+
+Earlier versions returned the missing id as an empty string, and the row then outlived the code that made
+it: nothing had an id to delete with. If you have such a router, the leftovers are identifiable by
+whatever naming convention your own code used.
 
 ### Empty response vs. "no such item"
 
