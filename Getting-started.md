@@ -8,7 +8,9 @@ This tutorial uses the **high-level O/R mapper** (the recommended API). The same
 low-level and ADO.NET-like APIs are on the [CRUD examples for all APIs](CRUD-examples-for-all-APIs) page.
 
 Everything below runs over the default binary API, but the same code runs unchanged over any of the
-[11 transports](Connection-types-and-capabilities) — REST, SSH, Telnet, MAC-Telnet and WinBox included.
+[11 transports](Connection-types-and-capabilities) — REST, SSH, Telnet, MAC-Telnet and WinBox included,
+so you can use whichever way in your router already has enabled rather than reconfiguring it (the
+MAC-layer ones do not even need the router to have an IP address).
 Once the basics here work, the rest of the library is waiting: [change tracking](Change-tracking),
 [Safe Mode](Safe-Mode), [async monitors](High-level-API-advanced#asynchronous-loading),
 [tests without a router](Communication-debugging-&-testing), [MNDP discovery](MNDP) and an
