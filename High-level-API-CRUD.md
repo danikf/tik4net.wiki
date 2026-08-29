@@ -1,4 +1,10 @@
-All data-modify methods are implemented as extension methods of **ITikConnection** and **ITikCommand** objects. Every works with some data entity. For details about entities see [this wiki page](High-level-API-entities).
+# Create, update and delete with the O/R mapper
+
+Writing typed entities back to the router: `Save` covers both insert and update, `Delete` removes, and a
+handful of list-level helpers do the rest. Reading them back is on
+[reading data](High-level-API-reading-data).
+
+All data-modify methods are extension methods on **ITikConnection** and **ITikCommand**, and each works with a data entity. For details about entities see [High-level API entities](High-level-API-entities).
 
 * **Save**: Saves entity to mikrotik router.
 * **SaveListDifferences**: Advanced version of **Save** which works with whole list of entities. 
