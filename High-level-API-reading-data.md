@@ -1,4 +1,11 @@
-All data-read methods are implemented as extension methods of **ITikConnection** and **ITikCommand** objects. Every method returns some data entities. For details about entities see [this wiki page](High-level-API-entities).
+# Reading data with the O/R mapper
+
+Every way the [high-level API](High-level-API-with-O-R-mapper) hands you typed entities: one row, a
+filtered list, a bounded read, or a live callback stream. Start with `LoadAll` / `LoadList` and come back
+here when you need one of the others.
+
+All data-read methods are extension methods on **ITikConnection** and **ITikCommand**, and each returns
+data entities. For details about entities see [High-level API entities](High-level-API-entities).
 
 
 * connection.**LoadAll<TEntity>**: Loads all entity list without filtering.
@@ -18,9 +25,8 @@ All data-read methods are implemented as extension methods of **ITikConnection**
 > The `Load*` methods above have awaitable counterparts — `LoadAllAsync`, `LoadListAsync`,
 > `LoadByIdAsync` and friends; see [async CRUD](High-level-API-async-CRUD). `LoadWithCallback` and
 > `LoadListenWithCallback` are a different thing: they are the callback monitors described below, and they
-> return a running command rather than a `Task`. Before 4.0 they were named `LoadAsync` and
-> `LoadListenAsync`, which read as if `await` would work on them; the old names still compile and are
-> `[Obsolete]` pointing at the new ones.
+> return a running command rather than a `Task`. The 3.x names `LoadAsync` / `LoadListenAsync` still
+> compile and are `[Obsolete]`, pointing at these — they read as if `await` worked on them, and it does not.
 
 ### LoadAll<TEntity>
 Alias to LoadList<TEntity> without filter. You can filter list via LINQ on client side.
