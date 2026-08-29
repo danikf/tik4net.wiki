@@ -4,6 +4,15 @@
 to a fully typed O/R mapper, all behind one `ITikConnection` interface. Tested and debugged against
 **RouterOS 7.24** (latest stable) — every transport is verified against a live router on that version.
 
+**Three lines get you connected** ([quick start](#quick-start--read-the-router-identity)) — and the same
+three lines then reach the router over **[11 transports](Connection-types-and-capabilities)**: the binary
+API, REST, and the CLI / WinBox / MAC-layer family (tik4net is the only .NET library that speaks
+**MAC-Telnet** and the **WinBox** protocols). On top of them sits a
+[typed O/R mapper](High-level-API-with-O-R-mapper) over a large part of the RouterOS menu tree, with
+[change tracking](Change-tracking), [Safe Mode](Safe-Mode), [streaming and async monitors](High-level-API-advanced#asynchronous-loading),
+[unit tests without a router](Communication-debugging-&-testing), [MNDP discovery](MNDP) and an
+[MCP server](MCP-server). You pay for none of that to print the router's identity.
+
 > 🆕 **tik4net 4.0.0-alpha is out!** All new transports (SSH, Telnet, REST, MAC-Telnet, WinBox CLI, WinBox Native) are released as [`v4.0.0-alpha`](https://github.com/danikf/tik4net/releases/tag/v4.0.0-alpha) — alpha means tested and functional, but the API may still change before the final 4.0 release. See [Connection types & capabilities](Connection-types-and-capabilities).
 
 > **Upgrading from 3.x?** 4.0 flips two connection defaults (`AllowInvalidCertificate`,
@@ -30,13 +39,19 @@ The simplest possible program: open a connection and print one value.
 ```cs
 using tik4net;
 
-using (ITikConnection connection = ConnectionFactory.CreateConnection(TikConnectionType.Api))
+// TikConnectionSetup is the entry point: it carries every option and opens the transport you name.
+// TikConnectionType.Api works for the old and the new (v6.43+) login alike.
+var setup = new TikConnectionSetup(TikRouterAddress.FromHost(HOST), USER, PASS);
+
+using (ITikConnection connection = setup.Create(TikConnectionType.Api))
 {
-  connection.Open(HOST, USER, PASS);   // TikConnectionType.Api works for old and new (v6.43+) login
   ITikCommand cmd = connection.CreateCommand("/system/identity/print");
   Console.WriteLine(cmd.ExecuteScalar());
 }
 ```
+
+Swap `TikConnectionType.Api` for `Rest`, `Ssh`, `Telnet`, `MacTelnet` or one of the WinBox types and
+nothing else in your code changes.
 
 ## Read a list of typed entities (high-level API)
 
@@ -46,9 +61,8 @@ The recommended way to read/write data is the strongly-typed O/R mapper.
 using tik4net;
 using tik4net.Objects;
 
-using (ITikConnection connection = ConnectionFactory.CreateConnection(TikConnectionType.Api))
+using (ITikConnection connection = setup.Create(TikConnectionType.Api))
 {
-  connection.Open(HOST, USER, PASS);
   foreach (var log in connection.LoadAll<Log>())
     Console.WriteLine("{0}[{1}]: {2}", log.Time, log.Topics, log.Message);
 }
@@ -58,9 +72,8 @@ using (ITikConnection connection = ConnectionFactory.CreateConnection(TikConnect
 
 ```cs
 // Create an address-list item via the high-level API
-using (ITikConnection connection = ConnectionFactory.CreateConnection(TikConnectionType.Api))
+using (ITikConnection connection = setup.Create(TikConnectionType.Api))
 {
-  connection.Open(HOST, USER, PASS);
   var newAddressList = new FirewallAddressList()
   {
     Address = ipAddress,
@@ -85,10 +98,9 @@ is on the [CRUD examples for all APIs](CRUD-examples-for-all-APIs) page.
 ## Asynchronous / streaming commands (e.g. torch)
 
 ```cs
-using (ITikConnection connection = ConnectionFactory.CreateConnection(TikConnectionType.Api))
+using (ITikConnection connection = setup.Create(TikConnectionType.Api))
 {
-  connection.Open(HOST, USER, PASS);
-  var loadingContext = connection.LoadWithCallback<ToolTorch>(
+  ITikCommand torch = connection.LoadWithCallback<ToolTorch>(
     torchItem => Console.WriteLine(torchItem.ToString()),
     error => Console.WriteLine(error.ToString()),
     connection.CreateParameter("interface", interfaceName),
@@ -97,7 +109,7 @@ using (ITikConnection connection = ConnectionFactory.CreateConnection(TikConnect
     connection.CreateParameter("dst-address", "0.0.0.0/0"));
 
   Console.ReadLine();
-  loadingContext.Cancel();
+  torch.Cancel();
 }
 ```
 
