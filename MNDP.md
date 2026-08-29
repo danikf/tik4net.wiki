@@ -1,11 +1,18 @@
 # The MikroTik Neighbor Discovery Protocol
 
+MNDP is how MikroTik devices announce themselves on a local segment. tik4net listens for those broadcasts,
+so you can find routers whose IP or MAC you do not know — and the MAC-layer transports use it to resolve a
+router's MAC on their own. **No connection and no credentials are needed**: it is a passive listen on UDP
+5678.
+
+Further reading:
+
 * https://help.mikrotik.com/docs/display/ROS/Neighbor+discovery
 * http://wirelessconnect.eu/articles/mndp
 * https://hadler.me/cc/mikrotik-neighbor-discovery-mndp/
 * https://github.com/xmegz/MndpTray/
 
-Supported by tik4net (no open connection needed) via `MndpHelper` in the `tik4net.Mndp` namespace.
+The entry point is `MndpHelper`, in the `tik4net.Mndp` namespace.
 
 ## Discover all routers on the local network
 
@@ -35,7 +42,7 @@ var items = MndpHelper.Discover(
 ```cs
 using tik4net.Mndp;
 
-byte[] mac = MndpHelper.FindMacByHost("192.168.4.1");
+byte[]? mac = MndpHelper.FindMacByHost("192.168.4.1");
 if (mac != null)
     Console.WriteLine(string.Join(":", mac.Select(b => b.ToString("X2"))));
 else
@@ -45,7 +52,7 @@ else
 Custom timeout:
 
 ```cs
-byte[] mac = MndpHelper.FindMacByHost("192.168.4.1", TimeSpan.FromSeconds(10));
+byte[]? mac = MndpHelper.FindMacByHost("192.168.4.1", TimeSpan.FromSeconds(10));
 ```
 
 ## `TikInstanceDescriptor` fields
@@ -63,3 +70,7 @@ byte[] mac = MndpHelper.FindMacByHost("192.168.4.1", TimeSpan.FromSeconds(10));
 | `Unpack` | Unpack/compression flag announced by the router |
 | `InterfaceName` | Interface from which the MNDP reply was sent |
 | `Uptime` | Router uptime (`TimeSpan`) |
+## See also
+
+* [MAC-Telnet connection](MAC-Telnet-connection) — reaching a router that has no IP address, using the MAC this finds
+* [MCP server](MCP-server) — `mikrotik_discover` runs the same scan from an AI assistant
