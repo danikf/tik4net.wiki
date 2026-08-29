@@ -31,7 +31,7 @@ using System.Linq;
 using tik4net;
 
 using (var conn = ConnectionFactory.OpenConnection(
-    TikConnectionType.WinboxNative, "192.168.4.1", "admin", ""))
+    TikConnectionType.WinboxNative, "192.168.88.1", "admin", ""))
 {
     var ifaces = conn.LoadAll<tik4net.Objects.Interface.Interface>().ToList();
     foreach (var i in ifaces)
@@ -43,7 +43,7 @@ Via `TikConnectionSetup` — the recommended way, because its `configure` callba
 connection opens, which is exactly where the [session mappings](#session-mappings) below must be set:
 
 ```cs
-var setup = new TikConnectionSetup("192.168.4.1", "admin", "");
+var setup = new TikConnectionSetup("192.168.88.1", "admin", "");
 
 using (var conn = setup.CreateWinboxNativeConnection(c =>
 {
@@ -66,7 +66,7 @@ using (var conn = await setup.CreateWinboxNativeConnectionAsync())
 connection:
 
 ```cs
-var setup = new TikConnectionSetup("192.168.4.1", "admin", "") { ConnectTimeout = TimeSpan.FromSeconds(10) };
+var setup = new TikConnectionSetup("192.168.88.1", "admin", "") { ConnectTimeout = TimeSpan.FromSeconds(10) };
 using (var conn = setup.CreateWinboxNativeConnection())
 {
     // ...
@@ -193,7 +193,7 @@ All of these take priority over the built-in dictionary and must be set **before
 one important way — whether you pin **text** or a **number**:
 
 ```cs
-var setup = new TikConnectionSetup("192.168.4.1", "admin", "");
+var setup = new TikConnectionSetup("192.168.88.1", "admin", "");
 
 using (var conn = setup.CreateWinboxNativeConnection(c =>
 {
@@ -244,7 +244,7 @@ using System;
 using System.Linq;
 using tik4net;
 
-var setup = new TikConnectionSetup("192.168.4.1", "admin", "");
+var setup = new TikConnectionSetup("192.168.88.1", "admin", "");
 using var conn = setup.CreateWinboxNativeConnection(c => c.UseGuiNames = true);   // set BEFORE Open
 
 // Path spelled as the menu tree shows it: "/IP/Firewall/Filter" → /ip/firewall/filter
@@ -268,7 +268,7 @@ conn.CreateCommandAndParameters("/IP/Firewall/Filter/set",
 read the flag at that moment, so you can scope it to a single call and keep the rest of the session strict:
 
 ```cs
-var setup = new TikConnectionSetup("192.168.4.1", "admin", "");
+var setup = new TikConnectionSetup("192.168.88.1", "admin", "");
 using var conn = setup.CreateWinboxNativeConnection();          // strict by default
 
 conn.CreateCommand("/ip/firewall/filter/print").ExecuteList();   // strict API names
@@ -320,7 +320,7 @@ Three things to keep in mind:
 The fetched `.jg` set is cached so it isn't downloaded on every connect:
 
 ```cs
-var setup = new TikConnectionSetup("192.168.4.1", "admin", "");
+var setup = new TikConnectionSetup("192.168.88.1", "admin", "");
 using var conn = setup.CreateWinboxNativeConnection(c =>
     c.CatalogCachePath = @"C:\ProgramData\myapp\winbox-cache");  // default: %TEMP%\tik4net
 ```
