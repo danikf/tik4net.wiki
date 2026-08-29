@@ -124,6 +124,8 @@ set here and silently dropped.
 | `AllowInvalidCertificate` | `ITikTlsConnection` | `false` since 4.0 | `Api`/`ApiSsl`, `Rest`/`RestSsl` |
 | `CertificateValidationCallback` | `ITikTlsConnection` | `null` | `Api`/`ApiSsl`, `Rest`/`RestSsl` |
 | `RouterMac` | `ITikMacLayerConnection` | the address's MAC, else `null` (MNDP discovery) | `MacTelnet`, `WinboxCliMac`, `WinboxNativeMac` |
+| `CancellationMode` | `ITikCancellationModeConnection` | `Cooperative` | `Telnet`, `Ssh`, `MacTelnet`, `WinboxCli`, `WinboxCliMac` |
+| `SendTagWithSyncCommand` | `ITikTaggedConnection.SendTagWithSyncCommand` | `true` since 4.0 | `Api`/`ApiSsl` only |
 
 ### Two options that not every transport can act on
 
@@ -142,8 +144,6 @@ them cannot always be acted on, and it is worth knowing which rather than discov
   `WinboxNativeMac` check it before starting and cannot honour it afterwards, because the EC-SRP5 handshake
   and catalog fetch have no awaitable form. On every transport an already-cancelled token stops the open
   before a socket is opened. `ConnectTimeout` is the bound that always applies.
-| `CancellationMode` | `ITikCancellationModeConnection` | `Cooperative` | `Telnet`, `Ssh`, `MacTelnet`, `WinboxCli`, `WinboxCliMac` |
-| `SendTagWithSyncCommand` | `ITikTaggedConnection.SendTagWithSyncCommand` | `true` since 4.0 | `Api`/`ApiSsl` only |
 
 `ApplyTo(ITikConnection)` is the piece that does the applying, and it is public so that satellite
 transport packages (`tik4net.ssh`) can configure their own connection type exactly the way the built-in
