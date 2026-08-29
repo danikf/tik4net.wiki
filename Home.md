@@ -4,14 +4,26 @@
 to a fully typed O/R mapper, all behind one `ITikConnection` interface. Tested and debugged against
 **RouterOS 7.24** (latest stable) — every transport is verified against a live router on that version.
 
-**Three lines get you connected** ([quick start](#quick-start--read-the-router-identity)) — and the same
-three lines then reach the router over **[11 transports](Connection-types-and-capabilities)**: the binary
-API, REST, and the CLI / WinBox / MAC-layer family (tik4net is the only .NET library that speaks
-**MAC-Telnet** and the **WinBox** protocols). On top of them sits a
-[typed O/R mapper](High-level-API-with-O-R-mapper) over a large part of the RouterOS menu tree, with
-[change tracking](Change-tracking), [Safe Mode](Safe-Mode), [streaming and async monitors](High-level-API-advanced#asynchronous-loading),
+**Three lines get you connected** ([quick start](#quick-start--read-the-router-identity)), and the same
+three lines reach the router over any of **[11 transports](Connection-types-and-capabilities)** — the
+binary API, REST, Telnet, SSH, the WinBox channel, and the MAC-layer variants that need no IP address on
+the router at all. **You pick the way in that the router already has enabled**, instead of reconfiguring
+it first; switching is one enum value and the rest of your code is untouched. (tik4net is the only .NET
+library that speaks **MAC-Telnet** and the **WinBox** protocols.)
+
+**You also pick the level you work at**, and the three
+[levels](#choosing-the-three-api-levels) share one connection, so you can drop a level for a single call
+without leaving the model: raw sentences in [the transport's own language](Low-level-API), an
+[ADO.NET-shaped](ADO.NET-like-API) command/parameter API, or a
+[typed O/R mapper](High-level-API-with-O-R-mapper) over a large part of the RouterOS menu tree. Even at the
+lowest level the library still does the dirty work — response parsing, terminal and paging behaviour,
+quoting, both API login handshakes, tagging replies back to their caller, uniform error semantics — and
+where a transport genuinely cannot do something it
+[says so](Connection-types-and-capabilities#capabilities) rather than misbehaving quietly. Around that:
+[change tracking](Change-tracking), [Safe Mode](Safe-Mode),
+[streaming and async monitors](High-level-API-advanced#asynchronous-loading),
 [unit tests without a router](Communication-debugging-&-testing), [MNDP discovery](MNDP) and an
-[MCP server](MCP-server). You pay for none of that to print the router's identity.
+[MCP server](MCP-server). You pay for none of it to print the router's identity.
 
 > 🆕 **tik4net 4.0.0-alpha is out!** All new transports (SSH, Telnet, REST, MAC-Telnet, WinBox CLI, WinBox Native) are released as [`v4.0.0-alpha`](https://github.com/danikf/tik4net/releases/tag/v4.0.0-alpha) — alpha means tested and functional, but the API may still change before the final 4.0 release. See [Connection types & capabilities](Connection-types-and-capabilities).
 
@@ -173,6 +185,11 @@ All transports sit behind the same `ITikConnection` interface — see
 | [`WinboxCliMac`](WinBox-CLI-MAC-connection) — encrypted WinBox CLI over the MAC layer, UDP 20561 | 🆕 4.0.0-alpha |
 | [`WinboxNative`](WinBox-Native-connection) — structured CRUD via native WinBox M2 calls, TCP 8291 | 🆕 4.0.0-alpha ⚠️ |
 | [`WinboxNativeMac`](WinBox-Native-MAC-connection) — structured native WinBox M2 CRUD over the MAC layer, UDP 20561 | 🆕 4.0.0-alpha ⚠️ |
+
+⚠️ The two **native WinBox** transports are **experimental**: they address every field by number and the
+name mapping is reconstructed from the router's own catalog rather than from a published contract. For
+production work over the WinBox channel prefer [`WinboxCli`](WinBox-CLI-connection) / [`WinboxCliMac`](WinBox-CLI-MAC-connection),
+which drive the router's own CLI and need no mapping at all.
 
 ---
 
