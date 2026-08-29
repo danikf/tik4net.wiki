@@ -34,7 +34,7 @@ Enable the SSH service on the router (enabled by default on most installs):
 using tik4net;
 using tik4net.Ssh;
 
-var setup = new TikConnectionSetup("192.168.4.1", "admin", "");
+var setup = new TikConnectionSetup("192.168.88.1", "admin", "");
 using (var conn = setup.CreateSshConnection())
 {
     var ifaces = conn.LoadAll<tik4net.Objects.Interface.Interface>().ToList();
@@ -52,7 +52,7 @@ The `tik4net.ssh` package adds `CreateSshConnection` / `CreateSshConnectionAsync
 using tik4net;
 using tik4net.Ssh;
 
-var setup = new TikConnectionSetup("192.168.4.1", "admin", "");
+var setup = new TikConnectionSetup("192.168.88.1", "admin", "");
 
 using (var conn = setup.CreateSshConnection())
 {
@@ -78,7 +78,7 @@ using tik4net.Ssh;
 Tik4NetSsh.Register();   // call once, e.g. at app startup
 
 using (var conn = ConnectionFactory.OpenConnection(
-    TikConnectionType.Ssh, "192.168.4.1", "admin", ""))
+    TikConnectionType.Ssh, "192.168.88.1", "admin", ""))
 {
     // ...
 }
@@ -96,7 +96,7 @@ second-class citizen for configuration purposes even though it lives in a satell
 follows it and every later command are bounded by `ReceiveTimeout` (default 30 s):
 
 ```cs
-var setup = new TikConnectionSetup("192.168.4.1", "admin", "") { ConnectTimeout = TimeSpan.FromSeconds(10) };
+var setup = new TikConnectionSetup("192.168.88.1", "admin", "") { ConnectTimeout = TimeSpan.FromSeconds(10) };
 using (var conn = setup.CreateSshConnection()) { /* ... */ }
 ```
 
