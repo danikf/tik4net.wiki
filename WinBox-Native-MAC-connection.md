@@ -61,7 +61,7 @@ router, nothing is discovered:
 
 ```cs
 var setup = new TikConnectionSetup(
-    TikRouterAddress.FromHostAndMac("192.168.4.1", "AA:BB:CC:DD:EE:FF"), "admin", "");
+    TikRouterAddress.FromHostAndMac("192.168.88.1", "AA:BB:CC:DD:EE:FF"), "admin", "");
 ```
 
 See [MAC-Telnet connection](MAC-Telnet-connection) for the same options on the other MAC transport.
@@ -74,7 +74,7 @@ using tik4net;
 
 // MNDP discovers the router MAC automatically (takes up to 5 s)
 using (var conn = ConnectionFactory.OpenConnection(
-    TikConnectionType.WinboxNativeMac, "192.168.4.1", "admin", ""))
+    TikConnectionType.WinboxNativeMac, "192.168.88.1", "admin", ""))
 {
     var ifaces = conn.LoadAll<tik4net.Objects.Interface.Interface>().ToList();
     foreach (var i in ifaces)
@@ -91,7 +91,7 @@ the host). If you already know the router's MAC, skip the wait — and avoid dis
 ```cs
 using tik4net;
 
-var setup = new TikConnectionSetup("192.168.4.1", "admin", "");
+var setup = new TikConnectionSetup("192.168.88.1", "admin", "");
 using (var conn = setup.CreateWinboxNativeMacConnection(c => c.RouterMac = "AA:BB:CC:DD:EE:FF"))
 {
     // ...
@@ -106,7 +106,7 @@ must be set **before** the connection opens (which is exactly when the callback 
 ```cs
 using tik4net;
 
-var setup = new TikConnectionSetup("192.168.4.1", "admin", "");
+var setup = new TikConnectionSetup("192.168.88.1", "admin", "");
 
 using (var conn = setup.CreateWinboxNativeMacConnection(c =>
 {
@@ -182,7 +182,7 @@ Do not build a keepalive of your own — inventing idle traffic was measured fou
 session and every one of them made it die sooner.
 
 ```cs
-var setup = new TikConnectionSetup("192.168.4.1", "admin", "");
+var setup = new TikConnectionSetup("192.168.88.1", "admin", "");
 using (var conn = setup.CreateWinboxNativeMacConnection(c => c.RouterMac = "AA:BB:CC:DD:EE:FF"))
 {
     var a = conn.LoadAll<Interface>();
