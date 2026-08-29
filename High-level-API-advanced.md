@@ -1,4 +1,10 @@
-Trivial usage of **LoadAll** and **Save** methods is not always sufficient. This page shows you some more advanced techniques:
+# High-level API — advanced scenarios
+
+`LoadAll` and `Save` cover most work; this page collects what they do not. Come here when you need a
+router-side filter, a whole list saved at once (including its order), a command that never ends, or a
+reconciliation against expected state.
+
+This page shows you some more advanced techniques:
 * **Loading** with filter
 * **Loading** with custom advanced filter
 * **Saving list** (saving differences)
@@ -37,7 +43,9 @@ connection.SaveListDifferences(existingAddressList, listClonedBackup); //perform
 
 #### Ordered entities
 
-On an entity declared `IsOrdered` — firewall `filter`, `mangle`, `nat`, `raw`, bridge filter/NAT — the
+On an entity declared `IsOrdered` — the firewall chains (`filter`, `mangle`, `nat`, `raw`), `/routing/rule`,
+`/routing/filter/rule`, `/ip/ipsec/policy`, `/ip/proxy/access`, `/queue/simple`, the hotspot walled garden,
+the CAPsMAN and wifi access/provisioning lists, and `/ip/dns/static` — the
 **order of the modified list is applied to the router**, with the `/move` commands the difference needs:
 
 ```cs
