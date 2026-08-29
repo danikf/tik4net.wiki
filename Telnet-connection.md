@@ -70,7 +70,7 @@ using (var conn = setup.CreateTelnetConnection())
 
 CRUD, **Listen** and **Safe Mode** — Telnet reports `Crud | Listen | SafeMode`, like the other CLI
 transports. A terminal has no server push, so the callback-based async APIs (`LoadWithCallback`,
-`LoadListenWithCallback`, `ExecuteAsync`) run on a background worker — a continuous monitor by **polling** a
+`LoadListenWithCallback`, `ExecuteWithCallback`) run on a background worker — a continuous monitor by **polling** a
 one-shot snapshot, a finite one (`ping`, `traceroute`) by streaming the bare interactive command's rows as
 the router prints them
 (see the [MAC-Telnet](MAC-Telnet-connection#capability) page for the per-call-shape breakdown — the
@@ -98,7 +98,7 @@ for that (a blocking read within one command exchange isn't possible over a term
 `ExecuteListWithDuration`: a **one-shot** monitor read — `ToolPing.Execute`, `ToolTraceroute.Execute`,
 `InterfaceMonitorTraffic.GetSnapshot` — is an ordinary bounded `LoadList` and works here, so don't gate on
 `Streaming` for those. The async monitor
-pattern (`LoadWithCallback`/`ExecuteAsync`, `Listen`) does cover **`/tool/torch`**, though: its usual `once`/
+pattern (`LoadWithCallback`/`ExecuteWithCallback`, `Listen`) does cover **`/tool/torch`**, though: its usual `once`/
 `as-value` snapshot form prints nothing, so it's driven by a dedicated `freeze-frame-interval`+`proplist`
 builder instead — see [Command translation](Command-translation-on-non-API-transports#async--listen--monitor-on-cli).
 

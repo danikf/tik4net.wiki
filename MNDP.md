@@ -37,14 +37,14 @@ var items = MndpHelper.Discover(
 
 ## Look up a router's MAC address by IP
 
-`FindMacByHost` is a convenience helper used internally by `MacTelnetConnection` to resolve the router MAC needed for Layer-2 transport. It returns the MAC as a 6-byte array, or `null` if the router is not found within the timeout (default 5 s).
+`FindMacByHost` is a convenience helper used internally by `MacTelnetConnection` to resolve the router MAC needed for Layer-2 transport. It returns the MAC as `AA:BB:CC:DD:EE:FF` — the same spelling `RouterMac` and `TikRouterAddress.FromMac` take, so the result can be handed straight to them — or `null` if the router is not found within the timeout (default 5 s).
 
 ```cs
 using tik4net.Mndp;
 
-byte[]? mac = MndpHelper.FindMacByHost("192.168.88.1");
+string? mac = MndpHelper.FindMacByHost("192.168.88.1");
 if (mac != null)
-    Console.WriteLine(string.Join(":", mac.Select(b => b.ToString("X2"))));
+    Console.WriteLine(mac);
 else
     Console.WriteLine("Router not found via MNDP");
 ```
@@ -52,7 +52,7 @@ else
 Custom timeout:
 
 ```cs
-byte[]? mac = MndpHelper.FindMacByHost("192.168.88.1", TimeSpan.FromSeconds(10));
+string? mac = MndpHelper.FindMacByHost("192.168.88.1", TimeSpan.FromSeconds(10));
 ```
 
 ## `TikInstanceDescriptor` fields

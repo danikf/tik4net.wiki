@@ -34,7 +34,7 @@ ITikCommand command = connection.CreateCommand("/system/identity/print");
 * **ExecuteListWithDuration** - Executes command on router and returns all result sentences (all !re sentences) which are returned during given duration. After this period, command is automatically stopped via Cancel command. See [Bounded streaming reads](#bounded-streaming-reads-executelistwithduration--executelistuntildone).
 * **ExecuteListUntilDone** - Executes command on router and returns all !re sentences collected until the router sends `!done`, with an optional safety timeout. For commands that end by themselves (`/tool/ping count=N`, `/tool/traceroute count=N`); no `Cancel` is sent unless the timeout is reached.
 * **ExecuteListWithDurationAsync** / **ExecuteListUntilDoneAsync** (`net8.0` only) - the same two reads as `IAsyncEnumerable<ITikReSentence>`, delivering rows as the router sends them instead of collecting them into a list first. See [Async streaming](#async-streaming-net80-only).
-* **ExecuteAsync** - executes command on router asynchronously. Response is returned via callback when it is read from mikrotik (for tag, which has been dynamically assigned). Running command should be later canceled via Cancel method.
+* **ExecuteWithCallback** - executes command on router asynchronously. Response is returned via callback when it is read from mikrotik (for tag, which has been dynamically assigned). Running command should be later canceled via Cancel method.
 
 ## How to use parameters
 Parameters are similar to DB ones. Instance of **ITikCommandParameter** should be created via connection.**CreateParameter** method.
@@ -76,10 +76,10 @@ Getting it wrong is quiet rather than loud: a modifier sent as a filter becomes 
 matches no row, so the call succeeds and returns an empty table.
 
 ## Support for asynchronous commands
-Sometimes you need to perform a command for a longer time and read response messages. A typical example is using torch. For this reason the command.ExecuteAsync method is provided. It handles all **.tag** magic (see mikrotik wiki) in the background.
+Sometimes you need to perform a command for a longer time and read response messages. A typical example is using torch. For this reason the command.ExecuteWithCallback method is provided. It handles all **.tag** magic (see mikrotik wiki) in the background.
 
 Async command support methods:
-* command.**ExecuteAsync**
+* command.**ExecuteWithCallback**
 * command.**Cancel**
 * command.**CancelAndJoin** 
 
@@ -90,7 +90,7 @@ ITikCommand torchCmd = connection.CreateCommand("/tool/torch",
     connection.CreateParameter("src-address", "0.0.0.0/0"),
     connection.CreateParameter("dst-address", "0.0.0.0/0")
 );
-torchCmd.ExecuteAsync(response => Console.WriteLine("Row: " + response.GetResponseField("tx")));
+torchCmd.ExecuteWithCallback(response => Console.WriteLine("Row: " + response.GetResponseField("tx")));
 
 Console.WriteLine("Press ENTER");
 Console.ReadLine();
@@ -152,7 +152,7 @@ who will never call it, taking a dependency on `Microsoft.Bcl.AsyncInterfaces`.
 
 ## Task-based commands (`Execute*Async`)
 
-> **Not the same thing as the section above.** `ExecuteAsync` (no `Task`) is the *callback monitor* — it keeps a
+> **Not the same thing as the section above.** `ExecuteWithCallback` (no `Task`) is the *callback monitor* — it keeps a
 > command running and hands you rows as they arrive, and you end it with `Cancel`. The methods here are the
 > ordinary commands, awaited: one round trip, one result, `await` instead of blocking the calling thread. The
 > names are unfortunately close; the capability flags are `Listen` for the first and `AsyncCommands` for these.

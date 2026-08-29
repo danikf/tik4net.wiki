@@ -85,7 +85,7 @@ ITikCommand torchCmd = connection.CreateCommand("/tool/torch",
     connection.CreateParameter("src-address", "0.0.0.0/0"),
     connection.CreateParameter("dst-address", "0.0.0.0/0")
 );
-torchCmd.ExecuteAsync(response => Console.WriteLine("Row: " + response.GetResponseField("tx")));
+torchCmd.ExecuteWithCallback(response => Console.WriteLine("Row: " + response.GetResponseField("tx")));
 
 Console.WriteLine("Press ENTER"); //torch command is running in different thread
 Console.ReadLine();

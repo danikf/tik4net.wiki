@@ -177,6 +177,24 @@ the 3.x behaviour, set `TikDefaults.SaveMode = TikSaveMode.FullUpdate` globally,
 
 ## Breaking changes in your source
 
+### Three callback methods were renamed, and the old names no longer compile
+
+| 3.x | 4.0 |
+|---|---|
+| `connection.LoadAsync<T>(callback)` / `command.LoadAsync<T>(callback)` | `LoadWithCallback` |
+| `connection.LoadListenAsync<T>(...)` / `command.LoadListenAsync<T>(...)` | `LoadListenWithCallback` |
+| `command.ExecuteAsync(callback)` | `ExecuteWithCallback` |
+
+All three end in `Async` and none of them is awaitable: they start the command and call you back on a
+background thread. Meanwhile 4.0 has a real Task-based surface — `LoadListAsync`, `LoadAllAsync`,
+`ExecuteListAsync`, `ExecuteScalarAsync` — that lands in the same completion list, so `Load`/`Execute`
+offered you two things a keystroke apart where only one worked with `await`.
+
+They are `[Obsolete(..., error: true)]` rather than warnings **on purpose**: the old name now denotes a
+different kind of method, and somebody writing `ExecuteAsync` in 4.0 is reaching for the awaitable one. A
+warning would let that compile and hand them a background callback they never await. The compiler error
+names the replacement.
+
 ### Every writable `bool` on an entity is now `bool?`
 
 A flag has three states on the router — `yes`, `no`, and **"you did not say"** — and a `bool` holds two.
@@ -320,7 +338,7 @@ has a writable `MacAddress`. `Interface` gained `L2Mtu`, which `/interface set` 
 ### `CallCommandAsync` means something else now
 
 The 3.x `[Obsolete]` entry point of that name returned a `System.Threading.Thread`, and it is removed — no
-`Thread` appears in any public tik4net signature. Use `ITikCommand.ExecuteAsync` for the callback form.
+`Thread` appears in any public tik4net signature. Use `ITikCommand.ExecuteWithCallback` for the callback form.
 
 **The name is now the awaitable low-level call**, a member of `ITikRawSentenceConnection` beside
 `CallCommandSync`, returning `Task<IList<ITikSentence>>` and taking a `CancellationToken`. Code that used
@@ -373,7 +391,7 @@ which no type can know.
 `TikFakeConnection` implements `ITikRawSentenceConnection` and `ITikSafeModeConnection`, and its
 default capability set now includes `SafeMode` (clear it to test the branch where a transport has
 none). It no longer has `SendTagWithSyncCommand` — it has no wire to put a tag on. Its
-`CallCommandAsync` is internal, so `TikFakeCommand.ExecuteAsync` still works and nothing else calls it.
+`CallCommandAsync` is internal, so `TikFakeCommand.ExecuteWithCallback` still works and nothing else calls it.
 
 ## New in 4.0, nothing to migrate
 

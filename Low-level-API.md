@@ -147,7 +147,7 @@ Two further entry points, depending on what you want:
 ```cs
 // a command that keeps producing rows (torch, listen, monitor) — the callback form
 ITikCommand cmd = connection.CreateCommand("/interface/monitor-traffic", ...);
-cmd.ExecuteAsync(re => Console.WriteLine(re.Words["rx-bits-per-second"]));
+cmd.ExecuteWithCallback(re => Console.WriteLine(re.Words["rx-bits-per-second"]));
 // ... later
 cmd.CancelAndJoin();
 
@@ -156,7 +156,7 @@ IList<ITikReSentence> rows = await connection.CreateCommand("/ip/address/print")
     .ExecuteListAsync(cancellationToken);
 ```
 
-`ExecuteAsync` works on every transport that reports
+`ExecuteWithCallback` works on every transport that reports
 [`Listen`](Connection-types-and-capabilities#capabilities), not on the binary API alone.
 The awaitable form is gated on [`AsyncCommands`](ADO.NET-like-API#task-based-commands-executeasync), which
 every shipped transport reports.

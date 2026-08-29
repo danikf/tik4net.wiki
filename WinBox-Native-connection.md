@@ -670,7 +670,7 @@ the awaiting thread; several references to the same table cost one `getall` betw
 result is cached per table for the connection's lifetime, and none of it happens when you address records
 by `.id`.
 
-`ExecuteAsync` / `LoadWithCallback` / `LoadListenWithCallback` are supported and cover three shapes:
+`ExecuteWithCallback` / `LoadWithCallback` / `LoadListenWithCallback` are supported and cover three shapes:
 
 | Call shape | Example | How native does it |
 |---|---|---|
@@ -714,7 +714,7 @@ that means **a running monitor does not block CRUD calls on other threads** — 
 <!-- no-compile: elided with … -->
 ```cs
 // Monitor keeps polling in the background…
-var handle = conn.CreateCommand("/tool/torch", …).ExecuteAsync(onRow);
+var handle = conn.CreateCommand("/tool/torch", …).ExecuteWithCallback(onRow);
 // …while this runs immediately on the same connection, rather than waiting for a poll gap.
 var interfaces = conn.LoadAll<Interface>();
 ```

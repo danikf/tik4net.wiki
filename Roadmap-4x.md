@@ -55,6 +55,7 @@ The `TikLink` object exposes a typed tree that mirrors the MikroTik CLI hierarch
 ## Typed command wrappers
 First-class wrappers for non-CRUD commands with fluent builders:
 
+<!-- no-compile: proposed API, none of these types exist yet -->
 ```cs
 await link.System.Reboot.ExecuteAsync();
 

@@ -108,7 +108,7 @@ the host). If you already know the router's MAC, skip the wait — and avoid dis
 using tik4net;
 
 var setup = new TikConnectionSetup("192.168.88.1", "admin", "");
-using (var conn = setup.CreateWinboxNativeMacConnection(c => c.RouterMac = "AA:BB:CC:DD:EE:FF"))
+using (var conn = setup.CreateWinboxNativeMacConnection("AA:BB:CC:DD:EE:FF"))
 {
     // ...
 }
@@ -124,9 +124,8 @@ using tik4net;
 
 var setup = new TikConnectionSetup("192.168.88.1", "admin", "");
 
-using (var conn = setup.CreateWinboxNativeMacConnection(c =>
+using (var conn = setup.CreateWinboxNativeMacConnection("AA:BB:CC:DD:EE:FF", c =>
 {
-    c.RouterMac        = "AA:BB:CC:DD:EE:FF";
     c.ConnectTimeout   = 15000;
     c.CatalogCachePath = @"C:\ProgramData\myapp\winbox-cache";
     // WinBox menu:  PPP ▸ Secrets ▸ (window) PPP Secret     API path: /ppp/secret
@@ -137,7 +136,7 @@ using (var conn = setup.CreateWinboxNativeMacConnection(c =>
 }
 
 // async
-using (var conn2 = await setup.CreateWinboxNativeMacConnectionAsync(c => c.RouterMac = "AA:BB:CC:DD:EE:FF"))
+using (var conn2 = await setup.CreateWinboxNativeMacConnectionAsync("AA:BB:CC:DD:EE:FF"))
 {
     // ...
 }
@@ -199,7 +198,7 @@ session and every one of them made it die sooner.
 
 ```cs
 var setup = new TikConnectionSetup("192.168.88.1", "admin", "");
-using (var conn = setup.CreateWinboxNativeMacConnection(c => c.RouterMac = "AA:BB:CC:DD:EE:FF"))
+using (var conn = setup.CreateWinboxNativeMacConnection("AA:BB:CC:DD:EE:FF"))
 {
     var a = conn.LoadAll<Interface>();
     Thread.Sleep(TimeSpan.FromMinutes(5));   // the session is long gone
@@ -225,7 +224,7 @@ Three things to know about it:
 ## Capability
 
 CRUD, **Listen** and **Safe Mode** (`Crud | Listen | SafeMode`) — same as the TCP native transport. The callback-based async
-APIs (`ExecuteAsync` / `LoadWithCallback` / `LoadListenWithCallback`) work and cover streaming monitors, async lists, and
+APIs (`ExecuteWithCallback` / `LoadWithCallback` / `LoadListenWithCallback`) work and cover streaming monitors, async lists, and
 change-listen exactly as described on [WinBox Native](WinBox-Native-connection#capability). Polling over the
 MAC layer is slow (per-packet ACKs) — prefer the TCP native transport or the [SSL API](SSL-connection) for
 high-rate monitoring when an IP route is available.

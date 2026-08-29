@@ -30,7 +30,7 @@ This page explains **what gets translated, into what, and in which layer**.
    │   • ExecuteList / ExecuteScalar / ExecuteSingleRow → read   → RunPrint        │
    │   • ExecuteNonQuery                                 → write  → RunNonQuery     │
    │   • (add verb / ExecuteScalar on add)              → insert → RunAdd          │
-   │   • ExecuteAsync / LoadWithCallback / LoadListenWithCallback     → monitor → RunMonitorAsync │
+   │   • ExecuteWithCallback / LoadWithCallback / LoadListenWithCallback     → monitor → RunMonitorAsync │
    │   • verb is the LAST path segment (print/add/set/remove/move/…)               │
    └───────────────────────────────┼─────────────────────────────────────────────┘
                                    │  (transport-neutral: path + ITikCommandParameter list)
@@ -79,7 +79,7 @@ build + parse — is transport-specific.
 | `ExecuteNonQuery()` | `add` | `RunAdd` | — |
 | `ExecuteNonQuery()` | `set`/`remove`/`unset`/`move`/`enable`/`disable`/`comment` | `RunNonQuery` | — |
 | `ExecuteNonQuery()` | action verb (`run`, `reboot`, …) | `RunNonQuery` | — |
-| `ExecuteAsync` / `LoadWithCallback` / `LoadListenWithCallback` | `print`/`listen`/monitor | `RunMonitorAsync` *(if supported)* | rows via callback |
+| `ExecuteWithCallback` / `LoadWithCallback` / `LoadListenWithCallback` | `print`/`listen`/monitor | `RunMonitorAsync` *(if supported)* | rows via callback |
 | `ExecuteListWithDuration` (streaming) | — | — | **throws** `…CapabilityNotSupportedException` |
 
 Two normalizations happen before the hook is called, identical on every transport:
@@ -384,7 +384,7 @@ rejects the modifier), so a synchronous `ExecuteList` on `/tool/torch` is not su
 
 ### Async / listen / monitor on CLI
 
-A terminal has no server push, so `ExecuteAsync`/`LoadWithCallback`/`LoadListenWithCallback` are **emulated by
+A terminal has no server push, so `ExecuteWithCallback`/`LoadWithCallback`/`LoadListenWithCallback` are **emulated by
 polling** (that's why CLI reports `Listen` but not `Streaming`):
 
 * `/path/print` (LoadWithCallback) — runs the read once on a worker, emits rows, completes.

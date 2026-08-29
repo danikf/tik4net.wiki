@@ -204,6 +204,17 @@ above meaningful:
 | `ITikMacLayerConnection` | `RouterMac` — reaching a router with no IP address |
 | `ITikCancellationModeConnection` | `CancellationMode` — what a mid-command cancel costs on a terminal |
 
+**Only the first three have a capability flag, and that is the rule rather than an accident.** A facet
+covering a *feature* a transport cannot perform gets a flag as well — `RawCommand`, `SafeMode`, `Tagging` —
+because code holding a connection chosen at run time has to be able to ask before it casts. A facet
+covering a *setting* that is meaningless elsewhere gets no flag: there is no operation to attempt, and the
+cast succeeding is already the answer.
+
+The inverse is deliberate too. `Crud`, `Listen`, `Streaming`, `AsyncCommands` and `CancelInFlight` are
+flags with **no** facet, because those members sit on `ITikConnection` / `ITikCommand` for every transport
+and one that cannot honour them fails at run time. A facet moves a failure to compile time; a flag
+describes one that cannot be moved there.
+
 ### When you still need `Supports`
 
 **The type says what the transport implements; `Supports` says what this router allows.** Those are two
@@ -218,7 +229,7 @@ comes from a config file and there is no static type to hand back. See
 | Flag | Meaning |
 |---|---|
 | `Crud` | Create / read / update / delete of RouterOS records (`LoadAll`, `Save`, `Delete`). Every transport. |
-| `Listen` | Live `/path/listen` change notifications and async loads (`LoadWithCallback` / `LoadListenWithCallback` / `ExecuteAsync`). Native on the API; emulated by poll+diff on CLI / WinBox. Also covers the async monitor pattern for streaming-monitor commands (`/tool/torch`, `/interface/monitor-traffic`, …) — genuinely supported on WinBox Native via its `.jg` `query` windows (typed M2 fields, not text), and on all four CLI transports via a dedicated `freeze-frame-interval`+`proplist` builder for `torch` specifically, since its usual `once`/`as-value` snapshot form prints nothing (see [Command translation](Command-translation-on-non-API-transports#async--listen--monitor-on-cli)). |
+| `Listen` | Live `/path/listen` change notifications and async loads (`LoadWithCallback` / `LoadListenWithCallback` / `ExecuteWithCallback`). Native on the API; emulated by poll+diff on CLI / WinBox. Also covers the async monitor pattern for streaming-monitor commands (`/tool/torch`, `/interface/monitor-traffic`, …) — genuinely supported on WinBox Native via its `.jg` `query` windows (typed M2 fields, not text), and on all four CLI transports via a dedicated `freeze-frame-interval`+`proplist` builder for `torch` specifically, since its usual `once`/`as-value` snapshot form prints nothing (see [Command translation](Command-translation-on-non-API-transports#async--listen--monitor-on-cli)). |
 | `Streaming` | Streaming reads on a single command execution — `ExecuteListWithDuration`/`ExecuteListUntilDone` (blocking), and, on **`net8.0`**, their `IAsyncEnumerable<ITikReSentence>` counterparts `ExecuteListWithDurationAsync`/`ExecuteListUntilDoneAsync` — where the caller says how long to keep one command exchange open. Binary API only; use the async pattern (`Listen`) elsewhere. **This is not what a one-shot monitor needs.** `ToolPing.Execute`, `ToolTraceroute.Execute` and `InterfaceMonitorTraffic.GetSnapshot` are ordinary bounded reads (`LoadList` with a `count`/`once`) and work on every transport that has `Crud` — don't gate them on `Streaming`. |
 | `Tagging` | Per-command `.tag` multiplexing of concurrent **synchronous** commands on one channel — `ITikTaggedConnection.SendTagWithSyncCommand`. Binary API only; the other transports correlate replies by their own means and never implemented this meaningfully. |
 | `SafeMode` | Connection-bound RouterOS Safe Mode (`SafeModeTake` / `SafeModeRelease` / `SafeModeUnroll` / `SafeModeGet`) — see [Safe Mode](Safe-Mode). Requires a persistent, session-bound channel. |
@@ -339,7 +350,7 @@ transport whose round trip is already about a millisecond.
 Calling from several threads is **safe on every transport** — the serialized ones queue whole commands
 internally rather than interleaving them. Three things are not covered by that, on any transport:
 
-* **A monitor observing a change you make yourself.** `LoadListenWithCallback` / `ExecuteAsync` alongside ordinary
+* **A monitor observing a change you make yourself.** `LoadListenWithCallback` / `ExecuteWithCallback` alongside ordinary
   commands never corrupts anything, but on the serialized transports the monitor's worker occupies the
   terminal on its own cadence, and a change made over the *same* connection may go unreported — measured on
   Telnet and WinBox CLI, a listen missed it 3 times in 4, and triggering harder made it worse. Make the

@@ -136,12 +136,12 @@ Assert.AreEqual("12", row.GetResponseField("cpu-load"));
 
 ---
 
-## ExecuteAsync
+## ExecuteWithCallback
 
-Async commands (torch, listen, …) run on a background thread. (`TikFakeCommand.ExecuteAsync` is built on
+Async commands (torch, listen, …) run on a background thread. (`TikFakeCommand.ExecuteWithCallback` is built on
 an `internal CallCommandAsync` helper, exactly as `ApiCommand`/`ApiConnection` build it — see
 [Low-level API](Upgrading-from-3.x-to-4.0#callcommandasync-means-something-else-now); that helper is not public API, so your code
-should call `ExecuteAsync`.) Register the sentences exactly as for sync — they will be delivered via
+should call `ExecuteWithCallback`.) Register the sentences exactly as for sync — they will be delivered via
 callback:
 
 ```cs
@@ -161,7 +161,7 @@ var conn = new TikFakeConnection()
 ITikCommand torchCmd = conn.CreateCommand("/tool/torch",
     conn.CreateParameter("interface", "ether1"));
 
-torchCmd.ExecuteAsync(
+torchCmd.ExecuteWithCallback(
     oneResponseCallback: re    => received.Add(re.GetResponseField("tx")),
     onDoneCallback:      ()    => done.Set());
 
