@@ -7,6 +7,13 @@ MikroTik router. If you already know your way around .NET and just want the API 
 This tutorial uses the **high-level O/R mapper** (the recommended API). The same operations in the
 low-level and ADO.NET-like APIs are on the [CRUD examples for all APIs](CRUD-examples-for-all-APIs) page.
 
+Everything below runs over the default binary API, but the same code runs unchanged over any of the
+[11 transports](Connection-types-and-capabilities) — REST, SSH, Telnet, MAC-Telnet and WinBox included.
+Once the basics here work, the rest of the library is waiting: [change tracking](Change-tracking),
+[Safe Mode](Safe-Mode), [async monitors](High-level-API-advanced#asynchronous-loading),
+[tests without a router](Communication-debugging-&-testing), [MNDP discovery](MNDP) and an
+[MCP server](MCP-server). None of it is in your way until you ask for it.
+
 ---
 
 ## 1. Create a project and add the package
