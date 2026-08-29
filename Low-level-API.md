@@ -70,16 +70,21 @@ NOTE: See [mikrotik wiki](http://wiki.mikrotik.com/wiki/Manual:API) for details 
 ## ITikReSentence
 Corresponds to **!re** sentences from the MikroTik router (data replies begin with !re). 
 Main methods to read response fields (object properties):
-* **GetResponseField**
+* **GetResponseField** — throws `TikSentenceException` when the router did not send that field
 * **TryGetResponseField**
-* **GetResponseFieldOrDefault**
+* **GetResponseFieldOrDefault** — returns `defaultValue` instead. **Pass `null` when "the router did
+  not send this field" is the answer you want**: the parameter and the return are `string?`, so a
+  non-null default gives you back a non-null `string` and only a `null` default can produce `null`.
+  A record carries the fields the router actually sent, so an absent optional field is normal, not an
+  error.
 
 ## ITikDoneSentence 
 Corresponds to the **!done** sentence from the MikroTik router. (The last reply for every sentence is the reply that has first word !done.)
 
 It adds two members to the `ITikSentence` base interface, for the `=ret=` word a command may answer with:
 * **GetResponseWord** — throws when the router sent no `=ret=`
-* **GetResponseWordOrDefault**
+* **GetResponseWordOrDefault** — takes and returns `string?` on the same rule as
+  `GetResponseFieldOrDefault` above
 
 ## ITikTrapSentence 
 Corresponds to the **!trap** sentence from the MikroTik router. (When an API sentence fails for any reason, a trap is sent in return accompanied by a message attribute and on some occasions a category argument.) Details about the exception are stored in properties:
