@@ -15,6 +15,7 @@ When a debugger is attached the complete communication is written to the Output 
 overrides it.
 
 To handle the traffic yourself, hook **OnWriteRow** and **OnReadRow** on the **ITikConnection** object.
+<!-- no-compile: a handler declaration shown together with the line that hooks it up -->
 ```cs
         // ....
         connection.OnWriteRow += Connection_OnWriteRow;
@@ -63,6 +64,7 @@ chasing a transport-level hang or desync (not a mis-mapped field), you need the 
 It costs a single null check while no sink is installed, so the emit points live permanently in the
 transports. Install a sink around the code you want to trace:
 
+<!-- no-compile: the sink class and the block that installs it, shown as one listing -->
 ```cs
 using tik4net.Diagnostics;
 

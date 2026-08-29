@@ -143,6 +143,7 @@ point after it, because an abandoned read would leave output for the next comman
 
 Two further entry points, depending on what you want:
 
+<!-- no-compile: elided with … -->
 ```cs
 // a command that keeps producing rows (torch, listen, monitor) — the callback form
 ITikCommand cmd = connection.CreateCommand("/interface/monitor-traffic", ...);

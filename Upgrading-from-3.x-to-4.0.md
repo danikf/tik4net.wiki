@@ -229,14 +229,14 @@ Both are now nullable, and the declared default stays the *router's*:
 ```cs
 var proxy = new IpProxy { Enabled = true };
 // Port not assigned → not sent → the router applies 8080
-proxy.Port = 3128;      // assigned → sent, as you asked
-proxy.MaxSessions = 0;  // assigned → sent — and 0 means *unlimited*, which is why "declare 0 as the
-                        //   default" would have been the wrong fix: it makes this line do nothing
+proxy.Port = 3128;                 // assigned, and different from the declared default → sent
+proxy.MaxClientConnections = 600;  // assigned, but equal to the declared default → still not sent
 ```
 
 **What to change in your code.** As with flags, assignments are unaffected; reading the value as a plain
 `int` or enum is a compile error:
 
+<!-- no-compile: shown BECAUSE it no longer compiles - that is the upgrade note -->
 ```cs
 int port = proxy.Port;                    // no longer compiles
 int port = proxy.Port ?? 8080;            // ✔ your own fallback
@@ -297,6 +297,7 @@ now return nullable — they document "returns null when not found" and always d
 It is a binary-API concept (`TikConnectionCapability.Tagging`); the other transports correlate replies
 by their own means and implemented it as a property nothing read.
 
+<!-- no-compile: the 3.x line above is the one being retired; it is here to be recognised, not compiled -->
 ```cs
 // 3.x
 connection.SendTagWithSyncCommand = true;

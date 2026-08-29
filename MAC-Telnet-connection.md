@@ -85,7 +85,7 @@ this transport can do is answered by the compiler rather than by a runtime check
 using tik4net;
 using tik4net.MacTelnet;
 
-using ITikMacCliConnection connection = new TikConnectionSetup(HOST, USER, PASS).setup.CreateMacTelnetConnection();
+using ITikMacCliConnection connection = new TikConnectionSetup(HOST, USER, PASS).CreateMacTelnetConnection();
 ```
 
 It is composed of `ITikCliConnection` plus `ITikMacLayerConnection`. Everything the CLI family has, plus `RouterMac` — which is the whole point: these reach a router with no IP route, or no IP address at all.

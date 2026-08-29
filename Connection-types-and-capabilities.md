@@ -86,6 +86,7 @@ The first constructor argument is a `TikRouterAddress` — a host name / IP addr
 both. A bare string converts implicitly and is read for what it looks like, so ordinary code is
 unchanged; the named factories say it outright:
 
+<!-- no-compile: five alternative constructor calls listed side by side, not statements -->
 ```cs
 new TikConnectionSetup("192.168.88.1", "admin", "")                                   // a host
 new TikConnectionSetup("AA:BB:CC:DD:EE:FF", "admin", "")                              // a MAC

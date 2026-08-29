@@ -124,6 +124,7 @@ Assert.AreEqual(1, conn.GetCallCount("/ip/address/set"));
 
 Register a catch-all last to avoid `InvalidOperationException` on unexpected commands:
 
+<!-- no-compile: elided with … -->
 ```cs
 var conn = new TikFakeConnection()
     .WithResponse(rows => rows.First() == "/system/identity/print",

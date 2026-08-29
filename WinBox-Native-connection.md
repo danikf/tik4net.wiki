@@ -98,6 +98,19 @@ addresses everything by numeric handler and field keys — a request shape, not 
 could write — so the [low level](Low-level-API) does not exist here. Use the
 [ADO.NET-like](ADO.NET-like-API) or [O/R mapper](High-level-API-with-O-R-mapper) level instead.
 
+It also declares the two members that are this transport's own and that you use **after** the connection
+exists:
+
+| Member | What it is for |
+|---|---|
+| `bool UseGuiNames { get; set; }` | accept WinBox GUI labels as well as API names — [details](#addressing-entirely-by-gui-labels) |
+| `int CatalogHandlerCount { get; }` | how many handlers the live `.jg` catalog produced; **`0` means it did not load** — [details](#checking-the-catalog-actually-loaded) |
+
+The rest of the native surface — `PathAlias`, `FieldOverride`, `PathOverride`, `CatalogCachePath` — has to
+be in place **before** `Open`, so it is reached through the `configure` callback of
+`CreateWinboxNativeConnection`, which hands you the concrete `WinboxNativeConnection`. That is the whole
+rule: **what you set before opening comes from the callback, what you use afterwards is on the interface.**
+
 ## Why a native mode at all?
 
 The CLI transports (Telnet / MAC-Telnet / WinBox CLI) parse `print as-value` text. Native M2 avoids the
@@ -374,6 +387,7 @@ version stamp; only a *failed* question falls back.
 
 `CatalogHandlerCount` reports how many M2 handlers the catalog supplied:
 
+<!-- no-compile: the if body is a comment - what to do there is the paragraph below -->
 ```cs
 using var conn = setup.CreateWinboxNativeConnection();
 if (conn.CatalogHandlerCount == 0)
@@ -697,6 +711,7 @@ echoes back, so a single reader dispatches each reply to the caller that is wait
 that means **a running monitor does not block CRUD calls on other threads** — the poll loop and your
 `LoadAll`/`Save` share the connection instead of queueing behind one another.
 
+<!-- no-compile: elided with … -->
 ```cs
 // Monitor keeps polling in the background…
 var handle = conn.CreateCommand("/tool/torch", …).ExecuteAsync(onRow);

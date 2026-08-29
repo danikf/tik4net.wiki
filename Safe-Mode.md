@@ -167,19 +167,21 @@ using (ITikConnection check = setup.Create(TikConnectionType.Api))
 attempt and retry on the same session (not available on native WinBox):
 
 ```cs
-connection.SafeModeTake();
+using ITikApiConnection conn = setup.CreateApiConnection();   // a type that HAS Safe Mode
+
+conn.SafeModeTake();
 try
 {
-    ApplyRiskyConfig(connection);
-    if (!StillReachable(connection))
-        connection.SafeModeUnroll();   // back to the pre-take state, connection stays open
+    ApplyRiskyConfig(conn);
+    if (!StillReachable(conn))
+        conn.SafeModeUnroll();   // back to the pre-take state, connection stays open
     else
-        connection.SafeModeRelease();
+        conn.SafeModeRelease();
 }
 finally
 {
-    if (connection.SafeModeGet())      // still holding it? (e.g. an exception slipped through)
-        connection.SafeModeUnroll();
+    if (conn.SafeModeGet())      // still holding it? (e.g. an exception slipped through)
+        conn.SafeModeUnroll();
 }
 ```
 

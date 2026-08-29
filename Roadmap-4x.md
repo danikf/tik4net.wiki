@@ -13,7 +13,7 @@ listed here (see [History](History) for the full release notes):
 * [Telnet](Telnet-connection) and [SSH](SSH-connection) CLI transports (SSH as the satellite `tik4net.ssh` package)
 * [MAC-Telnet](MAC-Telnet-connection) — Layer-2 CLI, no IP route needed
 * [WinBox CLI](WinBox-CLI-connection) and [WinBox CLI over MAC](WinBox-CLI-MAC-connection) — encrypted terminal CLI
-* [WinBox Native M2](WinBox-Native-connection) and [over MAC](WinBox-Native-MAC-connection) — structured CRUD, no terminal ⚠️ *alpha-preview*
+* [WinBox Native M2](WinBox-Native-connection) and [over MAC](WinBox-Native-MAC-connection) — structured CRUD, no terminal ⚠️ *experimental*
 * [Raw command pass-through](Command-translation-on-non-API-transports#raw-command-pass-through-createrawcommand) — `conn.CreateRawCommand(raw)`
 * [WinBox Native addressing by GUI names](Command-translation-on-non-API-transports#addressing-winbox-native-by-gui-names) — opt-in `UseGuiNames`
 * Connection [capability model](Connection-types-and-capabilities) — `Supports` / `Require`, fail-closed
@@ -97,14 +97,31 @@ Drop legacy targets (net35 / net40 / netcoreapp1.x are already gone as of 3.6). 
 ## Documentation
 * **Supported-entities index** — a generated wiki page listing all built-in `[TikEntity]` classes with their API paths, so users can see coverage at a glance.
 * ~~**Refresh [High-level API tools](High-level-API-tools)**~~ — done differently: the two WinForms generators were deleted in 4.0 and replaced by the repo's `entity-generator` skill, which reads a live router over any transport. The page now documents the workflow rather than the executables.
-* **Compile-checked wiki samples** — extract the wiki's C# code blocks into a compile-only test project so samples cannot drift from the API again.
+* ~~**Compile-checked wiki samples**~~ — **done.** `WikiSampleCompilationTests` in `tik4net.unittests`
+  compiles every C# block on this wiki and in the repository README against the current library. It
+  found six defects on its first run, among them one broken line repeated on seven transport pages.
+  A block that cannot compile (an elided body, a fluent chain, code shown *because* it no longer
+  compiles) says so with `<!-- no-compile: why -->`, and a second test fails if such a marker stops
+  being necessary. The wiki is its own repository, so the wiki half runs for anyone who has it cloned
+  beside the code (or points `TIK4NET_WIKI_DIR` at it); the README half runs in CI.
 
 ---
 
-## TikValue — flexible property model *(under consideration)*
-MikroTik increasingly uses property values that typed enums cannot represent: negations (`!dynamic`), comma-separated combinations, version-dependent strings. A `TikValue` wrapper struct could expose these naturally while staying implicit-convertible from `string`.
+## TikValue — flexible property model *(deferred past 4.0)*
+MikroTik uses some property values that a typed enum cannot represent: negations (`!dynamic`),
+comma-separated combinations, and strings whose vocabulary changes between RouterOS versions. Today those
+properties are `string?`. A `TikValue` wrapper struct could expose them naturally while staying
+implicit-convertible from `string`.
 
-> This would be a **breaking change** to the entity model. We will evaluate scope and migration cost before committing.
+> **Deferred to 4.1 or 5.x — it will not land in 4.0.** It is a **breaking change to the entity model**,
+> and 4.0 beta is where the entity surface stops moving. Shipping it inside the 4.0 line would either break
+> the beta contract or force the release to wait on a design that has not been scoped.
+
+Note that this is a **different problem** from the one the [value types](Entity-value-types) solve. Those
+cover a field whose value is *one* thing written several ways — a duration, a rate — including the words
+RouterOS writes in place of one (`none`, `unlimited`), which `TikDuration` / `TikDataRate` already hold as
+a typed `Special`. `TikValue` is about a field whose value is a *set* or a *negation*, and nothing shipped
+in 4.0 addresses that.
 
 ---
 

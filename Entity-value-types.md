@@ -55,6 +55,7 @@ A length of time, **or** one of the words RouterOS uses in place of one.
 Same router, same field, same moment — the spelling depends only on who asked. A `string` property
 hands that straight to you, which is why these are typed.
 
+<!-- no-compile: elided with … - the load call is not the point here -->
 ```cs
 var lease = connection.LoadSingle<IpDhcpServer>(...);
 
@@ -112,8 +113,10 @@ and `burst-threshold`.
 
 ```cs
 var q = connection.LoadSingle<QueueSimple>(connection.CreateParameter("name", "customer-1"));
-long? up   = q.MaxLimit?.Upload;
-long? down = q.MaxLimit?.Download;
+TikDataRate? up   = q.MaxLimit?.Upload;      // each half is itself a rate,
+TikDataRate? down = q.MaxLimit?.Download;    // so it can hold a word too
+
+long? bitsPerSecond = q.MaxLimit?.Upload.Value;   // ... and .Value is the number
 ```
 
 Two things worth knowing before you write one:
@@ -199,6 +202,7 @@ Where the router is. Unlike the three above this is not about a transport diverg
 because a router is reached by IP **or** by MAC, the two are alternatives rather than a pair, and both
 are strings so an overload cannot tell them apart.
 
+<!-- no-compile: three alternative factory calls listed side by side, not statements -->
 ```cs
 TikRouterAddress.FromHost("192.168.88.1")                             // IP transports; MAC ones discover via MNDP
 TikRouterAddress.FromMac("AA:BB:CC:DD:EE:FF")                         // MAC transports — no IP anywhere
@@ -219,6 +223,7 @@ or a `::`.
 Fields with a fixed set of RouterOS words are mapped to C# enums, each member carrying the router's
 spelling:
 
+<!-- no-compile: one enum member, to show what the attribute looks like -->
 ```cs
 [TikEnum("in-interface")]
 InInterface,

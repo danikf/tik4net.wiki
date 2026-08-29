@@ -1,4 +1,5 @@
 # CRUD examples for all APIs
+<!-- sample-connection: ITikApiConnection -->
 
 The same four operations — create, load, update, delete — written side by side at each of tik4net's
 three API levels, so you can see what each level costs you and pick one. Use it as a lookup table; the
@@ -53,7 +54,7 @@ Create IP address via [Highlevel O/R mapper like API](High-level-API-with-O-R-ma
 ```cs
 using tik4net.Objects;
 // ...
-var address = new Objects.Ip.IpAddress()
+var address = new tik4net.Objects.Ip.IpAddress()
 {
     Address = "192.168.1.1/24",
     Interface = "eth1"
@@ -81,7 +82,7 @@ Load 192.168.1.1/24 IP address details via [Highlevel O/R mapper like API](High-
 ```cs
 using tik4net.Objects;
 // ...
-var ipAddress = connection.LoadSingle<Objects.Ip.IpAddress>(connection.CreateParameter("address", "192.168.1.1/24"));
+var ipAddress = connection.LoadSingle<tik4net.Objects.Ip.IpAddress>(connection.CreateParameter("address", "192.168.1.1/24"));
 var itemId = ipAddress.Id;
 var itemInterface = ipAddress.Interface;
 ```
@@ -109,7 +110,7 @@ Update IP address with given .id - set the comment via [Highlevel O/R mapper lik
 using tik4net.Objects;
 // ...
 // expectation: we know item .id in format *A
-var address = connection.LoadById<Objects.Ip.IpAddress>(id);
+var address = connection.LoadById<tik4net.Objects.Ip.IpAddress>(id);
 address.Comment = "test comment";
 connection.Save(address);
 // throws exception when there is a problem
@@ -136,7 +137,7 @@ Delete IP address with given .id via [Highlevel O/R mapper like API](High-level-
 using tik4net.Objects;
 // ...
 // expectation: we know item .id in format *A
-var ipAddress = connection.LoadById<Objects.Ip.IpAddress>(id);
+var ipAddress = connection.LoadById<tik4net.Objects.Ip.IpAddress>(id);
 connection.Delete(ipAddress);
 // throws exception when there is a problem
 ```
@@ -163,7 +164,7 @@ Delete IP address 192.168.1.1/24 via [Highlevel O/R mapper like API](High-level-
 ```cs
 using tik4net.Objects;
 // ...
-var ipAddress = connection.LoadSingle<Objects.Ip.IpAddress>(connection.CreateParameter("address", "192.168.1.1/24"));
+var ipAddress = connection.LoadSingle<tik4net.Objects.Ip.IpAddress>(connection.CreateParameter("address", "192.168.1.1/24"));
 connection.Delete(ipAddress);
 // throws exception when there is a problem
 ```

@@ -68,7 +68,7 @@ this transport can do is answered by the compiler rather than by a runtime check
 using tik4net;
 using tik4net.WinboxCliMac;
 
-using ITikMacCliConnection connection = new TikConnectionSetup(HOST, USER, PASS).setup.CreateWinboxCliMacConnection();
+using ITikMacCliConnection connection = new TikConnectionSetup(HOST, USER, PASS).CreateWinboxCliMacConnection();
 ```
 
 It is composed of `ITikCliConnection` plus `ITikMacLayerConnection`. Everything the CLI family has, plus `RouterMac` for reaching a router with no IP address.

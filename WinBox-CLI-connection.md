@@ -34,7 +34,7 @@ this transport can do is answered by the compiler rather than by a runtime check
 using tik4net;
 using tik4net.WinboxCli;
 
-using ITikCliConnection connection = new TikConnectionSetup(HOST, USER, PASS).setup.CreateWinboxCliConnection();
+using ITikCliConnection connection = new TikConnectionSetup(HOST, USER, PASS).CreateWinboxCliConnection();
 ```
 
 It is composed of `ITikConnection`, `ITikConnectionCapabilities`, `ITikRawSentenceConnection`, `ITikSafeModeConnection`, `ITikCancellationModeConnection` and `ITikCliCompletion`. The same type as Telnet and SSH — one CLI family, differing only in carrier.

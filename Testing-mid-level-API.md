@@ -166,7 +166,7 @@ torchCmd.ExecuteAsync(
     onDoneCallback:      ()    => done.Set());
 
 done.Wait(TimeSpan.FromSeconds(2));
-Assert.AreEqual(new[] { "1000", "2000" }, received);
+CollectionAssert.AreEqual(new[] { "1000", "2000" }, received);
 ```
 
 ---

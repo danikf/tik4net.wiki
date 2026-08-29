@@ -75,10 +75,12 @@ this transport can do is answered by the compiler rather than by a runtime check
 using tik4net;
 using tik4net.WinboxNativeMac;
 
-using ITikWinboxNativeMacConnection connection = new TikConnectionSetup(HOST, USER, PASS).setup.CreateWinboxNativeMacConnection();
+using ITikWinboxNativeMacConnection connection = new TikConnectionSetup(HOST, USER, PASS).CreateWinboxNativeMacConnection();
 ```
 
 It is composed of `ITikWinboxNativeConnection` plus `ITikMacLayerConnection`. There is no `ITikRawSentenceConnection` and no `ITikCliCompletion`: native M2 has numeric handler/field keys, not a command language, so the raw level does not exist here.
+
+Inheriting `ITikWinboxNativeConnection` also brings `UseGuiNames` and `CatalogHandlerCount` — see [The type you get](WinBox-Native-connection#the-type-you-get-itikwinboxnativeconnection) on the TCP page for what they do and for where the pre-`Open` mapping settings live.
 
 ## Basic usage
 

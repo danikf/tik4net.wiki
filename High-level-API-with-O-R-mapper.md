@@ -44,7 +44,7 @@ header, or none of them will appear in IntelliSense.
 private static void ChangeCommentOnInterfaceWithName(ITikConnection connection, string interfaceName, string newComment)
 {
   // Load by name (filter)
-  var iface = connection.LoadByName<Objects.Interface.Interface>(interfaceName);
+  var iface = connection.LoadByName<tik4net.Objects.Interface.Interface>(interfaceName);
   // modify iface object + write changes to mikrotik
   iface.Comment = newComment;
   connection.Save(iface);
@@ -56,7 +56,7 @@ private static void ChangeCommentOnInterfaceWithName(ITikConnection connection, 
 private static void ChangeCommentOnInterfaceWithDefaultName(ITikConnection connection, string defaultName, string newComment)
 {
   // Load by default-name (filter)
-  var iface = connection.LoadSingle<Objects.Interface.Interface>(connection.CreateParameter("default-name", defaultName));
+  var iface = connection.LoadSingle<tik4net.Objects.Interface.Interface>(connection.CreateParameter("default-name", defaultName));
   // modify iface object + write changes to mikrotik
   iface.Comment = newComment;
   connection.Save(iface);

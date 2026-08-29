@@ -30,7 +30,7 @@ this transport can do is answered by the compiler rather than by a runtime check
 using tik4net;
 using tik4net.Telnet;
 
-using ITikCliConnection connection = new TikConnectionSetup(HOST, USER, PASS).setup.CreateTelnetConnection();
+using ITikCliConnection connection = new TikConnectionSetup(HOST, USER, PASS).CreateTelnetConnection();
 ```
 
 It is composed of `ITikConnection`, `ITikConnectionCapabilities`, `ITikRawSentenceConnection`, `ITikSafeModeConnection`, `ITikCancellationModeConnection` and `ITikCliCompletion`. The last two are what a terminal has and the other transports do not: the router's own Tab-completion (`CompleteCli`), and a say in what a mid-command cancel costs.

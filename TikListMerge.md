@@ -69,6 +69,7 @@ it on a timer.
 `WithKey` turns an entity into a string. Two entities with the same key are the same row: one on the router,
 one in your expectation. This is the only thing that decides insert vs. update.
 
+<!-- no-compile: one link of the fluent chain, quoted on its own -->
 ```cs
 .WithKey(q => q.Name)   // a queue is identified by its name
 ```
@@ -94,6 +95,7 @@ that humans also touch.
 Anything you list in neither is completely outside the merge's scope: it is neither compared nor written, so a
 manually disabled row stays disabled.
 
+<!-- no-compile: the fluent chain continues an earlier block and names the reader own entities -->
 ```cs
 var merge = tikConnection.CreateMerge(expectedQueues, onRouterQueues)
   .WithKey(q => q.Name)
@@ -131,6 +133,7 @@ The counts `Simulate` reports are exactly the operations `Save` performs.
 
 For an audit trail, register the log callbacks - they fire on `Save` only, never on `Simulate`:
 
+<!-- no-compile: one link of the fluent chain, quoted on its own -->
 ```cs
 .WithDmlLogCallback((operation, oldEntity, newEntity) => _log.Debug($"{operation}: '{oldEntity}' -> '{newEntity}'"))
 .WithMoveLogCallback((entity, oldIdx, newIdx) => _log.Debug($"MOVE {oldIdx} -> {newIdx}: {entity}"))
@@ -139,6 +142,7 @@ For an audit trail, register the log callbacks - they fire on `Save` only, never
 And to veto a whole class of operation - e.g. never let an automated run delete anything - use
 `WithOperationFilter`. A vetoed operation is neither performed nor counted:
 
+<!-- no-compile: one link of the fluent chain, quoted on its own -->
 ```cs
 .WithOperationFilter((operation, oldEntity, newEntity) =>
     operation != TikListMerge<QueueTree>.MergeOperation.Delete)
@@ -191,6 +195,7 @@ expected.Add(managedOnRouter.Last());
 Putting it together: a shaper that maintains a set of packet-mark rules in `/ip/firewall/mangle` from a
 database. Position matters, rows come and go, and the whole thing has to be safe to run every few minutes.
 
+<!-- no-compile: an excerpt from a real application - Customer and DmlLimitExceededException are its own types -->
 ```cs
 private void UpdateMangles(ITikConnection tikConnection, IEnumerable<Customer> customers, int dmlLimit)
 {

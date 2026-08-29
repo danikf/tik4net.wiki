@@ -43,7 +43,7 @@ this transport can do is answered by the compiler rather than by a runtime check
 using tik4net;
 using tik4net.Rest;
 
-using ITikRestConnection connection = new TikConnectionSetup(HOST, USER, PASS).setup.CreateRestConnection();
+using ITikRestConnection connection = new TikConnectionSetup(HOST, USER, PASS).CreateRestConnection();
 ```
 
 It is composed of `ITikConnection`, `ITikConnectionCapabilities` and `ITikTlsConnection`. **The thinness is the information:** REST is stateless, so there is no session to bind Safe Mode to, and it has a request shape rather than a command language — so `ITikSafeModeConnection` and `ITikRawSentenceConnection` are absent here rather than present and throwing.
@@ -186,9 +186,8 @@ re-issues a bounded snapshot on the same cadence; `ping`/`traceroute` run once a
 
 ```csharp
 var cmd = connection.LoadListenWithCallback<IpAddress>(
-    onAdded:   a => Console.WriteLine("added "   + a.Address),
-    onChanged: a => Console.WriteLine("changed " + a.Address),
-    onDeleted: a => Console.WriteLine("deleted " + a.Id));
+    onChangeCallback:  a  => Console.WriteLine("added or changed " + a.Address),
+    onDeletedCallback: id => Console.WriteLine("deleted " + id));
 // ... later
 cmd.Cancel();
 ```

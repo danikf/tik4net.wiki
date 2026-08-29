@@ -38,6 +38,7 @@ Attribute that is used to decorate tik entity class. Every entity class have to 
 > offers `.id` as a settable field on `/set`; mandatory because a row that arrives without one silently
 > becomes an entity with an empty id, which then fails at `Save`/`Delete` far from the cause.
 
+<!-- no-compile: the class header only - the body is the next section -->
 ```cs
 [TikEntity("/log", IsReadOnly = true)]
 public class Log
@@ -73,6 +74,7 @@ Attribute to mark object property as readable/writable from/to mikrotik router. 
 * **IsFreeText**: The field holds free-form text that may contain `;`, `=` or newlines — a file body, a script source. Those are exactly the separators of the CLI's unescaped `as-value` output, which cannot represent such a value at all, so marking the property makes the O/R mapper read the whole entity through `:serialize to=json` on CLI transports (`Telnet`/`Ssh`/`MacTelnet`/`WinboxCli`/`WinboxCliMac`). Other transports frame their values themselves and are unaffected. Needs RouterOS 7.13+; see [Command translation on non-API transports](Command-translation-on-non-API-transports) for the fallback and for why a binary file body is lossy on every transport.
 > **It costs something, so mark only what needs it.** `:serialize to=json` fixes the framing but renders values differently: a duration comes back as a date counted from the Unix epoch (`ttl=1d` arrives as `1970-01-02 00:00:00`, `52w1d` as `1971-01-01 00:00:00`), and **sub-second precision is truncated** — `arp-interval=100ms` reads as `00:00:00`. The library converts the dates back for the duration fields it knows, but the lost milliseconds cannot be recovered. That is why `comment` is *not* marked automatically even though a comment containing a `;` does shred: it would put every entity on the lossy path to fix a rare case.
 
+<!-- no-compile: the class header only - the body is the next section -->
 ```cs
     [TikEntity("/log", IsReadOnly = true)]
     public class Log
@@ -144,6 +146,7 @@ A `string` property hands that straight to you, so the same field compares unequ
 transports, and a field sitting at its default looks *changed* to `Save`. `TikDuration` reads both forms
 into one value and writes the compact one, which every transport accepts:
 
+<!-- no-compile: a property declaration shown with the lines that read and write it -->
 ```cs
 [TikProperty("channel-time", DefaultValue = "200ms")]
 public TikDuration? ChannelTime { get; set; }
@@ -176,6 +179,7 @@ field. Those stay strings.
 `/queue/simple max-limit` reads `1000000/2000000` over the API and `1M/2M` over the CLI transports, so
 the paired rate fields are typed too:
 
+<!-- no-compile: a property declaration shown with the lines that read and write it -->
 ```cs
 [TikProperty("max-limit")]
 public TikRatePair? MaxLimit { get; set; }
@@ -260,6 +264,7 @@ the other. Use `TikDateTimeHelper` directly if you need to attach a zone yoursel
 For a property type the mapper does not know, implement `ITikTypeConverter` and register it once at
 start-up:
 
+<!-- no-compile: the converter class and the line that registers it, shown as one listing -->
 ```cs
 public sealed class IPAddressConverter : ITikTypeConverter
 {
@@ -289,6 +294,7 @@ conversion of a type nothing claimed), but registering at start-up is cheaper.
 
 ### Enums
 Engine supports custom enum types; enum items should be decorated with the **TikEnum** attribute to allow the O/R mapper to work.
+<!-- no-compile: the first two members of an enum, cut off deliberately -->
 ```cs
 public enum ActionType
 {
