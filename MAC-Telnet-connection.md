@@ -72,7 +72,7 @@ router, so nothing has to be discovered.
 
 ```cs
 var setup = new TikConnectionSetup(
-    TikRouterAddress.FromHostAndMac("192.168.4.1", "AA:BB:CC:DD:EE:FF"), "admin", "");
+    TikRouterAddress.FromHostAndMac("192.168.88.1", "AA:BB:CC:DD:EE:FF"), "admin", "");
 using (var conn = setup.CreateMacTelnetConnection()) { /* ... */ }
 ```
 
@@ -84,7 +84,7 @@ using tik4net.MacTelnet;
 
 // MNDP discovers the router MAC automatically (takes up to 5 s)
 using (var conn = ConnectionFactory.OpenConnection(
-    TikConnectionType.MacTelnet, "192.168.4.1", "admin", ""))
+    TikConnectionType.MacTelnet, "192.168.88.1", "admin", ""))
 {
     var ifaces = conn.LoadAll<tik4net.Objects.Interface.Interface>().ToList();
     Console.WriteLine($"Found {ifaces.Count} interfaces");
@@ -97,7 +97,7 @@ MNDP discovery waits up to 5 seconds for the router to respond. If you already k
 address, skip the wait by passing it per connection (or by putting it in the address, above):
 
 ```cs
-var setup = new TikConnectionSetup("192.168.4.1", "admin", "");
+var setup = new TikConnectionSetup("192.168.88.1", "admin", "");
 using (var conn = setup.CreateMacTelnetConnection(routerMac: "AA:BB:CC:DD:EE:FF"))
 {
     // ...
@@ -107,7 +107,7 @@ using (var conn = setup.CreateMacTelnetConnection(routerMac: "AA:BB:CC:DD:EE:FF"
 ## Using `TikConnectionSetup`
 
 ```cs
-var setup = new TikConnectionSetup("192.168.4.1", "admin", "");
+var setup = new TikConnectionSetup("192.168.88.1", "admin", "");
 
 // MNDP-based (default)
 using (var conn = setup.CreateMacTelnetConnection())
@@ -129,7 +129,7 @@ the per-command `ReceiveTimeout` (default 30 s). Lower it when you wrap `Open` i
 loop so a stuck login fails fast enough to retry:
 
 ```cs
-var setup = new TikConnectionSetup("192.168.4.1", "admin", "") { ConnectTimeout = TimeSpan.FromSeconds(10) };
+var setup = new TikConnectionSetup("192.168.88.1", "admin", "") { ConnectTimeout = TimeSpan.FromSeconds(10) };
 using (var conn = setup.CreateMacTelnetConnection(routerMac: "AA:BB:CC:DD:EE:FF")) { /* ... */ }
 ```
 
