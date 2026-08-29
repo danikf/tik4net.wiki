@@ -37,6 +37,16 @@ When using the tik4net library, you should consider which API you would like to 
 * **[ADO.NET like API](ADO.NET-like-API)**
 * **[High-level API with O/R mapper](High-level-API-with-O-R-mapper) (_recommended_)**
 
+They are not exclusive: **all three run on the same open connection**, so you can work in typed entities
+and drop to a command — or to a raw sentence — for the one call the mapper cannot express, then carry on.
+Picking a level is not a decision you have to get right up front.
+
+Whichever you pick, the library still does the dirty work below it: response parsing, terminal and paging
+behaviour, quoting, both API login handshakes, tagging replies back to the caller that asked, and one
+[exception tree](Exception-handling) whatever the transport. Where a transport genuinely cannot do
+something, it declines through its
+[capabilities](Connection-types-and-capabilities#capabilities) instead of misbehaving quietly.
+
 **See [APIs comparison examples](CRUD-examples-for-all-APIs) wiki page.**
 
 ## Low-level API
