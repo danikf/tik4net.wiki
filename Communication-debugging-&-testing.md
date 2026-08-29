@@ -1,4 +1,12 @@
-# Unit testing without a router (TikFakeConnection) ⚠️ Alpha API
+# Communication debugging & testing
+
+Two ways to see what your code and the router are actually saying to each other: replace the router with
+a fake so tests run without hardware, or watch the real exchange — protocol lines, or raw bytes on the
+wire. Reach for this when a call does something you did not expect and the exception is not enough.
+
+> ⚠️ **Alpha** — ships in [`v4.0.0-alpha`](https://github.com/danikf/tik4net/releases/tag/v4.0.0-alpha): tested and functional, but the API may still change before the final 4.0 release. See [Connection types & capabilities](Connection-types-and-capabilities).
+
+## Unit testing without a router (`TikFakeConnection`)
 
 Add the `tik4net.testing` NuGet package to your test project and use `TikFakeConnection` instead
 of a real `ITikConnection`.  It intercepts at `CallCommandSync` so the full call stack — including
@@ -19,7 +27,7 @@ var list = conn.LoadAll<IpAddress>();
 Assert.AreEqual(1, list.Count());
 ```
 
-## Capabilities and async code
+### Capabilities and async code
 
 `TikFakeConnection` declares `Crud | Listen | AsyncCommands | SafeMode` — the third means code that awaits
 [`Execute*Async`](ADO.NET-like-API#task-based-commands-executeasync) can be unit-tested against it. The fake's
@@ -43,11 +51,13 @@ later. Note it does not report `CancelInFlight` either — there is no in-flight
 
 ---
 
-# Debugging communication under Visual Studio
-When a debugger is attached, the complete communication is written to the Output window (`ApiConnection.DebugEnabled` defaults to `Debugger.IsAttached`).
+## Watching the exchange (`OnReadRow` / `OnWriteRow`)
 
-# Debugging communication
-If you want to see what is going to the router or see router response, you can hook **OnWriteRow** and **OnReadRow** on **ITikConnection** object.
+When a debugger is attached the complete communication is written to the Output window —
+`ITikConnection.DebugEnabled` defaults to `Debugger.IsAttached`, and `TikConnectionSetup.DebugEnabled`
+overrides it.
+
+To handle the traffic yourself, hook **OnWriteRow** and **OnReadRow** on the **ITikConnection** object.
 ```cs
         // ....
         connection.OnWriteRow += Connection_OnWriteRow;
@@ -65,7 +75,7 @@ The same **OnReadRow / OnWriteRow** events back the [MCP server](MCP-server)'s `
 trace format — it is the easiest way to compare a transport against the API baseline and spot a mis-mapped
 field.
 
-# Byte/frame-level wire tracing (`TikWireTrace`)
+## Byte/frame-level wire tracing (`TikWireTrace`)
 
 `OnReadRow`/`OnWriteRow` fire at the **word/sentence** abstraction. For the CLI family that word is
 already the ANSI-stripped, cleaned command/response text, and for WinBox-native it is the decoded M2
@@ -121,7 +131,7 @@ passed buffer is not retained after the call, so copy out (via `TikWireTrace.Esc
 The [MCP server](MCP-server)'s `traceLevel='bytes'` option is just this sink wrapped around one call, with a
 `--- WIRE TRACE (bytes) ---` section appended to the response.
 
-# API syntax testing
+## API syntax testing
 If you are not sure about API syntax and you want to test it, use the sample app's `console` command — it
 takes raw API words at a prompt and echoes every word in both directions:
 
