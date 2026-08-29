@@ -21,9 +21,9 @@ version — there is nothing to configure.
 
 ```cs
 // Works against both old and new RouterOS:
-using (var connection = ConnectionFactory.CreateConnection(TikConnectionType.Api))
+var setup = new TikConnectionSetup(HOST, USER, PASS);
+using (var connection = setup.Create(TikConnectionType.Api))
 {
-    connection.Open(HOST, USER, PASS);
     // ...
 }
 ```
