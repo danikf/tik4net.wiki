@@ -91,10 +91,13 @@ tik4net recognises both transparently, so all your normal commands keep working 
 Make a batch of changes under the safety net, then commit so they become permanent:
 
 ```cs
-using (ITikConnection connection = ConnectionFactory.CreateConnection(TikConnectionType.Api))
-{
-    connection.Open(HOST, USER, PASS);
+using tik4net.Api;
 
+var setup = new TikConnectionSetup(HOST, USER, PASS);
+
+// CreateApiConnection returns ITikApiConnection, which IS an ITikSafeModeConnection.
+using (ITikApiConnection connection = setup.CreateApiConnection())
+{
     connection.SafeModeTake();   // ← from here, every change is reversible
     try
     {
@@ -124,10 +127,8 @@ If anything goes wrong — an exception, a lost link, the process dies — simpl
 
 ```cs
 string ruleId;
-using (ITikConnection connection = ConnectionFactory.CreateConnection(TikConnectionType.Api))
+using (ITikApiConnection connection = setup.CreateApiConnection())
 {
-    connection.Open(HOST, USER, PASS);
-
     connection.SafeModeTake();
     ruleId = connection.CreateCommandAndParameters("/ip/firewall/filter/add",
         "chain", "input",
@@ -143,9 +144,8 @@ using (ITikConnection connection = ConnectionFactory.CreateConnection(TikConnect
 // Reconnect and wait for the rollback to land. It is NOT immediate even on a clean close —
 // RouterOS keeps the owner alive until a connection-tracking timeout, so allow a few seconds
 // (measured ~2-3 s on 7.23.2). Checking once, straight away, can still see the rule.
-using (ITikConnection check = ConnectionFactory.CreateConnection(TikConnectionType.Api))
+using (ITikConnection check = setup.Create(TikConnectionType.Api))
 {
-    check.Open(HOST, USER, PASS);
     for (int i = 0; i < 10; i++)
     {
         var found = check.CreateCommandAndParameters("/ip/firewall/filter/print", TikSpecialProperties.Id, ruleId)
