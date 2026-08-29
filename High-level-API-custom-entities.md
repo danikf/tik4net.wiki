@@ -1,10 +1,16 @@
-Sometimes you want to use custom entity instead of using prepared one. The typical reasons are:
+# Custom entities
+
+How to write your own `[TikEntity]` class: the attributes, the property types the mapper understands, and
+the conventions the built-in entities follow. Read it when the ready-made entities do not cover the menu
+you need — or when they do, but you want a smaller one.
+
+Sometimes you want to use a custom entity instead of a prepared one. The typical reasons are:
 * Original entity is large - you want to use just subset of fields.
 * There is not provided entity in core library (finaly you can share your entity with others :-) )
 
 For basic ideas about entities see [this wiki page](High-level-API-entities). On this tutorial I will try to explain details about O/R mapper logic. If you want to test pure API commands to be sure about protocol, see [notice about console project](https://github.com/danikf/tik4net/wiki/Communication-debugging-&-testing)
 
-# Main logic
+## Main logic
 Mapper scans entity for its attributes and then performs operations. The only two things that are important are:
 * **attributes**
 * **property types**
@@ -86,9 +92,9 @@ NOTE: For details about implementation see TikEntityPropertyAccessor methods.
 
 NOTE2: Many mikrotik fields seem to be typed (time, MAC, ...) but also accept words like **none**, and
 which words differ between RouterOS versions. That is why many of these properties are untyped strings.
-Durations are the exception, and are typed — see `TikDuration` below: leaving them as strings turned out
-to expose a difference the caller should never see, because the router writes the same duration two
-different ways depending on which transport asked.
+Durations are the exception, and are typed — see `TikDuration` below. A string would expose a difference
+the caller should never see: the router writes the same duration two different ways depending on which
+transport asked.
 
 ### Regular types
 * **string**
@@ -283,8 +289,8 @@ public enum ActionType
     [TikEnum("add-dst-to-address-list")]
     AddDstToAddressList,
 ```
-# Creating custom entity
-## Conventions
+## Creating a custom entity
+### Conventions
 * **Class names** correspond to the API path.
 ```
 /ip/firewall/filter is tik4net.Objects.Ip.Firewall.FirewallFilter (class name is taken from last two parts of API path)
@@ -312,7 +318,7 @@ add-mac-cookie - AddMacCookie
 ```
 accept - Accept
 ```
-## Where to look up the properties
+### Where to look up the properties
 
 MikroTik's **[CLI reference](https://manual.mikrotik.com/docs/cli-reference/)** mirrors the RouterOS menu
 tree 1:1, so the URL follows straight from your `[TikEntity]` path — `/tool/ip-scan` becomes
@@ -328,5 +334,5 @@ new entity because it already splits the properties the way the attributes do:
 It does **not** list default values; for those use the per-feature pages on
 [help.mikrotik.com](https://help.mikrotik.com/docs/) or read them off the router.
 
-## Tools
+### Tools
 You can create the entity class manually; for help getting a first draft out of a live router, see [scaffolding a custom entity](High-level-API-tools).
