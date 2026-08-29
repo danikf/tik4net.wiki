@@ -15,7 +15,7 @@ library that speaks **MAC-Telnet** and the **WinBox** protocols.)
 [levels](#choosing-the-three-api-levels) share one connection, so you can drop a level for a single call
 without leaving the model: raw sentences in [the transport's own language](Low-level-API), an
 [ADO.NET-shaped](ADO.NET-like-API) command/parameter API, or a
-[typed O/R mapper](High-level-API-with-O-R-mapper) over a large part of the RouterOS menu tree. Even at the
+[typed O/R mapper](High-level-API-with-O-R-mapper) over **[169 RouterOS menus](Entity-reference)**. Even at the
 lowest level the library still does the dirty work — response parsing, terminal and paging behaviour,
 quoting, both API login handshakes, tagging replies back to their caller, uniform error semantics — and
 where a transport genuinely cannot do something it
@@ -160,7 +160,7 @@ using (ITikConnection connection = setup.Create(TikConnectionType.Api))
 * [Low-level API](Low-level-API) like other simple MikroTik API libraries
 * [ADO.NET-like](ADO.NET-like-API) strongly-typed API (connection, commands, parameters)
 * [High-level O/R-mapper-like API](High-level-API-with-O-R-mapper)
-  1. Strongly-typed [objects for MikroTik entities](High-level-API-entities) (QueueTree, FirewallMangle, …)
+  1. Strongly-typed [objects for MikroTik entities](High-level-API-entities) (QueueTree, FirewallMangle, …) — **[169 menus covered](Entity-reference)**, with [typed value types](Entity-value-types) and [non-CRUD helpers](Entity-helpers)
   2. Support for [ordering lists](High-level-API-CRUD#move) of entities on the router
   3. Support for [merging collections](TikListMerge) with the state on the router (prepare the expected state, only the necessary operations are performed)
 * [Unit-testing support](Unit-testing-without-a-router) via `tik4net.testing` — `TikFakeConnection` tests all API levels without a live router

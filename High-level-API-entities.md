@@ -52,4 +52,17 @@ var list = connection.LoadAll<Interface>();
 ```
 See [this wiki page](High-level-API-reading-data) for details.
 
+## Which menus are covered
+
+**[Entity reference](Entity-reference)** lists all 169 mapped menus with their class names, and marks
+the ones that behave differently — singletons, read-only tables, ordered lists, and the menus that
+have [helpers](Entity-helpers) beyond CRUD.
+
+Two more pages complete the picture:
+
+* [Entity value types](Entity-value-types) — `TikDuration`, `TikDataRate`, `TikRatePair` and
+  `TikRouterAddress`, and which RouterOS spelling each one corresponds to.
+* [Entity helpers](Entity-helpers) — ping, traceroute, wake-on-LAN, log writes, cache flushes,
+  monitor snapshots and the rest.
+
 *NOTE:* See [How to create custom entity](High-level-API-custom-entities) if you are missing some entity in tik4net project. You can clone the github repository, create your own entity and share it via "pull request" feature with others.
