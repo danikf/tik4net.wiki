@@ -55,7 +55,7 @@ InterfaceMonitorTraffic t = connection.GetInterfaceMonitorTrafficSnapshot("ether
 Console.WriteLine($"{t.RxBitsPerSecond} / {t.TxBitsPerSecond}");
 
 EthernetMonitor e = connection.GetEthernetMonitorSnapshot("ether1");
-Console.WriteLine($"{e.Name}  full-duplex={e.FullDuplex}  sfp={e.SfpVendorName}");
+Console.WriteLine($"{e.Status}  {e.Rate?.Value} bit/s  full-duplex={e.FullDuplex}");
 
 var p = connection.GetInterfacePppoeClientMonitorSnapshot("pppoe-out1");
 ```
