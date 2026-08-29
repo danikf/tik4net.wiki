@@ -1,18 +1,30 @@
-Third option is to use the High-level API with strongly typed entities. This API uses an internal O/R mapper to map MikroTik response sentences to prepared (or your own) objects. It lives in its own assembly (`tik4net.objects.dll`), which ships inside the main **[tik4net](https://www.nuget.org/packages/tik4net)** NuGet package — nothing extra to install. Migrating from a separate `tik4net.objects` / `tik4net.entities` reference? See [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0).
+# High-level API with O/R mapper
 
-All methods of this API are implemented as **extensions of ITikConnection** and ITikCommand. That means that the [ADO.NET like API](ADO.NET-like-API) and the High-level API can be used together.
+The top of tik4net's three API levels, and the recommended one: an internal O/R mapper turns RouterOS
+response rows into strongly typed objects — ready-made ones for a large part of the menu tree, or
+[your own](High-level-API-custom-entities) — so you read and write `iface.Comment` instead of assembling
+words. It is what you want for almost everything; drop to the [ADO.NET-like API](ADO.NET-like-API) only
+for what has no entity.
 
-NOTE: do not forget to put ``` using tik4net.Objects; ``` in your class header.
-
-The main entry point is the MikroTik router connection object (**ITikConnection**). An instance of the connection object should be instantiated via a factory (**ConnectionFactory**). The command instance should be created via **ITikConnection** methods.
+The mapper ships in the main **[tik4net](https://www.nuget.org/packages/tik4net)** NuGet package
+(as `tik4net.objects.dll`) — there is nothing extra to install. Referencing a separate `tik4net.objects` /
+`tik4net.entities` package? See [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0).
 
 ```cs
 using tik4net;
 using tik4net.Objects;
-// ...
-connection = ConnectionFactory.OpenConnection(TikConnectionType.Api, HOST, USER, PASS);
+using tik4net.Objects.Interface;
+
+var setup = new TikConnectionSetup(HOST, USER, PASS);
+using ITikConnection connection = setup.Create(TikConnectionType.Api);
+
 var interfaces = connection.LoadAll<Interface>();
 ```
+
+Every method of this API is an **extension method on `ITikConnection`** (and `ITikCommand`), so the
+[ADO.NET-like API](ADO.NET-like-API) and this one work side by side on the same open connection — you can
+drop a level for one call and come straight back. Don't forget the `using tik4net.Objects;` in your class
+header, or none of them will appear in IntelliSense.
 
 ## Using High-level API
 * [Data entities](High-level-API-entities)
