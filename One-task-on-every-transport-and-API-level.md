@@ -3,10 +3,14 @@
 This page holds **one task** fixed and varies the two axes around it: the **API level** you write against
 (low-level · ADO.NET-like · O/R mapper) and the **transport** the connection runs over (all 11 of them).
 
-Each of the three sections below carries **one complete, runnable program per transport**, in its own tab.
-Take the tab you need, paste it into a fresh console project, set `Host`/`User`/`Password`, and run it —
-nothing is elided, and each sample's header comment states what it needs on the router, what goes in, what
-comes out, and what to watch out for on that particular transport.
+Each of the three sections below carries **one tab per transport**, and 29 of the 33 tabs are a complete,
+runnable program. Take the tab you need, paste it into a fresh console project, set
+`Host`/`User`/`Password`, and run it — nothing is elided, and each program's header comment states what it
+needs on the router, what goes in, what comes out, and what to watch out for on that particular transport.
+
+The four tabs that are not programs are all in the low-level section: `Rest`, `RestSsl`, `WinboxNative` and
+`WinboxNativeMac` have no command language to write a raw command in, so that level does not exist there.
+Those tabs say why, and point at the two levels that do work on the same connection.
 
 > GitHub's wiki has no tab control, so each "tab" is a collapsible block — click a transport to open it.
 
@@ -33,14 +37,14 @@ is usually what you want when a marker comment is supposed to be unique.
 
 ## Before you run anything
 
-Two things every sample needs, on top of the per-transport prerequisites in each header comment:
+Two things every program needs, on top of the per-transport prerequisites in its header comment:
 
 ```
 # 1 — the row the samples look for
 /interface set [find default-name=ether1] comment="managed-by-tik4net"
 
 # 2 — a user whose group carries "read" and "write", plus the policy for the transport
-#     you are using. The per-transport policy is stated in each sample; getting it wrong
+#     you are using. The per-transport policy is stated in each program; getting it wrong
 #     does NOT always say so — see the table below.
 /user/group print
 ```
@@ -67,29 +71,33 @@ password you are sure of, check the policy before checking the password.
 
 ## Low-level API
 
-_raw request words in, raw sentences out_
+_the transport's own command language in, raw sentences out_
 
-> ⚠️ **These eleven tabs do not all match today's library, and are being rewritten.** Two things about
-> this level do not carry across transports, and the tabs below have not yet been brought in line:
->
-> * **The language is the transport's own, not translated.** The API sentence words used in every tab
->   (`"?comment=…"`, `"=.id=…"`) belong to `Api` / `ApiSsl`. The five CLI transports take a **RouterOS CLI
->   line** instead — `":put [/interface print as-value where comment=\"…\"]"`.
-> * **Four transports have no writable command language at all.** `Rest` / `RestSsl` and
->   `WinboxNative` / `WinboxNativeMac` do not declare
->   [`RawCommand`](Connection-types-and-capabilities#capabilities); `CallCommandSync` is not on those
->   connection types and the level is unavailable there. Use the two levels below on those transports.
->
-> `CallCommandSync` also lives on `ITikRawSentenceConnection`, not on a plain `ITikConnection`, so ask a
-> per-transport factory for the connection (`setup.CreateApiConnection()`). See
-> [Low-level API](Low-level-API#the-low-level-api-is-written-in-the-transports-own-language) for the rules
-> this level actually follows. The **[ADO.NET-like](#adonet-like-api)** and
-> **[O/R mapper](#high-level-or-mapper)** sections below are portable and unaffected.
+**This level is deliberately not transport-portable, and that is what makes it useful.** What you write is
+sent to the router unchanged, so anything the router understands is reachable — scripting, `/export`, a menu
+tik4net has no entity for. "Unchanged" is the catch: the command has to already be in that transport's own
+language, and four transports have no such language at all.
 
-One complete, copy-and-run program per transport — pick your tab:
+* **`Api` / `ApiSsl`** — API sentence words: `/interface/print`, `?comment=…`, `=.id=…`.
+* **The CLI family** (`Telnet` · `Ssh` · `MacTelnet` · `WinboxCli` · `WinboxCliMac`) — a **RouterOS CLI
+  line**, the text you would type at a terminal. Nothing is translated: the API words above mean nothing
+  here, and vice versa.
+* **`Rest` / `RestSsl`, `WinboxNative` / `WinboxNativeMac`** — an HTTP request and a numeric M2 message are
+  shapes, not languages a caller can write. These four declare no
+  [`RawCommand`](Connection-types-and-capabilities#capabilities), so this level does not exist on them.
+  Their tabs below say so and point at the two levels that do work there.
+
+`CallCommandSync` lives on **`ITikRawSentenceConnection`**, not on `ITikConnection`, and there is no
+extension method that puts it there — a call that compiles on all eleven transports and works on seven
+would be worse than one the compiler rejects. Ask the transport's own factory for the connection and the
+method is simply present: `setup.CreateApiConnection()` returns `ITikApiConnection`,
+`setup.CreateTelnetConnection()` returns `ITikCliConnection`. The rules of this level are collected on
+[Low-level API](Low-level-API#the-low-level-api-is-written-in-the-transports-own-language).
+
+Seven complete, copy-and-run programs and four tabs explaining why there is nothing to run — pick your tab:
 
 <details>
-<summary><b>Api — binary API, TCP 8728</b></summary>
+<summary><b>Api &mdash; binary API, TCP 8728</b></summary>
 
 ```cs
 // ==========================================================================
@@ -107,19 +115,24 @@ One complete, copy-and-run program per transport — pick your tab:
 //            Marker                 — the comment that identifies the row
 //            NewComment             — what gets written back
 //
-// OUTPUT     prints  found .id=*2 name=ether1
-//                    updated, comment is now: managed-by-tik4net (checked)  (was: managed-by-tik4net)
-//            prints  "no interface carries comment=..." and returns when nothing matches
+// OUTPUT     found .id=*2 name=ether1
+//            updated, comment is now: managed-by-tik4net (checked)  (was: managed-by-tik4net)
+//            — nothing carries the marker:   no interface carries comment=managed-by-tik4net
+//            — the row went away in between: update refused: no such item (4)
 //
 // WATCH OUT
-//   A refused command arrives as a !trap SENTENCE on this transport and does NOT throw at
-//   the low-level API. This is the only family that behaves that way — see the trap note
-//   in the sample below.
+//   CallCommandSync is on ITikRawSentenceConnection, not on ITikConnection —
+//   CreateApiConnection() returns ITikApiConnection, which has it.
+//   The rows are API sentence words and are sent unchanged, so this program does NOT
+//   port to a CLI transport — see the Telnet tab for the same task in CLI text.
+//   A refused command arrives as a !trap SENTENCE here and does NOT throw. This is the
+//   only family that behaves that way; the CLI transports throw instead.
 // ==========================================================================
 
 using System;
 using System.Linq;
 using tik4net;
+using tik4net.Api;
 
 class Program
 {
@@ -133,9 +146,11 @@ class Program
     {
         var setup = new TikConnectionSetup(Host, User, Password);
 
-        using (ITikConnection connection = setup.Create(TikConnectionType.Api))
+        // CreateApiConnection() returns ITikApiConnection, which carries CallCommandSync.
+        // A variable declared ITikConnection would not compile — see WATCH OUT.
+        using (ITikApiConnection connection = setup.CreateApiConnection())
         {
-            // ── FIND ────────────────────────────────────────────────────────────
+            // ── FIND ────────────────────────────────────────────────────────────────────
             // '?' words are FILTERS. The router answers one !re sentence per matching
             // row and closes the reply with !done.
             var found = connection.CallCommandSync("/interface/print",
@@ -143,7 +158,7 @@ class Program
 
             // The result is SENTENCES, not rows: only !re sentences carry data, and the
             // trailing !done is a sentence too — so select by type, never by position.
-            ITikReSentence row = found.OfType<ITikReSentence>().SingleOrDefault();
+            var row = found.OfType<ITikReSentence>().SingleOrDefault();
             if (row == null)
             {
                 Console.WriteLine("no interface carries comment=" + Marker);
@@ -155,9 +170,9 @@ class Program
 
             // A field the router did not send is ABSENT, not empty — GetResponseField
             // throws for it, so read optional fields with GetResponseFieldOrDefault.
-            string before = row.GetResponseFieldOrDefault("comment", null);
+            string before = row.GetResponseFieldOrDefault("comment", "<unset>");
 
-            // ── UPDATE ──────────────────────────────────────────────────────────
+            // ── UPDATE ──────────────────────────────────────────────────────────────────
             // '=' words are NAME-VALUE. Addressing the row by .id is what makes this an
             // update of that row rather than a second search.
             var reply = connection.CallCommandSync("/interface/set",
@@ -165,8 +180,8 @@ class Program
                 "=comment=" + NewComment);
 
             // On THIS transport a refusal is a !trap SENTENCE — the call does not throw,
-            // so the reply has to be inspected. Every other transport throws instead.
-            ITikTrapSentence trap = reply.OfType<ITikTrapSentence>().FirstOrDefault();
+            // so the reply has to be inspected. The CLI transports throw instead.
+            var trap = reply.OfType<ITikTrapSentence>().FirstOrDefault();
             if (trap != null)
             {
                 Console.WriteLine("update refused: " + trap.Message);
@@ -174,7 +189,7 @@ class Program
             }
 
             Console.WriteLine("updated, comment is now: " + NewComment
-                              + "  (was: " + (before ?? "<unset>") + ")");
+                              + "  (was: " + before + ")");
         }
     }
 }
@@ -184,7 +199,7 @@ Transport reference: [Api](How-to-use-tik4net-library).
 </details>
 
 <details>
-<summary><b>ApiSsl — binary API over TLS, TCP 8729</b></summary>
+<summary><b>ApiSsl &mdash; binary API over TLS, TCP 8729</b></summary>
 
 ```cs
 // ==========================================================================
@@ -200,16 +215,18 @@ Transport reference: [Api](How-to-use-tik4net-library).
 //   /interface set [find default-name=ether1] comment="managed-by-tik4net"
 //
 // INPUT      Host / User / Password — router coordinates
-//            RouterMacAddress       — the router's MAC; omit it to discover by MNDP (needs Host)
 //            Marker                 — the comment that identifies the row
 //            NewComment             — what gets written back
 //
-// OUTPUT     prints  found .id=*2 name=ether1
-//                    updated, comment is now: managed-by-tik4net (checked)  (was: managed-by-tik4net)
-//            prints  "no interface carries comment=..." and returns when nothing matches
+// OUTPUT     found .id=*2 name=ether1
+//            updated, comment is now: managed-by-tik4net (checked)  (was: managed-by-tik4net)
+//            — nothing carries the marker:   no interface carries comment=managed-by-tik4net
+//            — the row went away in between: update refused: no such item (4)
 //
 // WATCH OUT
-//   Use CertificateValidationCallback instead of AllowInvalidCertificate in production —
+//   CallCommandSync is on ITikRawSentenceConnection, not on ITikConnection —
+//   CreateApiSslConnection() returns ITikApiConnection, which has it.
+//   Use CertificateValidationCallback instead of AllowInvalidCertificate in production -
 //   the flag disables validation entirely.
 //   A refused command arrives as a !trap SENTENCE here too (binary API family).
 // ==========================================================================
@@ -217,110 +234,7 @@ Transport reference: [Api](How-to-use-tik4net-library).
 using System;
 using System.Linq;
 using tik4net;
-
-class Program
-{
-    const string Host             = "192.168.88.1";       // the router's address
-    const string User             = "admin";
-    const string Password         = "";
-    const string RouterMacAddress = "AA:BB:CC:DD:EE:FF";  // omit to discover the router by MNDP
-    const string Marker           = "managed-by-tik4net"; // the comment that identifies the row
-    const string NewComment       = "managed-by-tik4net (checked)";
-
-    static void Main()
-    {
-        var setup = new TikConnectionSetup(Host, User, Password)
-        {
-            // The lab router's certificate is self-signed. AllowInvalidCertificate is FALSE by
-            // default since 4.0, and without this the open fails with TikConnectionSSLErrorException
-            // ("The remote certificate was rejected...") before authentication is even attempted.
-            AllowInvalidCertificate = true,
-        };
-
-        using (ITikConnection connection = setup.Create(TikConnectionType.ApiSsl))
-        {
-            // ── FIND ────────────────────────────────────────────────────────────
-            // '?' words are FILTERS. The router answers one !re sentence per matching
-            // row and closes the reply with !done.
-            var found = connection.CallCommandSync("/interface/print",
-                "?comment=" + Marker);
-
-            // The result is SENTENCES, not rows: only !re sentences carry data, and the
-            // trailing !done is a sentence too — so select by type, never by position.
-            ITikReSentence row = found.OfType<ITikReSentence>().SingleOrDefault();
-            if (row == null)
-            {
-                Console.WriteLine("no interface carries comment=" + Marker);
-                return;
-            }
-
-            string id = row.GetId();                    // the ".id" word, router format "*2"
-            Console.WriteLine("found .id=" + id + " name=" + row.GetResponseField("name"));
-
-            // A field the router did not send is ABSENT, not empty — GetResponseField
-            // throws for it, so read optional fields with GetResponseFieldOrDefault.
-            string before = row.GetResponseFieldOrDefault("comment", null);
-
-            // ── UPDATE ──────────────────────────────────────────────────────────
-            // '=' words are NAME-VALUE. Addressing the row by .id is what makes this an
-            // update of that row rather than a second search.
-            var reply = connection.CallCommandSync("/interface/set",
-                "=.id=" + id,
-                "=comment=" + NewComment);
-
-            // On THIS transport a refusal is a !trap SENTENCE — the call does not throw,
-            // so the reply has to be inspected. Every other transport throws instead.
-            ITikTrapSentence trap = reply.OfType<ITikTrapSentence>().FirstOrDefault();
-            if (trap != null)
-            {
-                Console.WriteLine("update refused: " + trap.Message);
-                return;
-            }
-
-            Console.WriteLine("updated, comment is now: " + NewComment
-                              + "  (was: " + (before ?? "<unset>") + ")");
-        }
-    }
-}
-```
-
-Transport reference: [ApiSsl](SSL-connection).
-</details>
-
-<details>
-<summary><b>Rest — HTTP REST API, TCP 80 (RouterOS 7.1+)</b></summary>
-
-```cs
-// ==========================================================================
-// TASK       find the interface commented "managed-by-tik4net", keep its .id,
-//            then write a new comment back addressing the row by that .id
-// LEVEL      Low-level API
-// TRANSPORT  Rest — HTTP REST API, TCP 80 (RouterOS 7.1+)
-// ==========================================================================
-// ON THE ROUTER — must be prepared before this runs:
-//   /ip/service enable [find name=www]                        # TCP 80
-//   /user/group set <group> policy=rest-api,read,write,...    # 'rest-api', NOT 'api'
-//   # RouterOS 7.1 or newer — the REST endpoint does not exist on 6.x
-//   /interface set [find default-name=ether1] comment="managed-by-tik4net"
-//
-// INPUT      Host / User / Password — router coordinates
-//            Marker                 — the comment that identifies the row
-//            NewComment             — what gets written back
-//
-// OUTPUT     prints  found .id=*2 name=ether1
-//                    updated, comment is now: managed-by-tik4net (checked)  (was: managed-by-tik4net)
-//            prints  "no interface carries comment=..." and returns when nothing matches
-//
-// WATCH OUT
-//   A missing 'rest-api' policy surfaces as HTTP 401 Unauthorized, which reads exactly like
-//   a wrong password (measured).
-//   REST buffers the whole response before returning it, so it is not a streaming transport
-//   and it has no Safe Mode.
-// ==========================================================================
-
-using System;
-using System.Linq;
-using tik4net;
+using tik4net.Api;
 
 class Program
 {
@@ -332,113 +246,19 @@ class Program
 
     static void Main()
     {
-        var setup = new TikConnectionSetup(Host, User, Password);
-
-        using (ITikConnection connection = setup.Create(TikConnectionType.Rest))
-        {
-            // ── FIND ────────────────────────────────────────────────────────────
-            // '?' words are FILTERS. The router answers one !re sentence per matching
-            // row and closes the reply with !done.
-            var found = connection.CallCommandSync("/interface/print",
-                "?comment=" + Marker);
-
-            // The result is SENTENCES, not rows: only !re sentences carry data, and the
-            // trailing !done is a sentence too — so select by type, never by position.
-            ITikReSentence row = found.OfType<ITikReSentence>().SingleOrDefault();
-            if (row == null)
-            {
-                Console.WriteLine("no interface carries comment=" + Marker);
-                return;
-            }
-
-            string id = row.GetId();                    // the ".id" word, router format "*2"
-            Console.WriteLine("found .id=" + id + " name=" + row.GetResponseField("name"));
-
-            // A field the router did not send is ABSENT, not empty — GetResponseField
-            // throws for it, so read optional fields with GetResponseFieldOrDefault.
-            string before = row.GetResponseFieldOrDefault("comment", null);
-
-            // ── UPDATE ──────────────────────────────────────────────────────────
-            // '=' words are NAME-VALUE. Addressing the row by .id is what makes this an
-            // update of that row rather than a second search.
-            // This transport has no !trap on the wire to hand back, so a refusal arrives
-            // as an exception. (On Api/ApiSsl the same call returns a trap SENTENCE.)
-            try
-            {
-                connection.CallCommandSync("/interface/set",
-                    "=.id=" + id,
-                    "=comment=" + NewComment);
-            }
-            catch (TikCommandException ex)
-            {
-                Console.WriteLine("update refused: " + ex.Message);
-                return;
-            }
-
-            Console.WriteLine("updated, comment is now: " + NewComment
-                              + "  (was: " + (before ?? "<unset>") + ")");
-        }
-    }
-}
-```
-
-Transport reference: [Rest](REST-connection).
-</details>
-
-<details>
-<summary><b>RestSsl — HTTP REST API over TLS, TCP 443</b></summary>
-
-```cs
-// ==========================================================================
-// TASK       find the interface commented "managed-by-tik4net", keep its .id,
-//            then write a new comment back addressing the row by that .id
-// LEVEL      Low-level API
-// TRANSPORT  RestSsl — HTTP REST API over TLS, TCP 443
-// ==========================================================================
-// ON THE ROUTER — must be prepared before this runs:
-//   /certificate add name=server common-name=<router> ; /certificate sign server
-//   /ip/service set www-ssl certificate=server disabled=no    # TCP 443
-//   /user/group set <group> policy=rest-api,read,write,...
-//   /interface set [find default-name=ether1] comment="managed-by-tik4net"
-//
-// INPUT      Host / User / Password — router coordinates
-//            RouterMacAddress       — the router's MAC; omit it to discover by MNDP (needs Host)
-//            Marker                 — the comment that identifies the row
-//            NewComment             — what gets written back
-//
-// OUTPUT     prints  found .id=*2 name=ether1
-//                    updated, comment is now: managed-by-tik4net (checked)  (was: managed-by-tik4net)
-//            prints  "no interface carries comment=..." and returns when nothing matches
-//
-// WATCH OUT
-//   If 'reverse-proxy' also listens on 443, only one of the two can own the port.
-//   Same buffering and Safe Mode limits as Rest.
-// ==========================================================================
-
-using System;
-using System.Linq;
-using tik4net;
-
-class Program
-{
-    const string Host             = "192.168.88.1";       // the router's address
-    const string User             = "admin";
-    const string Password         = "";
-    const string RouterMacAddress = "AA:BB:CC:DD:EE:FF";  // omit to discover the router by MNDP
-    const string Marker           = "managed-by-tik4net"; // the comment that identifies the row
-    const string NewComment       = "managed-by-tik4net (checked)";
-
-    static void Main()
-    {
         var setup = new TikConnectionSetup(Host, User, Password)
         {
-            // Self-signed lab certificate — see the ApiSsl tab; false by default since 4.0.
+            // The lab router's certificate is self-signed. AllowInvalidCertificate is FALSE by
+            // default since 4.0, and without this the open fails with TikConnectionSSLErrorException
+            // ("The remote certificate was rejected...") before authentication is even attempted.
             AllowInvalidCertificate = true,
         };
 
-        using (ITikConnection connection = setup.Create(TikConnectionType.RestSsl))
+        // CreateApiSslConnection() returns ITikApiConnection, which carries CallCommandSync.
+        // A variable declared ITikConnection would not compile — see WATCH OUT.
+        using (ITikApiConnection connection = setup.CreateApiSslConnection())
         {
-            // ── FIND ────────────────────────────────────────────────────────────
+            // ── FIND ────────────────────────────────────────────────────────────────────
             // '?' words are FILTERS. The router answers one !re sentence per matching
             // row and closes the reply with !done.
             var found = connection.CallCommandSync("/interface/print",
@@ -446,7 +266,7 @@ class Program
 
             // The result is SENTENCES, not rows: only !re sentences carry data, and the
             // trailing !done is a sentence too — so select by type, never by position.
-            ITikReSentence row = found.OfType<ITikReSentence>().SingleOrDefault();
+            var row = found.OfType<ITikReSentence>().SingleOrDefault();
             if (row == null)
             {
                 Console.WriteLine("no interface carries comment=" + Marker);
@@ -458,37 +278,93 @@ class Program
 
             // A field the router did not send is ABSENT, not empty — GetResponseField
             // throws for it, so read optional fields with GetResponseFieldOrDefault.
-            string before = row.GetResponseFieldOrDefault("comment", null);
+            string before = row.GetResponseFieldOrDefault("comment", "<unset>");
 
-            // ── UPDATE ──────────────────────────────────────────────────────────
+            // ── UPDATE ──────────────────────────────────────────────────────────────────
             // '=' words are NAME-VALUE. Addressing the row by .id is what makes this an
             // update of that row rather than a second search.
-            // This transport has no !trap on the wire to hand back, so a refusal arrives
-            // as an exception. (On Api/ApiSsl the same call returns a trap SENTENCE.)
-            try
+            var reply = connection.CallCommandSync("/interface/set",
+                "=.id=" + id,
+                "=comment=" + NewComment);
+
+            // On THIS transport a refusal is a !trap SENTENCE — the call does not throw,
+            // so the reply has to be inspected. The CLI transports throw instead.
+            var trap = reply.OfType<ITikTrapSentence>().FirstOrDefault();
+            if (trap != null)
             {
-                connection.CallCommandSync("/interface/set",
-                    "=.id=" + id,
-                    "=comment=" + NewComment);
-            }
-            catch (TikCommandException ex)
-            {
-                Console.WriteLine("update refused: " + ex.Message);
+                Console.WriteLine("update refused: " + trap.Message);
                 return;
             }
 
             Console.WriteLine("updated, comment is now: " + NewComment
-                              + "  (was: " + (before ?? "<unset>") + ")");
+                              + "  (was: " + before + ")");
         }
     }
 }
 ```
 
-Transport reference: [RestSsl](REST-connection).
+Transport reference: [ApiSsl](SSL-connection).
 </details>
 
 <details>
-<summary><b>Telnet — plain-text CLI, TCP 23</b></summary>
+<summary><b>Rest &mdash; HTTP REST API, TCP 80 &nbsp;&middot;&nbsp; <i>this level does not exist here</i></b></summary>
+
+**There is no low-level program for REST, because REST has no command language to write one in.**
+
+This level sends what you hand it *unchanged*, so it needs a dialect. A REST call is an HTTP request — a
+method, a URL path built from the command path, and a JSON body — assembled by the transport from the
+command you asked for. There is no line of text a caller could pass through verbatim, so `RestConnection`
+implements neither `ITikRawSentenceConnection` nor
+[`RawCommand`](Connection-types-and-capabilities#capabilities):
+
+```cs
+using tik4net;
+using tik4net.Rest;
+
+var setup = new TikConnectionSetup(Host, User, Password);
+using ITikRestConnection connection = setup.CreateRestConnection();
+
+connection.Supports(TikConnectionCapability.RawCommand);    // false
+// connection.CallCommandSync(...);                         // does not compile — no such method
+connection.CreateRawCommand("/interface print");            // throws TikConnectionCapabilityNotSupportedException
+```
+
+**Use one of the two levels above instead.** Both build the request rather than passing one through, and
+both run on REST unchanged: the same task is in the [ADO.NET-like `Rest` tab](#adonet-like-api) and the
+[O/R mapper `Rest` tab](#high-level-or-mapper).
+
+Transport reference: [Rest](REST-connection).
+
+</details>
+
+<details>
+<summary><b>RestSsl &mdash; HTTP REST API over TLS, TCP 443 &nbsp;&middot;&nbsp; <i>this level does not exist here</i></b></summary>
+
+**Same as `Rest`: no command language, so no low-level program.** TLS changes how the request
+travels, not what it is — an HTTP method, a path and a JSON body, with nothing for a caller to write
+verbatim. `RestSsl` therefore reports no
+[`RawCommand`](Connection-types-and-capabilities#capabilities) either, and `CallCommandSync` is not on
+`ITikRestConnection`.
+
+```cs
+using tik4net;
+using tik4net.Rest;
+
+var setup = new TikConnectionSetup(Host, User, Password) { AllowInvalidCertificate = true };
+using ITikRestConnection connection = setup.CreateRestSslConnection();
+
+connection.Supports(TikConnectionCapability.RawCommand);    // false
+```
+
+**Use one of the two levels above instead:** the [ADO.NET-like `RestSsl` tab](#adonet-like-api) and the
+[O/R mapper `RestSsl` tab](#high-level-or-mapper) do this task over the same connection.
+
+Transport reference: [RestSsl](REST-connection).
+
+</details>
+
+<details>
+<summary><b>Telnet &mdash; plain-text CLI, TCP 23</b></summary>
 
 ```cs
 // ==========================================================================
@@ -506,24 +382,37 @@ Transport reference: [RestSsl](REST-connection).
 //            Marker                 — the comment that identifies the row
 //            NewComment             — what gets written back
 //
-// OUTPUT     prints  found .id=*2 name=ether1
-//                    updated, comment is now: managed-by-tik4net (checked)  (was: managed-by-tik4net)
-//            prints  "no interface carries comment=..." and returns when nothing matches
+// OUTPUT     found .id=*2 name=ether1
+//            updated, comment is now: managed-by-tik4net (checked)  (was: managed-by-tik4net)
+//            — nothing carries the marker:   no interface carries comment=managed-by-tik4net
+//            — the row went away in between: update refused: no such item (4)
 //
 // WATCH OUT
 //   Credentials and every command travel in CLEAR TEXT. Prefer Ssh or WinboxCli on any
 //   network you do not control.
 //   A missing 'telnet' policy is reported by the router as "Login failed, incorrect username
 //   or password" — it looks like a wrong password but is not (measured).
-//   On this transport a bare 'print' becomes 'print as-value', which returns the CLI's SUMMARY
-//   columns only — 8 fields for /interface, where the binary API returns 28. mtu, default-name,
-//   last-link-up-time and the byte counters are simply absent. The sample adds 'detail' to get
-//   them; the O/R mapper level does this for you and is unaffected.
+//   CallCommandSync is on ITikRawSentenceConnection, not on ITikConnection — CreateTelnetConnection()
+//   returns ITikCliConnection, which has it.
+//   The rows are a CLI LINE and are sent unchanged: API sentence words ("?comment=...",
+//   "=.id=...") are NOT translated here. Several rows are joined with one space, so the
+//   line may be written in one piece or split.
+//   A read must be wrapped in ':put [ ... ]' — RouterOS materialises as-value output only in
+//   script context, so a bare 'print as-value' at a terminal comes back as an empty line.
+//   'print as-value' returns the CLI's SUMMARY columns: 8 fields for a commented /interface
+//   row, where the binary API returns 28. 'detail' raises that to 14 (it adds default-name,
+//   mtu, vrf, the two link times and link-downs) — the byte counters are in NEITHER and need
+//   'print stats'. The O/R mapper level asks for all of this itself and is unaffected.
+//   A refusal is classified from the output TEXT, because raw mode does not know which verb
+//   was sent: "no such item (4)" arrives as TikNoSuchItemException, but a refusal worded in
+//   a way the classifier does not recognise can pass as success. The two levels above are
+//   verb-aware and do not have that gap.
 // ==========================================================================
 
 using System;
 using System.Linq;
 using tik4net;
+using tik4net.Telnet;
 
 class Program
 {
@@ -537,42 +426,41 @@ class Program
     {
         var setup = new TikConnectionSetup(Host, User, Password);
 
-        using (ITikConnection connection = setup.Create(TikConnectionType.Telnet))
+        // CreateTelnetConnection() returns ITikCliConnection, which carries CallCommandSync.
+        // A variable declared ITikConnection would not compile — see WATCH OUT.
+        using (ITikCliConnection connection = setup.CreateTelnetConnection())
         {
-            // ── FIND ────────────────────────────────────────────────────────────
-            // '?' words are FILTERS. The router answers one !re sentence per matching
-            // row and closes the reply with !done.
-            // '=detail=' is a name-value word asking for the full column set (see WATCH OUT).
-            var found = connection.CallCommandSync("/interface/print",
-                "?comment=" + Marker,
-                "=detail=");
+            // ── FIND ────────────────────────────────────────────────────────────────────
+            // A RouterOS CLI LINE, sent verbatim — no API sentence words here. The
+            // ':put [ ... ]' wrapper is not decoration: a bare 'print as-value' typed at a
+            // terminal prints NOTHING. 'detail' widens the column set (see WATCH OUT), and
+            // the value in 'where' is quoted so a marker with a space or a '/' still parses.
+            var found = connection.CallCommandSync(
+                ":put [/interface print detail as-value where comment=\"" + Marker + "\"]");
 
-            // The result is SENTENCES, not rows: only !re sentences carry data, and the
-            // trailing !done is a sentence too — so select by type, never by position.
-            ITikReSentence row = found.OfType<ITikReSentence>().SingleOrDefault();
+            // as-value output comes back as one !re sentence per record, closed by a !done —
+            // so select by type, never by position.
+            var row = found.OfType<ITikReSentence>().SingleOrDefault();
             if (row == null)
             {
                 Console.WriteLine("no interface carries comment=" + Marker);
                 return;
             }
 
-            string id = row.GetId();                    // the ".id" word, router format "*2"
+            string id = row.GetId();                    // the ".id" field, router format "*2"
             Console.WriteLine("found .id=" + id + " name=" + row.GetResponseField("name"));
 
             // A field the router did not send is ABSENT, not empty — GetResponseField
             // throws for it, so read optional fields with GetResponseFieldOrDefault.
-            string before = row.GetResponseFieldOrDefault("comment", null);
+            string before = row.GetResponseFieldOrDefault("comment", "<unset>");
 
-            // ── UPDATE ──────────────────────────────────────────────────────────
-            // '=' words are NAME-VALUE. Addressing the row by .id is what makes this an
-            // update of that row rather than a second search.
-            // This transport has no !trap on the wire to hand back, so a refusal arrives
-            // as an exception. (On Api/ApiSsl the same call returns a trap SENTENCE.)
+            // ── UPDATE ──────────────────────────────────────────────────────────────────
+            // The CLI addresses the row by that same .id, written as a bare selector.
+            // A write that succeeds prints nothing at all; a refusal arrives as an exception.
             try
             {
-                connection.CallCommandSync("/interface/set",
-                    "=.id=" + id,
-                    "=comment=" + NewComment);
+                connection.CallCommandSync(
+                    "/interface set " + id + " comment=\"" + NewComment + "\"");
             }
             catch (TikCommandException ex)
             {
@@ -581,7 +469,7 @@ class Program
             }
 
             Console.WriteLine("updated, comment is now: " + NewComment
-                              + "  (was: " + (before ?? "<unset>") + ")");
+                              + "  (was: " + before + ")");
         }
     }
 }
@@ -591,7 +479,7 @@ Transport reference: [Telnet](Telnet-connection).
 </details>
 
 <details>
-<summary><b>Ssh — CLI over an SSH shell, TCP 22</b></summary>
+<summary><b>Ssh &mdash; CLI over an SSH shell, TCP 22</b></summary>
 
 ```cs
 // ==========================================================================
@@ -609,19 +497,32 @@ Transport reference: [Telnet](Telnet-connection).
 //            Marker                 — the comment that identifies the row
 //            NewComment             — what gets written back
 //
-// OUTPUT     prints  found .id=*2 name=ether1
-//                    updated, comment is now: managed-by-tik4net (checked)  (was: managed-by-tik4net)
-//            prints  "no interface carries comment=..." and returns when nothing matches
+// OUTPUT     found .id=*2 name=ether1
+//            updated, comment is now: managed-by-tik4net (checked)  (was: managed-by-tik4net)
+//            — nothing carries the marker:   no interface carries comment=managed-by-tik4net
+//            — the row went away in between: update refused: no such item (4)
 //
 // WATCH OUT
-//   The ONLY transport that needs a registration call, because it ships in its own NuGet
-//   package (tik4net.ssh, which pulls in Renci.SshNet). Without Register() the Create call
-//   throws NotImplementedException.
+//   The ONLY transport that ships in its own NuGet package (tik4net.ssh, which pulls in
+//   Renci.SshNet). CreateSshConnection() lives in that package and needs no registration;
+//   Tik4NetSsh.Register() is only for the ConnectionFactory route,
+//   setup.Create(TikConnectionType.Ssh), which throws NotImplementedException without it.
 //   A missing 'ssh' policy surfaces as "Permission denied (password)" (measured).
-//   On this transport a bare 'print' becomes 'print as-value', which returns the CLI's SUMMARY
-//   columns only — 8 fields for /interface, where the binary API returns 28. mtu, default-name,
-//   last-link-up-time and the byte counters are simply absent. The sample adds 'detail' to get
-//   them; the O/R mapper level does this for you and is unaffected.
+//   CallCommandSync is on ITikRawSentenceConnection, not on ITikConnection — CreateSshConnection()
+//   returns ITikCliConnection, which has it.
+//   The rows are a CLI LINE and are sent unchanged: API sentence words ("?comment=...",
+//   "=.id=...") are NOT translated here. Several rows are joined with one space, so the
+//   line may be written in one piece or split.
+//   A read must be wrapped in ':put [ ... ]' — RouterOS materialises as-value output only in
+//   script context, so a bare 'print as-value' at a terminal comes back as an empty line.
+//   'print as-value' returns the CLI's SUMMARY columns: 8 fields for a commented /interface
+//   row, where the binary API returns 28. 'detail' raises that to 14 (it adds default-name,
+//   mtu, vrf, the two link times and link-downs) — the byte counters are in NEITHER and need
+//   'print stats'. The O/R mapper level asks for all of this itself and is unaffected.
+//   A refusal is classified from the output TEXT, because raw mode does not know which verb
+//   was sent: "no such item (4)" arrives as TikNoSuchItemException, but a refusal worded in
+//   a way the classifier does not recognise can pass as success. The two levels above are
+//   verb-aware and do not have that gap.
 // ==========================================================================
 
 using System;
@@ -639,46 +540,43 @@ class Program
 
     static void Main()
     {
-        Tik4NetSsh.Register();   // once at startup — see the note above the sample
-
         var setup = new TikConnectionSetup(Host, User, Password);
 
-        using (ITikConnection connection = setup.Create(TikConnectionType.Ssh))
+        // CreateSshConnection() returns ITikCliConnection, which carries CallCommandSync.
+        // A variable declared ITikConnection would not compile — see WATCH OUT.
+        using (ITikCliConnection connection = setup.CreateSshConnection())
         {
-            // ── FIND ────────────────────────────────────────────────────────────
-            // '?' words are FILTERS. The router answers one !re sentence per matching
-            // row and closes the reply with !done.
-            // '=detail=' is a name-value word asking for the full column set (see WATCH OUT).
-            var found = connection.CallCommandSync("/interface/print",
-                "?comment=" + Marker,
-                "=detail=");
+            // ── FIND ────────────────────────────────────────────────────────────────────
+            // A RouterOS CLI LINE, sent verbatim — no API sentence words here. The
+            // ':put [ ... ]' wrapper is not decoration: a bare 'print as-value' typed at a
+            // terminal prints NOTHING. 'detail' widens the column set (see WATCH OUT), and
+            // the value in 'where' is quoted so a marker with a space or a '/' still parses.
+            var found = connection.CallCommandSync(
+                ":put [/interface print detail as-value where comment=\"" + Marker + "\"]");
 
-            // The result is SENTENCES, not rows: only !re sentences carry data, and the
-            // trailing !done is a sentence too — so select by type, never by position.
-            ITikReSentence row = found.OfType<ITikReSentence>().SingleOrDefault();
+            // as-value output comes back as one !re sentence per record, closed by a !done —
+            // so select by type, never by position.
+            var row = found.OfType<ITikReSentence>().SingleOrDefault();
             if (row == null)
             {
                 Console.WriteLine("no interface carries comment=" + Marker);
                 return;
             }
 
-            string id = row.GetId();                    // the ".id" word, router format "*2"
+            string id = row.GetId();                    // the ".id" field, router format "*2"
             Console.WriteLine("found .id=" + id + " name=" + row.GetResponseField("name"));
 
             // A field the router did not send is ABSENT, not empty — GetResponseField
             // throws for it, so read optional fields with GetResponseFieldOrDefault.
-            string before = row.GetResponseFieldOrDefault("comment", null);
+            string before = row.GetResponseFieldOrDefault("comment", "<unset>");
 
-            // ── UPDATE ──────────────────────────────────────────────────────────
-            // '=' words are NAME-VALUE. Addressing the row by .id is what makes this an
-            // update of that row rather than a second search.
-            // This transport has no !trap on the wire to hand back, so a refusal arrives
-            // as an exception. (On Api/ApiSsl the same call returns a trap SENTENCE.)
+            // ── UPDATE ──────────────────────────────────────────────────────────────────
+            // The CLI addresses the row by that same .id, written as a bare selector.
+            // A write that succeeds prints nothing at all; a refusal arrives as an exception.
             try
             {
-                connection.CallCommandSync("/interface/set",
-                    "=.id=" + id,
-                    "=comment=" + NewComment);
+                connection.CallCommandSync(
+                    "/interface set " + id + " comment=\"" + NewComment + "\"");
             }
             catch (TikCommandException ex)
             {
@@ -687,7 +585,7 @@ class Program
             }
 
             Console.WriteLine("updated, comment is now: " + NewComment
-                              + "  (was: " + (before ?? "<unset>") + ")");
+                              + "  (was: " + before + ")");
         }
     }
 }
@@ -697,7 +595,7 @@ Transport reference: [Ssh](SSH-connection).
 </details>
 
 <details>
-<summary><b>MacTelnet — CLI over the MAC layer, UDP 20561</b></summary>
+<summary><b>MacTelnet &mdash; CLI over the MAC layer, UDP 20561</b></summary>
 
 ```cs
 // ==========================================================================
@@ -717,9 +615,10 @@ Transport reference: [Ssh](SSH-connection).
 //            Marker                 — the comment that identifies the row
 //            NewComment             — what gets written back
 //
-// OUTPUT     prints  found .id=*2 name=ether1
-//                    updated, comment is now: managed-by-tik4net (checked)  (was: managed-by-tik4net)
-//            prints  "no interface carries comment=..." and returns when nothing matches
+// OUTPUT     found .id=*2 name=ether1
+//            updated, comment is now: managed-by-tik4net (checked)  (was: managed-by-tik4net)
+//            — nothing carries the marker:   no interface carries comment=managed-by-tik4net
+//            — the row went away in between: update refused: no such item (4)
 //
 // WATCH OUT
 //   No IP route to the router is needed — this is the recovery/bootstrap transport, and a
@@ -732,24 +631,36 @@ Transport reference: [Ssh](SSH-connection).
 //   If your machine has several NICs, broadcast can leave through the wrong one — MNDP will
 //   still answer, which makes the failure look like the router's fault. See the linked page.
 //   Noticeably slower than the IP transports.
-//   On this transport a bare 'print' becomes 'print as-value', which returns the CLI's SUMMARY
-//   columns only — 8 fields for /interface, where the binary API returns 28. mtu, default-name,
-//   last-link-up-time and the byte counters are simply absent. The sample adds 'detail' to get
-//   them; the O/R mapper level does this for you and is unaffected.
+//   CallCommandSync is on ITikRawSentenceConnection, not on ITikConnection — CreateMacTelnetConnection()
+//   returns ITikMacCliConnection, which has it.
+//   The rows are a CLI LINE and are sent unchanged: API sentence words ("?comment=...",
+//   "=.id=...") are NOT translated here. Several rows are joined with one space, so the
+//   line may be written in one piece or split.
+//   A read must be wrapped in ':put [ ... ]' — RouterOS materialises as-value output only in
+//   script context, so a bare 'print as-value' at a terminal comes back as an empty line.
+//   'print as-value' returns the CLI's SUMMARY columns: 8 fields for a commented /interface
+//   row, where the binary API returns 28. 'detail' raises that to 14 (it adds default-name,
+//   mtu, vrf, the two link times and link-downs) — the byte counters are in NEITHER and need
+//   'print stats'. The O/R mapper level asks for all of this itself and is unaffected.
+//   A refusal is classified from the output TEXT, because raw mode does not know which verb
+//   was sent: "no such item (4)" arrives as TikNoSuchItemException, but a refusal worded in
+//   a way the classifier does not recognise can pass as success. The two levels above are
+//   verb-aware and do not have that gap.
 // ==========================================================================
 
 using System;
 using System.Linq;
 using tik4net;
+using tik4net.MacTelnet;
 
 class Program
 {
-    const string Host             = "192.168.88.1";       // the router's address
-    const string User             = "admin";
-    const string Password         = "";
+    const string Host       = "192.168.88.1";             // the router's address
+    const string User       = "admin";
+    const string Password   = "";
     const string RouterMacAddress = "AA:BB:CC:DD:EE:FF";  // omit to discover the router by MNDP
-    const string Marker           = "managed-by-tik4net"; // the comment that identifies the row
-    const string NewComment       = "managed-by-tik4net (checked)";
+    const string Marker     = "managed-by-tik4net";       // the comment that identifies the row
+    const string NewComment = "managed-by-tik4net (checked)";
 
     static void Main()
     {
@@ -759,42 +670,41 @@ class Program
             RouterMac = RouterMacAddress,
         };
 
-        using (ITikConnection connection = setup.Create(TikConnectionType.MacTelnet))
+        // CreateMacTelnetConnection() returns ITikMacCliConnection, which carries CallCommandSync.
+        // A variable declared ITikConnection would not compile — see WATCH OUT.
+        using (ITikMacCliConnection connection = setup.CreateMacTelnetConnection())
         {
-            // ── FIND ────────────────────────────────────────────────────────────
-            // '?' words are FILTERS. The router answers one !re sentence per matching
-            // row and closes the reply with !done.
-            // '=detail=' is a name-value word asking for the full column set (see WATCH OUT).
-            var found = connection.CallCommandSync("/interface/print",
-                "?comment=" + Marker,
-                "=detail=");
+            // ── FIND ────────────────────────────────────────────────────────────────────
+            // A RouterOS CLI LINE, sent verbatim — no API sentence words here. The
+            // ':put [ ... ]' wrapper is not decoration: a bare 'print as-value' typed at a
+            // terminal prints NOTHING. 'detail' widens the column set (see WATCH OUT), and
+            // the value in 'where' is quoted so a marker with a space or a '/' still parses.
+            var found = connection.CallCommandSync(
+                ":put [/interface print detail as-value where comment=\"" + Marker + "\"]");
 
-            // The result is SENTENCES, not rows: only !re sentences carry data, and the
-            // trailing !done is a sentence too — so select by type, never by position.
-            ITikReSentence row = found.OfType<ITikReSentence>().SingleOrDefault();
+            // as-value output comes back as one !re sentence per record, closed by a !done —
+            // so select by type, never by position.
+            var row = found.OfType<ITikReSentence>().SingleOrDefault();
             if (row == null)
             {
                 Console.WriteLine("no interface carries comment=" + Marker);
                 return;
             }
 
-            string id = row.GetId();                    // the ".id" word, router format "*2"
+            string id = row.GetId();                    // the ".id" field, router format "*2"
             Console.WriteLine("found .id=" + id + " name=" + row.GetResponseField("name"));
 
             // A field the router did not send is ABSENT, not empty — GetResponseField
             // throws for it, so read optional fields with GetResponseFieldOrDefault.
-            string before = row.GetResponseFieldOrDefault("comment", null);
+            string before = row.GetResponseFieldOrDefault("comment", "<unset>");
 
-            // ── UPDATE ──────────────────────────────────────────────────────────
-            // '=' words are NAME-VALUE. Addressing the row by .id is what makes this an
-            // update of that row rather than a second search.
-            // This transport has no !trap on the wire to hand back, so a refusal arrives
-            // as an exception. (On Api/ApiSsl the same call returns a trap SENTENCE.)
+            // ── UPDATE ──────────────────────────────────────────────────────────────────
+            // The CLI addresses the row by that same .id, written as a bare selector.
+            // A write that succeeds prints nothing at all; a refusal arrives as an exception.
             try
             {
-                connection.CallCommandSync("/interface/set",
-                    "=.id=" + id,
-                    "=comment=" + NewComment);
+                connection.CallCommandSync(
+                    "/interface set " + id + " comment=\"" + NewComment + "\"");
             }
             catch (TikCommandException ex)
             {
@@ -803,7 +713,7 @@ class Program
             }
 
             Console.WriteLine("updated, comment is now: " + NewComment
-                              + "  (was: " + (before ?? "<unset>") + ")");
+                              + "  (was: " + before + ")");
         }
     }
 }
@@ -813,7 +723,7 @@ Transport reference: [MacTelnet](MAC-Telnet-connection).
 </details>
 
 <details>
-<summary><b>WinboxCli — encrypted CLI over the WinBox channel, TCP 8291</b></summary>
+<summary><b>WinboxCli &mdash; encrypted CLI over the WinBox channel, TCP 8291</b></summary>
 
 ```cs
 // ==========================================================================
@@ -831,23 +741,36 @@ Transport reference: [MacTelnet](MAC-Telnet-connection).
 //            Marker                 — the comment that identifies the row
 //            NewComment             — what gets written back
 //
-// OUTPUT     prints  found .id=*2 name=ether1
-//                    updated, comment is now: managed-by-tik4net (checked)  (was: managed-by-tik4net)
-//            prints  "no interface carries comment=..." and returns when nothing matches
+// OUTPUT     found .id=*2 name=ether1
+//            updated, comment is now: managed-by-tik4net (checked)  (was: managed-by-tik4net)
+//            — nothing carries the marker:   no interface carries comment=managed-by-tik4net
+//            — the row went away in between: update refused: no such item (4)
 //
 // WATCH OUT
 //   Encrypted (EC-SRP5 + AES) with no certificates to manage — the practical alternative to
 //   Telnet when you cannot use TLS.
 //   A missing 'winbox' policy is refused with "std failure: not allowed (9)" (measured).
-//   On this transport a bare 'print' becomes 'print as-value', which returns the CLI's SUMMARY
-//   columns only — 8 fields for /interface, where the binary API returns 28. mtu, default-name,
-//   last-link-up-time and the byte counters are simply absent. The sample adds 'detail' to get
-//   them; the O/R mapper level does this for you and is unaffected.
+//   CallCommandSync is on ITikRawSentenceConnection, not on ITikConnection — CreateWinboxCliConnection()
+//   returns ITikCliConnection, which has it.
+//   The rows are a CLI LINE and are sent unchanged: API sentence words ("?comment=...",
+//   "=.id=...") are NOT translated here. Several rows are joined with one space, so the
+//   line may be written in one piece or split.
+//   A read must be wrapped in ':put [ ... ]' — RouterOS materialises as-value output only in
+//   script context, so a bare 'print as-value' at a terminal comes back as an empty line.
+//   'print as-value' returns the CLI's SUMMARY columns: 8 fields for a commented /interface
+//   row, where the binary API returns 28. 'detail' raises that to 14 (it adds default-name,
+//   mtu, vrf, the two link times and link-downs) — the byte counters are in NEITHER and need
+//   'print stats'. The O/R mapper level asks for all of this itself and is unaffected.
+//   A refusal is classified from the output TEXT, because raw mode does not know which verb
+//   was sent: "no such item (4)" arrives as TikNoSuchItemException, but a refusal worded in
+//   a way the classifier does not recognise can pass as success. The two levels above are
+//   verb-aware and do not have that gap.
 // ==========================================================================
 
 using System;
 using System.Linq;
 using tik4net;
+using tik4net.WinboxCli;
 
 class Program
 {
@@ -861,42 +784,41 @@ class Program
     {
         var setup = new TikConnectionSetup(Host, User, Password);
 
-        using (ITikConnection connection = setup.Create(TikConnectionType.WinboxCli))
+        // CreateWinboxCliConnection() returns ITikCliConnection, which carries CallCommandSync.
+        // A variable declared ITikConnection would not compile — see WATCH OUT.
+        using (ITikCliConnection connection = setup.CreateWinboxCliConnection())
         {
-            // ── FIND ────────────────────────────────────────────────────────────
-            // '?' words are FILTERS. The router answers one !re sentence per matching
-            // row and closes the reply with !done.
-            // '=detail=' is a name-value word asking for the full column set (see WATCH OUT).
-            var found = connection.CallCommandSync("/interface/print",
-                "?comment=" + Marker,
-                "=detail=");
+            // ── FIND ────────────────────────────────────────────────────────────────────
+            // A RouterOS CLI LINE, sent verbatim — no API sentence words here. The
+            // ':put [ ... ]' wrapper is not decoration: a bare 'print as-value' typed at a
+            // terminal prints NOTHING. 'detail' widens the column set (see WATCH OUT), and
+            // the value in 'where' is quoted so a marker with a space or a '/' still parses.
+            var found = connection.CallCommandSync(
+                ":put [/interface print detail as-value where comment=\"" + Marker + "\"]");
 
-            // The result is SENTENCES, not rows: only !re sentences carry data, and the
-            // trailing !done is a sentence too — so select by type, never by position.
-            ITikReSentence row = found.OfType<ITikReSentence>().SingleOrDefault();
+            // as-value output comes back as one !re sentence per record, closed by a !done —
+            // so select by type, never by position.
+            var row = found.OfType<ITikReSentence>().SingleOrDefault();
             if (row == null)
             {
                 Console.WriteLine("no interface carries comment=" + Marker);
                 return;
             }
 
-            string id = row.GetId();                    // the ".id" word, router format "*2"
+            string id = row.GetId();                    // the ".id" field, router format "*2"
             Console.WriteLine("found .id=" + id + " name=" + row.GetResponseField("name"));
 
             // A field the router did not send is ABSENT, not empty — GetResponseField
             // throws for it, so read optional fields with GetResponseFieldOrDefault.
-            string before = row.GetResponseFieldOrDefault("comment", null);
+            string before = row.GetResponseFieldOrDefault("comment", "<unset>");
 
-            // ── UPDATE ──────────────────────────────────────────────────────────
-            // '=' words are NAME-VALUE. Addressing the row by .id is what makes this an
-            // update of that row rather than a second search.
-            // This transport has no !trap on the wire to hand back, so a refusal arrives
-            // as an exception. (On Api/ApiSsl the same call returns a trap SENTENCE.)
+            // ── UPDATE ──────────────────────────────────────────────────────────────────
+            // The CLI addresses the row by that same .id, written as a bare selector.
+            // A write that succeeds prints nothing at all; a refusal arrives as an exception.
             try
             {
-                connection.CallCommandSync("/interface/set",
-                    "=.id=" + id,
-                    "=comment=" + NewComment);
+                connection.CallCommandSync(
+                    "/interface set " + id + " comment=\"" + NewComment + "\"");
             }
             catch (TikCommandException ex)
             {
@@ -905,7 +827,7 @@ class Program
             }
 
             Console.WriteLine("updated, comment is now: " + NewComment
-                              + "  (was: " + (before ?? "<unset>") + ")");
+                              + "  (was: " + before + ")");
         }
     }
 }
@@ -915,7 +837,7 @@ Transport reference: [WinboxCli](WinBox-CLI-connection).
 </details>
 
 <details>
-<summary><b>WinboxCliMac — encrypted WinBox CLI over the MAC layer, UDP 20561</b></summary>
+<summary><b>WinboxCliMac &mdash; encrypted WinBox CLI over the MAC layer, UDP 20561</b></summary>
 
 ```cs
 // ==========================================================================
@@ -935,31 +857,44 @@ Transport reference: [WinboxCli](WinBox-CLI-connection).
 //            Marker                 — the comment that identifies the row
 //            NewComment             — what gets written back
 //
-// OUTPUT     prints  found .id=*2 name=ether1
-//                    updated, comment is now: managed-by-tik4net (checked)  (was: managed-by-tik4net)
-//            prints  "no interface carries comment=..." and returns when nothing matches
+// OUTPUT     found .id=*2 name=ether1
+//            updated, comment is now: managed-by-tik4net (checked)  (was: managed-by-tik4net)
+//            — nothing carries the marker:   no interface carries comment=managed-by-tik4net
+//            — the row went away in between: update refused: no such item (4)
 //
 // WATCH OUT
 //   Encrypted AND routeless at once — and the slowest of the eleven. Use it when you need
 //   both properties; otherwise WinboxCli or MacTelnet is faster.
-//   On this transport a bare 'print' becomes 'print as-value', which returns the CLI's SUMMARY
-//   columns only — 8 fields for /interface, where the binary API returns 28. mtu, default-name,
-//   last-link-up-time and the byte counters are simply absent. The sample adds 'detail' to get
-//   them; the O/R mapper level does this for you and is unaffected.
+//   CallCommandSync is on ITikRawSentenceConnection, not on ITikConnection — CreateWinboxCliMacConnection()
+//   returns ITikMacCliConnection, which has it.
+//   The rows are a CLI LINE and are sent unchanged: API sentence words ("?comment=...",
+//   "=.id=...") are NOT translated here. Several rows are joined with one space, so the
+//   line may be written in one piece or split.
+//   A read must be wrapped in ':put [ ... ]' — RouterOS materialises as-value output only in
+//   script context, so a bare 'print as-value' at a terminal comes back as an empty line.
+//   'print as-value' returns the CLI's SUMMARY columns: 8 fields for a commented /interface
+//   row, where the binary API returns 28. 'detail' raises that to 14 (it adds default-name,
+//   mtu, vrf, the two link times and link-downs) — the byte counters are in NEITHER and need
+//   'print stats'. The O/R mapper level asks for all of this itself and is unaffected.
+//   A refusal is classified from the output TEXT, because raw mode does not know which verb
+//   was sent: "no such item (4)" arrives as TikNoSuchItemException, but a refusal worded in
+//   a way the classifier does not recognise can pass as success. The two levels above are
+//   verb-aware and do not have that gap.
 // ==========================================================================
 
 using System;
 using System.Linq;
 using tik4net;
+using tik4net.WinboxCliMac;
 
 class Program
 {
-    const string Host             = "192.168.88.1";       // the router's address
-    const string User             = "admin";
-    const string Password         = "";
+    const string Host       = "192.168.88.1";             // the router's address
+    const string User       = "admin";
+    const string Password   = "";
     const string RouterMacAddress = "AA:BB:CC:DD:EE:FF";  // omit to discover the router by MNDP
-    const string Marker           = "managed-by-tik4net"; // the comment that identifies the row
-    const string NewComment       = "managed-by-tik4net (checked)";
+    const string Marker     = "managed-by-tik4net";       // the comment that identifies the row
+    const string NewComment = "managed-by-tik4net (checked)";
 
     static void Main()
     {
@@ -969,42 +904,41 @@ class Program
             RouterMac = RouterMacAddress,
         };
 
-        using (ITikConnection connection = setup.Create(TikConnectionType.WinboxCliMac))
+        // CreateWinboxCliMacConnection() returns ITikMacCliConnection, which carries CallCommandSync.
+        // A variable declared ITikConnection would not compile — see WATCH OUT.
+        using (ITikMacCliConnection connection = setup.CreateWinboxCliMacConnection())
         {
-            // ── FIND ────────────────────────────────────────────────────────────
-            // '?' words are FILTERS. The router answers one !re sentence per matching
-            // row and closes the reply with !done.
-            // '=detail=' is a name-value word asking for the full column set (see WATCH OUT).
-            var found = connection.CallCommandSync("/interface/print",
-                "?comment=" + Marker,
-                "=detail=");
+            // ── FIND ────────────────────────────────────────────────────────────────────
+            // A RouterOS CLI LINE, sent verbatim — no API sentence words here. The
+            // ':put [ ... ]' wrapper is not decoration: a bare 'print as-value' typed at a
+            // terminal prints NOTHING. 'detail' widens the column set (see WATCH OUT), and
+            // the value in 'where' is quoted so a marker with a space or a '/' still parses.
+            var found = connection.CallCommandSync(
+                ":put [/interface print detail as-value where comment=\"" + Marker + "\"]");
 
-            // The result is SENTENCES, not rows: only !re sentences carry data, and the
-            // trailing !done is a sentence too — so select by type, never by position.
-            ITikReSentence row = found.OfType<ITikReSentence>().SingleOrDefault();
+            // as-value output comes back as one !re sentence per record, closed by a !done —
+            // so select by type, never by position.
+            var row = found.OfType<ITikReSentence>().SingleOrDefault();
             if (row == null)
             {
                 Console.WriteLine("no interface carries comment=" + Marker);
                 return;
             }
 
-            string id = row.GetId();                    // the ".id" word, router format "*2"
+            string id = row.GetId();                    // the ".id" field, router format "*2"
             Console.WriteLine("found .id=" + id + " name=" + row.GetResponseField("name"));
 
             // A field the router did not send is ABSENT, not empty — GetResponseField
             // throws for it, so read optional fields with GetResponseFieldOrDefault.
-            string before = row.GetResponseFieldOrDefault("comment", null);
+            string before = row.GetResponseFieldOrDefault("comment", "<unset>");
 
-            // ── UPDATE ──────────────────────────────────────────────────────────
-            // '=' words are NAME-VALUE. Addressing the row by .id is what makes this an
-            // update of that row rather than a second search.
-            // This transport has no !trap on the wire to hand back, so a refusal arrives
-            // as an exception. (On Api/ApiSsl the same call returns a trap SENTENCE.)
+            // ── UPDATE ──────────────────────────────────────────────────────────────────
+            // The CLI addresses the row by that same .id, written as a bare selector.
+            // A write that succeeds prints nothing at all; a refusal arrives as an exception.
             try
             {
-                connection.CallCommandSync("/interface/set",
-                    "=.id=" + id,
-                    "=comment=" + NewComment);
+                connection.CallCommandSync(
+                    "/interface set " + id + " comment=\"" + NewComment + "\"");
             }
             catch (TikCommandException ex)
             {
@@ -1013,7 +947,7 @@ class Program
             }
 
             Console.WriteLine("updated, comment is now: " + NewComment
-                              + "  (was: " + (before ?? "<unset>") + ")");
+                              + "  (was: " + before + ")");
         }
     }
 }
@@ -1023,205 +957,60 @@ Transport reference: [WinboxCliMac](WinBox-CLI-MAC-connection).
 </details>
 
 <details>
-<summary><b>WinboxNative — structured WinBox M2, TCP 8291</b></summary>
+<summary><b>WinboxNative &mdash; structured WinBox M2, TCP 8291 &nbsp;&middot;&nbsp; <i>this level does not exist here</i></b></summary>
+
+**There is no low-level program for native WinBox, because there is no text to send.** This
+transport speaks the same structured M2 messages the WinBox GUI does: a numeric handler, a command number
+and fields addressed by numeric key, resolved from the router's own catalog. That is a request *shape*, not
+a command language — nothing a caller could type and have passed through — so `WinboxNativeConnection`
+implements neither `ITikRawSentenceConnection` nor
+[`RawCommand`](Connection-types-and-capabilities#capabilities):
 
 ```cs
-// ==========================================================================
-// TASK       find the interface commented "managed-by-tik4net", keep its .id,
-//            then write a new comment back addressing the row by that .id
-// LEVEL      Low-level API
-// TRANSPORT  WinboxNative — structured WinBox M2, TCP 8291
-// ==========================================================================
-// ON THE ROUTER — must be prepared before this runs:
-//   /ip/service enable [find name=winbox]                     # TCP 8291
-//   /user/group set <group> policy=winbox,read,write,...      # the 'winbox' policy is required
-//   /interface set [find default-name=ether1] comment="managed-by-tik4net"
-//
-// INPUT      Host / User / Password — router coordinates
-//            Marker                 — the comment that identifies the row
-//            NewComment             — what gets written back
-//
-// OUTPUT     prints  found .id=*2 name=ether1
-//                    updated, comment is now: managed-by-tik4net (checked)  (was: managed-by-tik4net)
-//            prints  "no interface carries comment=..." and returns when nothing matches
-//
-// WATCH OUT
-//   Not a CLI: the call becomes the same structured M2 request the WinBox GUI makes, with
-//   fields addressed by numeric key.
-//   A path or field WinBox has no window for cannot be reached — you get
-//   TikPathNotMappedException rather than wrong data. The same path usually works over
-//   Api or a CLI transport.
-//   Rows carry a few native-only fields the API does not report.
-// ==========================================================================
-
-using System;
-using System.Linq;
 using tik4net;
+using tik4net.WinboxNative;
 
-class Program
-{
-    const string Host       = "192.168.88.1";             // the router's address
-    const string User       = "admin";
-    const string Password   = "";
-    const string Marker     = "managed-by-tik4net";       // the comment that identifies the row
-    const string NewComment = "managed-by-tik4net (checked)";
+var setup = new TikConnectionSetup(Host, User, Password);
+using ITikWinboxNativeConnection connection = setup.CreateWinboxNativeConnection();
 
-    static void Main()
-    {
-        var setup = new TikConnectionSetup(Host, User, Password);
-
-        using (ITikConnection connection = setup.Create(TikConnectionType.WinboxNative))
-        {
-            // ── FIND ────────────────────────────────────────────────────────────
-            // '?' words are FILTERS. The router answers one !re sentence per matching
-            // row and closes the reply with !done.
-            var found = connection.CallCommandSync("/interface/print",
-                "?comment=" + Marker);
-
-            // The result is SENTENCES, not rows: only !re sentences carry data, and the
-            // trailing !done is a sentence too — so select by type, never by position.
-            ITikReSentence row = found.OfType<ITikReSentence>().SingleOrDefault();
-            if (row == null)
-            {
-                Console.WriteLine("no interface carries comment=" + Marker);
-                return;
-            }
-
-            string id = row.GetId();                    // the ".id" word, router format "*2"
-            Console.WriteLine("found .id=" + id + " name=" + row.GetResponseField("name"));
-
-            // A field the router did not send is ABSENT, not empty — GetResponseField
-            // throws for it, so read optional fields with GetResponseFieldOrDefault.
-            string before = row.GetResponseFieldOrDefault("comment", null);
-
-            // ── UPDATE ──────────────────────────────────────────────────────────
-            // '=' words are NAME-VALUE. Addressing the row by .id is what makes this an
-            // update of that row rather than a second search.
-            // This transport has no !trap on the wire to hand back, so a refusal arrives
-            // as an exception. (On Api/ApiSsl the same call returns a trap SENTENCE.)
-            try
-            {
-                connection.CallCommandSync("/interface/set",
-                    "=.id=" + id,
-                    "=comment=" + NewComment);
-            }
-            catch (TikCommandException ex)
-            {
-                Console.WriteLine("update refused: " + ex.Message);
-                return;
-            }
-
-            Console.WriteLine("updated, comment is now: " + NewComment
-                              + "  (was: " + (before ?? "<unset>") + ")");
-        }
-    }
-}
+connection.Supports(TikConnectionCapability.RawCommand);    // false
+// connection.CallCommandSync(...);                         // does not compile — no such method
+connection.CreateRawCommand("/interface print");            // throws TikConnectionCapabilityNotSupportedException
 ```
 
+**Use one of the two levels above instead:** the [ADO.NET-like `WinboxNative` tab](#adonet-like-api) and the
+[O/R mapper `WinboxNative` tab](#high-level-or-mapper) do this task over the same connection, with the path
+and fields resolved for you. A path WinBox has no window for is refused with `TikPathNotMappedException`
+rather than answered with wrong data.
+
 Transport reference: [WinboxNative](WinBox-Native-connection).
+
 </details>
 
 <details>
-<summary><b>WinboxNativeMac — structured WinBox M2 over the MAC layer, UDP 20561</b></summary>
+<summary><b>WinboxNativeMac &mdash; structured WinBox M2 over the MAC layer, UDP 20561 &nbsp;&middot;&nbsp; <i>this level does not exist here</i></b></summary>
+
+**Same as `WinboxNative`: structured M2, so nothing to write raw.** The MAC layer only changes
+how the M2 message is carried; the message is still numeric handlers and field keys, and no
+[`RawCommand`](Connection-types-and-capabilities#capabilities) is declared.
 
 ```cs
-// ==========================================================================
-// TASK       find the interface commented "managed-by-tik4net", keep its .id,
-//            then write a new comment back addressing the row by that .id
-// LEVEL      Low-level API
-// TRANSPORT  WinboxNativeMac — structured WinBox M2 over the MAC layer, UDP 20561
-// ==========================================================================
-// ON THE ROUTER — must be prepared before this runs:
-//   /tool/mac-server/mac-winbox set allowed-interface-list=all
-//   /user/group set <group> policy=winbox,read,write,...
-//   # your machine must be in the router's LAYER-2 broadcast domain
-//   /interface set [find default-name=ether1] comment="managed-by-tik4net"
-//
-// INPUT      Host / User / Password — router coordinates
-//            RouterMacAddress       — the router's MAC; omit it to discover by MNDP (needs Host)
-//            Marker                 — the comment that identifies the row
-//            NewComment             — what gets written back
-//
-// OUTPUT     prints  found .id=*2 name=ether1
-//                    updated, comment is now: managed-by-tik4net (checked)  (was: managed-by-tik4net)
-//            prints  "no interface carries comment=..." and returns when nothing matches
-//
-// WATCH OUT
-//   Everything in the WinboxNative tab applies, over the MAC carrier.
-//   An M2 session over the MAC layer is dropped by the router after roughly 60 s idle; a
-//   read is reopened and reissued automatically, a write never is.
-// ==========================================================================
-
-using System;
-using System.Linq;
 using tik4net;
+using tik4net.WinboxNativeMac;
 
-class Program
-{
-    const string Host             = "192.168.88.1";       // the router's address
-    const string User             = "admin";
-    const string Password         = "";
-    const string RouterMacAddress = "AA:BB:CC:DD:EE:FF";  // omit to discover the router by MNDP
-    const string Marker           = "managed-by-tik4net"; // the comment that identifies the row
-    const string NewComment       = "managed-by-tik4net (checked)";
+var setup = new TikConnectionSetup(Host, User, Password) { RouterMac = "AA:BB:CC:DD:EE:FF" };
+using ITikWinboxNativeMacConnection connection = setup.CreateWinboxNativeMacConnection();
 
-    static void Main()
-    {
-        var setup = new TikConnectionSetup(Host, User, Password)
-        {
-            // The router's MAC; omit for MNDP discovery (up to 5 s).
-            RouterMac = RouterMacAddress,
-        };
-
-        using (ITikConnection connection = setup.Create(TikConnectionType.WinboxNativeMac))
-        {
-            // ── FIND ────────────────────────────────────────────────────────────
-            // '?' words are FILTERS. The router answers one !re sentence per matching
-            // row and closes the reply with !done.
-            var found = connection.CallCommandSync("/interface/print",
-                "?comment=" + Marker);
-
-            // The result is SENTENCES, not rows: only !re sentences carry data, and the
-            // trailing !done is a sentence too — so select by type, never by position.
-            ITikReSentence row = found.OfType<ITikReSentence>().SingleOrDefault();
-            if (row == null)
-            {
-                Console.WriteLine("no interface carries comment=" + Marker);
-                return;
-            }
-
-            string id = row.GetId();                    // the ".id" word, router format "*2"
-            Console.WriteLine("found .id=" + id + " name=" + row.GetResponseField("name"));
-
-            // A field the router did not send is ABSENT, not empty — GetResponseField
-            // throws for it, so read optional fields with GetResponseFieldOrDefault.
-            string before = row.GetResponseFieldOrDefault("comment", null);
-
-            // ── UPDATE ──────────────────────────────────────────────────────────
-            // '=' words are NAME-VALUE. Addressing the row by .id is what makes this an
-            // update of that row rather than a second search.
-            // This transport has no !trap on the wire to hand back, so a refusal arrives
-            // as an exception. (On Api/ApiSsl the same call returns a trap SENTENCE.)
-            try
-            {
-                connection.CallCommandSync("/interface/set",
-                    "=.id=" + id,
-                    "=comment=" + NewComment);
-            }
-            catch (TikCommandException ex)
-            {
-                Console.WriteLine("update refused: " + ex.Message);
-                return;
-            }
-
-            Console.WriteLine("updated, comment is now: " + NewComment
-                              + "  (was: " + (before ?? "<unset>") + ")");
-        }
-    }
-}
+connection.Supports(TikConnectionCapability.RawCommand);    // false
 ```
 
+**Use one of the two levels above instead:** the [ADO.NET-like `WinboxNativeMac` tab](#adonet-like-api) and
+the [O/R mapper `WinboxNativeMac` tab](#high-level-or-mapper). Note there what is said about the idle
+session: an M2 session over the MAC layer is dropped by the router after roughly 60 s idle, a read is
+reopened and reissued automatically, a write never is.
+
 Transport reference: [WinboxNativeMac](WinBox-Native-MAC-connection).
+
 </details>
 
 ## ADO.NET-like API
@@ -3435,9 +3224,10 @@ Transport reference: [WinboxNativeMac](WinBox-Native-MAC-connection).
 
 ## What actually differs
 
-Measured on RouterOS 7.24 by running the three samples over all eleven transports — **33 of 33** found the
-row and wrote the comment through. So the table is about what the *reply* looks like, not about whether the
-task works somewhere and not elsewhere:
+Measured on RouterOS 7.24 by running every program on this page against a live router — **29 of 29** found
+the row and wrote the comment through. (29, not 33: the low level does not exist on `Rest`, `RestSsl`,
+`WinboxNative` and `WinboxNativeMac`, so those four tabs are an explanation rather than a program.) So the
+table is about what the *reply* looks like, not about whether the task works somewhere and not elsewhere:
 
 | | `Api` · `ApiSsl` | `Rest` · `RestSsl` | CLI family<br>(`Telnet` · `Ssh` · `MacTelnet` · `WinboxCli` · `WinboxCliMac`) | `WinboxNative` · `WinboxNativeMac` |
 |---|---|---|---|---|
@@ -3445,10 +3235,17 @@ task works somewhere and not elsewhere:
 | `.id` returned | `*2` | `*2` | `*2` | `*2` |
 | Update by `.id` | ✔ | ✔ | ✔ | ✔ |
 | Fields on a bare `print` | all | all | **summary columns only** | all, plus native-only extras |
-| Refusal at the low-level API | `ITikTrapSentence` | throws | throws | throws |
+| The low-level API at all | API sentence words | **not available** | RouterOS CLI text | **not available** |
+| Refusal at the low-level API | `ITikTrapSentence` | — | throws | — |
 | Refusal at the other two levels | throws | throws | throws | throws |
 
-Two rows deserve more than a tick.
+Three rows deserve more than a tick.
+
+**The low level exists only where the transport has a command language.** `Api`/`ApiSsl` have sentence
+words and the CLI family has the RouterOS command line; REST has an HTTP request shape and native WinBox a
+numeric M2 message, neither of which a caller can write out, so they declare no `RawCommand` and
+`CallCommandSync` is not on their connection types at all. The two levels above are portable across all
+eleven.
 
 **The trap sentence exists on `Api`/`ApiSsl` only.** They speak the binary protocol, where a refusal really
 is a `!trap` sentence on the wire, so the low-level API hands it back and the call does **not** throw. Every
@@ -3458,17 +3255,22 @@ anything when you move it to another transport — which is why the low-level ta
 families, and why the ADO.NET-like level and above are the portable way to write error handling.
 
 **A bare `print` on a CLI transport returns the summary columns.** It becomes `print as-value`, which for a
-commented `/interface` row is 8 fields against the binary API's 28 — `mtu`, `default-name`,
-`last-link-up-time` and the byte counters are simply absent. The CLI tabs add `detail` for that reason. The
-**O/R mapper is unaffected**: an entity declares `IncludeDetails` / `IncludeCliStats` and the mapper adds
-both markers to every load, so a typed `Interface` is complete on all eleven transports.
+commented `/interface` row is 8 fields against the binary API's 28 — `mtu`, `default-name`, `vrf` and the
+link times are simply absent. Adding `detail` brings those back (14 fields), but not the byte counters:
+those come from `print stats`, which is a separate query. The CLI tabs at the low level add `detail`
+themselves. The **O/R mapper is unaffected**: an entity declares `IncludeDetails` / `IncludeCliStats` and
+the mapper adds both markers to every load, so a typed `Interface` is complete on all eleven transports.
 
 ## The parts that do not change
 
-Everything except the `Create(...)` line and the transport's own prerequisites. Within one API level the
-three bodies are the same code on all eleven transports, with the two exceptions above. That is the point
-of `ITikConnection`: pick the transport at the edge of your program, and the rest of it does not know which
-one it got.
+**At the ADO.NET-like level and above**: everything except the `Create(...)` line and the transport's own
+prerequisites. Within one of those two levels the body is the same code on all eleven transports. That is
+the point of `ITikConnection`: pick the transport at the edge of your program, and the rest of it does not
+know which one it got.
+
+The low level is the exception, by design — it is where you go *because* you want the transport's own
+language — so its programs differ between the API family and the CLI family, and four transports have no
+such level at all.
 
 Options are applied through `TikConnectionSetup` rather than set on the concrete connection type — a
 transport declares what it can honour, so `RouterMac` on a TCP transport or `AllowInvalidCertificate` on a
