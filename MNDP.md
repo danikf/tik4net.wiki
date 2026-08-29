@@ -42,7 +42,7 @@ var items = MndpHelper.Discover(
 ```cs
 using tik4net.Mndp;
 
-byte[]? mac = MndpHelper.FindMacByHost("192.168.4.1");
+byte[]? mac = MndpHelper.FindMacByHost("192.168.88.1");
 if (mac != null)
     Console.WriteLine(string.Join(":", mac.Select(b => b.ToString("X2"))));
 else
@@ -52,7 +52,7 @@ else
 Custom timeout:
 
 ```cs
-byte[]? mac = MndpHelper.FindMacByHost("192.168.4.1", TimeSpan.FromSeconds(10));
+byte[]? mac = MndpHelper.FindMacByHost("192.168.88.1", TimeSpan.FromSeconds(10));
 ```
 
 ## `TikInstanceDescriptor` fields
