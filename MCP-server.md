@@ -248,10 +248,10 @@ MAC-layer transports (`MacTelnet`, `WinboxCliMac`, `WinboxNativeMac`) need.
   "timeoutSeconds": 6,
   "count": 2,
   "routers": [
-    { "identity": "CHR", "ipv4": "192.168.4.236", "ipv6": "fe80::215:5dff:fe04:1f03",
-      "mac": "00:15:5D:04:1F:03", "version": "7.23.2 (stable) 2026-07-03 09:08:08",
+    { "identity": "MikroTik", "ipv4": "192.168.88.1", "ipv6": "fe80::2ec8:1bff:fe00:1",
+      "mac": "AA:BB:CC:DD:EE:FF", "version": "7.24 (stable) 2026-07-03 09:08:08",
       "platform": "MikroTik", "boardName": "CHR", "uptime": "1.09:29:14",
-      "softwareId": "4K7icIl8tTB", "interfaceName": "ether1" }
+      "softwareId": "XXXX-XXXX", "interfaceName": "ether1" }
   ]
 }
 ```
