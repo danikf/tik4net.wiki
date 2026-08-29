@@ -344,9 +344,13 @@ internally rather than interleaving them. Three things are not covered by that, 
   terminal on its own cadence, and a change made over the *same* connection may go unreported — measured on
   Telnet and WinBox CLI, a listen missed it 3 times in 4, and triggering harder made it worse. Make the
   change over a **second connection**, or use the binary API, where the tag makes the two independent.
-* **Closing.** `Close()` and `Dispose()` tear the channel down under whatever is using it. A command in
-  flight at that moment fails, and on a terminal transport it can fail as a truncated read rather than as an
-  error. Finish or cancel outstanding work first.
+* **Closing.** `Close()` and `Dispose()` tear the channel down under whatever is using it, and they do
+  **not** wait for a running command — deliberately, because a caller closing a connection to escape a stuck
+  command would be defeated by a Close that blocked for `ReceiveTimeout` first. A command in flight at that
+  moment therefore fails, with a `TikConnectionNotOpenException` saying the connection was closed underneath
+  it (the underlying socket exception is kept as `InnerException`). **What nobody can tell you is whether the
+  router ran it** — the bytes may have reached the router before the socket went, so treat an interrupted
+  write as *unknown*, not as failed. Finish or cancel outstanding work first if that distinction matters.
 * **[Safe Mode](Safe-Mode).** It is connection-wide router state, not a per-command option: do not drive
   `SafeModeTake`/`SafeModeRelease` from two threads, and remember that every command issued while it is held
   takes part in it.
