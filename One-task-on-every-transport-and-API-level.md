@@ -340,9 +340,9 @@ Transport reference: [Rest](REST-connection).
 <details>
 <summary><b>RestSsl — HTTP REST API over TLS, TCP 443 · <i>this level does not exist here</i></b></summary>
 
-**Same as `Rest`: no command language, so no low-level program.** TLS changes how the request
-travels, not what it is — an HTTP method, a path and a JSON body, with nothing for a caller to write
-verbatim. `RestSsl` therefore reports no
+**Same as `Rest`: no command language, so no low-level program.** TLS changes how the request travels,
+not what it is — an HTTP method, a path and a JSON body, with nothing for a caller to write verbatim.
+`RestSsl` therefore reports no
 [`RawCommand`](Connection-types-and-capabilities#capabilities) either, and `CallCommandSync` is not on
 `ITikRestConnection`.
 
@@ -959,10 +959,10 @@ Transport reference: [WinboxCliMac](WinBox-CLI-MAC-connection).
 <details>
 <summary><b>WinboxNative — structured WinBox M2, TCP 8291 · <i>this level does not exist here</i></b></summary>
 
-**There is no low-level program for native WinBox, because there is no text to send.** This
-transport speaks the same structured M2 messages the WinBox GUI does: a numeric handler, a command number
-and fields addressed by numeric key, resolved from the router's own catalog. That is a request *shape*, not
-a command language — nothing a caller could type and have passed through — so `WinboxNativeConnection`
+**There is no low-level program for native WinBox, because there is no text to send.** This transport
+speaks the same structured M2 messages the WinBox GUI does: a numeric handler, a command number and fields
+addressed by numeric key, resolved from the router's own catalog. That is a request *shape*, not a command
+language — nothing a caller could type and have passed through — so `WinboxNativeConnection`
 implements neither `ITikRawSentenceConnection` nor
 [`RawCommand`](Connection-types-and-capabilities#capabilities):
 
@@ -990,8 +990,8 @@ Transport reference: [WinboxNative](WinBox-Native-connection).
 <details>
 <summary><b>WinboxNativeMac — structured WinBox M2 over the MAC layer, UDP 20561 · <i>this level does not exist here</i></b></summary>
 
-**Same as `WinboxNative`: structured M2, so nothing to write raw.** The MAC layer only changes
-how the M2 message is carried; the message is still numeric handlers and field keys, and no
+**Same as `WinboxNative`: structured M2, so nothing to write raw.** The MAC layer only changes how the M2
+message is carried; the message is still numeric handlers and field keys, and no
 [`RawCommand`](Connection-types-and-capabilities#capabilities) is declared.
 
 ```cs
