@@ -1,14 +1,16 @@
-# WinBox Native (M2) Connection ⚠️ Experimental
+# WinBox Native (M2) Connection
 
-> ⚠️ **Experimental** — ships in [`v4.0.0-alpha`](https://github.com/danikf/tik4net/releases/tag/v4.0.0-alpha), and is experimental for one specific reason: **the translation between
-> RouterOS API syntax and the WinBox M2 protocol is not a straightforward one.** M2 addresses everything
-> by number, and the API name ↔ WinBox key mapping is reconstructed from the router's own `.jg` catalog
-> rather than being a published contract — see [The mapping problem](#the-mapping-problem-api-names--winbox-keys)
-> for what that involves and where it can still fall short. It covers common tables, but an exotic
-> table or verb may need a [session mapping](#session-mappings), and mapping details may still change
-> between releases.
+> ⚠️ **Alpha** — ships in [`v4.0.0-alpha`](https://github.com/danikf/tik4net/releases/tag/v4.0.0-alpha): tested and functional, but the API may still change before the final 4.0 release. See [Connection types & capabilities](Connection-types-and-capabilities).
+
+> ⚠️ **Experimental, for one specific reason: the translation between RouterOS API syntax and the WinBox
+> M2 protocol is not a straightforward one.** M2 addresses everything by number, and the API name ↔ WinBox
+> key mapping is reconstructed from the router's own `.jg` catalog rather than being a published contract —
+> see [The mapping problem](#the-mapping-problem-api-names--winbox-keys) for what that involves and where it
+> can still fall short. It covers common tables, but an exotic table or verb may need a
+> [session mapping](#session-mappings). This is a property of the protocol, not of the release: it does not
+> go away when 4.0 ships.
 >
-> **For production work use [WinBox CLI](WinBox-CLI-connection)** — the stable, proven transport on the
+> **For production work use [WinBox CLI](WinBox-CLI-connection)** — the proven transport on the
 > same encrypted WinBox channel (same port, same crypto), which drives the router's own CLI and so needs
 > no name mapping at all. The two are interchangeable at the `ITikConnection` level, so moving between
 > them is a one-line change; see [Native vs. WinBox CLI](#native-vs-winbox-cli--which-to-use). Bug reports
