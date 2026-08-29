@@ -1437,9 +1437,10 @@ Transport reference: [RestSsl](REST-connection).
 //   A missing 'telnet' policy is reported by the router as "Login failed, incorrect username
 //   or password" — it looks like a wrong password but is not (measured).
 //   On this transport a bare 'print' becomes 'print as-value', which returns the CLI's SUMMARY
-//   columns only — 8 fields for /interface, where the binary API returns 28. mtu, default-name,
-//   last-link-up-time and the byte counters are simply absent. The sample adds 'detail' to get
-//   them; the O/R mapper level does this for you and is unaffected.
+//   columns only — 8 fields for /interface, where the binary API returns 28. The sample adds
+//   'detail', which raises that to 14 (default-name, mtu, vrf, the two link times and
+//   link-downs) — the byte counters are in NEITHER and need 'print stats'. The O/R mapper
+//   level asks for all of this itself and is unaffected.
 // ==========================================================================
 
 using System;
@@ -1538,9 +1539,10 @@ Transport reference: [Telnet](Telnet-connection).
 //   throws NotImplementedException.
 //   A missing 'ssh' policy surfaces as "Permission denied (password)" (measured).
 //   On this transport a bare 'print' becomes 'print as-value', which returns the CLI's SUMMARY
-//   columns only — 8 fields for /interface, where the binary API returns 28. mtu, default-name,
-//   last-link-up-time and the byte counters are simply absent. The sample adds 'detail' to get
-//   them; the O/R mapper level does this for you and is unaffected.
+//   columns only — 8 fields for /interface, where the binary API returns 28. The sample adds
+//   'detail', which raises that to 14 (default-name, mtu, vrf, the two link times and
+//   link-downs) — the byte counters are in NEITHER and need 'print stats'. The O/R mapper
+//   level asks for all of this itself and is unaffected.
 // ==========================================================================
 
 using System;
@@ -1650,9 +1652,10 @@ Transport reference: [Ssh](SSH-connection).
 //   still answer, which makes the failure look like the router's fault. See the linked page.
 //   Noticeably slower than the IP transports.
 //   On this transport a bare 'print' becomes 'print as-value', which returns the CLI's SUMMARY
-//   columns only — 8 fields for /interface, where the binary API returns 28. mtu, default-name,
-//   last-link-up-time and the byte counters are simply absent. The sample adds 'detail' to get
-//   them; the O/R mapper level does this for you and is unaffected.
+//   columns only — 8 fields for /interface, where the binary API returns 28. The sample adds
+//   'detail', which raises that to 14 (default-name, mtu, vrf, the two link times and
+//   link-downs) — the byte counters are in NEITHER and need 'print stats'. The O/R mapper
+//   level asks for all of this itself and is unaffected.
 // ==========================================================================
 
 using System;
@@ -1755,9 +1758,10 @@ Transport reference: [MacTelnet](MAC-Telnet-connection).
 //   Telnet when you cannot use TLS.
 //   A missing 'winbox' policy is refused with "std failure: not allowed (9)" (measured).
 //   On this transport a bare 'print' becomes 'print as-value', which returns the CLI's SUMMARY
-//   columns only — 8 fields for /interface, where the binary API returns 28. mtu, default-name,
-//   last-link-up-time and the byte counters are simply absent. The sample adds 'detail' to get
-//   them; the O/R mapper level does this for you and is unaffected.
+//   columns only — 8 fields for /interface, where the binary API returns 28. The sample adds
+//   'detail', which raises that to 14 (default-name, mtu, vrf, the two link times and
+//   link-downs) — the byte counters are in NEITHER and need 'print stats'. The O/R mapper
+//   level asks for all of this itself and is unaffected.
 // ==========================================================================
 
 using System;
@@ -1856,9 +1860,10 @@ Transport reference: [WinboxCli](WinBox-CLI-connection).
 //   Encrypted AND routeless at once — and the slowest of the eleven. Use it when you need
 //   both properties; otherwise WinboxCli or MacTelnet is faster.
 //   On this transport a bare 'print' becomes 'print as-value', which returns the CLI's SUMMARY
-//   columns only — 8 fields for /interface, where the binary API returns 28. mtu, default-name,
-//   last-link-up-time and the byte counters are simply absent. The sample adds 'detail' to get
-//   them; the O/R mapper level does this for you and is unaffected.
+//   columns only — 8 fields for /interface, where the binary API returns 28. The sample adds
+//   'detail', which raises that to 14 (default-name, mtu, vrf, the two link times and
+//   link-downs) — the byte counters are in NEITHER and need 'print stats'. The O/R mapper
+//   level asks for all of this itself and is unaffected.
 // ==========================================================================
 
 using System;
