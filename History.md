@@ -2,8 +2,9 @@
 
 > ⚠️ **4.0 has not shipped yet.** The 4.0.0 line is in prerelease — the published packages are
 > `4.0.0-alpha`, `-alpha2`, `-alpha3`, `-alpha4`, `-alpha5`, … and at least one further prerelease is expected
-> before 4.0.0 stable. Behaviour and public API may still change between prereleases, and the
-> non-API transports are previews. Coming from 3.x? Start at
+> before 4.0.0 stable. What that means is that the **public API may still change** between prereleases —
+> not that the features are unfinished; every transport is verified against a live router.
+> Coming from 3.x? Start at
 > [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0).
 
 ## 4.0.0-alpha5 (2026-08)
