@@ -500,8 +500,9 @@ for an override.
   switch chip the router simply does not send them.
 * **Row-state fields** — `dynamic`, `invalid` and `default` (spelled `inactive` and `builtin` on the paths
   where RouterOS spells them that way) describe the ROW rather than its configuration, and the router sends
-  them on most tables. WinBox has no window field for any of them, so they used to reach you on the API and
-  CLI transports and not on native:
+  them on most tables. WinBox has no window field for any of them, so the native transport reads them from
+  the row's own state rather than from a mapped field — they arrive here exactly as on the API and CLI
+  transports:
 
   ```cs
   // which ARP entries the router learned, rather than the ones you configured
