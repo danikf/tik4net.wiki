@@ -137,7 +137,7 @@ using (ITikConnection connection = setup.Create(TikConnectionType.Api))
 * [High-level API with O/R mapper](High-level-API-with-O-R-mapper) (_recommended_) — strongly-typed entities.
 * [ADO.NET-like API](ADO.NET-like-API) — commands, parameters, scalars/lists.
 * [Low-level API](Low-level-API) — raw sentences, like other MikroTik libraries.
-* [VisualBasic example](VB-trivial-example) · [Exception handling](Exception-handling) · [History / changelog](History)
+* [VisualBasic example](VB-trivial-example) · [Exception handling](Exception-handling) · [API login versions](login-versions) · [History / changelog](History)
 * [Communication debugging & testing](Communication-debugging-&-testing) — protocol tracing and unit testing without a router.
 * **[4.x Roadmap](Roadmap-4x)** — what's planned for future 4.x releases.
 
