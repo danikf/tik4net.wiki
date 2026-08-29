@@ -91,9 +91,9 @@ Two normalizations happen before the hook is called, identical on every transpor
   The binary API puts a row on the wire verbatim and lets the ROUTER judge it, so a typo there comes back
   as a trap. These transports have to understand the row before they can build CLI text, a REST body or an
   M2 field — so **a row they cannot parse is an `ArgumentException` naming it**, rather than a parameter
-  quietly missing from the command. `"/ip/address/add\naddress=10.0.0.1/24"` — one leading `=` short —
-  used to send an add with no fields at all and report success; `"…\n=comment"` (no value, which is
-  `=comment=`) was dropped the same way. The one thing still passed over in silence is an API sentence
+  quietly missing from the command. `"/ip/address/add\naddress=10.0.0.1/24"` — one leading `=` short — is
+  refused, and so is `"…\n=comment"` (no value, which is `=comment=`); neither can become an add that
+  reports success while writing nothing. The one thing still passed over in silence is an API sentence
   **marker** — a row whose name begins with `.`, such as `.tag` or `.proplist` — because those are words
   of the API's own protocol that these transports genuinely cannot express.
 
