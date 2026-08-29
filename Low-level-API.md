@@ -1,6 +1,26 @@
-First option is to use low-level API like other mikrotik libraries do. It allows you to send API commands to mikrotik router and read response to these command. If you are not sure about API syntax, see [this wiki page](https://github.com/danikf/tik4net/wiki/Communication-debugging-&-testing) and [mikrotik documentation](https://wiki.mikrotik.com/wiki/Manual:API). REMARKS: **API** is not the same as **console**.
+# Low-level API
 
-The main entry point is the MikroTik router connection object (**ITikConnection**). An instance of the connection object should be instantiated via a factory (**ConnectionFactory**).
+The lowest of tik4net's three API levels: you write the command in the transport's own language, it is
+sent unchanged, and you read the router's raw response sentences. Use it to reach something the O/R mapper
+and `ITikCommand` cannot express — a scripting construct, or a menu tik4net has no entity for. For
+everyday CRUD the [ADO.NET-like API](ADO.NET-like-API) and the
+[O/R mapper](High-level-API-with-O-R-mapper) are less work and portable across transports.
+
+```cs
+using tik4net;
+using tik4net.Api;
+
+var setup = new TikConnectionSetup(HOST, USER, PASS);
+using var connection = setup.CreateApiConnection();     // ITikApiConnection
+
+string[] command = new string[] { "/interface/print" };
+IEnumerable<ITikSentence> result = connection.CallCommandSync(command);
+// returns list of response sentences
+```
+
+If you are not sure about API syntax, see [Communication debugging & testing](Communication-debugging-&-testing)
+and the [MikroTik documentation](https://wiki.mikrotik.com/wiki/Manual:API). REMARKS: the **API** is not
+the same thing as the **console**.
 
 `CallCommandSync` lives on **`ITikRawSentenceConnection`**, and there is no shim for it on a plain
 `ITikConnection` — a call that compiles on all eleven transports and works on six is worse than one the
@@ -29,15 +49,9 @@ compiler rejects. Get it either from the transport's own factory, which returns 
 > runs everywhere, use [`ITikCommand`](ADO.NET-like-API) or the
 > [O/R mapper](High-level-API-with-O-R-mapper) instead — those are the portable levels.
 
-```cs
-using tik4net;
-// ...
-connection = ConnectionFactory.OpenConnection(TikConnectionType.Api, HOST, USER, PASS);
-string[] command = new string[] { "/interface/print" };
-IEnumerable<ITikSentence> result = connection.CallCommandSync(command);
-// returns list of response sentences
-```
-Response sentence is object with list of response words (like properties of loaded object). See ITikSentence.Words dictionary.
+## Reading the response
+
+A response sentence is an object with a list of response words (like properties of a loaded object). See the `ITikSentence.Words` dictionary.
 ```cs
 // for example how to load sentences see example above
 foreach (var resultItem in result)
@@ -61,7 +75,9 @@ Main methods to read response fields (object properties):
 ## ITikDoneSentence 
 Corresponds to the **!done** sentence from the MikroTik router. (The last reply for every sentence is the reply that has first word !done.)
 
-This sentence is just trivial ancestor of ITikSentence base interface.
+It adds two members to the `ITikSentence` base interface, for the `=ret=` word a command may answer with:
+* **GetResponseWord** — throws when the router sent no `=ret=`
+* **GetResponseWordOrDefault**
 
 ## ITikTrapSentence 
 Corresponds to the **!trap** sentence from the MikroTik router. (When an API sentence fails for any reason, a trap is sent in return accompanied by a message attribute and on some occasions a category argument.) Details about the exception are stored in properties:
@@ -72,8 +88,9 @@ Corresponds to the **!trap** sentence from the MikroTik router. (When an API sen
 ## More complex example of usage
 ```cs
 using tik4net;
+using tik4net.Api;
 // ...
-connection = ConnectionFactory.OpenConnection(TikConnectionType.Api, HOST, USER, PASS);
+using var connection = setup.CreateApiConnection();
 
 string[] command = new string[] { "/interface/print" };
 IEnumerable<ITikSentence> result = connection.CallCommandSync(command);
@@ -113,10 +130,9 @@ same contract the `Execute*Async` command surface has: on the binary API cancell
 and the connection stays usable; on a terminal it is honoured before dispatch and deferred to the next safe
 point after it, because an abandoned read would leave output for the next command to misparse.
 
-The 3.x `connection.CallCommandAsync(rows, tag, callback)` — which returned a `System.Threading.Thread` —
-is a different thing and is gone; no `Thread` appears in any public tik4net signature. See
-[Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0#callcommandasync-is-gone) if you are porting code
-that used it.
+> Porting 3.x code? The 3.x `CallCommandAsync(rows, tag, callback)` was a different thing — it returned a
+> `System.Threading.Thread`. See
+> [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0#callcommandasync-is-gone).
 
 Two further entry points, depending on what you want:
 
@@ -137,5 +153,8 @@ IList<ITikReSentence> rows = await connection.CreateCommand("/ip/address/print")
 The awaitable form is gated on [`AsyncCommands`](ADO.NET-like-API#task-based-commands-executeasync), which
 every shipped transport reports.
 
-`CallCommandSync` is **not** deprecated — a raw sentence exchange has no replacement and is still the right
-tool when you need one.
+## See also
+
+* [ADO.NET-like API](ADO.NET-like-API) · [High-level API with O/R mapper](High-level-API-with-O-R-mapper) — the two portable levels above this one
+* [Connection types and capabilities](Connection-types-and-capabilities) — which transports declare `RawCommand`
+* [Communication debugging & testing](Communication-debugging-&-testing) — see the sentences on the wire
