@@ -102,8 +102,9 @@ is on the [CRUD examples for all APIs](CRUD-examples-for-all-APIs) page.
 > ### 📋 [One task on every transport and API level](One-task-on-every-transport-and-API-level)
 >
 > **The same task written at all three API levels, and run over every one of the 11 transports** — find a
-> row, keep its `.id`, write back. **33 complete, copy-and-run programs**, one per tab: each states what it
+> row, keep its `.id`, write back. **29 complete, copy-and-run programs**, one per tab: each states what it
 > needs enabled on the router, what goes in, what comes out and what to watch out for on that transport.
+> (29 rather than 33: the low level does not exist on REST or native WinBox, and those four tabs say why.)
 >
 > Start here if you want a program you can paste and run rather than a snippet to assemble.
 
@@ -133,7 +134,7 @@ using (ITikConnection connection = setup.Create(TikConnectionType.Api))
 * **New here?** [How to use tik4net](How-to-use-tik4net-library) — picks the right API level for you.
 * **Coming from 3.x?** [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0) — package changes, two flipped defaults, nullable entity properties.
 * [CRUD examples for all APIs](CRUD-examples-for-all-APIs) — the same operations across all three API levels.
-* **[One task on every transport and API level](One-task-on-every-transport-and-API-level)** — 33 complete, copy-and-run programs: one task × three API levels × 11 transports, each with its router prerequisites and what actually differs.
+* **[One task on every transport and API level](One-task-on-every-transport-and-API-level)** — 29 complete, copy-and-run programs: one task × three API levels × 11 transports, each with its router prerequisites and what actually differs.
 * [High-level API with O/R mapper](High-level-API-with-O-R-mapper) (_recommended_) — strongly-typed entities.
 * [ADO.NET-like API](ADO.NET-like-API) — commands, parameters, scalars/lists.
 * [Low-level API](Low-level-API) — raw sentences, like other MikroTik libraries.
