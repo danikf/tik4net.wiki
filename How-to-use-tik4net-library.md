@@ -1,25 +1,38 @@
+# How to use tik4net
+
+The API-level overview: how you open a connection, which of the three API levels to write against, and
+what one connection can be asked to do. Read this once you have something running and want to know what
+the library actually offers.
+
 > New to tik4net? Start with the [Getting started](Getting-started) tutorial — a step-by-step first
-> project from `dotnet add package` to your first CRUD. This page is the API-level overview.
+> project from `dotnet add package` to your first CRUD.
 
-The main entry point is the mikrotik router connection object (**ITikConnection**). The simplest way to
-get one is the **ConnectionFactory**:
-```cs
-using tik4net;
-// ...
-connection = ConnectionFactory.OpenConnection(TikConnectionType.Api, HOST, USER, PASS);
-```
+## Opening a connection
 
-For anything beyond the defaults — timeouts, encoding, certificate validation, a MAC-layer router
-address — use **[`TikConnectionSetup`](Connection-types-and-capabilities#configuring-a-connection-tikconnectionsetup)**
-instead, which is the preferred entry point for new code:
+Everything starts from a router connection object (**ITikConnection**), and
+**[`TikConnectionSetup`](Connection-types-and-capabilities#configuring-a-connection-tikconnectionsetup)**
+is the entry point that creates one: it carries every option (timeouts, encoding, certificate policy, a
+MAC-layer router address) and opens the transport you name.
 ```cs
 using tik4net;
 // ...
 var setup = new TikConnectionSetup(HOST, USER, PASS) { ConnectTimeout = TimeSpan.FromSeconds(5) };
-connection = setup.Create(TikConnectionType.Api);
+ITikConnection connection = setup.Create(TikConnectionType.Api);
 ```
 
-When using tik4Net library, you should consider which API you would like to use:
+**`ConnectionFactory`** is the shorter spelling when no option needs stating — but it has nowhere to put
+one, so anything beyond the defaults has to be set on the concrete connection afterwards:
+```cs
+connection = ConnectionFactory.OpenConnection(TikConnectionType.Api, HOST, USER, PASS);
+```
+
+Naming a different `TikConnectionType` is the only change needed to run the same code over REST, SSH,
+Telnet, MAC-Telnet or WinBox — see [connection types & capabilities](Connection-types-and-capabilities)
+for what each of the 11 transports can do.
+
+## The three API levels
+
+When using the tik4net library, you should consider which API you would like to use:
 * **[Low-level API](Low-level-API)**
 * **[ADO.NET like API](ADO.NET-like-API)**
 * **[High-level API with O/R mapper](High-level-API-with-O-R-mapper) (_recommended_)**
@@ -27,9 +40,11 @@ When using tik4Net library, you should consider which API you would like to use:
 **See [APIs comparison examples](CRUD-examples-for-all-APIs) wiki page.**
 
 ## Low-level API
-* **[Low-level API](Low-level-API)**: first option is to use low-level API like other mikrotik libraries do. It allows you to send API commands to mikrotik router and read response to these command.
+* **[Low-level API](Low-level-API)**: first option is to use the low-level API like other MikroTik libraries do. It allows you to send commands to the router in the transport's own language and read the raw response sentences.
 ```cs
-// expects opened connection - see example above
+using tik4net.Api;
+// CallCommandSync lives on ITikRawSentenceConnection, so ask for a connection type that has it
+using var connection = setup.CreateApiConnection();   // ITikApiConnection
 string[] command = new string[] { "/interface/print" };
 IEnumerable<ITikSentence> result = connection.CallCommandSync(command);
 // returns list of response sentences
@@ -48,15 +63,19 @@ Console.WriteLine("Identity: " + identity);
 ```cs
 using tik4net;
 using tik4net.Objects;
+using tik4net.Objects.Interface;
 // expects opened connection - see example above
 var interfaces = connection.LoadAll<Interface>();
 ```
 ## Safe Mode (rollback protection)
-* Wrap risky configuration changes in [Safe Mode](Safe-Mode): `connection.SafeModeTake()` records every change,
-  `connection.SafeModeRelease()` keeps them, `connection.SafeModeUnroll()` discards them on demand. If the
+* Wrap risky configuration changes in [Safe Mode](Safe-Mode): `SafeModeTake()` records every change,
+  `SafeModeRelease()` keeps them, `SafeModeUnroll()` discards them on demand. If the
   connection drops before you release, RouterOS rolls everything back automatically — your lockout safety net.
   Supported on the API, CLI and native WinBox transports (CLI works on any RouterOS via Ctrl+X).
+  The verbs live on **`ITikSafeModeConnection`**, which stateless REST does not implement — so a transport
+  that cannot roll back is a compile error rather than a surprise at runtime.
 ```cs
+using var connection = setup.CreateApiConnection();   // ITikApiConnection : ITikSafeModeConnection
 connection.SafeModeTake();
 // ... risky changes ...
 connection.SafeModeRelease();   // skip on error → RouterOS rolls back on disconnect (or call SafeModeUnroll())
@@ -85,10 +104,11 @@ See [Using one connection from several threads](Connection-types-and-capabilitie
 for how the other transports behave.
 
 ## How to encode non-ASCII characters
-* It is easy to set connection encoding - just use **ITikConnection.Encoding** property.
+* The wire encoding is the **`ITikConnection.Encoding`** property, and it defaults to UTF-8 — which is
+  what RouterOS 7 uses. Set it only for a RouterOS 6.x router that predates UTF-8:
 ```cs
 using tik4net;
 // ...
-connection = ConnectionFactory.OpenConnection(TikConnectionType.Api, HOST, USER, PASS);
-connection.Encoding = Encoding.GetEncoding("windows-1250");
+var setup = new TikConnectionSetup(HOST, USER, PASS) { Encoding = Encoding.GetEncoding("windows-1250") };
+connection = setup.Create(TikConnectionType.Api);
 ```
