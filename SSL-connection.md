@@ -1,3 +1,9 @@
+# SSL connection (API-SSL)
+
+How to talk to the router over the **encrypted** binary API: what RouterOS needs configured, and how
+tik4net decides whether to trust the certificate it is shown. Read it before pointing `ApiSsl` at a router
+with a self-signed certificate — which is what a RouterOS device normally has.
+
 API-SSL (`TikConnectionType.ApiSsl`) is the binary MikroTik API over TLS. By default, since 4.0, the
 certificate chain **is** validated against the OS trust store — a self-signed certificate (which is what
 a RouterOS device normally presents) is rejected unless you opt out. Set `AllowInvalidCertificate = true`
@@ -37,11 +43,18 @@ You can create a self-signed certificate directly on the router (see below) or u
 Use `TikConnectionType.ApiSsl` — everything else is identical to a plain API connection.
 
 ```cs
-using (var connection = ConnectionFactory.OpenConnection(TikConnectionType.ApiSsl, host, user, pass))
+using tik4net;
+using tik4net.Api;
+
+var setup = new TikConnectionSetup(host, user, pass);
+using (var connection = setup.Create(TikConnectionType.ApiSsl))
 {
     // do something useful
 }
 ```
+
+That works when the router's certificate is trusted by the OS. For the usual self-signed one, say so —
+see [Certificate validation](#certificate-validation) just below.
 
 ## Certificate validation
 
@@ -89,3 +102,9 @@ added explicitly to keep talking to a router with a self-signed certificate — 
 * A certificate **must** be assigned to the api-ssl service on MikroTik — anonymous DH mode is not supported by .NET
 * Since 4.0, the certificate chain **is** verified by tik4net by default — see [Certificate validation](#certificate-validation) to opt out or to pin instead
 * tik4net uses `SslProtocols.None`, which lets the OS negotiate the best available TLS version (TLS 1.2 or 1.3); TLS 1.0 is not used
+
+## See also
+
+* [Connection types and capabilities](Connection-types-and-capabilities) — `ApiSsl` alongside the other transports
+* [REST connection](REST-connection) — `RestSsl` shares these two certificate options
+* [WinBox CLI connection](WinBox-CLI-connection) — encryption with **no certificate to manage** (EC-SRP5 + AES)
