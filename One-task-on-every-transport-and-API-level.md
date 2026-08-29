@@ -69,6 +69,23 @@ password you are sure of, check the policy before checking the password.
 
 _raw request words in, raw sentences out_
 
+> ⚠️ **These eleven tabs do not all match today's library, and are being rewritten.** Two things about
+> this level do not carry across transports, and the tabs below have not yet been brought in line:
+>
+> * **The language is the transport's own, not translated.** The API sentence words used in every tab
+>   (`"?comment=…"`, `"=.id=…"`) belong to `Api` / `ApiSsl`. The five CLI transports take a **RouterOS CLI
+>   line** instead — `":put [/interface print as-value where comment=\"…\"]"`.
+> * **Four transports have no writable command language at all.** `Rest` / `RestSsl` and
+>   `WinboxNative` / `WinboxNativeMac` do not declare
+>   [`RawCommand`](Connection-types-and-capabilities#capabilities); `CallCommandSync` is not on those
+>   connection types and the level is unavailable there. Use the two levels below on those transports.
+>
+> `CallCommandSync` also lives on `ITikRawSentenceConnection`, not on a plain `ITikConnection`, so ask a
+> per-transport factory for the connection (`setup.CreateApiConnection()`). See
+> [Low-level API](Low-level-API#the-low-level-api-is-written-in-the-transports-own-language) for the rules
+> this level actually follows. The **[ADO.NET-like](#adonet-like-api)** and
+> **[O/R mapper](#high-level-or-mapper)** sections below are portable and unaffected.
+
 One complete, copy-and-run program per transport — pick your tab:
 
 <details>
