@@ -4,9 +4,10 @@ tik4net talks to a RouterOS device through one of several **transports**, all hi
 [`ITikConnection`](ADO.NET-like-API) interface. You pick the transport when you open the connection:
 
 ```cs
-using (ITikConnection connection = ConnectionFactory.CreateConnection(TikConnectionType.Api))
+var setup = new TikConnectionSetup(HOST, USER, PASS);
+
+using (ITikConnection connection = setup.Create(TikConnectionType.Api))
 {
-    connection.Open(HOST, USER, PASS);
     // ... same API regardless of the transport ...
 }
 ```
@@ -17,26 +18,33 @@ that the active transport does not declare throws
 [`TikConnectionCapabilityNotSupportedException`](#checking-capabilities-at-runtime) instead of silently
 misbehaving.
 
-> `Api` / `ApiSsl` are fully stable. Every other transport below ships in [`v4.0.0-alpha`](https://github.com/danikf/tik4net/releases/tag/v4.0.0-alpha) — tested and functional, but the API may still change before the final 4.0 release.
+> ⚠️ **Alpha** — ships in [`v4.0.0-alpha`](https://github.com/danikf/tik4net/releases/tag/v4.0.0-alpha): tested and functional, but the API may still change before the final 4.0 release. `Api` / `ApiSsl` are fully stable and predate 4.0.
 
 ## Connection types
 
-| `TikConnectionType` | Transport | Port | Status | Notes |
-|---|---|---|---|---|
-| [`Api`](How-to-use-tik4net-library) / [`ApiSsl`](SSL-connection) | Binary MikroTik API protocol | 8728 / 8729 | Stable | Reference transport. Full feature set (tagged async, streaming, raw sentences, Safe Mode). |
-| [`Rest`](REST-connection) / `RestSsl` | HTTP REST API (RouterOS 7.1+) | 80 / 443 | 🆕 4.0.0-alpha | Stateless request/reply. CRUD, polled `Listen`, and the only transport so far with a native `Execute*Async` surface and real in-flight cancellation; no server push, no session-bound Safe Mode. |
-| [`Telnet`](Telnet-connection) | Plain-text CLI over TCP | 23 | 🆕 4.0.0-alpha | CLI family. |
-| [`Ssh`](SSH-connection) | Encrypted CLI over an SSH shell | 22 | 🆕 4.0.0-alpha | CLI family. Separate `tik4net.ssh` package. |
-| [`MacTelnet`](MAC-Telnet-connection) | Layer-2 CLI over UDP | 20561 | 🆕 4.0.0-alpha | CLI family. No IP route needed (EC-SRP5 auth). |
-| [`WinboxCli`](WinBox-CLI-connection) | Encrypted CLI over the WinBox channel | 8291 | 🆕 4.0.0-alpha | CLI family. EC-SRP5 + AES, no certificates. |
-| [`WinboxCliMac`](WinBox-CLI-MAC-connection) | Encrypted WinBox CLI over the MAC layer | 20561 | 🆕 4.0.0-alpha | CLI family. No IP route needed. |
-| [`WinboxNative`](WinBox-Native-connection) | Structured CRUD via native WinBox M2 calls | 8291 | 🆕 4.0.0-alpha ⚠️ | No terminal; EC-SRP5 + AES. |
-| [`WinboxNativeMac`](WinBox-Native-MAC-connection) | Native WinBox M2 CRUD over the MAC layer | 20561 | 🆕 4.0.0-alpha ⚠️ | No IP route needed. |
+| `TikConnectionType` | Transport | Port | Notes |
+|---|---|---|---|
+| [`Api`](How-to-use-tik4net-library) / [`ApiSsl`](SSL-connection) | Binary MikroTik API protocol | 8728 / 8729 | Reference transport. The only one with the full feature set (tagged concurrency, streaming, raw sentences, Safe Mode). |
+| [`Rest`](REST-connection) / `RestSsl` | HTTP REST API (RouterOS 7.1+) | 80 / 443 | Stateless request/reply. CRUD, polled `Listen`, real in-flight cancellation; no server push, no streaming, no session-bound Safe Mode, and the router buffers the whole response. |
+| [`Telnet`](Telnet-connection) | Plain-text CLI over TCP | 23 | CLI family. |
+| [`Ssh`](SSH-connection) | Encrypted CLI over an SSH shell | 22 | CLI family. Separate `tik4net.ssh` package. |
+| [`MacTelnet`](MAC-Telnet-connection) | Layer-2 CLI over UDP | 20561 | CLI family. No IP route needed (EC-SRP5 auth). |
+| [`WinboxCli`](WinBox-CLI-connection) | Encrypted CLI over the WinBox channel | 8291 | CLI family. EC-SRP5 + AES, no certificates. |
+| [`WinboxCliMac`](WinBox-CLI-MAC-connection) | Encrypted WinBox CLI over the MAC layer | 20561 | CLI family. No IP route needed. |
+| [`WinboxNative`](WinBox-Native-connection) ⚠️ | Structured CRUD via native WinBox M2 calls | 8291 | No terminal; EC-SRP5 + AES. **Experimental** — see below. |
+| [`WinboxNativeMac`](WinBox-Native-MAC-connection) ⚠️ | Native WinBox M2 CRUD over the MAC layer | 20561 | No IP route needed. **Experimental** — see below. |
 
 The CLI family (`Telnet` / `Ssh` / `MacTelnet` / `WinboxCli` / `WinboxCliMac`) drives the router's textual
 command shell. `WinboxNative` issues structured WinBox M2 calls instead of a terminal. Both emulate live
 change notifications (Listen) by polling + diffing, so they report `Listen` even though only the binary API
 gets it natively.
+
+⚠️ The two **native WinBox** transports are **experimental**, and for one specific reason: M2 addresses
+every field by number, and the RouterOS-name ↔ WinBox-key mapping is reconstructed from the router's own
+`.jg` catalog rather than being a published contract. Common tables work; an exotic table or verb may need
+a session mapping. For production work over the WinBox channel prefer
+[`WinboxCli`](WinBox-CLI-connection) / [`WinboxCliMac`](WinBox-CLI-MAC-connection), which drive the
+router's own CLI and need no mapping at all — they are interchangeable at the `ITikConnection` level.
 
 > **How does the same `ExecuteList` / `Save` call work over a terminal or M2 instead of the binary API?**
 > See [Command translation on non-API transports](Command-translation-on-non-API-transports) — what gets
@@ -186,16 +194,6 @@ shared between requests, nothing that follows can be desynchronized. **What it d
 router** — RouterOS runs the command to the end and its REST session stays busy meanwhile, so cancelling a long
 monitor frees the caller, not the box. See [REST connection](REST-connection#task-based-commands-executeasync).
 
-⁵ The binary API is the only transport where cancelling is the **protocol's own operation** rather than an
-abandon one hopes is safe. `ExecuteListAsync` and friends run over a single reader that dispatches each
-sentence to the tag that asked for it, so an async command holds no thread; a cancelled token makes the client
-send `/cancel tag=N`, the router answers the cancelled command with `!trap interrupted` + `!done`, both are
-consumed, and the very same connection answers the next command normally. Async commands are therefore always
-tagged, whatever `SendTagWithSyncCommand` says — an untagged command has no name for `/cancel` to address.
-Note what is cancelled: the router stops the command, unlike REST (footnote ³), where only the caller is freed.
-
-⁶ **Native syntax, sent unchanged.** On a terminal transport the raw levels take RouterOS CLI text and put that exact line on the wire — no path rewriting, no `where` building, no `proplist`. `CallCommandSync` joins several rows with a space, so `CallCommandSync(":put [/interface print", "as-value]")` and the one-piece spelling are the same command; `CreateRawCommand` takes the line whole and offers `wrapAsValue` to add the `:put [ … as-value]` for you. Remember that RouterOS prints nothing for a bare `print as-value` typed at a terminal, so a read has to be wrapped one way or the other if you want records back; output without record structure comes back as the `ret` word of a single `!done` rather than being guessed at. A router error in the output raises `TikCommandTrapException` on both levels instead of being returned as a value.
-
 ⁴ The CLI family awaits its terminal socket, so `Execute*Async` is real there — but `CancelInFlight` is a
 **permanent** ❌, not a backlog entry. A RouterOS terminal answers with an unframed byte stream: no sentence
 boundary, no request id, nothing to skip to. A read abandoned mid-command would leave output that the *next*
@@ -216,6 +214,16 @@ using var conn = setup.CreateTelnetConnection();
 
 `AbandonAndClose` cuts the read **and closes the connection** — it cannot be reused afterwards, which is the
 point: a close is honest, a silent desynchronization is not.
+
+⁵ The binary API is the only transport where cancelling is the **protocol's own operation** rather than an
+abandon one hopes is safe. `ExecuteListAsync` and friends run over a single reader that dispatches each
+sentence to the tag that asked for it, so an async command holds no thread; a cancelled token makes the client
+send `/cancel tag=N`, the router answers the cancelled command with `!trap interrupted` + `!done`, both are
+consumed, and the very same connection answers the next command normally. Async commands are therefore always
+tagged, whatever `SendTagWithSyncCommand` says — an untagged command has no name for `/cancel` to address.
+Note what is cancelled: the router stops the command, unlike REST (footnote ³), where only the caller is freed.
+
+⁶ **Native syntax, sent unchanged.** On a terminal transport the raw levels take RouterOS CLI text and put that exact line on the wire — no path rewriting, no `where` building, no `proplist`. `CallCommandSync` joins several rows with a space, so `CallCommandSync(":put [/interface print", "as-value]")` and the one-piece spelling are the same command; `CreateRawCommand` takes the line whole and offers `wrapAsValue` to add the `:put [ … as-value]` for you. Remember that RouterOS prints nothing for a bare `print as-value` typed at a terminal, so a read has to be wrapped one way or the other if you want records back; output without record structure comes back as the `ret` word of a single `!done` rather than being guessed at. A router error in the output raises `TikCommandTrapException` on both levels instead of being returned as a value.
 
 > **Need streaming monitors, tagged async or raw sentences? Use `Api` / `ApiSsl`.** It is the only transport
 > that supports the full set.
@@ -312,26 +320,24 @@ if (connection.Supports(TikConnectionCapability.Streaming))
 }
 ```
 
-Or guard an entry point and let it throw `TikConnectionCapabilityNotSupportedException` (a
-`TikConnectionException`) when unsupported:
+Or guard your own entry point and let it throw `TikConnectionCapabilityNotSupportedException` (a
+`TikConnectionException`, carrying the missing flag in `ex.Capability`) when the transport cannot do what
+follows:
 
 ```cs
 connection.Require(TikConnectionCapability.SafeMode, "lockout-protected change");
-connection.SafeModeTake();
 ```
 
-Invoking an unsupported feature directly throws the same exception:
+Two features are additionally split off into their own interfaces, so on those the mistake is caught by
+the **compiler** rather than at runtime: Safe Mode lives on `ITikSafeModeConnection` and the raw levels on
+`ITikRawSentenceConnection`. A `Rest` connection is not an `ITikSafeModeConnection` at all, so
+`restConnection.SafeModeTake()` does not compile — see [Safe Mode](Safe-Mode) for the two ways to reach
+the verbs.
 
 ```cs
-try
-{
-    // Rest does not support Safe Mode
-    restConnection.SafeModeTake();
-}
-catch (TikConnectionCapabilityNotSupportedException ex)
-{
-    // ex.Capability == TikConnectionCapability.SafeMode
-}
+using var conn = setup.Create(transportFromConfig);
+if (conn is ITikSafeModeConnection safe)
+    safe.SafeModeTake();
 ```
 
 > **Fail-closed:** a connection that does not implement `ITikConnectionCapabilities` is treated as supporting
