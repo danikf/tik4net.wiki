@@ -1,4 +1,10 @@
-Data entities are normal classes with properties. Each class corresponds to some entity on the MikroTik router, and each property corresponds to some field of an item on the MikroTik router. 
+# Data entities
+
+The classes the [O/R mapper](High-level-API-with-O-R-mapper) hands you: one class per RouterOS menu, one
+property per field. This page explains what an entity is and how it is wired to the router; to write your
+own, see [custom entities](High-level-API-custom-entities).
+
+Data entities are normal classes with properties. Each class corresponds to an entity on the MikroTik router, and each property corresponds to a field of an item on the MikroTik router. 
 
 For example:
 API: **/interface**
@@ -16,7 +22,7 @@ public class Interface
 {
   public string? Id { get; private set; }
   public string? Name { get; set; }
-  public string? Type { get; set; }
+  public string? Type { get; private set; }     // the router refuses /interface set type=…
   public string? Mtu { get; set; }
 }
 ```
