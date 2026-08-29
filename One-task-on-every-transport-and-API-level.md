@@ -97,7 +97,7 @@ method is simply present: `setup.CreateApiConnection()` returns `ITikApiConnecti
 Seven complete, copy-and-run programs and four tabs explaining why there is nothing to run — pick your tab:
 
 <details>
-<summary><b>Api &mdash; binary API, TCP 8728</b></summary>
+<summary><b>Api — binary API, TCP 8728</b></summary>
 
 ```cs
 // ==========================================================================
@@ -199,7 +199,7 @@ Transport reference: [Api](How-to-use-tik4net-library).
 </details>
 
 <details>
-<summary><b>ApiSsl &mdash; binary API over TLS, TCP 8729</b></summary>
+<summary><b>ApiSsl — binary API over TLS, TCP 8729</b></summary>
 
 ```cs
 // ==========================================================================
@@ -307,7 +307,7 @@ Transport reference: [ApiSsl](SSL-connection).
 </details>
 
 <details>
-<summary><b>Rest &mdash; HTTP REST API, TCP 80 &nbsp;&middot;&nbsp; <i>this level does not exist here</i></b></summary>
+<summary><b>Rest — HTTP REST API, TCP 80 (RouterOS 7.1+) · <i>this level does not exist here</i></b></summary>
 
 **There is no low-level program for REST, because REST has no command language to write one in.**
 
@@ -338,7 +338,7 @@ Transport reference: [Rest](REST-connection).
 </details>
 
 <details>
-<summary><b>RestSsl &mdash; HTTP REST API over TLS, TCP 443 &nbsp;&middot;&nbsp; <i>this level does not exist here</i></b></summary>
+<summary><b>RestSsl — HTTP REST API over TLS, TCP 443 · <i>this level does not exist here</i></b></summary>
 
 **Same as `Rest`: no command language, so no low-level program.** TLS changes how the request
 travels, not what it is — an HTTP method, a path and a JSON body, with nothing for a caller to write
@@ -364,7 +364,7 @@ Transport reference: [RestSsl](REST-connection).
 </details>
 
 <details>
-<summary><b>Telnet &mdash; plain-text CLI, TCP 23</b></summary>
+<summary><b>Telnet — plain-text CLI, TCP 23</b></summary>
 
 ```cs
 // ==========================================================================
@@ -479,7 +479,7 @@ Transport reference: [Telnet](Telnet-connection).
 </details>
 
 <details>
-<summary><b>Ssh &mdash; CLI over an SSH shell, TCP 22</b></summary>
+<summary><b>Ssh — CLI over an SSH shell, TCP 22</b></summary>
 
 ```cs
 // ==========================================================================
@@ -595,7 +595,7 @@ Transport reference: [Ssh](SSH-connection).
 </details>
 
 <details>
-<summary><b>MacTelnet &mdash; CLI over the MAC layer, UDP 20561</b></summary>
+<summary><b>MacTelnet — CLI over the MAC layer, UDP 20561</b></summary>
 
 ```cs
 // ==========================================================================
@@ -723,7 +723,7 @@ Transport reference: [MacTelnet](MAC-Telnet-connection).
 </details>
 
 <details>
-<summary><b>WinboxCli &mdash; encrypted CLI over the WinBox channel, TCP 8291</b></summary>
+<summary><b>WinboxCli — encrypted CLI over the WinBox channel, TCP 8291</b></summary>
 
 ```cs
 // ==========================================================================
@@ -837,7 +837,7 @@ Transport reference: [WinboxCli](WinBox-CLI-connection).
 </details>
 
 <details>
-<summary><b>WinboxCliMac &mdash; encrypted WinBox CLI over the MAC layer, UDP 20561</b></summary>
+<summary><b>WinboxCliMac — encrypted WinBox CLI over the MAC layer, UDP 20561</b></summary>
 
 ```cs
 // ==========================================================================
@@ -957,7 +957,7 @@ Transport reference: [WinboxCliMac](WinBox-CLI-MAC-connection).
 </details>
 
 <details>
-<summary><b>WinboxNative &mdash; structured WinBox M2, TCP 8291 &nbsp;&middot;&nbsp; <i>this level does not exist here</i></b></summary>
+<summary><b>WinboxNative — structured WinBox M2, TCP 8291 · <i>this level does not exist here</i></b></summary>
 
 **There is no low-level program for native WinBox, because there is no text to send.** This
 transport speaks the same structured M2 messages the WinBox GUI does: a numeric handler, a command number
@@ -988,7 +988,7 @@ Transport reference: [WinboxNative](WinBox-Native-connection).
 </details>
 
 <details>
-<summary><b>WinboxNativeMac &mdash; structured WinBox M2 over the MAC layer, UDP 20561 &nbsp;&middot;&nbsp; <i>this level does not exist here</i></b></summary>
+<summary><b>WinboxNativeMac — structured WinBox M2 over the MAC layer, UDP 20561 · <i>this level does not exist here</i></b></summary>
 
 **Same as `WinboxNative`: structured M2, so nothing to write raw.** The MAC layer only changes
 how the M2 message is carried; the message is still numeric handlers and field keys, and no
