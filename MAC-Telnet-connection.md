@@ -76,6 +76,20 @@ var setup = new TikConnectionSetup(
 using (var conn = setup.CreateMacTelnetConnection()) { /* ... */ }
 ```
 
+## The type you get: `ITikMacCliConnection`
+
+`setup.CreateMacTelnetConnection()` returns **`ITikMacCliConnection`**, one of the [typed connection interfaces](Connection-types-and-capabilities#the-typed-connection-interfaces--ask-the-compiler-first) — so what
+this transport can do is answered by the compiler rather than by a runtime check.
+
+```cs
+using tik4net;
+using tik4net.MacTelnet;
+
+using ITikMacCliConnection connection = new TikConnectionSetup(HOST, USER, PASS).setup.CreateMacTelnetConnection();
+```
+
+It is composed of `ITikCliConnection` plus `ITikMacLayerConnection`. Everything the CLI family has, plus `RouterMac` — which is the whole point: these reach a router with no IP route, or no IP address at all.
+
 ## Basic usage
 
 ```cs

@@ -18,8 +18,11 @@ without leaving the model: raw sentences in [the transport's own language](Low-l
 [typed O/R mapper](High-level-API-with-O-R-mapper) over **[169 RouterOS menus](Entity-reference)**. Even at the
 lowest level the library still does the dirty work — response parsing, terminal and paging behaviour,
 quoting, both API login handshakes, tagging replies back to their caller, uniform error semantics — and
-where a transport genuinely cannot do something it
-[says so](Connection-types-and-capabilities#capabilities) rather than misbehaving quietly. Around that:
+what a transport can do is answered by
+**[its own typed interface](Connection-types-and-capabilities#the-typed-connection-interfaces--ask-the-compiler-first)** — a `Rest`
+connection has no `SafeModeTake` to call, so the mistake is a compile error rather than a runtime one,
+with [capability flags](Connection-types-and-capabilities#capabilities) for what depends on the router
+itself. Around that:
 [change tracking](Change-tracking), [Safe Mode](Safe-Mode),
 [streaming and async monitors](High-level-API-advanced#asynchronous-loading),
 [unit tests without a router](Unit-testing-without-a-router), [MNDP discovery](MNDP) and an
@@ -156,7 +159,7 @@ using (ITikConnection connection = setup.Create(TikConnectionType.Api))
 * Easy to [use](How-to-use-tik4net-library) — a few lines of code
 * [R/W access](High-level-API-CRUD) and [reading data](High-level-API-reading-data)
 * Support for [parallel async commands](High-level-API-advanced#asynchronous-loading) (like torch)
-* **`ITikConnection`** as the single unified entry point to the router
+* **`ITikConnection`** as the single unified entry point to the router — plus a **[typed interface per transport](Connection-types-and-capabilities#the-typed-connection-interfaces--ask-the-compiler-first)** (`ITikApiConnection`, `ITikCliConnection`, `ITikRestConnection`, …), so a transport's limits are compile errors rather than surprises
 * [Low-level API](Low-level-API) like other simple MikroTik API libraries
 * [ADO.NET-like](ADO.NET-like-API) strongly-typed API (connection, commands, parameters)
 * [High-level O/R-mapper-like API](High-level-API-with-O-R-mapper)

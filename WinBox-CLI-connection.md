@@ -25,6 +25,20 @@ None beyond the default — the `winbox` service is enabled on stock RouterOS. V
 
 The `winbox` row should be enabled (default port 8291).
 
+## The type you get: `ITikCliConnection`
+
+`setup.CreateWinboxCliConnection()` returns **`ITikCliConnection`**, one of the [typed connection interfaces](Connection-types-and-capabilities#the-typed-connection-interfaces--ask-the-compiler-first) — so what
+this transport can do is answered by the compiler rather than by a runtime check.
+
+```cs
+using tik4net;
+using tik4net.WinboxCli;
+
+using ITikCliConnection connection = new TikConnectionSetup(HOST, USER, PASS).setup.CreateWinboxCliConnection();
+```
+
+It is composed of `ITikConnection`, `ITikConnectionCapabilities`, `ITikRawSentenceConnection`, `ITikSafeModeConnection`, `ITikCancellationModeConnection` and `ITikCliCompletion`. The same type as Telnet and SSH — one CLI family, differing only in carrier.
+
 ## Basic usage
 
 ```cs

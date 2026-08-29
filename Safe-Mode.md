@@ -31,6 +31,11 @@ if (any is ITikSafeModeConnection safe)
     safe.SafeModeTake();
 ```
 
+`ITikApiConnection`, `ITikCliConnection` and the other
+[typed connection interfaces](Connection-types-and-capabilities#the-typed-connection-interfaces--ask-the-compiler-first)
+include `ITikSafeModeConnection` wherever the transport has safe mode, which is why the first form above
+needs no cast.
+
 There is deliberately **no** `connection.SafeModeTake()` shim on a plain `ITikConnection`: a call that
 compiled everywhere and worked in most places is the shape worth avoiding. A REST connection is not an
 `ITikSafeModeConnection` at all, so the mistake is a compile error rather than a runtime one;

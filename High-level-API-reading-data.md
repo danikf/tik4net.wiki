@@ -5,7 +5,8 @@ filtered list, a bounded read, or a live callback stream. Start with `LoadAll` /
 here when you need one of the others.
 
 All data-read methods are extension methods on **ITikConnection** and **ITikCommand**, and each returns
-data entities. For details about entities see [High-level API entities](High-level-API-entities).
+data entities. Which menus have one is in the **[entity reference](Entity-reference)**; for how the
+mapping works see [High-level API entities](High-level-API-entities).
 
 
 * connection.**LoadAll<TEntity>**: Loads all entity list without filtering.

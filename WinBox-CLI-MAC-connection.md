@@ -59,6 +59,20 @@ var setup = new TikConnectionSetup(
 
 See [MAC-Telnet connection](MAC-Telnet-connection) for the same options on the other MAC transport.
 
+## The type you get: `ITikMacCliConnection`
+
+`setup.CreateWinboxCliMacConnection()` returns **`ITikMacCliConnection`**, one of the [typed connection interfaces](Connection-types-and-capabilities#the-typed-connection-interfaces--ask-the-compiler-first) — so what
+this transport can do is answered by the compiler rather than by a runtime check.
+
+```cs
+using tik4net;
+using tik4net.WinboxCliMac;
+
+using ITikMacCliConnection connection = new TikConnectionSetup(HOST, USER, PASS).setup.CreateWinboxCliMacConnection();
+```
+
+It is composed of `ITikCliConnection` plus `ITikMacLayerConnection`. Everything the CLI family has, plus `RouterMac` for reaching a router with no IP address.
+
 ## Basic usage
 
 ```cs

@@ -34,6 +34,20 @@ Enable the `www` (HTTP) or `www-ssl` (HTTPS) service:
 For `RestSsl`, see [SSL connection](SSL-connection#mikrotik-setup) for creating a self-signed certificate on
 the router (the same certificate plumbing applies to `www-ssl`).
 
+## The type you get: `ITikRestConnection`
+
+`setup.CreateRestConnection()` returns **`ITikRestConnection`**, one of the [typed connection interfaces](Connection-types-and-capabilities#the-typed-connection-interfaces--ask-the-compiler-first) — so what
+this transport can do is answered by the compiler rather than by a runtime check.
+
+```cs
+using tik4net;
+using tik4net.Rest;
+
+using ITikRestConnection connection = new TikConnectionSetup(HOST, USER, PASS).setup.CreateRestConnection();
+```
+
+It is composed of `ITikConnection`, `ITikConnectionCapabilities` and `ITikTlsConnection`. **The thinness is the information:** REST is stateless, so there is no session to bind Safe Mode to, and it has a request shape rather than a command language — so `ITikSafeModeConnection` and `ITikRawSentenceConnection` are absent here rather than present and throwing.
+
 ## Basic usage
 
 ```cs

@@ -20,6 +20,23 @@ var setup = new TikConnectionSetup(HOST, USER, PASS) { ConnectTimeout = TimeSpan
 ITikConnection connection = setup.Create(TikConnectionType.Api);
 ```
 
+**When you know the transport at compile time, ask for its own type instead.** Each transport family has
+a [typed interface](Connection-types-and-capabilities#the-typed-connection-interfaces--ask-the-compiler-first) — `ITikApiConnection`,
+`ITikCliConnection`, `ITikRestConnection` and so on — returned by that transport's factory, so what it
+can do is answered by the compiler rather than by a runtime capability check:
+
+```cs
+using tik4net;
+using tik4net.Api;
+// ...
+using ITikApiConnection connection = setup.CreateApiConnection();
+connection.SafeModeTake();          // a member here; on a Rest connection it would not compile
+```
+
+`setup.Create(type)` stays the right call when the transport comes from configuration — there is no
+static type to hand back — and then [`Supports`](Connection-types-and-capabilities#checking-capabilities-at-runtime)
+or a pattern match is how you ask.
+
 **`ConnectionFactory`** is the shorter spelling when no option needs stating — but it has nowhere to put
 one, so anything beyond the defaults has to be set on the concrete connection afterwards:
 ```cs

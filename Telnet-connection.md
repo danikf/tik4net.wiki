@@ -21,6 +21,20 @@ Enable the Telnet service on the router (disabled by default on recent RouterOS)
 /ip/service set telnet disabled=no
 ```
 
+## The type you get: `ITikCliConnection`
+
+`setup.CreateTelnetConnection()` returns **`ITikCliConnection`**, one of the [typed connection interfaces](Connection-types-and-capabilities#the-typed-connection-interfaces--ask-the-compiler-first) — so what
+this transport can do is answered by the compiler rather than by a runtime check.
+
+```cs
+using tik4net;
+using tik4net.Telnet;
+
+using ITikCliConnection connection = new TikConnectionSetup(HOST, USER, PASS).setup.CreateTelnetConnection();
+```
+
+It is composed of `ITikConnection`, `ITikConnectionCapabilities`, `ITikRawSentenceConnection`, `ITikSafeModeConnection`, `ITikCancellationModeConnection` and `ITikCliCompletion`. The last two are what a terminal has and the other transports do not: the router's own Tab-completion (`CompleteCli`), and a say in what a mid-command cancel costs.
+
 ## Basic usage
 
 ```cs

@@ -66,6 +66,20 @@ var setup = new TikConnectionSetup(
 
 See [MAC-Telnet connection](MAC-Telnet-connection) for the same options on the other MAC transport.
 
+## The type you get: `ITikWinboxNativeMacConnection`
+
+`setup.CreateWinboxNativeMacConnection()` returns **`ITikWinboxNativeMacConnection`**, one of the [typed connection interfaces](Connection-types-and-capabilities#the-typed-connection-interfaces--ask-the-compiler-first) — so what
+this transport can do is answered by the compiler rather than by a runtime check.
+
+```cs
+using tik4net;
+using tik4net.WinboxNativeMac;
+
+using ITikWinboxNativeMacConnection connection = new TikConnectionSetup(HOST, USER, PASS).setup.CreateWinboxNativeMacConnection();
+```
+
+It is composed of `ITikWinboxNativeConnection` plus `ITikMacLayerConnection`. There is no `ITikRawSentenceConnection` and no `ITikCliCompletion`: native M2 has numeric handler/field keys, not a command language, so the raw level does not exist here.
+
 ## Basic usage
 
 ```cs

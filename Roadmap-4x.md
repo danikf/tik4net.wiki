@@ -15,7 +15,7 @@ listed here (see [History](History) for the full release notes):
 * [WinBox CLI](WinBox-CLI-connection) and [WinBox CLI over MAC](WinBox-CLI-MAC-connection) — encrypted terminal CLI
 * [WinBox Native M2](WinBox-Native-connection) and [over MAC](WinBox-Native-MAC-connection) — structured CRUD, no terminal ⚠️ *alpha-preview*
 * [Raw command pass-through](Command-translation-on-non-API-transports#raw-command-pass-through-createrawcommand) — `conn.CreateRawCommand(raw)`
-* [WinBox Native addressing by GUI names](Command-translation-on-non-API-transports#winbox-native-addressing-by-gui-names) — opt-in `UseGuiNames`
+* [WinBox Native addressing by GUI names](Command-translation-on-non-API-transports#addressing-winbox-native-by-gui-names) — opt-in `UseGuiNames`
 * Connection [capability model](Connection-types-and-capabilities) — `Supports` / `Require`, fail-closed
 * [MCP server](MCP-server) — run any command over any transport from an AI assistant
 

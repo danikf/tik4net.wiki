@@ -28,6 +28,20 @@ Enable the SSH service on the router (enabled by default on most installs):
 /ip/service set ssh disabled=no
 ```
 
+## The type you get: `ITikCliConnection`
+
+`setup.CreateSshConnection()` returns **`ITikCliConnection`**, one of the [typed connection interfaces](Connection-types-and-capabilities#the-typed-connection-interfaces--ask-the-compiler-first) — so what
+this transport can do is answered by the compiler rather than by a runtime check.
+
+```cs
+using tik4net;
+using tik4net.Ssh;
+
+using ITikCliConnection connection = new TikConnectionSetup(HOST, USER, PASS).setup.CreateSshConnection();
+```
+
+It is composed of `ITikConnection`, `ITikConnectionCapabilities`, `ITikRawSentenceConnection`, `ITikSafeModeConnection`, `ITikCancellationModeConnection` and `ITikCliCompletion`. The same type as Telnet and the WinBox CLI — they are one CLI family, differing only in carrier.
+
 ## Basic usage
 
 ```cs

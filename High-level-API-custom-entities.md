@@ -4,6 +4,10 @@ How to write your own `[TikEntity]` class: the attributes, the property types th
 the conventions the built-in entities follow. Read it when the ready-made entities do not cover the menu
 you need — or when they do, but you want a smaller one.
 
+> **Check [Entity reference](Entity-reference) first** — 169 RouterOS menus already have an entity, and
+> writing a second one for a menu that is covered is work nobody needs. This page is for the menus that
+> are not there, and for the case where the ready-made entity is bigger than you want.
+
 Sometimes you want to use a custom entity instead of a prepared one. The typical reasons are:
 * Original entity is large - you want to use just subset of fields.
 * There is not provided entity in core library (finaly you can share your entity with others :-) )
@@ -97,6 +101,11 @@ the caller should never see: the router writes the same duration two different w
 transport asked.
 
 ### Regular types
+
+> The four `Tik*` value types below have their own page — **[Entity value types](Entity-value-types)** —
+> with what each one is for and which RouterOS spelling it corresponds to on which transport. What
+> follows is the authoring view: which type to declare for which kind of field.
+
 * **string**
 * **int**, **long**, **byte**
 * **uint**, **ulong** — for counters that overflow the signed types (RouterOS byte counters do)

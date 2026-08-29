@@ -38,6 +38,25 @@ You can create a self-signed certificate directly on the router (see below) or u
 /ip service set api-ssl disabled=no certificate=api-ssl-server
 ```
 
+## The type you get: `ITikApiConnection`
+
+`setup.CreateApiSslConnection()` returns **`ITikApiConnection`** — the same type as a plain `Api`
+connection, and one of the [typed connection interfaces](Connection-types-and-capabilities#the-typed-connection-interfaces--ask-the-compiler-first), so what the transport can do is answered by the compiler.
+
+```cs
+using tik4net;
+using tik4net.Api;
+
+using ITikApiConnection connection =
+    new TikConnectionSetup(host, user, pass).CreateApiSslConnection();
+```
+
+It is composed of `ITikConnection`, `ITikConnectionCapabilities`, `ITikRawSentenceConnection`,
+`ITikSafeModeConnection`, `ITikTaggedConnection` and `ITikTlsConnection` — the widest of the transport
+types, because the binary API is the only one that can do everything. `ITikTlsConnection` is where
+`AllowInvalidCertificate` and the rest of the certificate policy live, which is what makes it the
+relevant facet on this page.
+
 ## Code example
 
 Use `TikConnectionType.ApiSsl` — everything else is identical to a plain API connection.

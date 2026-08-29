@@ -137,6 +137,63 @@ on `ConnectionFactory` to state a timeout, a certificate policy or a router MAC,
 (`tik4net.unittests/Connection/TikConnectionSetupOptionMatrixTests.cs`) checks that every option in the
 table above reaches every transport listed for it.
 
+## The typed connection interfaces — ask the compiler first
+
+**Prefer these to a runtime capability check.** Each transport family has an interface that carries
+exactly what that transport can do, and the transport's own factory returns it — so Safe Mode, tagging,
+TLS, Tab-completion and the raw dialect are plain members: IntelliSense lists them, and a transport that
+lacks one **does not compile** rather than throwing at run time.
+
+```cs
+using tik4net;
+using tik4net.Telnet;
+
+var setup = new TikConnectionSetup(HOST, USER, PASS);
+using ITikCliConnection cli = setup.CreateTelnetConnection();
+
+cli.SafeModeTake();                 // a member here — no cast, no check
+IReadOnlyList<string> verbs = cli.CompleteCli("/interface ");
+// cli.SendTagWithSyncCommand      // does not exist on a CLI connection, and will not compile
+```
+
+| Interface | Transports | Composed of |
+|---|---|---|
+| `ITikApiConnection` | `Api`, `ApiSsl` | `ITikConnection`, `ITikConnectionCapabilities`, `ITikRawSentenceConnection`, `ITikSafeModeConnection`, `ITikTaggedConnection`, `ITikTlsConnection` |
+| `ITikRestConnection` | `Rest`, `RestSsl` | `ITikConnection`, `ITikConnectionCapabilities`, `ITikTlsConnection` |
+| `ITikCliConnection` | `Telnet`, `Ssh`, `WinboxCli` | `ITikConnection`, `ITikConnectionCapabilities`, `ITikRawSentenceConnection`, `ITikSafeModeConnection`, `ITikCancellationModeConnection`, `ITikCliCompletion` |
+| `ITikMacCliConnection` | `MacTelnet`, `WinboxCliMac` | `ITikCliConnection` + `ITikMacLayerConnection` |
+| `ITikWinboxNativeConnection` | `WinboxNative` | `ITikConnection`, `ITikConnectionCapabilities`, `ITikSafeModeConnection` |
+| `ITikWinboxNativeMacConnection` | `WinboxNativeMac` | `ITikWinboxNativeConnection` + `ITikMacLayerConnection` |
+
+The composition is the documentation. `ITikRestConnection` is the thinnest of them and **its thinness is
+the information**: REST is stateless, so there is no session to bind Safe Mode to, and it has a request
+shape rather than a command language, so neither raw level is offered. Those members are absent rather
+than present-and-throwing.
+
+### The facets
+
+The parts a transport can reasonably lack are their own interfaces, which is what makes the composition
+above meaningful:
+
+| Facet | What it adds |
+|---|---|
+| `ITikRawSentenceConnection` | `CallCommandSync` — the [low level](Low-level-API), in the transport's own language |
+| `ITikSafeModeConnection` | `SafeModeTake` / `Release` / `Unroll` / `Get` — see [Safe Mode](Safe-Mode) |
+| `ITikTaggedConnection` | `SendTagWithSyncCommand` — per-command `.tag`, binary API only |
+| `ITikCliCompletion` | the router's own Tab-completion |
+| `ITikTlsConnection` | `AllowInvalidCertificate` and the rest of the TLS options |
+| `ITikMacLayerConnection` | `RouterMac` — reaching a router with no IP address |
+| `ITikCancellationModeConnection` | `CancellationMode` — what a mid-command cancel costs on a terminal |
+
+### When you still need `Supports`
+
+**The type says what the transport implements; `Supports` says what this router allows.** Those are two
+different questions and the second one does not go away — Safe Mode over native WinBox needs RouterOS
+7.18+, and REST needs 7.1+ before anything works at all. Keep checking `Supports` when the answer depends
+on the box rather than on the transport you chose, and use it — or pattern matching — when the transport
+comes from a config file and there is no static type to hand back. See
+[checking capabilities at runtime](#checking-capabilities-at-runtime).
+
 ## Capabilities
 
 | Flag | Meaning |
@@ -311,6 +368,11 @@ has been given — the numbers above are one lab router's, not a specification.
 
 ## Checking capabilities at runtime
 
+This is the fallback, not the default — when you name the transport in your code, use
+[its typed interface](#the-typed-connection-interfaces--ask-the-compiler-first) instead and let the
+compiler answer. What follows is for the two cases the type cannot cover: a transport chosen at run time,
+and a capability that depends on the router's RouterOS version rather than on the transport.
+
 Test support before using a feature with the `Supports` extension:
 
 ```cs
@@ -328,11 +390,8 @@ follows:
 connection.Require(TikConnectionCapability.SafeMode, "lockout-protected change");
 ```
 
-Two features are additionally split off into their own interfaces, so on those the mistake is caught by
-the **compiler** rather than at runtime: Safe Mode lives on `ITikSafeModeConnection` and the raw levels on
-`ITikRawSentenceConnection`. A `Rest` connection is not an `ITikSafeModeConnection` at all, so
-`restConnection.SafeModeTake()` does not compile — see [Safe Mode](Safe-Mode) for the two ways to reach
-the verbs.
+When the transport comes from configuration, `setup.Create(type)` returns a plain `ITikConnection` — it
+has no static type to hand back — so pattern-match to reach a facet:
 
 ```cs
 using var conn = setup.Create(transportFromConfig);

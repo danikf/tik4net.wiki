@@ -1,7 +1,7 @@
 # High-level API with O/R mapper
 
 The top of tik4net's three API levels, and the recommended one: an internal O/R mapper turns RouterOS
-response rows into strongly typed objects — ready-made ones for a large part of the menu tree, or
+response rows into strongly typed objects — ready-made ones for [169 RouterOS menus](Entity-reference), or
 [your own](High-level-API-custom-entities) — so you read and write `iface.Comment` instead of assembling
 words. It is what you want for almost everything; drop to the [ADO.NET-like API](ADO.NET-like-API) only
 for what has no entity.
@@ -27,11 +27,14 @@ drop a level for one call and come straight back. Don't forget the `using tik4ne
 header, or none of them will appear in IntelliSense.
 
 ## Using High-level API
+* **[Entity reference](Entity-reference)** — which of the 169 RouterOS menus are covered, and what each class is called
 * [Data entities](High-level-API-entities)
 * [Reading data entities](High-level-API-reading-data)
 * [Create, update, delete entities](High-level-API-CRUD)
 * [Async CRUD (`LoadAllAsync` / `SaveAsync` / `DeleteAsync`)](High-level-API-async-CRUD)
 * [Advanced scenarios](High-level-API-advanced)
+* [Entity value types](Entity-value-types) — `TikDuration`, `TikDataRate`, `TikRatePair`, `TikRouterAddress`, and which RouterOS spelling each corresponds to
+* [Entity helpers](Entity-helpers) — ping, traceroute, wake-on-LAN, log writes, monitor snapshots and the other non-CRUD verbs
 * [How to create custom entity](High-level-API-custom-entities)
 * How to [scaffold a custom entity](High-level-API-tools) from a live router
 

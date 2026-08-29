@@ -139,7 +139,7 @@ point after it, because an abandoned read would leave output for the next comman
 
 > Porting 3.x code? The 3.x `CallCommandAsync(rows, tag, callback)` was a different thing — it returned a
 > `System.Threading.Thread`. See
-> [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0#callcommandasync-is-gone).
+> [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0#callcommandasync-means-something-else-now).
 
 Two further entry points, depending on what you want:
 

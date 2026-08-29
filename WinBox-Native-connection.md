@@ -79,6 +79,25 @@ default (~21 s on Windows). It is separate from the per-command `ReceiveTimeout`
 what the established session uses for its reads; lowering `ConnectTimeout` therefore makes a stuck connect
 fail fast without shortening normal command reads.
 
+## The type you get: `ITikWinboxNativeConnection`
+
+`setup.CreateWinboxNativeConnection()` returns **`ITikWinboxNativeConnection`**, one of the [typed connection interfaces](Connection-types-and-capabilities#the-typed-connection-interfaces--ask-the-compiler-first) —
+so what this transport can do is answered by the compiler rather than by a runtime check.
+
+```cs
+using tik4net;
+using tik4net.WinboxNative;
+
+using ITikWinboxNativeConnection connection =
+    new TikConnectionSetup(HOST, USER, PASS).CreateWinboxNativeConnection();
+```
+
+It is composed of `ITikConnection`, `ITikConnectionCapabilities` and `ITikSafeModeConnection`. What is
+**absent** says as much: there is no `ITikRawSentenceConnection` and no `ITikCliCompletion`, because M2
+addresses everything by numeric handler and field keys — a request shape, not a command language a caller
+could write — so the [low level](Low-level-API) does not exist here. Use the
+[ADO.NET-like](ADO.NET-like-API) or [O/R mapper](High-level-API-with-O-R-mapper) level instead.
+
 ## Why a native mode at all?
 
 The CLI transports (Telnet / MAC-Telnet / WinBox CLI) parse `print as-value` text. Native M2 avoids the
