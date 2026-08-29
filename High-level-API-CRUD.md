@@ -37,8 +37,9 @@ rule.Comment = "WAN in";
 connection.Save(rule); // sends: =.id=*1 =comment=WAN in
 ```
 ### SaveListDifferences
-Advanced version of **Save** which works with a whole list of entities. On an **ordered** entity (firewall
-filter/mangle/NAT/raw, bridge filter/NAT) it also applies the list's ORDER to the router. See
+Advanced version of **Save** which works with a whole list of entities. On an **ordered** entity (the
+firewall chains, routing rules, IPsec policies, `/queue/simple` and the other `IsOrdered` menus) it also
+applies the list's ORDER to the router. See
 [advanced scenarios](High-level-API-advanced#saving-list-saving-differences) for details.
 
 ### Delete
