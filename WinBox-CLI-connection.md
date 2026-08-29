@@ -32,7 +32,7 @@ using System.Linq;
 using tik4net;
 
 using (var conn = ConnectionFactory.OpenConnection(
-    TikConnectionType.WinboxCli, "192.168.4.1", "admin", ""))
+    TikConnectionType.WinboxCli, "192.168.88.1", "admin", ""))
 {
     var ifaces = conn.LoadAll<tik4net.Objects.Interface.Interface>().ToList();
     Console.WriteLine($"Found {ifaces.Count} interfaces");
@@ -42,7 +42,7 @@ using (var conn = ConnectionFactory.OpenConnection(
 ## Using `TikConnectionSetup`
 
 ```cs
-var setup = new TikConnectionSetup("192.168.4.1", "admin", "");
+var setup = new TikConnectionSetup("192.168.88.1", "admin", "");
 
 using (var conn = setup.CreateWinboxCliConnection())
 {
@@ -68,7 +68,7 @@ configure beyond `ConnectTimeout`, so `TikConnectionSetup.ConnectTimeout` alread
 `CreateWinboxCliConnection()` does not take a `configure` callback):
 
 ```cs
-var setup = new TikConnectionSetup("192.168.4.1", "admin", "") { ConnectTimeout = TimeSpan.FromSeconds(10) };
+var setup = new TikConnectionSetup("192.168.88.1", "admin", "") { ConnectTimeout = TimeSpan.FromSeconds(10) };
 using (var conn = setup.CreateWinboxCliConnection()) { /* ... */ }
 ```
 
