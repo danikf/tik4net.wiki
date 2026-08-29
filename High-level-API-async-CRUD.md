@@ -75,8 +75,8 @@ wire differs by transport — see
 * **`LoadWithCallback` / `LoadListenWithCallback`** are not part of this family: they are the callback
   monitors described in [reading data](High-level-API-reading-data#loadwithcallback), gated on `Listen`, and
   they hand you a running `ITikCommand` rather than a `Task`. The 3.x names `LoadAsync` /
-  `LoadListenAsync` still work and are `[Obsolete]` — they sit next to this family in IntelliSense while
-  not being awaitable, which is why they were renamed.
+  `LoadListenAsync` are `[Obsolete(error: true)]` in 4.0 and no longer compile: they sat next to this
+  family in IntelliSense while not being awaitable, so a warning would have let the mistake through.
 * **`SaveListDifferences`, `DeleteAll`, `Move`, `MoveToEnd`** stay synchronous. Each is a sequence of the
   primitives above, and an async form of them raises a question about what should happen when the third
   of five writes fails — a design decision, not a mechanical translation.

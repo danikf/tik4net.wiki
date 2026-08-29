@@ -29,27 +29,27 @@ compiler rejects. Get it either from the transport's own factory, which returns 
 `ITikCliConnection`), or by pattern-matching a connection whose transport was chosen at runtime
 (`if (conn is ITikRawSentenceConnection raw)`).
 
-> ### The low-level API is written in the transport's own language
->
-> This level is deliberately **not** transport-portable, and that is what makes it useful: the command you
-> write is sent unchanged, so anything the router understands is reachable — including scripting and menus
-> tik4net has no entity for.
->
-> * **`Api` / `ApiSsl`** — rows are API sentence words, exactly as on this page.
-> * **The CLI family** (`Telnet`, `Ssh`, `MacTelnet`, `WinboxCli`, `WinboxCliMac`) — rows are **RouterOS CLI
->   text**: `connection.CallCommandSync(":put [/interface print as-value]")`. Several rows are joined with a
->   space. Note that RouterOS prints nothing for a bare `print as-value` at a terminal, so wrap a read in
->   `:put [ … ]` yourself; output with no record structure comes back as the `ret` word of one `!done`.
-> * **`Rest` / `RestSsl`, `WinboxNative` / `WinboxNativeMac`** — not available. Neither has a command
->   language a caller could write, so they do not declare `RawCommand`. The two entry points fail
->   differently: `CallCommandSync` is not on `ITikRestConnection` / `ITikWinboxNativeConnection` at all,
->   so writing it is a **compile error**, while `CreateRawCommand` throws
->   `TikConnectionCapabilityNotSupportedException` at run time.
->
-> Check with `connection.Supports(TikConnectionCapability.RawCommand)` — one flag gates both raw levels
-> (`RawSentences` is an obsolete alias of it). If you want one piece of code that
-> runs everywhere, use [`ITikCommand`](ADO.NET-like-API) or the
-> [O/R mapper](High-level-API-with-O-R-mapper) instead — those are the portable levels.
+## The low-level API is written in the transport's own language
+
+This level is deliberately **not** transport-portable, and that is what makes it useful: the command you
+write is sent unchanged, so anything the router understands is reachable — including scripting and menus
+tik4net has no entity for.
+
+* **`Api` / `ApiSsl`** — rows are API sentence words, exactly as on this page.
+* **The CLI family** (`Telnet`, `Ssh`, `MacTelnet`, `WinboxCli`, `WinboxCliMac`) — rows are **RouterOS CLI
+  text**: `connection.CallCommandSync(":put [/interface print as-value]")`. Several rows are joined with a
+  space. Note that RouterOS prints nothing for a bare `print as-value` at a terminal, so wrap a read in
+  `:put [ … ]` yourself; output with no record structure comes back as the `ret` word of one `!done`.
+* **`Rest` / `RestSsl`, `WinboxNative` / `WinboxNativeMac`** — not available. Neither has a command
+  language a caller could write, so they do not declare `RawCommand`. The two entry points fail
+  differently: `CallCommandSync` is not on `ITikRestConnection` / `ITikWinboxNativeConnection` at all,
+  so writing it is a **compile error**, while `CreateRawCommand` throws
+  `TikConnectionCapabilityNotSupportedException` at run time.
+
+Check with `connection.Supports(TikConnectionCapability.RawCommand)` — one flag gates both raw levels.
+If you want one piece of code that
+runs everywhere, use [`ITikCommand`](ADO.NET-like-API) or the
+[O/R mapper](High-level-API-with-O-R-mapper) instead — those are the portable levels.
 
 ## Reading the response
 

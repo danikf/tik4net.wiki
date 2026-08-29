@@ -118,12 +118,30 @@ set here and silently dropped.
 | `Port` | passed to `Open` | transport default (API 8728/8729, REST 80/443, …) | all |
 | `ConnectTimeout` | `ITikConnection.ConnectTimeout` | 15 s | all |
 | `ReceiveTimeout` | `ITikConnection.ReceiveTimeout` | 30 s | all |
-| `SendTimeout` | `ITikConnection.SendTimeout` | 30 s | all |
+| `SendTimeout` | `ITikConnection.SendTimeout` | 30 s | `Api`/`ApiSsl`, `Telnet`, `WinboxCli`, `WinboxNative` (TCP socket); `Rest`/`RestSsl` fold it into one per-request bound with `ReceiveTimeout`. **Ignored** by `MacTelnet`, `WinboxCliMac`, `WinboxNativeMac` and `Ssh` — see below |
 | `Encoding` | `ITikConnection.Encoding` | UTF-8 | all |
 | `DebugEnabled` | `ITikConnection.DebugEnabled` | `null` = transport default | all |
 | `AllowInvalidCertificate` | `ITikTlsConnection` | `false` since 4.0 | `Api`/`ApiSsl`, `Rest`/`RestSsl` |
 | `CertificateValidationCallback` | `ITikTlsConnection` | `null` | `Api`/`ApiSsl`, `Rest`/`RestSsl` |
 | `RouterMac` | `ITikMacLayerConnection` | the address's MAC, else `null` (MNDP discovery) | `MacTelnet`, `WinboxCliMac`, `WinboxNativeMac` |
+
+### Two options that not every transport can act on
+
+Every transport **accepts** every option in the table; that is what makes a configuration portable. Two of
+them cannot always be acted on, and it is worth knowing which rather than discovering it:
+
+* **`SendTimeout`** bounds how long a *write* may block. That only means something where there is a blocking
+  write. The MAC-layer transports (`MacTelnet`, `WinboxCliMac`, `WinboxNativeMac`) write UDP datagrams, which
+  are handed to the network stack and do not wait for the far end; `Ssh` has one operation timeout in
+  SSH.NET and no separate write deadline. On those four the value is stored and never used. It is ignored
+  silently rather than throwing, because a setter that rejected an inapplicable value would make one
+  configuration object usable for one transport only.
+* **The `CancellationToken` on `OpenAsync`** reaches as far as the transport's connect sequence allows:
+  `Api`/`ApiSsl` and `Rest`/`RestSsl` await the whole thing, so cancelling aborts the attempt; the CLI family
+  covers the **login exchange** but not the synchronous socket connect ahead of it; `WinboxNative`/
+  `WinboxNativeMac` check it before starting and cannot honour it afterwards, because the EC-SRP5 handshake
+  and catalog fetch have no awaitable form. On every transport an already-cancelled token stops the open
+  before a socket is opened. `ConnectTimeout` is the bound that always applies.
 | `CancellationMode` | `ITikCancellationModeConnection` | `Cooperative` | `Telnet`, `Ssh`, `MacTelnet`, `WinboxCli`, `WinboxCliMac` |
 | `SendTagWithSyncCommand` | `ITikTaggedConnection.SendTagWithSyncCommand` | `true` since 4.0 | `Api`/`ApiSsl` only |
 
@@ -206,7 +224,7 @@ comes from a config file and there is no static type to hand back. See
 | `SafeMode` | Connection-bound RouterOS Safe Mode (`SafeModeTake` / `SafeModeRelease` / `SafeModeUnroll` / `SafeModeGet`) — see [Safe Mode](Safe-Mode). Requires a persistent, session-bound channel. |
 | `AsyncCommands` | The Task-based command surface — `ExecuteListAsync` / `ExecuteScalarAsync` / `ExecuteNonQueryAsync` / … , each taking a `CancellationToken`, as extension methods on `ITikCommand`. Declared only where a command waiting for the router occupies no thread while it waits; tik4net never wraps a blocking call in `Task.Run` to claim it. The API, REST, Telnet and SSH await the socket itself; the terminal transports over WinBox and the MAC layer await a readiness signal instead, because a deadline firing part-way through a frame would desynchronize their stream. See [ADO.NET-like API](ADO.NET-like-API#task-based-commands-executeasync). |
 | `CancelInFlight` | A token cancelled **after** the command was dispatched really stops the wait *and leaves the connection usable*. Without it the token still works before dispatch and between monitor rows, but a mid-command cancel is deferred to the next safe point — the library never abandons a read it cannot resynchronize. |
-| `RawCommand` | The transport has a **command language a caller can write**, so a command can be sent in it unchanged, bypassing the structured builder and the O/R mapper. One flag, two entry points: `CreateRawCommand` at the `ITikCommand` level, and `ITikRawSentenceConnection.CallCommandSync` one level down, which answers with `!re`/`!done` sentences directly. The language is the transport's own — API sentence words on `Api`/`ApiSsl`, a verbatim CLI line on the five CLI transports (`:put [/interface print as-value]`) — and nothing is translated on the way out, which is what makes the level able to reach scripting, `/export` and menus tik4net has no entity for. Both entry points raise a `TikCommandTrapException` when the router reports an error instead of returning the error text as a value. REST and WinBox native do not report it: an HTTP request shape and numeric M2 handler/field keys are not a language. **`RawSentences` is an obsolete alias of this same flag** — it used to gate the low-level half alone, and the two were always set together. |
+| `RawCommand` | The transport has a **command language a caller can write**, so a command can be sent in it unchanged, bypassing the structured builder and the O/R mapper. One flag, two entry points: `CreateRawCommand` at the `ITikCommand` level, and `ITikRawSentenceConnection.CallCommandSync` one level down, which answers with `!re`/`!done` sentences directly. The language is the transport's own — API sentence words on `Api`/`ApiSsl`, a verbatim CLI line on the five CLI transports (`:put [/interface print as-value]`) — and nothing is translated on the way out, which is what makes the level able to reach scripting, `/export` and menus tik4net has no entity for. Both entry points raise a `TikCommandTrapException` when the router reports an error instead of returning the error text as a value. REST and WinBox native do not report it: an HTTP request shape and numeric M2 handler/field keys are not a language. |
 
 ## Capability matrix
 

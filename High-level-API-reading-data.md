@@ -26,8 +26,9 @@ mapping works see [High-level API entities](High-level-API-entities).
 > The `Load*` methods above have awaitable counterparts — `LoadAllAsync`, `LoadListAsync`,
 > `LoadByIdAsync` and friends; see [async CRUD](High-level-API-async-CRUD). `LoadWithCallback` and
 > `LoadListenWithCallback` are a different thing: they are the callback monitors described below, and they
-> return a running command rather than a `Task`. The 3.x names `LoadAsync` / `LoadListenAsync` still
-> compile and are `[Obsolete]`, pointing at these — they read as if `await` worked on them, and it does not.
+> return a running command rather than a `Task`. The 3.x names `LoadAsync` / `LoadListenAsync` no longer
+> compile in 4.0 — they are `[Obsolete(error: true)]` and point at these. They read as if `await` worked on
+> them, and it does not, which is why a warning was not enough.
 
 ### LoadAll<TEntity>
 Alias to LoadList<TEntity> without filter. You can filter list via LINQ on client side.
