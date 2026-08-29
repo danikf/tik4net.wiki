@@ -7,10 +7,12 @@ tik4net transport and get the result back as JSON. Two smaller tools sit beside 
 **`mikrotik_cli_complete`** (enumerate a menu's writable fields through RouterOS Tab-completion) and
 **`mikrotik_discover`** (find routers on the local segment via MNDP, with no host or credentials).
 
-Its main purpose is **protocol debugging across transports**: because every transport shares the same
-low-level `CallCommandSync`, the exact same command/parameters run over `Api`, `Telnet`, `WinboxNative`,
-… and you can diff the results — and, with `traceLevel`, the raw words (`words`) or the full byte/frame-level
-wire trace (`bytes`) each transport exchanges.
+Its main purpose is **protocol debugging across transports**: the exact same command and parameters run
+over `Api`, `Telnet`, `WinboxNative`, … so you can diff the results — and, with `traceLevel`, the raw
+words (`words`) or the full byte/frame-level wire trace (`bytes`) each transport exchanges. It dispatches
+through the portable mid level ([`ITikCommand`](ADO.NET-like-API)), not the
+[low level](Low-level-API): the API-shaped path and `?`/`=` words you send are translated into each
+transport's own language, which is what makes one request shape work everywhere.
 
 > This is a **developer/diagnostics tool** — its purpose is protocol debugging during tik4net development, not production router management. It ships in the repo under `Tools/tik4net.mcp` and is also published as a .NET global tool (`dotnet tool install -g tik4net.mcp`).
 >
@@ -18,9 +20,9 @@ wire trace (`bytes`) each transport exchanges.
 
 ## What it does
 
-Internally `mikrotik_call` builds a [`TikConnectionSetup`](How-to-use-tik4net-library),
-opens the chosen transport, runs the command via `CallCommandSync` (`ITikRawSentenceConnection`), and
-formats the `!re` sentences as a JSON array.
+Internally `mikrotik_call` builds a [`TikConnectionSetup`](How-to-use-tik4net-library), opens the chosen
+transport, runs the command as an [`ITikCommand`](ADO.NET-like-API) — the level that is portable across
+transports — and formats the `!re` sentences as a JSON array.
 
 ```
 mikrotik_call(host, username, password, command,
@@ -71,6 +73,8 @@ The `parameters` array uses MikroTik API sentence words, identical on every tran
 
 ## Transports
 
+⚠️ marks the two **experimental** native-WinBox transports — see [Connection types & capabilities](Connection-types-and-capabilities).
+
 All transports accept the same `command` / `parameters`. The tool runs **one-shot request/response
 commands** — Listen/streaming commands are not usable through it (use the library directly for those).
 Every `TikConnectionType` is available, including `Ssh` — its satellite package (`tik4net.ssh`) is
@@ -87,8 +91,8 @@ bundled into the server and registered at startup:
 | `MacTelnet`    | [CLI over MAC layer](MAC-Telnet-connection) (UDP) | 20561 | `/tool/mac-server set allowed-interface-list=all` |
 | `WinboxCli`    | [encrypted terminal CLI](WinBox-CLI-connection)   | 8291  | winbox service (default) |
 | `WinboxCliMac` | [encrypted CLI over MAC](WinBox-CLI-MAC-connection) (UDP) | 20561 | `/tool/mac-server/mac-winbox set allowed-interface-list=all` |
-| `WinboxNative` ⚠️ alpha-preview | [structured M2](WinBox-Native-connection) (no terminal) | 8291 | winbox service (default) |
-| `WinboxNativeMac` ⚠️ alpha-preview | [structured M2 over MAC](WinBox-Native-connection) (UDP) | 20561 | `/tool/mac-server/mac-winbox set allowed-interface-list=all` |
+| `WinboxNative` ⚠️ | [structured M2](WinBox-Native-connection) (no terminal) | 8291 | winbox service (default) |
+| `WinboxNativeMac` ⚠️ | [structured M2 over MAC](WinBox-Native-connection) (UDP) | 20561 | `/tool/mac-server/mac-winbox set allowed-interface-list=all` |
 
 ## RAW trace — debugging the protocol
 
@@ -261,4 +265,5 @@ MAC-layer transports (`MacTelnet`, `WinboxCliMac`, `WinboxNativeMac`) need.
 * [Communication debugging & testing](Communication-debugging-&-testing) — `OnReadRow`/`OnWriteRow`, the events the trace rides on
 * [WinBox Native connection](WinBox-Native-connection) — the M2 protocol the WinboxNative trace shows
 * [How to use tik4net library](How-to-use-tik4net-library) — `TikConnectionSetup` and the transport types
-* [Low-level API](Low-level-API) — `CallCommandSync`, the call the tool runs
+* [ADO.NET-like API](ADO.NET-like-API) — `ITikCommand`, the level the tool dispatches through
+* [Low-level API](Low-level-API) — one level down, in the transport's own language
