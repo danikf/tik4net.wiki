@@ -1,11 +1,129 @@
 # Version history
 
 > ⚠️ **4.0 has not shipped yet.** The 4.0.0 line is in prerelease — the published packages are
-> `4.0.0-alpha`, `-alpha2`, `-alpha3`, `-alpha4`, `-alpha5`, … and at least one further prerelease is expected
+> `4.0.0-alpha`, `-alpha2`, `-alpha3`, `-alpha4`, `-alpha5`, `-alpha6`, … and at least one further prerelease is expected
 > before 4.0.0 stable. What that means is that the **public API may still change** between prereleases —
 > not that the features are unfinished; every transport is verified against a live router.
 > Coming from 3.x? Start at
 > [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0).
+
+## 4.0.0-alpha6 (2026-08)
+
+A release spent almost entirely on **things the documentation promised and the code did not do**. Most of
+what follows is one defect wearing different clothes: an option is accepted, stored, and then never acted
+on, with no error to say so. The rest is a rename that was overdue and a wire trace that was printing your
+password.
+
+### ⚠️ Security: the wire trace carried the login password
+
+`TikWireTrace` rendered the credential verbatim. It is a public diagnostic, it is what the MCP server
+exposes as `traceLevel`, and the documentation tells you to turn it on when a transport misbehaves — so its
+output is, by design, the thing people paste into bug reports.
+
+The credential reaches the wire two ways and needed two defences. The binary API sends it as a named word,
+so it is redacted by name (`=password=<redacted>`, and `=response=` too, which is replayable). A terminal
+transport merely *types* it, and raw bytes on a socket say nothing about what they mean — there the login
+code marks the moment instead. The rest of the handshake stays readable, because that is what a login
+problem is actually diagnosed from.
+
+### ⚠️ Source-breaking: three callback methods renamed, old names no longer compile
+
+| 3.x | 4.0 |
+|---|---|
+| `command.ExecuteAsync(callback)` | `ExecuteWithCallback` |
+| `connection.LoadAsync<T>(callback)` / `command.LoadAsync<T>(callback)` | `LoadWithCallback` |
+| `connection.LoadListenAsync<T>(…)` / `command.LoadListenAsync<T>(…)` | `LoadListenWithCallback` |
+
+All three end in `Async` and **none is awaitable** — they start the command and call you back on a
+background thread, while `ExecuteListAsync` / `LoadAllAsync` and friends return a `Task` and land in the
+same completion list. `ExecuteAsync` was the last one left; the other two were renamed in an earlier
+prerelease.
+
+They are `[Obsolete(error: true)]` rather than warnings on purpose: the old name now denotes a *different
+kind of method*, and somebody writing `ExecuteAsync` in 4.0 is reaching for the awaitable one. A warning
+would let that compile and hand them a callback they never await. The compiler error names the replacement.
+See [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0).
+
+### ⚠️ A query could answer differently depending on your regional settings
+
+The client-side filter evaluator — used by the transports that cannot push a query to the router — compared
+numbers with the **current culture**. On a machine whose decimal separator is a comma, both parses of
+`?>rate=9.5` against a row holding `10.5` fail, the evaluator falls through to an ordinal string
+comparison, and `"10.5"` sorts *before* `"9.5"`. The same query against the same router returned a
+different set of rows in Prague than in London, silently.
+
+Fixed, along with the smaller culture-dependent conversions around it, and pinned by a test matrix that
+exercises three axes — decimal separator, negative sign and casing — because each breaks different code.
+
+### ⚠️ The entity metadata cache was not thread-safe, and said it was
+
+`TikEntityMetadataCache` carried `Cache is thread-safe` in its own XML doc while doing a double-checked
+lock over a plain `Dictionary`, reading outside the lock against an `Add` inside it. A dictionary resize
+during that write can hand a concurrent reader the wrong entry or spin it forever. It is a
+`ConcurrentDictionary` now; the lock stays, so metadata is still built exactly once.
+
+### Options that now do what they say
+
+* **`SendTimeout` reaches a socket.** Only the binary API ever read it; REST folded it into a combined
+  bound and the other nine transports stored it and never looked — `WinboxTcpTransport` even set the
+  socket's send timeout from `ReceiveTimeout`. It is applied on `Api`, `Telnet`, `WinboxCli` and
+  `WinboxNative` now, and its documentation names the four transports that **cannot** act on it (UDP
+  writes and SSH.NET's single operation timeout have no blocking write to bound) rather than implying all
+  can.
+* **`OpenAsync` takes a `CancellationToken`.** There was none anywhere in the hierarchy; the token on
+  `TikConnectionSetup.CreateAsync` was checked once and dropped, because there was no parameter to pass it
+  to — so a caller trying to escape a stuck connect waited out `ConnectTimeout` regardless. The docs say
+  per transport how far it actually reaches, rather than implying it is uniform.
+
+### Failures that now arrive as themselves
+
+* **Closing a connection under a running command** produced whatever the framework threw — an
+  `ObjectDisposedException`, a raw `IOException` — outside the tik4net hierarchy. It is a
+  `TikConnectionNotOpenException` now, with the original underneath. `Close` still does not wait for a
+  running command (a caller closing to escape a stuck one would be defeated by a Close that blocked first),
+  and the message is explicit that **whether the router executed the command is not known**: the bytes may
+  have arrived before the socket went. Do not treat an interrupted write as failed.
+* **WinBox-native timeouts** threw a bare `System.TimeoutException`, so
+  `catch (TikConnectionReceiveTimeoutException)` worked on ten transports and not the eleventh.
+* **An unknown sentence type from a newer RouterOS** was a `NotImplementedException` — which reads as "the
+  author forgot to finish this" and escaped every `catch (TikConnectionException)`. It is the new
+  `TikUnknownSentenceTypeException`, carrying the sentence name and its words, and it says what it means: a
+  router newer than the client.
+
+### Surface tightened before the beta freeze
+
+* `MacLayerTransport`, `VtStripper` and `BinaryReaderExtensions` are **internal**. The first was public on
+  the theory that a subclass in another assembly needed it to be; that subclass is in an
+  `InternalsVisibleTo` friend, so being public bought nothing and would have frozen protected AES session
+  keys and raw stream counters into the API.
+* `TikConnectionCapability.RawSentences` is **removed** — an alias of `RawCommand` that never shipped
+  outside the 4.0 alphas. Bit 8 is left unused so an old persisted value cannot come back meaning something
+  else.
+* `MndpHelper.FindMacByHost` returns the MAC as a **string**, the spelling `RouterMac` and
+  `TikRouterAddress.FromMac` take. It returned `byte[]`, the one shape nothing else accepted — and those
+  bytes were parsed from the string in the first place.
+* `CreateWinboxNativeMacConnection` takes a **`routerMac` parameter**, like the other two MAC-layer
+  factories. It is the first parameter, so an existing call passing a `configure` lambda positionally needs
+  a named argument.
+
+### Testing
+
+`TikFakeConnection` implements **every facet and every composite connection interface**, so a method
+written the way the documentation recommends — taking `ITikApiConnection` or `ITikCliConnection` rather
+than checking `Supports` at run time — finally has something to pass in a test. It also stops handing out
+`null` for `CategoryCode`, `CategoryDescription` and `Tag`, which are non-nullable on the interface and
+which every real transport fills, so a unit test could fail in the one way a live router cannot.
+
+### Elsewhere
+
+* Assemblies ship with **embedded PDBs and SourceLink**, so a stack trace has file names and line numbers
+  and a debugger can step into the exact commit. (Embedded rather than a `.snupkg`: the way the `tik4net`
+  package is assembled, a symbol package would have shipped empty.)
+* The unit tests gained a **net48 leg**, so the netstandard2.0 assets are executed rather than only
+  compiled.
+* The facet-versus-capability-flag rule is now written down and true. Three facets carry a flag because
+  they cover a *feature* a transport cannot perform; the rest cover *settings* that are meaningless
+  elsewhere, where the cast succeeding is already the answer.
 
 ## 4.0.0-alpha5 (2026-08)
 
