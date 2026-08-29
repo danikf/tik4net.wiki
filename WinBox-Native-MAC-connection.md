@@ -1,6 +1,8 @@
-# WinBox Native (M2) over MAC Connection ⚠️ Experimental
+# WinBox Native (M2) over MAC Connection
 
-> ⚠️ **Experimental** — ships in [`v4.0.0-alpha`](https://github.com/danikf/tik4net/releases/tag/v4.0.0-alpha), for the same specific reason as [WinBox Native](WinBox-Native-connection):
+> ⚠️ **Alpha** — ships in [`v4.0.0-alpha`](https://github.com/danikf/tik4net/releases/tag/v4.0.0-alpha): tested and functional, but the API may still change before the final 4.0 release. See [Connection types & capabilities](Connection-types-and-capabilities).
+
+> ⚠️ **Experimental**, for the same specific reason as [WinBox Native](WinBox-Native-connection):
 > **the translation between RouterOS API syntax and the WinBox M2 protocol is not a straightforward
 > one.** M2 addresses everything by number, and the API name ↔ WinBox key mapping is reconstructed from
 > the router's own `.jg` catalog rather than being a published contract — see
@@ -9,7 +11,7 @@
 > [session mapping](WinBox-Native-connection#session-mappings). On top of that this transport rides the
 > **MAC layer**, which is slower and lossier than TCP (UDP with per-packet ACKs).
 >
-> **For production work use [WinBox CLI over MAC](WinBox-CLI-MAC-connection)** — the stable, proven
+> **For production work use [WinBox CLI over MAC](WinBox-CLI-MAC-connection)** — the proven
 > transport on the same encrypted channel and the same MAC carrier, which drives the router's own CLI and
 > so needs no name mapping at all. The two are interchangeable at the `ITikConnection` level, so moving
 > between them is a one-line change.
