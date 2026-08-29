@@ -1,11 +1,19 @@
-Second option is to use ADO.NET like API. This API tries to be very similar to the database API used in the .NET world. It allows you to create **ITikCommand** commands, use parameters, and other features like ADO.NET does.
+# ADO.NET-like API
 
-The main entry point is the MikroTik router connection object (**ITikConnection**). An instance of the connection object should be instantiated via a factory (**ConnectionFactory**). The **ITikCommand** instance should be created via **ITikConnection** methods.
+The middle of tik4net's three API levels, shaped like the database API .NET developers already know: you
+create an **`ITikCommand`**, add **parameters**, and execute it for a scalar, a row or a list. Reach for it
+when the [O/R mapper](High-level-API-with-O-R-mapper) has no entity for what you need but you still want
+the same code to run over every transport — this level is portable, the
+[low-level one](Low-level-API) is not.
+
+Commands are created from an open **`ITikConnection`**:
 
 ```cs
 using tik4net;
-// ...
-connection = ConnectionFactory.OpenConnection(TikConnectionType.Api, HOST, USER, PASS);
+
+var setup = new TikConnectionSetup(HOST, USER, PASS);
+using ITikConnection connection = setup.Create(TikConnectionType.Api);
+
 ITikCommand command = connection.CreateCommand("/system/identity/print");
 string identity = command.ExecuteScalar();
 Console.WriteLine("Router identity: {0}", identity);
@@ -191,7 +199,7 @@ WinBox native still run their handshake on a worker, because it is synchronous d
 
 The flag is still worth checking, because a transport that could not await its I/O would throw
 `TikConnectionCapabilityNotSupportedException` rather than block a thread-pool thread and call the result
-asynchronous — and a custom `ITikConnection` may well be in that position:
+asynchronous — and a custom `ITikConnection` may well be in that position.
 
 The binary API is the transport where a mid-command cancel is at its strongest: it sends `/cancel tag=N`, the
 router answers the cancelled command with `!trap interrupted` + `!done`, and the connection carries straight on
@@ -255,3 +263,10 @@ and stay usable, which is exactly what the capability means.
 synchronously, so an `await` in the code under test returns immediately. It declares
 `Crud | Listen | AsyncCommands | SafeMode` by default; assign `Capabilities` to simulate a transport that
 lacks something and check that your fallback path is exercised.
+
+## See also
+
+* [Low-level API](Low-level-API) — one level down: the transport's own language, raw sentences back
+* [High-level API with O/R mapper](High-level-API-with-O-R-mapper) — one level up: typed entities
+* [CRUD examples for all APIs](CRUD-examples-for-all-APIs) — the same four operations at all three levels
+* [Exception handling](Exception-handling) — what these methods throw, and when
