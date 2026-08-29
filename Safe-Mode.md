@@ -31,11 +31,11 @@ if (any is ITikSafeModeConnection safe)
     safe.SafeModeTake();
 ```
 
-There is deliberately **no** `connection.SafeModeTake()` shim on a plain `ITikConnection`. There used to be,
-and it threw `TikConnectionCapabilityNotSupportedException` on the transports that cannot do this — a call
-that compiled everywhere and worked in most places, which is the shape worth removing. A REST connection is
-not an `ITikSafeModeConnection` at all, so the mistake is now a compile error; `finally { if (conn is
-ITikSafeModeConnection s && s.SafeModeGet()) … }` is the pattern for a connection you did not name.
+There is deliberately **no** `connection.SafeModeTake()` shim on a plain `ITikConnection`: a call that
+compiled everywhere and worked in most places is the shape worth avoiding. A REST connection is not an
+`ITikSafeModeConnection` at all, so the mistake is a compile error rather than a runtime one;
+`finally { if (conn is ITikSafeModeConnection s && s.SafeModeGet()) … }` is the pattern for a connection
+you did not name.
 
 The most important behaviour needs **no method call at all**: if you take safe mode and the connection drops
 before `SafeModeRelease()`, RouterOS rolls everything back on its own. `SafeModeUnroll()` is the *explicit*,
