@@ -1,26 +1,40 @@
-This page is tutorial how to create/receive(load)/update/delete items on mikrotik router with all APIs. 
+# CRUD examples for all APIs
 
-> Every snippet here opens `TikConnectionType.Api`. The **mid-level (`ITikCommand`) and high-level (O/R
-> mapper)** snippets are not API-specific — the same code runs over all 11 transports. The **low-level
-> `CallCommandSync`** ones are: that level is written in the transport's own language, so the API sentence
-> rows below belong to `Api`/`ApiSsl`, the CLI transports take RouterOS CLI text instead, and REST and
-> WinBox native do not offer it at all. See [Low-level API](Low-level-API#the-low-level-api-is-written-in-the-transports-own-language).
+The same four operations — create, load, update, delete — written side by side at each of tik4net's
+three API levels, so you can see what each level costs you and pick one. Use it as a lookup table; the
+[Getting started](Getting-started) tutorial is the place to begin if this is your first program.
+
+## Opening the connection
+
+Every snippet below assumes an open connection, opened once:
+
+```cs
+using tik4net;
+using tik4net.Api;
+
+var setup = new TikConnectionSetup(HOST, USER, PASS);
+
+// ITikApiConnection is an ITikConnection that also carries the raw-sentence facet the
+// low-level snippets need. On another transport, name that transport's factory instead.
+using (ITikApiConnection connection = setup.CreateApiConnection())
+{
+    // ... the snippets below go here ...
+}
+```
+
+`CallCommandSync` is a member of **`ITikRawSentenceConnection`**, which `ITikApiConnection` inherits —
+there is no shim for it on a plain `ITikConnection`. On a transport with no command language of its own
+(REST, WinBox native) that facet is absent entirely. See [Low-level API](Low-level-API).
+
+> The **mid-level (`ITikCommand`) and high-level (O/R mapper)** snippets are not API-specific — the same
+> code runs over all 11 transports. The **low-level `CallCommandSync`** ones are: that level is written in
+> the transport's own language, so the API sentence rows below belong to `Api`/`ApiSsl`, the CLI transports
+> take RouterOS CLI text instead, and REST and WinBox native do not offer it at all. See
+> [Low-level API](Low-level-API#the-low-level-api-is-written-in-the-transports-own-language).
 > For one task written at all three levels *and* carried across every transport, with the differences that
 > do exist, see [One task on every transport and API level](One-task-on-every-transport-and-API-level).
 
-The connection to the MikroTik router must be opened before performing other operations:
-```cs
-using (ITikConnection connection = ConnectionFactory.CreateConnection(TikConnectionType.Api))
-{
-  connection.Open(HOST, USER, PASS);
-```
-
-> `CallCommandSync` is a member of `ITikRawSentenceConnection`, which the API connection returned by
-> `setup.CreateApiConnection()` carries — there is no shim for it on a plain `ITikConnection`. On a
-> transport with no command language of its own (REST, WinBox native) the facet is absent entirely. See
-> [Low-level API](Low-level-API).
-
-# Create entities
+## Create entities
 Create IP address via [Low-level API](Low-level-API)
 ```cs
 var response = connection.CallCommandSync("/ip/address/add", "=address=192.168.1.1/24", "=interface=eth1");
@@ -47,7 +61,7 @@ var address = new Objects.Ip.IpAddress()
 connection.Save(address);
 ```
 
-# Load entities
+## Load entities
 Load 192.168.1.1/24 IP address details via [Low-level API](Low-level-API)
 ```cs
 var response = connection.CallCommandSync("/ip/address/print", "?=address=192.168.1.1/24");
@@ -72,7 +86,7 @@ var itemId = ipAddress.Id;
 var itemInterface = ipAddress.Interface;
 ```
 
-# Update entities
+## Update entities
 Update IP address with given .id - set the comment via [Low-level API](Low-level-API)
 ```cs
 // expectation: we know item .id in format *A
@@ -101,7 +115,7 @@ connection.Save(address);
 // throws exception when there is a problem
 ```
 
-# Delete entities
+## Delete entities
 Delete IP address with given .id via [Low-level API](Low-level-API)
 ```cs
 // expectation: we know item .id in format *A
@@ -127,7 +141,7 @@ connection.Delete(ipAddress);
 // throws exception when there is a problem
 ```
 
-## Delete entity with specific value
+### Delete entity with specific value
 Delete IP address 192.168.1.1/24 via [Low-level API](Low-level-API)
 ```cs
 var findResponse = connection.CallCommandSync("/ip/address/print", "?=address=192.168.1.1/24");
@@ -156,6 +170,6 @@ connection.Delete(ipAddress);
 
 
 
-# Links
+## Links
 * [Mikrotik API WIKI](http://wiki.mikrotik.com/wiki/Manual:API)
-* [CRUDTest.cs](https://github.com/danikf/tik4net/blob/master/tik4net.tests/CrudTest.cs) in sources
+* [CRUDTest.cs](https://github.com/danikf/tik4net/blob/master/tik4net.integrationtests/CrudTest.cs) in sources
