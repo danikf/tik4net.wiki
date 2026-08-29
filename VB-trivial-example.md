@@ -11,9 +11,9 @@ Imports tik4net.Objects.Ip.Firewall
 Namespace Test
    Public Class MyTest
       Public Sub TestMikrotik()   
-         Using connection As ITikConnection = ConnectionFactory.CreateConnection(TikConnectionType.Api)
-            connection.Open(HOST, USER, PASS)
+         Dim setup As New TikConnectionSetup(TikRouterAddress.FromHost(HOST), USER, PASS)
 
+         Using connection As ITikConnection = setup.Create(TikConnectionType.Api)
             Dim cmd As ITikCommand = connection.CreateCommand("/system/identity/print")
             Dim identity = cmd.ExecuteScalar()
             Console.WriteLine("Identity: {0}", identity)
