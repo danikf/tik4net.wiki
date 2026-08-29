@@ -25,7 +25,7 @@ where a transport genuinely cannot do something it
 [unit tests without a router](Communication-debugging-&-testing), [MNDP discovery](MNDP) and an
 [MCP server](MCP-server). You pay for none of it to print the router's identity.
 
-> 🆕 **tik4net 4.0.0-alpha is out!** All new transports (SSH, Telnet, REST, MAC-Telnet, WinBox CLI, WinBox Native) are released as [`v4.0.0-alpha`](https://github.com/danikf/tik4net/releases/tag/v4.0.0-alpha) — alpha means tested and functional, but the API may still change before the final 4.0 release. See [Connection types & capabilities](Connection-types-and-capabilities).
+> ⚠️ **Alpha** — ships in [`v4.0.0-alpha`](https://github.com/danikf/tik4net/releases/tag/v4.0.0-alpha): tested and functional, but the API may still change before the final 4.0 release. See [Connection types & capabilities](Connection-types-and-capabilities).
 
 > **Upgrading from 3.x?** 4.0 flips two connection defaults (`AllowInvalidCertificate`,
 > `SendTagWithSyncCommand`), makes entity properties nullable and merges the `tik4net.objects`
@@ -174,17 +174,17 @@ All transports sit behind the same `ITikConnection` interface — see
 [connection types & capabilities](Connection-types-and-capabilities) for the full capability matrix, and
 [how `ExecuteXxx` is translated per transport](Command-translation-on-non-API-transports).
 
-| Transport | Status |
+| Transport | |
 |---|---|
-| [`Api`](How-to-use-tik4net-library) / [`ApiSsl`](SSL-connection) — binary MikroTik API protocol (port 8728/8729) | Stable |
-| [`Rest`](REST-connection) / `RestSsl` — HTTP REST API (RouterOS 7.1+, port 80/443) | 🆕 4.0.0-alpha |
-| [`Telnet`](Telnet-connection) — plain-text CLI via TCP port 23 | 🆕 4.0.0-alpha |
-| [`Ssh`](SSH-connection) — encrypted CLI via an SSH shell, TCP 22 (separate `tik4net.ssh` package) | 🆕 4.0.0-alpha |
-| [`MacTelnet`](MAC-Telnet-connection) — Layer-2 CLI via UDP 20561 (no IP route needed, EC-SRP5 auth) | 🆕 4.0.0-alpha |
-| [`WinboxCli`](WinBox-CLI-connection) — encrypted CLI via the WinBox channel, TCP 8291 (EC-SRP5 + AES, no certificates) | 🆕 4.0.0-alpha |
-| [`WinboxCliMac`](WinBox-CLI-MAC-connection) — encrypted WinBox CLI over the MAC layer, UDP 20561 | 🆕 4.0.0-alpha |
-| [`WinboxNative`](WinBox-Native-connection) — structured CRUD via native WinBox M2 calls, TCP 8291 | 🆕 4.0.0-alpha ⚠️ |
-| [`WinboxNativeMac`](WinBox-Native-MAC-connection) — structured native WinBox M2 CRUD over the MAC layer, UDP 20561 | 🆕 4.0.0-alpha ⚠️ |
+| [`Api`](How-to-use-tik4net-library) / [`ApiSsl`](SSL-connection) | binary MikroTik API protocol, TCP 8728 / 8729 — the reference transport, with the full feature set |
+| [`Rest`](REST-connection) / `RestSsl` | HTTP REST API (RouterOS 7.1+), TCP 80 / 443 — stateless, so no Safe Mode |
+| [`Telnet`](Telnet-connection) | plain-text CLI, TCP 23 |
+| [`Ssh`](SSH-connection) | encrypted CLI over an SSH shell, TCP 22 — separate `tik4net.ssh` package |
+| [`MacTelnet`](MAC-Telnet-connection) | Layer-2 CLI, UDP 20561 — no IP route needed (EC-SRP5 auth) |
+| [`WinboxCli`](WinBox-CLI-connection) | encrypted CLI over the WinBox channel, TCP 8291 — EC-SRP5 + AES, no certificates |
+| [`WinboxCliMac`](WinBox-CLI-MAC-connection) | the same encrypted WinBox CLI over the MAC layer, UDP 20561 |
+| [`WinboxNative`](WinBox-Native-connection) ⚠️ | structured CRUD via native WinBox M2 calls, TCP 8291 — no terminal |
+| [`WinboxNativeMac`](WinBox-Native-MAC-connection) ⚠️ | the same native M2 CRUD over the MAC layer, UDP 20561 |
 
 ⚠️ The two **native WinBox** transports are **experimental**: they address every field by number and the
 name mapping is reconstructed from the router's own catalog rather than from a published contract. For
