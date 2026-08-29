@@ -18,7 +18,7 @@ IEnumerable<ITikSentence> result = connection.CallCommandSync(command);
 // returns list of response sentences
 ```
 
-If you are not sure about API syntax, see [Communication debugging & testing](Communication-debugging-&-testing)
+If you are not sure about API syntax, see [Communication debugging](Communication-debugging)
 and the [MikroTik documentation](https://wiki.mikrotik.com/wiki/Manual:API). REMARKS: the **API** is not
 the same thing as the **console**.
 
@@ -157,4 +157,4 @@ every shipped transport reports.
 
 * [ADO.NET-like API](ADO.NET-like-API) · [High-level API with O/R mapper](High-level-API-with-O-R-mapper) — the two portable levels above this one
 * [Connection types and capabilities](Connection-types-and-capabilities) — which transports declare `RawCommand`
-* [Communication debugging & testing](Communication-debugging-&-testing) — see the sentences on the wire
+* [Communication debugging](Communication-debugging) — see the sentences on the wire

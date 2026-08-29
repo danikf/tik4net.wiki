@@ -22,7 +22,7 @@ where a transport genuinely cannot do something it
 [says so](Connection-types-and-capabilities#capabilities) rather than misbehaving quietly. Around that:
 [change tracking](Change-tracking), [Safe Mode](Safe-Mode),
 [streaming and async monitors](High-level-API-advanced#asynchronous-loading),
-[unit tests without a router](Communication-debugging-&-testing), [MNDP discovery](MNDP) and an
+[unit tests without a router](Unit-testing-without-a-router), [MNDP discovery](MNDP) and an
 [MCP server](MCP-server). You pay for none of it to print the router's identity.
 
 > ⚠️ **Alpha** — ships in [`v4.0.0-alpha`](https://github.com/danikf/tik4net/releases/tag/v4.0.0-alpha): tested and functional, but the API may still change before the final 4.0 release. See [Connection types & capabilities](Connection-types-and-capabilities).
@@ -138,7 +138,8 @@ using (ITikConnection connection = setup.Create(TikConnectionType.Api))
 * [ADO.NET-like API](ADO.NET-like-API) — commands, parameters, scalars/lists.
 * [Low-level API](Low-level-API) — raw sentences, like other MikroTik libraries.
 * [VisualBasic example](VB-trivial-example) · [Exception handling](Exception-handling) · [API login versions](login-versions) · [History / changelog](History)
-* [Communication debugging & testing](Communication-debugging-&-testing) — protocol tracing and unit testing without a router.
+* [Unit testing without a router](Unit-testing-without-a-router) — `TikFakeConnection`, tests with no hardware.
+* [Communication debugging](Communication-debugging) — protocol words and raw wire bytes.
 * **[4.x Roadmap](Roadmap-4x)** — what's planned for future 4.x releases.
 
 ## Choosing the three API levels
@@ -161,7 +162,7 @@ using (ITikConnection connection = setup.Create(TikConnectionType.Api))
   1. Strongly-typed [objects for MikroTik entities](High-level-API-entities) (QueueTree, FirewallMangle, …)
   2. Support for [ordering lists](High-level-API-CRUD#move) of entities on the router
   3. Support for [merging collections](TikListMerge) with the state on the router (prepare the expected state, only the necessary operations are performed)
-* [Unit-testing support](Communication-debugging-&-testing) via `tik4net.testing` — `TikFakeConnection` tests all API levels without a live router
+* [Unit-testing support](Unit-testing-without-a-router) via `tik4net.testing` — `TikFakeConnection` tests all API levels without a live router
 * 🆕 [Change tracking](Change-tracking) — `Save` diffs against the load-time snapshot and sends only changed fields; no-op saves skip the API call entirely
 * 🆕 [Safe Mode](Safe-Mode) — `SafeModeTake()` / `SafeModeRelease()` / `SafeModeUnroll()` with automatic rollback-on-disconnect (lockout protection)
 * 🆕 [MCP server](MCP-server) — run any command over any transport from an AI assistant (Claude Code/Desktop), with per-transport RAW protocol trace

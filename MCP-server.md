@@ -98,7 +98,7 @@ bundled into the server and registered at startup:
 
 `traceLevel: 'words'` (or the legacy `includeRawTrace: true`) appends the raw words exchanged **for the
 command** (not the login handshake). It rides the public `OnWriteRow` / `OnReadRow` events — see
-[Communication debugging & testing](Communication-debugging-&-testing) — so the same trace is available
+[Communication debugging](Communication-debugging) — so the same trace is available
 to any tik4net program, not just the MCP. Rendering is per-transport:
 
 | Transport | Trace form |
@@ -148,7 +148,7 @@ For `WinboxNative` the trace is the raw [M2 wire message](WinBox-Native-connecti
 terminal-output pull cadence, VT100 negotiation, M2 frame chunking and the prompt/settle/timeout
 **decisions** that a transport-level hang or desync actually lives in (this is the diagnostic that pinned
 down the [WinBox CLI](WinBox-CLI-connection) `mepty` large-output stall). It is backed by the public
-`tik4net.Diagnostics.TikWireTrace` sink — see [Communication debugging & testing](Communication-debugging-&-testing#byteframe-level-wire-tracing-tikwiretrace)
+`tik4net.Diagnostics.TikWireTrace` sink — see [Communication debugging](Communication-debugging#byteframe-level-wire-tracing-tikwiretrace)
 — wrapped around the **whole** call (login handshake included), and appended as a `--- WIRE TRACE (bytes) ---`
 section. Each event is `[+<ms>] <channel> >>/<</-- <escaped-bytes>  (<note>)`, timestamps relative to call start.
 
@@ -262,7 +262,7 @@ MAC-layer transports (`MacTelnet`, `WinboxCliMac`, `WinboxNativeMac`) need.
 
 ## See also
 
-* [Communication debugging & testing](Communication-debugging-&-testing) — `OnReadRow`/`OnWriteRow`, the events the trace rides on
+* [Communication debugging](Communication-debugging) — `OnReadRow`/`OnWriteRow`, the events the trace rides on
 * [WinBox Native connection](WinBox-Native-connection) — the M2 protocol the WinboxNative trace shows
 * [How to use tik4net library](How-to-use-tik4net-library) — `TikConnectionSetup` and the transport types
 * [ADO.NET-like API](ADO.NET-like-API) — `ITikCommand`, the level the tool dispatches through

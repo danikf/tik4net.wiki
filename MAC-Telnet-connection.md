@@ -336,7 +336,7 @@ mikrotik_call transport=MacTelnet traceLevel=bytes traceChannels=['mactelnet.udp
 
 In the host-misconfiguration case this shows several `>>` events and **zero** `<<` events, and the
 router's own log records no MAC-Telnet login attempt at all. See
-[Communication debugging & testing](Communication-debugging-&-testing).
+[Communication debugging](Communication-debugging).
 
 ### Protocol details worth knowing
 

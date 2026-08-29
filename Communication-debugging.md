@@ -1,55 +1,12 @@
-# Communication debugging & testing
+# Communication debugging
 
-Two ways to see what your code and the router are actually saying to each other: replace the router with
-a fake so tests run without hardware, or watch the real exchange — protocol lines, or raw bytes on the
-wire. Reach for this when a call does something you did not expect and the exception is not enough.
+Watch what your code and the router are actually saying to each other. There are two levels: the
+**protocol words** each command exchanges, and the **raw bytes** underneath them. Reach for this when a
+call does something you did not expect and the exception is not enough — a field that arrives empty, a
+transport that disagrees with the API baseline, or a terminal that hangs. To run tests with no router at
+all, see [Unit testing without a router](Unit-testing-without-a-router) instead.
 
 > ⚠️ **Alpha** — ships in [`v4.0.0-alpha`](https://github.com/danikf/tik4net/releases/tag/v4.0.0-alpha): tested and functional, but the API may still change before the final 4.0 release. See [Connection types & capabilities](Connection-types-and-capabilities).
-
-## Unit testing without a router (`TikFakeConnection`)
-
-Add the `tik4net.testing` NuGet package to your test project and use `TikFakeConnection` instead
-of a real `ITikConnection`.  It intercepts at `CallCommandSync` so the full call stack — including
-the O/R mapper — runs through real code.
-
-* [Testing low-level API](Testing-low-level-API) — `CallCommandSync`, raw sentences
-* [Testing mid-level API](Testing-mid-level-API) — `ITikCommand.ExecuteList`, `ExecuteScalar`, `ExecuteAsync`, …
-* [Testing high-level API](Testing-high-level-API) — `LoadAll`, `Save`, `Delete`, `SaveListDifferences`, …
-
-Quick example:
-```cs
-var conn = new TikFakeConnection()
-    .WithEntities(new IpAddress { Address = "10.0.0.1/24", Interface = "ether1" }.WithId("*1"))
-    .WithScalarResponse(rows => rows.First() == "/ip/address/add", "*2")
-    .WithNonQuery(rows => rows.First() == "/ip/address/set");
-
-var list = conn.LoadAll<IpAddress>();
-Assert.AreEqual(1, list.Count());
-```
-
-### Capabilities and async code
-
-`TikFakeConnection` declares `Crud | Listen | AsyncCommands | SafeMode` — the third means code that awaits
-[`Execute*Async`](ADO.NET-like-API#task-based-commands-executeasync) can be unit-tested against it. The fake's
-commands complete synchronously, so an `await` returns immediately and the test needs no timing tricks.
-It also implements `ITikRawSentenceConnection` (so `CallCommandSync` works) and `ITikSafeModeConnection`
-(`SafeModeTake`/`Release`/`Unroll`/`Get` are recorded via counters, not performed against a real router —
-see [Safe Mode](Safe-Mode)); it does not implement `ITikTaggedConnection`, since a fake has no wire to tag.
-
-Assign `Capabilities` to test the other branch — what your code does against a transport that lacks something:
-
-```cs
-var conn = new TikFakeConnection { Capabilities = TikConnectionCapability.Crud };
-// cmd.ExecuteListAsync() now throws TikConnectionCapabilityNotSupportedException here,
-// exactly as it would over Telnet — so the synchronous fallback gets exercised.
-```
-
-The default set is deliberately not "everything": a fake that claims every capability cannot be used to test
-the fail-closed paths, and claiming one it does not implement (`RawCommand`) would only move the failure
-later. Note it does not report `CancelInFlight` either — there is no in-flight request to abort. Clear
-`SafeMode` from `Capabilities` to test the branch where a transport has no safe mode (e.g. REST).
-
----
 
 ## Watching the exchange (`OnReadRow` / `OnWriteRow`)
 
@@ -74,6 +31,25 @@ The same **OnReadRow / OnWriteRow** events back the [MCP server](MCP-server)'s `
 (API words, REST HTTP, CLI text, or WinBox M2). See the [MCP server](MCP-server) page for the per-transport
 trace format — it is the easiest way to compare a transport against the API baseline and spot a mis-mapped
 field.
+
+## Trying out API syntax
+
+If you are not sure about API syntax and want to test it, use the sample app's `console` command — it
+takes raw API words at a prompt and echoes every word in both directions:
+
+```bash
+dotnet run --project samples/tik4net.samples -- console --host 192.168.88.1 --user admin
+```
+
+See [samples/tik4net.samples](https://github.com/danikf/tik4net/tree/master/samples/tik4net.samples) (it
+also has `torch` for a streaming read and `crud` for the O/R mapper, all over any transport via
+`--transport`).
+
+Alternatively, the [MCP server](MCP-server) (`Tools/tik4net.mcp`) lets you run any command over any
+transport and see the response (and, optionally, the raw protocol trace) from an MCP client such as
+Claude Code.
+
+---
 
 ## Byte/frame-level wire tracing (`TikWireTrace`)
 
@@ -131,18 +107,9 @@ passed buffer is not retained after the call, so copy out (via `TikWireTrace.Esc
 The [MCP server](MCP-server)'s `traceLevel='bytes'` option is just this sink wrapped around one call, with a
 `--- WIRE TRACE (bytes) ---` section appended to the response.
 
-## API syntax testing
-If you are not sure about API syntax and you want to test it, use the sample app's `console` command — it
-takes raw API words at a prompt and echoes every word in both directions:
+## See also
 
-```bash
-dotnet run --project samples/tik4net.samples -- console --host 192.168.88.1 --user admin
-```
-
-See [samples/tik4net.samples](https://github.com/danikf/tik4net/tree/master/samples/tik4net.samples) (it
-also has `torch` for a streaming read and `crud` for the O/R mapper, all over any transport via
-`--transport`).
-
-Alternatively, the [MCP server](MCP-server) (`Tools/tik4net.mcp`) lets you run any command over any
-transport and see the response (and, optionally, the raw protocol trace) from an MCP client such as
-Claude Code.
+* [Unit testing without a router](Unit-testing-without-a-router) — `TikFakeConnection`, tests with no hardware
+* [MCP server](MCP-server) — the same traces from an MCP client, over any transport
+* [Command translation on non-API transports](Command-translation-on-non-API-transports) — what the words become on each transport
+* [Exception handling](Exception-handling) — when the exception *is* enough

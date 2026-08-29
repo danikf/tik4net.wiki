@@ -259,7 +259,7 @@ and stay usable, which is exactly what the capability means.
 
 ### Unit-testing code that awaits
 
-[`TikFakeConnection`](Communication-debugging-&-testing) supports this surface — its commands complete
+[`TikFakeConnection`](Unit-testing-without-a-router) supports this surface — its commands complete
 synchronously, so an `await` in the code under test returns immediately. It declares
 `Crud | Listen | AsyncCommands | SafeMode` by default; assign `Capabilities` to simulate a transport that
 lacks something and check that your fallback path is exercised.

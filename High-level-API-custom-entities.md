@@ -8,7 +8,7 @@ Sometimes you want to use a custom entity instead of a prepared one. The typical
 * Original entity is large - you want to use just subset of fields.
 * There is not provided entity in core library (finaly you can share your entity with others :-) )
 
-For basic ideas about entities see [this wiki page](High-level-API-entities). On this tutorial I will try to explain details about O/R mapper logic. If you want to test pure API commands to be sure about protocol, see [notice about console project](https://github.com/danikf/tik4net/wiki/Communication-debugging-&-testing)
+For basic ideas about entities see [this wiki page](High-level-API-entities). On this tutorial I will try to explain details about O/R mapper logic. If you want to test pure API commands to be sure about protocol, see [notice about console project](https://github.com/danikf/tik4net/wiki/Communication-debugging)
 
 ## Main logic
 Mapper scans entity for its attributes and then performs operations. The only two things that are important are:

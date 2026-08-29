@@ -95,7 +95,7 @@ Since a genuinely wrong password produces the *same* message, only persistence t
 
 Nothing else is retried: a socket error, a broken handshake and a mismatching confirmation digest all
 propagate on the first attempt. To see the retries when diagnosing, install a
-[wire trace](Communication-debugging-&-testing) and watch the `login` channel — the retry is otherwise silent by design.
+[wire trace](Communication-debugging) and watch the `login` channel — the retry is otherwise silent by design.
 
 ## Connection reuse and concurrency
 

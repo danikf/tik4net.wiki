@@ -514,7 +514,7 @@ REST is stateless request/reply: it reports **`Crud` only** — no `Listen`, no 
   across transports.
 * **Diagnostics show the wire form.** Attach `OnWriteRow`/`OnReadRow` (or set `DebugEnabled`) to see the
   translated CLI line / M2 message describe / HTTP request that actually went out — handy when a mapping
-  is off. See [Communication debugging & testing](Communication-debugging-&-testing).
+  is off. See [Communication debugging](Communication-debugging).
 
 ---
 
@@ -605,4 +605,4 @@ Both features are listed on the [4.x roadmap](Roadmap-4x).
 * [SSH-connection](SSH-connection) · [MAC-Telnet-connection](MAC-Telnet-connection) · [WinBox-CLI-connection](WinBox-CLI-connection)
 * [CRUD examples for all APIs](CRUD-examples-for-all-APIs)
 * [One task on every transport and API level](One-task-on-every-transport-and-API-level) — the caller's view of what this page translates
-* [Communication debugging & testing](Communication-debugging-&-testing) — see the translated wire form
+* [Communication debugging](Communication-debugging) — see the translated wire form

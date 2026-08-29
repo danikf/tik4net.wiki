@@ -43,9 +43,10 @@ connection.SaveListDifferences(existingAddressList, listClonedBackup); //perform
 
 #### Ordered entities
 
-On an entity declared `IsOrdered` — the firewall chains (`filter`, `mangle`, `nat`, `raw`), `/routing/rule`,
-`/routing/filter/rule`, `/ip/ipsec/policy`, `/ip/proxy/access`, `/queue/simple`, the hotspot walled garden,
-the CAPsMAN and wifi access/provisioning lists, and `/ip/dns/static` — the
+On an entity declared `IsOrdered` — the IP firewall chains (`filter`, `mangle`, `nat`, `raw`), the bridge
+firewall (`/interface/bridge/filter`, `/interface/bridge/nat`), `/routing/rule`, `/routing/filter/rule`,
+`/routing/ospf/interface-template`, `/ip/ipsec/policy`, `/ip/proxy/access`, `/queue/simple`, the hotspot
+walled garden (both menus), the CAPsMAN and wifi access/provisioning lists, and `/ip/dns/static` — the
 **order of the modified list is applied to the router**, with the `/move` commands the difference needs:
 
 ```cs

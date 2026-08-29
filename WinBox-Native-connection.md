@@ -182,7 +182,7 @@ cover), the connection **throws a guiding exception** rather than guessing:
   legal answers, and therefore indistinguishable from something the router actually said. Values of the
   *other* typed kinds (enum labels, flag sets, references, `.id`) fall back to the **raw wire text** instead,
   which is visibly not a decoded value; each such fall-back is reported on the `wbx.codec`
-  [trace channel](Communication-debugging-&-testing#byteframe-level-wire-tracing-tikwiretrace). Both mean the same thing: our
+  [trace channel](Communication-debugging#byteframe-level-wire-tracing-tikwiretrace). Both mean the same thing: our
   version-matched `.jg` and your router disagree about the field — please report it.
 
 You resolve these per session with the mappings below.

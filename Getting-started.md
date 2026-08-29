@@ -13,7 +13,7 @@ so you can use whichever way in your router already has enabled rather than reco
 MAC-layer ones do not even need the router to have an IP address).
 Once the basics here work, the rest of the library is waiting: [change tracking](Change-tracking),
 [Safe Mode](Safe-Mode), [async monitors](High-level-API-advanced#asynchronous-loading),
-[tests without a router](Communication-debugging-&-testing), [MNDP discovery](MNDP) and an
+[tests without a router](Unit-testing-without-a-router), [MNDP discovery](MNDP) and an
 [MCP server](MCP-server). None of it is in your way until you ask for it.
 
 ---
@@ -149,5 +149,5 @@ using (ITikConnection connection = ConnectionFactory.OpenConnection(TikConnectio
 * [Connection types & capabilities](Connection-types-and-capabilities) — pick a transport (REST, SSH,
   WinBox, MAC-Telnet…) and see what each one supports.
 * [Exception handling](Exception-handling) — the error model and exception tree.
-* [Communication debugging & testing](Communication-debugging-&-testing) — `tik4net.testing` and
-  protocol tracing.
+* [Unit testing without a router](Unit-testing-without-a-router) — `tik4net.testing` and `TikFakeConnection`.
+* [Communication debugging](Communication-debugging) — protocol and wire tracing.
