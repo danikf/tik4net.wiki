@@ -9,6 +9,27 @@ exist is that RouterOS writes the same value differently depending on which tran
 All four are `readonly struct`, all convert implicitly to and from `string`, and all are declared
 nullable on entities (`TikDuration?`) because a record carries only the fields the router sent.
 
+## The conversions keep the value, not the spelling
+
+Both directions are implicit — `string` in through `Parse`, `string` out through `ToString()`. **What
+comes back is not the text you put in:**
+
+```cs
+TikDuration time = "10:00:00";     // the CLI spelling, in
+TimeSpan? ts = time.Value;         // 10:00:00
+string back = time;                // "10h"  ← the API spelling, out
+```
+
+That is deliberate and it is the point of the type. `10:00:00` and `10h` are the same duration written
+by two transports, so they parse to one value and compare equal — and `ToString()` always writes the
+compact form, which every transport accepts on write. A value read over the CLI therefore goes back to
+the router in the same shape it would have had over the API.
+
+**The consequence to know:** never compare these as strings, and do not expect a value to round-trip
+character-for-character through the type. Compare `Value` (or the whole struct — `==` compares the
+value, not the text). The same holds for rates: `"1M"` comes back as `"1000000"`, and `"1Gbps"` as
+`"1000000000"`.
+
 | Type | Used for | The divergence it hides |
 |---|---|---|
 | [`TikDuration`](#tikduration) | time spans and the words used in place of one | `5s` (API) vs `00:00:05` (CLI) |
@@ -45,9 +66,9 @@ else
 string forTheRouter = lease.LeaseTime;          // always the compact form
 ```
 
-**A word is kept, not thrown away.** `lease-time=none`, `keepalive-timeout=disabled`, `enabled=auto` —
-these are real router states, and a type that could not hold them would turn one state into another
-rather than into an error. `Token` keeps the word verbatim.
+**A word is a state, not a failure.** `lease-time=none`, `keepalive-timeout=disabled`,
+`enabled=auto` — these are real router states, and a type that could not hold them would turn one state
+into another rather than into an error. See [Words, and the difference from a gap](#words-and-the-difference-from-a-gap).
 
 **`ToString()` always writes the compact form**, which every transport accepts on write. So a value read
 over the CLI and written back is not silently reformatted.
@@ -73,7 +94,7 @@ on the same row is a bare `0`.
 ```cs
 TikDataRate? r = someEntity.MaxLimit;
 long? bitsPerSecond = r?.Value;     // null when the router sent a word
-string? word = r?.Token;            // "unlimited" and friends
+TikDataRateSpecial? state = r?.Special;   // Unlimited / Auto / None — see below
 ```
 
 > **Not every field that looks like a rate is one.** `rate-limit` on a PPP profile packs six values into
@@ -97,14 +118,80 @@ long? down = q.MaxLimit?.Download;
 
 Two things worth knowing before you write one:
 
-* **Writing one side means upload, with download zero.** Setting `max-limit=1M` reads back as
+* **Writing one NUMBER means upload, with download zero.** Setting `max-limit=1M` reads back as
   `1000000/0` — it does **not** mean "the same on both sides". That assumption silently halves a
-  configuration.
+  configuration. A bare **word** is different: `unlimited` describes the whole field, so it applies to
+  both halves and writes back as `unlimited/unlimited`.
 * **There is no conversion to a single number.** A pair holds two, and picking one for you would be a
   guess. Read `Upload` or `Download`.
 
 The single-valued `max-limit` on `/queue/tree` reads the same on every transport and stays a plain
 `long` — it is the *pairing* that changes the spelling, not the magnitude.
+
+---
+
+## Words, and the difference from a gap
+
+`TikDuration` and `TikDataRate` hold three different things, and telling them apart matters:
+
+| `Kind` | What it means | Read it from |
+|---|---|---|
+| `Value` | a real duration / rate | `Value` |
+| `Special` | **a word RouterOS uses instead of a value** — a real router state | `Special` |
+| `Unknown` | text tik4net could not read and does not recognise — **a gap in the library** | `Token` |
+
+```cs
+TikDuration lease = entry.LeaseTime ?? default;
+
+switch (lease.Kind)
+{
+    case TikValueKind.Value:                       // 3d, 00:30:00, …
+        Console.WriteLine(lease.Value);
+        break;
+    case TikValueKind.Special when lease.Special == TikDurationSpecial.None:
+        Console.WriteLine("no lease time set");    // never a string comparison
+        break;
+    case TikValueKind.Unknown:
+        Console.WriteLine($"tik4net could not read '{lease.Token}'");
+        break;
+}
+```
+
+Writing one is named rather than spelled, so a typo is a compile error:
+
+```cs
+entry.LeaseTime = TikDuration.FromSpecial(TikDurationSpecial.None);        // sends "none"
+queue.MaxLimit  = new TikRatePair(
+    TikDataRate.FromSpecial(TikDataRateSpecial.Unlimited),
+    TikDataRate.FromSpecial(TikDataRateSpecial.Unlimited));                // "unlimited/unlimited"
+```
+
+The words each type knows: durations take `none`, `disabled`, `auto`, `never`, `immediately` and
+`forever`; rates take `unlimited`, `auto` and `none`.
+
+### Why the enum is per type and not per field
+
+The set of words a field accepts is really a property of *that field* — `lease-time` takes `none`,
+`ethernet bandwidth` takes `unlimited`. But the property is a shared `TikDuration?` / `TikDataRate?`,
+so the type can only know **which words durations use**, not which subset this particular menu takes.
+Naming it `TikDurationSpecial` rather than something per-menu says exactly that much and no more; the
+router refuses a word its field does not accept, which is the check that actually decides.
+
+### `Unknown` is reported, not swallowed
+
+`Unknown` is the honest fallback: the value survives verbatim, writes back unchanged, and the entity
+still loads — one property degrades instead of the whole row failing. But **a token that behaves
+perfectly is how a missing word stays missing**, so parsing one also raises a note on the
+`value.token` [trace channel](Communication-debugging#byteframe-level-wire-tracing-tikwiretrace):
+
+```
+value.token -- TikDataRate could not read 'made-up-rate' as a value and does not recognise it as a
+               RouterOS word — kept verbatim and written back unchanged; if the router really uses it,
+               it belongs in TikSpecialWords
+```
+
+If you see one against a real router, that is a bug report worth filing — it means tik4net is missing
+a spelling the router actually uses.
 
 ## TikRouterAddress
 
