@@ -54,7 +54,7 @@ router, nothing is discovered:
 
 ```cs
 var setup = new TikConnectionSetup(
-    TikRouterAddress.FromHostAndMac("192.168.4.1", "AA:BB:CC:DD:EE:FF"), "admin", "");
+    TikRouterAddress.FromHostAndMac("192.168.88.1", "AA:BB:CC:DD:EE:FF"), "admin", "");
 ```
 
 See [MAC-Telnet connection](MAC-Telnet-connection) for the same options on the other MAC transport.
@@ -67,7 +67,7 @@ using tik4net;
 
 // MNDP discovers the router MAC automatically (takes up to 5 s)
 using (var conn = ConnectionFactory.OpenConnection(
-    TikConnectionType.WinboxCliMac, "192.168.4.1", "admin", ""))
+    TikConnectionType.WinboxCliMac, "192.168.88.1", "admin", ""))
 {
     var ifaces = conn.LoadAll<tik4net.Objects.Interface.Interface>().ToList();
     Console.WriteLine($"Found {ifaces.Count} interfaces");
@@ -82,7 +82,7 @@ setting `RouterMac` — this also noticeably speeds up the connection:
 ```cs
 using tik4net;
 
-var setup = new TikConnectionSetup("192.168.4.1", "admin", "");
+var setup = new TikConnectionSetup("192.168.88.1", "admin", "");
 using (var conn = setup.CreateWinboxCliMacConnection(routerMac: "AA:BB:CC:DD:EE:FF"))
 {
     // ...
@@ -92,7 +92,7 @@ using (var conn = setup.CreateWinboxCliMacConnection(routerMac: "AA:BB:CC:DD:EE:
 ## Using `TikConnectionSetup`
 
 ```cs
-var setup = new TikConnectionSetup("192.168.4.1", "admin", "");
+var setup = new TikConnectionSetup("192.168.88.1", "admin", "");
 
 // MNDP-based (default)
 using (var conn = setup.CreateWinboxCliMacConnection())
@@ -190,7 +190,7 @@ connection services itself while idle rather than leaving the socket unread betw
 Mode rollback therefore does not disturb a held console.
 
 ```cs
-var setup = new TikConnectionSetup("192.168.4.1", "admin", "");
+var setup = new TikConnectionSetup("192.168.88.1", "admin", "");
 using (var conn = setup.CreateWinboxCliMacConnection(routerMac: "AA:BB:CC:DD:EE:FF"))
 {
     var a = conn.LoadAll<Interface>();
