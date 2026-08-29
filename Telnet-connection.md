@@ -27,7 +27,7 @@ Enable the Telnet service on the router (disabled by default on recent RouterOS)
 using tik4net;
 
 using (var conn = ConnectionFactory.OpenConnection(
-    TikConnectionType.Telnet, "192.168.4.1", "admin", ""))
+    TikConnectionType.Telnet, "192.168.88.1", "admin", ""))
 {
     var ifaces = conn.LoadAll<tik4net.Objects.Interface.Interface>().ToList();
     Console.WriteLine($"Found {ifaces.Count} interfaces");
@@ -37,7 +37,7 @@ using (var conn = ConnectionFactory.OpenConnection(
 ## Using `TikConnectionSetup`
 
 ```cs
-var setup = new TikConnectionSetup("192.168.4.1", "admin", "");
+var setup = new TikConnectionSetup("192.168.88.1", "admin", "");
 
 using (var conn = setup.CreateTelnetConnection())
 {
