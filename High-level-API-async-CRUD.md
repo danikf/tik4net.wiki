@@ -1,4 +1,10 @@
-The O/R mapper has a Task-based half. Every method here is the counterpart of a synchronous one
+# Async CRUD with the O/R mapper
+
+The awaitable half of the [high-level API](High-level-API-with-O-R-mapper): `LoadAllAsync`, `SaveAsync`,
+`DeleteAsync` and friends, for code that must not block a thread while the router thinks. Use it wherever
+you would use the synchronous originals — the rules are identical.
+
+Every method here is the counterpart of a synchronous one
 described in [reading data](High-level-API-reading-data) and [CRUD](High-level-API-CRUD), and behaves
 identically apart from being awaited.
 
@@ -68,9 +74,9 @@ wire differs by transport — see
 * **`LoadWithDuration`** needs the `Streaming` capability (binary API only) and has no async form.
 * **`LoadWithCallback` / `LoadListenWithCallback`** are not part of this family: they are the callback
   monitors described in [reading data](High-level-API-reading-data#loadwithcallback), gated on `Listen`, and
-  they hand you a running `ITikCommand` rather than a `Task`. They were called `LoadAsync` /
-  `LoadListenAsync` before 4.0 — a name that put them next to this family in IntelliSense while not being
-  awaitable. The old names still work and are `[Obsolete]`.
+  they hand you a running `ITikCommand` rather than a `Task`. The 3.x names `LoadAsync` /
+  `LoadListenAsync` still work and are `[Obsolete]` — they sit next to this family in IntelliSense while
+  not being awaitable, which is why they were renamed.
 * **`SaveListDifferences`, `DeleteAll`, `Move`, `MoveToEnd`** stay synchronous. Each is a sequence of the
   primitives above, and an async form of them raises a question about what should happen when the third
   of five writes fails — a design decision, not a mechanical translation.
