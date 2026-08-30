@@ -135,7 +135,7 @@ using (ITikConnection connection = setup.Create(TikConnectionType.Api))
 
 * **Brand new?** [Getting started](Getting-started) — a step-by-step first project (NuGet → connect → CRUD).
 * **New here?** [How to use tik4net](How-to-use-tik4net-library) — picks the right API level for you.
-* **Coming from 3.x?** [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0) — package changes, two flipped defaults, nullable entity properties.
+* **Coming from 3.x?** [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0) — package changes, two flipped defaults, nullable entity properties. Or hand it to an AI agent: [ready-to-paste upgrade prompt](Upgrading-from-3.x-to-4.0-with-an-AI-agent).
 * [CRUD examples for all APIs](CRUD-examples-for-all-APIs) — the same operations across all three API levels.
 * **[One task on every transport and API level](One-task-on-every-transport-and-API-level)** — 29 complete, copy-and-run programs: one task × three API levels × 11 transports, each with its router prerequisites and what actually differs.
 * [High-level API with O/R mapper](High-level-API-with-O-R-mapper) (_recommended_) — strongly-typed entities.
