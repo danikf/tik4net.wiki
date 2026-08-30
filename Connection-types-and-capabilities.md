@@ -149,10 +149,13 @@ them cannot always be acted on, and it is worth knowing which rather than discov
 transport packages (`tik4net.ssh`) can configure their own connection type exactly the way the built-in
 ones are configured, rather than copying each property by hand.
 
-[`ConnectionFactory`](How-to-use-tik4net-library) remains as a thin compatibility shim over the same
-internal registry. Connections it returns carry **transport defaults and no options** — there is nowhere
-on `ConnectionFactory` to state a timeout, a certificate policy or a router MAC, so prefer
-`TikConnectionSetup` in new code. A unit-test matrix
+[`ConnectionFactory`](How-to-use-tik4net-library) remains as a shorter front for the same machinery: its
+`OpenConnection` overloads build a `TikConnectionSetup` internally, so a connection from either route is
+configured by the same code. What differs is what the caller can say. The short overloads take a host, a
+user and a password, so a connection they return carries **transport defaults and no options**; the
+`OpenConnection(type, setup)` / `CreateConnection(type, setup)` overloads take a setup and apply it in
+full. Prefer `TikConnectionSetup` directly in new code — the overloads exist so that code already written
+around `ConnectionFactory` can state an option without being restructured. A unit-test matrix
 (`tik4net.unittests/Connection/TikConnectionSetupOptionMatrixTests.cs`) checks that every option in the
 table above reaches every transport listed for it.
 

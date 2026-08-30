@@ -220,7 +220,7 @@ already-rolled-back — i.e. empty — change set and drops the `enabled` flag).
 
 ```cs
 // Inspect — is a lock held, and by whom?
-using (var conn = ConnectionFactory.OpenConnection(TikConnectionType.Api, HOST, USER, PASS))
+using (var conn = new TikConnectionSetup(HOST, USER, PASS).Create(TikConnectionType.Api))
 {
     var st = conn.CreateCommand("/safe-mode/print").ExecuteSingleRow();
     // st["enabled"], st["owner"], st["user"], st["current"]

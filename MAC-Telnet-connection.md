@@ -96,9 +96,10 @@ It is composed of `ITikCliConnection` plus `ITikMacLayerConnection`. Everything 
 using tik4net;
 using tik4net.MacTelnet;
 
+var setup = new TikConnectionSetup("192.168.88.1", "admin", "");
+
 // MNDP discovers the router MAC automatically (takes up to 5 s)
-using (var conn = ConnectionFactory.OpenConnection(
-    TikConnectionType.MacTelnet, "192.168.88.1", "admin", ""))
+using (var conn = setup.Create(TikConnectionType.MacTelnet))
 {
     var ifaces = conn.LoadAll<tik4net.Objects.Interface.Interface>().ToList();
     Console.WriteLine($"Found {ifaces.Count} interfaces");
@@ -243,9 +244,10 @@ seconds (the retransmit window plus a fresh EC-SRP5 login) and then everything i
 do not need to poll the connection or reconnect yourself.
 
 ```cs
-using (var conn = ConnectionFactory.CreateConnection(TikConnectionType.MacTelnet))
+var setup = new TikConnectionSetup("192.168.88.1", "admin", "");
+
+using (var conn = setup.Create(TikConnectionType.MacTelnet))
 {
-    conn.Open("192.168.88.1", "admin", "");
     var a = conn.LoadAll<Interface>();
     Thread.Sleep(TimeSpan.FromMinutes(5));   // RouterOS logged the console out long ago
     var b = conn.LoadAll<Interface>();       // reconnects transparently and succeeds

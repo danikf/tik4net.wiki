@@ -30,8 +30,9 @@ terminal.
 using System.Linq;
 using tik4net;
 
-using (var conn = ConnectionFactory.OpenConnection(
-    TikConnectionType.WinboxNative, "192.168.88.1", "admin", ""))
+var setup = new TikConnectionSetup("192.168.88.1", "admin", "");
+
+using (var conn = setup.Create(TikConnectionType.WinboxNative))
 {
     var ifaces = conn.LoadAll<tik4net.Objects.Interface.Interface>().ToList();
     foreach (var i in ifaces)

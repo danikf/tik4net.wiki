@@ -37,11 +37,22 @@ connection.SafeModeTake();          // a member here; on a Rest connection it wo
 static type to hand back — and then [`Supports`](Connection-types-and-capabilities#checking-capabilities-at-runtime)
 or a pattern match is how you ask.
 
-**`ConnectionFactory`** is the shorter spelling when no option needs stating — but it has nowhere to put
-one, so anything beyond the defaults has to be set on the concrete connection afterwards:
+**`ConnectionFactory`** is the shorter spelling when no option needs stating. It builds a
+`TikConnectionSetup` internally and hands the work to it, so a connection from either route is configured
+by the same code — the short overloads simply have no parameter an option could arrive through:
 ```cs
 connection = ConnectionFactory.OpenConnection(TikConnectionType.Api, HOST, USER, PASS);
 ```
+
+When one does, give it a setup rather than reaching for the concrete connection type afterwards:
+```cs
+var setup = new TikConnectionSetup(HOST, USER, PASS) { ConnectTimeout = TimeSpan.FromSeconds(5) };
+connection = ConnectionFactory.OpenConnection(TikConnectionType.Api, setup);
+```
+That overload takes the full option surface, and there is a `CreateConnection(type, setup)` alongside it
+for a connection configured but not yet opened. New code can call `setup.Create(type)` and skip the
+detour; the point of the overload is that existing `ConnectionFactory` code does not have to be
+restructured to state an option.
 
 Naming a different `TikConnectionType` is the only change needed to run the same code over REST, SSH,
 Telnet, MAC-Telnet or WinBox — see [connection types & capabilities](Connection-types-and-capabilities)
@@ -139,3 +150,35 @@ using tik4net;
 var setup = new TikConnectionSetup(HOST, USER, PASS) { Encoding = Encoding.GetEncoding("windows-1250") };
 connection = setup.Create(TikConnectionType.Api);
 ```
+
+## Trimming and Native AOT
+
+The package ships two assemblies and they answer this differently, on purpose.
+
+**`tik4net.dll` — the transports, `ITikCommand` and the low-level API — is trim- and AOT-safe.** It is
+marked `IsTrimmable`, and the trim, AOT and single-file analyzers run on every build of it, so the claim
+is checked rather than asserted.
+
+**`tik4net.objects.dll` — the O/R mapper — is not, and cannot be.** It reads your entity types through
+reflection: which properties exist, what `[TikEntity]` and `[TikProperty]` say about them, what an enum
+member maps to on the wire. A trimmer cannot see any of that, so it may remove the very properties the
+mapper is about to look for, and the failure arrives at run time as a field that silently stopped being
+mapped. Its surface says so with `[RequiresUnreferencedCode]` / `[RequiresDynamicCode]`: publishing with
+`PublishTrimmed` or `PublishAot` produces IL2026 / IL3050 at each call site rather than letting you find
+out in production.
+
+If you need a trimmed or AOT-published app, you have two options:
+
+* **Use the low-level or ADO.NET-like API.** Both live entirely in `tik4net.dll` — `CreateCommand`,
+  `ExecuteList`, `ExecuteScalar`, `CallCommandSync` — and read fields by name, which nothing needs
+  reflection over your types for.
+* **Keep the entity types.** Root them so the trimmer preserves their properties, e.g. in your `.csproj`:
+
+```xml
+<ItemGroup>
+  <TrimmerRootAssembly Include="MyApp.Entities" />
+</ItemGroup>
+```
+
+  and suppress the warnings only once you have verified the entities survive — a suppression is a claim
+  about your app, not about the library.

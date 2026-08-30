@@ -422,9 +422,12 @@ A bare string still converts implicitly and is read for what it looks like, so e
 `new TikConnectionSetup(host, user, pass)` code compiles and behaves unchanged. `TikConnectionSetup.Host`
 is now `string?` — it is `null` for a MAC-only setup.
 
-`ConnectionFactory` still works and is still supported; it simply has nowhere to state an option, which
-is the reason to prefer `TikConnectionSetup` in new code. Both create connections through the same
-registry, so every transport is reachable from either.
+`ConnectionFactory` still works and is still supported. It now builds a `TikConnectionSetup` internally
+and hands the work to it, so both routes configure a connection through the same code and every transport
+is reachable from either. The short `OpenConnection(type, host, user, password)` overloads still have
+nowhere to state an option — that is the reason to prefer `TikConnectionSetup` in new code — but the new
+`OpenConnection(type, setup)` and `CreateConnection(type, setup)` overloads take one, so existing
+`ConnectionFactory` code can state an option without being restructured around a different entry point.
 
 `ConnectTimeout` is on `ITikConnection` now, so it applies on every transport rather than on the few
 that happened to declare it. Which option reaches which transport is a table in

@@ -26,10 +26,9 @@ private void UpdateMyList()
 {
   // read expected state from database
   List<FirewallAddressList> inDatabaseItems = LoadItemsFromDatabase();
-  using (var tikConnection = ConnectionFactory.CreateConnection(TikConnectionType.Api))
+  var setup = new TikConnectionSetup(_host, _user, _pass) /*{ Port = tikPort }*/;
+  using (var tikConnection = setup.Create(TikConnectionType.Api))
   {
-    tikConnection.Open(_host, /*tikPort,*/ _user, _pass);
-
     // read actual state from router configuration
     var onRouterItems = tikConnection.LoadList<FirewallAddressList>(tikConnection.CreateParameter("list", "MY-LIST")).ToList();
    

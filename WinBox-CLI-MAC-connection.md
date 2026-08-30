@@ -79,9 +79,10 @@ It is composed of `ITikCliConnection` plus `ITikMacLayerConnection`. Everything 
 using System.Linq;
 using tik4net;
 
+var setup = new TikConnectionSetup("192.168.88.1", "admin", "");
+
 // MNDP discovers the router MAC automatically (takes up to 5 s)
-using (var conn = ConnectionFactory.OpenConnection(
-    TikConnectionType.WinboxCliMac, "192.168.88.1", "admin", ""))
+using (var conn = setup.Create(TikConnectionType.WinboxCliMac))
 {
     var ifaces = conn.LoadAll<tik4net.Objects.Interface.Interface>().ToList();
     Console.WriteLine($"Found {ifaces.Count} interfaces");

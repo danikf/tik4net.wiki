@@ -574,9 +574,9 @@ abbreviation dots dropped). With `UseGuiNames` you can **also address paths/fiel
 in WinBox** — a label copied straight from the GUI resolves without knowing the exact API spelling:
 
 ```cs
-var conn = (WinboxNativeConnection)ConnectionFactory.CreateConnection(TikConnectionType.WinboxNative);
-conn.UseGuiNames = true;          // opt-in; default is strict API-name resolution
-conn.Open(HOST, USER, PASS);
+var setup = new TikConnectionSetup(HOST, USER, PASS);
+// the configure hook runs after the options are applied and before the login
+var conn = setup.CreateWinboxNativeConnection(c => c.UseGuiNames = true);   // opt-in; default is strict API-name resolution
 
 conn.CreateCommandAndParameters("/IP/Firewall/Filter/set",
         ".id", id, "Src._Address", "10.0.0.0/24")   // GUI-style path + field names

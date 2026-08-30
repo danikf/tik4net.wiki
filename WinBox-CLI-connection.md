@@ -45,8 +45,9 @@ It is composed of `ITikConnection`, `ITikConnectionCapabilities`, `ITikRawSenten
 using System.Linq;
 using tik4net;
 
-using (var conn = ConnectionFactory.OpenConnection(
-    TikConnectionType.WinboxCli, "192.168.88.1", "admin", ""))
+var setup = new TikConnectionSetup("192.168.88.1", "admin", "");
+
+using (var conn = setup.Create(TikConnectionType.WinboxCli))
 {
     var ifaces = conn.LoadAll<tik4net.Objects.Interface.Interface>().ToList();
     Console.WriteLine($"Found {ifaces.Count} interfaces");

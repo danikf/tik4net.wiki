@@ -99,12 +99,14 @@ var setup = new TikConnectionSetup(host, user, pass)
 using var connection = setup.CreateApiSslConnection(); // or CreateApiSslConnectionAsync()
 ```
 
-> **Note:** `ConnectionFactory` (the compatibility shim) has no way to configure this — `ApiConnection`
-> is `internal`, so only `TikConnectionSetup` can reach these properties (through
-> [`ITikTlsConnection`](Connection-types-and-capabilities#configuring-a-connection-tikconnectionsetup)).
-> A connection from `ConnectionFactory` therefore carries the transport default, which since 4.0 means
-> the certificate is validated — a self-signed router certificate fails there with no way to say
-> otherwise, so a lab router needs `TikConnectionSetup`. This is
+> **Note:** these properties are reachable only through a `TikConnectionSetup` — `ApiConnection` is
+> `internal`, and the setup applies them through
+> [`ITikTlsConnection`](Connection-types-and-capabilities#configuring-a-connection-tikconnectionsetup).
+> `ConnectionFactory.OpenConnection(TikConnectionType.ApiSsl, host, user, password)` has no parameter to
+> say it and therefore carries the transport default, which since 4.0 means the certificate is validated —
+> a self-signed router certificate fails there. Either build the setup and call
+> `setup.CreateApiSslConnection()`, or hand the setup to
+> `ConnectionFactory.OpenConnection(TikConnectionType.ApiSsl, setup)`, which applies it in full. This is
 > different from `ConnectTimeout`, which lives directly on `ITikConnection` and is honored by every
 > transport whether it is set through `TikConnectionSetup` or on the connection object directly. The
 > certificate options (and `RouterMac`, `CancellationMode`) live on the small interfaces instead, so

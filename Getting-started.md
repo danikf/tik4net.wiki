@@ -44,11 +44,11 @@ mapper used in this tutorial. You only need the other packages for specific scen
 
 ## 2. Open a connection
 
-Everything starts from an `ITikConnection`. `ConnectionFactory` (below) is the shortest way to open one
-with defaults; once you need to set a timeout, an encoding, or anything else, switch to
-[`TikConnectionSetup`](Connection-types-and-capabilities#configuring-a-connection-tikconnectionsetup),
-the preferred entry point. Always dispose the connection (`using`) so the socket and login session are
-released.
+Everything starts from an `ITikConnection`, and
+[`TikConnectionSetup`](Connection-types-and-capabilities#configuring-a-connection-tikconnectionsetup) is
+the entry point that creates one: it holds the router coordinates and every connection option, and opens
+the transport you name. Build it once and keep it — the same setup opens as many connections as you like.
+Always dispose the connection (`using`) so the socket and login session are released.
 
 ```cs
 using tik4net;
@@ -57,7 +57,9 @@ const string Host = "192.168.88.1";
 const string User = "admin";
 const string Pass = "";   // your router password
 
-using (ITikConnection connection = ConnectionFactory.OpenConnection(TikConnectionType.Api, Host, User, Pass))
+var setup = new TikConnectionSetup(Host, User, Pass);
+
+using (ITikConnection connection = setup.Create(TikConnectionType.Api))
 {
     ITikCommand cmd = connection.CreateCommand("/system/identity/print");
     Console.WriteLine("Connected to: " + cmd.ExecuteScalar());
@@ -79,7 +81,7 @@ using tik4net;
 using tik4net.Objects;
 using tik4net.Objects.Interface;
 
-using (ITikConnection connection = ConnectionFactory.OpenConnection(TikConnectionType.Api, Host, User, Pass))
+using (ITikConnection connection = setup.Create(TikConnectionType.Api))
 {
     foreach (Interface iface in connection.LoadAll<Interface>())
         Console.WriteLine($"{iface.Name}\t{iface.Type}\trunning={iface.Running}");
@@ -113,7 +115,7 @@ using tik4net;
 using tik4net.Objects;
 using tik4net.Objects.Ip.Firewall;
 
-using (ITikConnection connection = ConnectionFactory.OpenConnection(TikConnectionType.Api, Host, User, Pass))
+using (ITikConnection connection = setup.Create(TikConnectionType.Api))
 {
     // CREATE
     var entry = new FirewallAddressList

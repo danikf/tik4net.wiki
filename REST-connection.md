@@ -53,30 +53,28 @@ It is composed of `ITikConnection`, `ITikConnectionCapabilities` and `ITikTlsCon
 ```cs
 using tik4net;
 
+var setup = new TikConnectionSetup("192.168.88.1", "admin", "");
+
 // plain HTTP (port 80)
-using (var conn = ConnectionFactory.OpenConnection(
-    TikConnectionType.Rest, "192.168.88.1", "admin", ""))
+using (var conn = setup.Create(TikConnectionType.Rest))
 {
     var ifaces = conn.LoadAll<tik4net.Objects.Interface.Interface>().ToList();
     Console.WriteLine($"Found {ifaces.Count} interfaces");
 }
 
 // HTTPS (port 443)
-using (var conn = ConnectionFactory.OpenConnection(
-    TikConnectionType.RestSsl, "192.168.88.1", "admin", ""))
+using (var conn = setup.Create(TikConnectionType.RestSsl))
 {
     // ...
 }
 ```
 
-`ConnectionFactory` knows REST out of the box — no `Register()` call is needed (unlike the satellite
-[SSH](SSH-connection) package).
+REST is built in — no `Register()` call is needed for it (unlike the satellite
+[SSH](SSH-connection) package), and the same is true through `ConnectionFactory`.
 
-## Using `TikConnectionSetup`
+## The REST-typed factories
 
 ```cs
-var setup = new TikConnectionSetup("192.168.88.1", "admin", "");
-
 using (var conn = setup.CreateRestConnection())        // HTTP
 {
     var identity = conn.CreateCommand("/system/identity/print").ExecuteScalar();
@@ -151,8 +149,9 @@ wrapped in the usual `IOException` reporting a failed REST connection, and that 
 > being tighter on one of them. `ConnectTimeout` therefore bounds the whole probe request. Since that
 > probe is one small `GET`, the practical guarantee is the same.
 
-> As with the certificate knobs above, this is only reachable through `TikConnectionSetup` —
-> connections created by `ConnectionFactory.OpenConnection` keep the 15 s default.
+> As with the certificate knobs above, this is set on a `TikConnectionSetup`. The short
+> `ConnectionFactory.OpenConnection(type, host, user, password)` overloads have nowhere to say it and keep
+> the 15 s default; `ConnectionFactory.OpenConnection(type, setup)` applies whatever the setup carries.
 
 ## Connection reuse and concurrency
 
