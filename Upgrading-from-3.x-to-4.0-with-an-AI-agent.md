@@ -3,26 +3,37 @@
 If your project is worked on with an AI coding agent — Claude Code, GitHub Copilot, Cursor, Aider,
 Windsurf, and the like — you can hand it the whole 3.x → 4.0 upgrade. The prompt below is the
 [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0) guide rewritten as a step-by-step task list an
-agent can execute: fix the package references, rename the three callback methods, opt back into the two
-flipped run-time defaults, and work through the now-nullable entity reads, then build and verify.
+agent can execute: fix the package references (and everything else that named the old package layout by
+hand), rename the three callback methods, opt back into the two flipped run-time defaults, and work
+through the now-nullable entity reads, then build and verify.
 
-It was written from a real upgrade — a small console app that streams `/tool/torch` over API-SSL — and
-the diff it produced was three connection-setup edits, one `LoadAsync` → `LoadWithCallback` rename, a
-`bool?` guard and a few `string?` guards. Nothing was renamed at the namespace or type level, so there
-is no find-and-replace for the agent to get wrong.
+It was first written from a real upgrade — a small SDK-style console app that streams `/tool/torch` over
+API-SSL — where the diff was three connection-setup edits, one `LoadAsync` → `LoadWithCallback` rename, a
+`bool?` guard and a few `string?` guards. It has since been re-run on a **.NET Framework 4.7.2
+Windows-service solution** that referenced tik4net as a source-tree `ProjectReference` and shipped
+through a hand-written WiX installer, and the prompt was extended to cover what that surfaced: non-SDK
+project mechanics, `.sln` cleanup, and deployment manifests that list assemblies by hand. Nothing is
+renamed at the namespace or type level, so there is no find-and-replace for the agent to get wrong.
 
 ## Before you run it
 
 - **Commit or stash first**, so the agent's changes land on a clean tree you can review.
-- Point the agent at this repository's `.csproj`/`.vbproj` files and let it read the linked wiki pages —
-  the prompt names them.
+- Point the agent at this repository's `.csproj` / `.vbproj` files, its `.sln`, and any installer /
+  packaging project, and let it read the linked wiki pages — the prompt names them.
 
 ## After it finishes
 
 - **Read the diff.** The mechanical parts (package refs, the rename) are safe; the judgement calls are
-  where a now-nullable field should fall back to a default versus be treated as always-present.
-- **Run your tests**, and build every configuration the project has — a repo that switches between a
-  local `ProjectReference` and a NuGet `PackageReference` by an MSBuild condition has *two*.
+  where a now-nullable field should fall back to a default versus be treated as always-present, and
+  where direct-`new` entity saves need an explicit field filter.
+- **Build every configuration.** SDK-style projects: `dotnet build` for each. Non-SDK projects
+  (.NET Framework, WiX, old WinForms/WCF): `dotnet` will not build them — use `msbuild` from Visual
+  Studio / Build Tools. A repo that switches between a local `ProjectReference` and a NuGet
+  `PackageReference` by an MSBuild condition has *two* configs; build both.
+- **Rebuild the installer / package** if the project ships one with a hand-maintained file list —
+  `tik4net.objects.dll` is a new file it must now include, and a miss only shows up as a
+  `FileNotFoundException` at run time on the deployed box.
+- **Run your tests**, or note that they only compile if they need live hardware.
 - **Smoke-test a real connection** if a RouterOS device is reachable. The TLS default change (invalid
   certificates are now rejected) is a run-time failure that neither the compiler nor the agent can see;
   it only shows up when an `ApiSsl` / `RestSsl` connection actually opens against a self-signed cert.
@@ -36,9 +47,9 @@ Copy everything in the box below.
 ````text
 # Agent task: upgrade a .NET project from tik4net 3.x to tik4net 4.0
 
-You are upgrading a .NET codebase from **tik4net 3.6.x** to **tik4net 4.0** (currently
-published as the `4.0.0-alphaN` prerelease line; `4.0.0-alpha6` at time of writing). Work
-through the steps below in order. Do not skip the verification build at the end.
+You are upgrading a .NET codebase from **tik4net 3.6.x** to **tik4net 4.0** (published as
+the `4.0.0-alphaN` prerelease line — resolve the current version yourself, see Step 1).
+Work through the steps below in order. Do not skip the verification build at the end.
 
 Authoritative references — read them before touching code:
 
@@ -48,55 +59,135 @@ Authoritative references — read them before touching code:
 
 Namespaces (`tik4net`, `tik4net.Objects`, …), type names and assembly file names are
 **unchanged**. Nothing is a find-and-replace of a namespace. What changes is package
-layout, two runtime defaults, three renamed methods, and a large set of entity properties
-that became nullable.
+layout, two runtime defaults, three renamed methods, a large set of entity properties that
+became nullable — and anywhere your build or your packaging named the old package or the
+old single assembly by hand.
 
 ---
 
-## Step 1 — Fix package references (this is the step that must not be skipped)
+## Step 0 — Identify the project shape and pick the toolchain
+
+Before editing anything, establish two things.
+
+**SDK-style or not.** Open each `.csproj`. `<Project Sdk="Microsoft.NET.Sdk">` on the
+first line → SDK-style: the `dotnet` CLI works for restore, build and package management.
+No `Sdk` attribute, an explicit `<Compile Include>` line for every source file,
+`packages.config`, `<TargetFrameworkVersion>v4.x</TargetFrameworkVersion>` → non-SDK
+(typically .NET Framework, WinForms / WPF / WCF, WiX). For non-SDK projects:
+
+- **`dotnet build` / `dotnet restore` / `dotnet add package` do not work.** Use MSBuild
+  from Visual Studio or Build Tools: `msbuild YourSolution.sln -t:Restore`, then
+  `msbuild YourSolution.sln -p:Configuration=Debug`. (`nuget restore` also works.)
+- Package references are changed by **editing the `.csproj` XML by hand** (or
+  `packages.config`), not with `dotnet` / `nuget` commands.
+- A source file you add is **not compiled** until you add a `<Compile Include="…" />` line
+  for it.
+
+**Where tik4net is referenced.** Grep the whole repository, not just the obvious project:
+
+    tik4net                                   — package refs, project refs, using, .sln entries
+    tik4net\.objects|tik4net\.entities         — the old mapper package / assembly
+    TikConnectionType\.|ConnectionFactory      — connection sites (which transports; SSL?)
+    LoadAsync|LoadListenAsync|ExecuteAsync\(   — the renamed callbacks (Step 3)
+    \.Disabled\b|\.Save\(|ExecuteScalar\(      — nullable reads / Save / ExecuteScalar (Steps 6-7)
+
+Then grep the literal string `tik4net` in **`.wxs` / `.wixproj` / `.nuspec` / `Dockerfile`
+/ ClickOnce `.application` / `.pubxml` / publish or xcopy scripts** — anywhere a list of
+assemblies to ship is maintained by hand. Step 1c explains why.
+
+## Step 1 — Fix package references, and everything else that named the old layout
+
+### 1a. The reference itself
 
 In 3.x the O/R mapper was a separate package. Since 4.0 `tik4net.objects.dll` ships
-**inside** the `tik4net` NuGet package. A leftover reference to the mapper package gives
-you the same assembly from two sources — the build fails with a conflict, or worse,
-silently binds a 3.x mapper against the 4.0 core.
+**inside** the `tik4net` NuGet package and there is no separate package any more. A
+leftover reference to the mapper gives you the same assembly from two sources — the build
+fails with a conflict, or worse, silently binds a 3.x mapper against the 4.0 core.
 
-- Remove `tik4net.objects` (3.x mapper package).
-- Remove `tik4net.entities` (the name the mapper package had during the very first 4.0
-  alpha; later alphas fold it into `tik4net`).
-- Keep / add a single `tik4net` reference at the target version.
+Remove **every** form of the mapper reference:
+
+- `PackageReference` / `packages.config` entry for `tik4net.objects` (the 3.x mapper package).
+- `PackageReference` for `tik4net.entities` (the name the mapper package had during the very
+  first 4.0 alpha; later alphas fold it into `tik4net`).
+- `ProjectReference` to `…/tik4net.objects/tik4net.objects.csproj` **and** to
+  `…/tik4net/tik4net.csproj` when the dependency was a checkout of the tik4net **source
+  tree** rather than a package. Both go; the one package replaces them.
+
+Keep / add a single `tik4net` reference at the target version:
 
 ```diff
 -  <PackageReference Include="tik4net" Version="3.6.0" />
 -  <PackageReference Include="tik4net.entities" Version="3.6.0" />
-+  <PackageReference Include="tik4net" Version="4.0.0-alpha6" />
++  <PackageReference Include="tik4net" Version="4.0.0-alphaN" />
 ```
 
-`dotnet remove package tik4net.objects && dotnet remove package tik4net.entities &&
-dotnet add package tik4net --prerelease` also works. Because it is a prerelease, pin an
-explicit version string; a floating `*` will not pick up prereleases without
-`--prerelease` / `<RestoreEnablePackageSourceMapping>` tweaks.
+**Pin an explicit version.** It is a prerelease, so a floating `*` will not pick it up
+without `--prerelease` / source-mapping tweaks. Resolve the current version from
+<https://api.nuget.org/v3-flatcontainer/tik4net/index.json> (or the NuGet UI) and use that
+exact string — do not copy a version number out of this document.
 
-**Gotchas**
+On SDK-style projects `dotnet remove package tik4net.objects && dotnet remove package
+tik4net.entities && dotnet add package tik4net --prerelease --version <resolved>` does the
+edit. On non-SDK projects, edit the XML by hand.
 
-- If the project has **both** a local `ProjectReference` to the tik4net source tree and a
-  `PackageReference` (e.g. split by an MSBuild condition like `'$(CI)' == 'true'`), update
-  **both** arms. The local source tree must be on a 4.0 branch/tag; the package arm gets
-  the NuGet version. GitHub Actions sets `CI=true` automatically, so a `'$(CI)' == 'true'`
-  condition is already active on every CI build even if nothing sets it explicitly.
-- The `tik4net.objects` package ID on nuget.org is currently squatted by a third party —
-  never re-add it.
-- After changing references run `dotnet restore --force` (or delete `obj/` +
-  `project.assets.json`); NuGet caches the old resolution and can keep a stale
-  `tik4net.objects.dll`.
-- If the project multi-targets or targets .NET 8+, note the 4.0 package now also carries a
-  `net8.0` lib with **zero** runtime dependencies (`System.Text.Json` is referenced only
-  on the `netstandard2.0` leg). Nothing to do, but expect the dependency graph to shrink.
+More gotchas:
+
+- If the project keeps **both** a local `ProjectReference` and a `PackageReference`, split
+  by an MSBuild condition (e.g. `'$(CI)' == 'true'`), update **both** arms — the source
+  checkout must be on a 4.0 branch/tag, the package arm gets the resolved NuGet version.
+  GitHub Actions sets `CI=true`, so that condition is already live on every CI build.
+- The `tik4net.objects` package ID on nuget.org is squatted by a third party — never re-add it.
+
+### 1b. The solution file
+
+If you removed `ProjectReference`s to a tik4net source checkout, the `.sln` still lists
+those projects. Remove, for each: the `Project("…") = "tik4net", …` /
+`"tik4net.objects", …` block, its lines in `GlobalSection(ProjectConfigurationPlatforms)`,
+and any `GlobalSection(NestedProjects)` entry that filed it under a solution folder (drop
+the now-empty folder too). A stale `.sln` entry pointing at a csproj you no longer build is
+a load error in Visual Studio and an MSBuild warning on the command line.
+
+### 1c. Hand-maintained deployment manifests  ← easy to miss; fails only at run time
+
+Before 4.0 the mapper lived inside `tik4net.dll`; now `tik4net.objects.dll` is a **second
+file next to it**. NuGet / `dotnet` copy both to `bin/` automatically, but anything that
+enumerates assemblies **by hand** still lists only `tik4net.dll` and will ship a build that
+throws `FileNotFoundException: tik4net.objects` on first use:
+
+- WiX (`.wxs` `<File>` elements), Inno Setup, InstallShield file lists
+- ClickOnce `.application` / `.manifest`
+- `Dockerfile` `COPY` lines that name individual DLLs
+- `.nuspec` `<files>` lists, if you re-package tik4net into your own package
+- publish / xcopy / robocopy scripts
+
+Add `tik4net.objects.dll` (and its `.xml` doc, if you ship docs) everywhere `tik4net.dll`
+appears. While there, confirm the other tik4net runtime deps travel too — `System.Text.Json`
+on the `netstandard2.0` leg.
+
+### 1d. A wrapper library in between
+
+If a **shared library of yours** references tik4net and your app references that library
+(not tik4net directly), upgrade the shared library **in the same change**: bump its
+`tik4net` reference, rebuild it, make sure its consumers pick up the new binary. A 3.x
+wrapper against a 4.0 core is the split-assembly hazard from 1a, one level down.
+
+### 1e. Restore from a clean slate
+
+After changing references: `dotnet restore --force` (SDK), or delete `obj/` +
+`project.assets.json` and run `msbuild -t:Restore` (non-SDK). NuGet caches the old
+resolution and can otherwise keep a stale `tik4net.objects.dll` in `bin/`.
+
+### 1f. If you target .NET 8+
+
+The 4.0 package carries a `net8.0` lib with **zero** runtime dependencies
+(`System.Text.Json` is referenced only on the `netstandard2.0` leg). Nothing to do; expect
+the dependency graph to shrink.
 
 ## Step 2 — `using` directives
 
 Nothing to change. `using tik4net;`, `using tik4net.Objects;`,
-`using tik4net.Objects.Ip;` etc. all still resolve, and the assembly is still
-`tik4net.objects.dll`.
+`using tik4net.Objects.Ip;` etc. all still resolve, and the mapper assembly is still
+`tik4net.objects.dll` (it is just delivered inside the `tik4net` package now).
 
 ## Step 3 — Rename the three callback methods (hard compile errors)
 
@@ -153,7 +244,9 @@ overloads so you don't have to abandon it. Plain (non-SSL) `Api` connections are
 unaffected — but setting `AllowInvalidCertificate = true` on them is harmless.
 
 **Find every SSL connection site**, not just the obvious one — e.g. a separate
-"list interfaces" / "test credentials" helper that opens its own connection.
+"list interfaces" / "test credentials" helper that opens its own connection. If the grep
+from Step 0 shows only `TikConnectionType.Api` (no `ApiSsl` / `RestSsl` / `Rest`), this
+step is a no-op for you — note that and move on.
 
 ## Step 5 — Runtime default: synchronous commands are tagged
 
@@ -225,11 +318,19 @@ fewer. So `Interface.Name`, `IpAddress.Address`, `ToolTorch.SrcAddress`/`DstAddr
   (`InterfaceEthernet.MacAddress` is writable). `Interface` gained `L2Mtu`, which
   `/interface set` does accept.
 - **`Save()` no longer does a `LoadById` round-trip before `/set`** — it diffs against the
-  snapshot the entity already holds. Code that relied on `Save()` refreshing the entity
-  first will behave differently. Restore the old behaviour globally with
+  snapshot the loaded entity already holds. Code that relied on `Save()` refreshing the
+  entity first will behave differently. Restore the old behaviour globally with
   `TikDefaults.SaveMode = TikSaveMode.FullUpdate` or per call
-  (`saveMode: TikSaveMode.FullUpdate`). An entity built with `new` + a manually set `.id`
-  now sends **all** writable fields on save (no snapshot to diff against).
+  (`saveMode: TikSaveMode.FullUpdate`).
+  **Saving an entity that was never loaded — a `new T { … }` you construct yourself,
+  whether for `/add` or with a hand-set `.id` for `/set` — has no snapshot to diff
+  against, so it puts every writable field on the wire whose value differs from that
+  property's declared default. For non-nullable `long` / `bool` properties without a
+  `DefaultValue` that means `0` / `no` is sent explicitly.** When you write new
+  create/update code, pass an explicit field filter —
+  `connection.Save(entity, new[] { "name", "target", … })` — or go through
+  `connection.CreateMerge(...)` with `.Field(...)` / `.JustForInsertField(...)` selectors,
+  which is what the bulk-sync paths already do.
 - **`ExecuteScalar()` on a command that returns nothing** (`set`/`unset`/`remove`/
   `enable`/`disable`) now throws `TikCommandEmptyResponseException`, not
   `TikNoSuchItemException`, and the two no longer share a base type — a
@@ -248,41 +349,57 @@ fewer. So `Interface.Name`, `IpAddress.Address`, `ToolTorch.SrcAddress`/`DstAddr
 
 ## Step 8 — Build, fix, verify
 
-1. `dotnet restore --force`
-2. `dotnet build` — resolve every error. Expect them clustered in: connection setup
-   (Step 4), the callback rename (Step 3), and nullable reads (Step 6).
-3. If the repo has **two** build configurations (local `ProjectReference` vs CI
-   `PackageReference`), build **both** — e.g. `dotnet build` and
-   `CI=true dotnet build -c Release`, plus any `dotnet publish` the CI actually runs
-   (single-file / self-contained flags change the trim/reflection surface).
-4. Run the test suite.
-5. Smoke-test an actual connection against a RouterOS device if one is reachable —
-   the TLS default change (Step 4) is a runtime failure the compiler cannot catch.
-   A "clear console / no TTY" exception when run under a pipe is not a tik4net failure.
+1. Restore from clean: SDK → `dotnet restore --force`; non-SDK → delete `obj/` +
+   `project.assets.json`, then `msbuild YourSolution.sln -t:Restore`.
+2. Build and resolve every error: SDK → `dotnet build`; non-SDK →
+   `msbuild YourSolution.sln -p:Configuration=Debug`. Errors cluster in: connection setup
+   (Step 4), the callback rename (Step 3), nullable reads (Step 6), and missing
+   `<Compile Include>` lines for any file you added (non-SDK).
+3. Build **every configuration the repo actually produces**: `Debug` and `Release`; both
+   arms if a `ProjectReference` / `PackageReference` split exists (e.g.
+   `CI=true dotnet build -c Release`); and any `publish` step CI runs (single-file /
+   self-contained flags change the trim/reflection surface).
+4. Tests: run the suite if it runs offline. If the project's "tests" need a live router or
+   database (many internal projects' tests are integration tests), **compiling them as
+   part of the solution build is the bar** — report that plainly rather than claiming a
+   green run you did not get.
+5. If you touched a deployment manifest (Step 1c), rebuild the installer / package and
+   confirm `tik4net.objects.dll` is inside it.
+6. Smoke-test an actual connection against a RouterOS device if one is reachable — the TLS
+   default change (Step 4) is a runtime failure the compiler cannot catch. A "clear
+   console / no TTY" exception under a pipe is not a tik4net failure.
 
 ## Step 9 — Update project docs
 
 Update any `CLAUDE.md` / `AGENTS.md` / README that pins the tik4net version or describes
-the package layout. Record the non-obvious decisions for the next session: the version,
-that the mapper is now bundled (no separate `tik4net.objects`/`tik4net.entities`), the
-`AllowInvalidCertificate = true` requirement for API-SSL, and the `LoadWithCallback`
-rename.
+the package layout. Record the non-obvious decisions for the next session: the resolved
+version, that the mapper is now bundled (no separate `tik4net.objects` / `tik4net.entities`),
+the `AllowInvalidCertificate = true` requirement for API-SSL, the `LoadWithCallback`
+rename, and — where they applied — the `.sln` cleanup and the deployment-manifest edit.
 
 ---
 
 ## Checklist
 
-- [ ] `tik4net.objects` / `tik4net.entities` references removed (all build arms)
-- [ ] single `tik4net` 4.0 reference, explicit prerelease version
-- [ ] `dotnet restore --force` done
+- [ ] project shape identified; correct toolchain used (`dotnet` vs MSBuild)
+- [ ] mapper reference removed in **every** form — package, `packages.config`, and
+      source-tree `ProjectReference` to `tik4net.csproj` + `tik4net.objects.csproj` — in
+      all build arms
+- [ ] single `tik4net` 4.0 reference, explicit resolved prerelease version
+- [ ] `.sln` entries for removed tik4net source projects deleted (+ empty solution folder)
+- [ ] hand-maintained deployment manifests (WiX / ClickOnce / Docker / nuspec / scripts)
+      carry `tik4net.objects.dll`
+- [ ] wrapper library in between (if any) upgraded in the same change
+- [ ] restore from a clean `obj/` done
 - [ ] `LoadAsync` → `LoadWithCallback`, `LoadListenAsync` → `LoadListenWithCallback`,
       `ExecuteAsync(cb)` → `ExecuteWithCallback`
 - [ ] every API-SSL / REST-SSL connection site sets `AllowInvalidCertificate = true`
       (or a pinning callback) via `TikConnectionSetup`
 - [ ] nullable `bool?` / numeric? / `string?` entity reads fixed
-- [ ] `Save()` / `ExecuteScalar()` semantics reviewed if used
+- [ ] `Save()` / `ExecuteScalar()` semantics reviewed; direct-`new` create/update code
+      uses an explicit field filter or `CreateMerge`
 - [ ] custom `ITikConnection` impls / fakes updated (tag echo!)
-- [ ] all build configurations + publish + tests green
+- [ ] Debug + Release (+ publish, + both ref arms) build; tests run, or compile-only noted
 - [ ] runtime smoke test against a router (TLS default)
 - [ ] project docs / memory updated
 ````
