@@ -7,6 +7,26 @@
 > Coming from 3.x? Start at
 > [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0).
 
+## Unreleased (after 4.0.0-beta)
+
+* **A wrong-port connection says which mistake you made.** Pointing `Api` at the API-SSL port, or `ApiSsl`
+  at the plain API port, is the most reported problem in the issue tracker, and both mistakes produced the
+  same unattributable I/O error — `Api` gave a `TikCommandFatalException` reading *"connection lost"*, and
+  `ApiSsl` let a raw `IOException` from `SslStream` escape `Open` entirely. Both now raise
+  **`TikConnectionProtocolMismatchException`**, whose message names the port that was used and what
+  normally listens there, and which carries `Port` and `TlsAttempted` for code. It is deliberately not a
+  `TikConnectionSSLErrorException` — that one means TLS was negotiated and went wrong, this one means
+  there is no TLS on that port at all, and the fixes are opposites. A refused login still raises
+  `TikConnectionLoginException` and a closed port still raises `SocketException`: reaching the new
+  exception means the exchange never got as far as an answer.
+* **The TLS handshake is bounded by `ConnectTimeout`.** An async handshake does not honour
+  `NetworkStream.ReadTimeout`, so `ApiSsl` against a peer that accepts the connection and then says
+  nothing — which is one of the two things RouterOS's plain API port does with a ClientHello — waited
+  forever. `Open` had no bound on it at all; only the TCP connect ahead of it did.
+
+Additive only: a new exception type and a timeout where there was none. Nothing was renamed or removed,
+so the freeze the beta declared still holds.
+
 ## 4.0.0-beta (2026-09)
 
 **The API freeze.** Everything public is now what 4.0.0 will ship; from here to stable the changes are

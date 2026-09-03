@@ -117,6 +117,27 @@ Code carried over from 3.x, where the default was accept-all, needs `AllowInvali
 added explicitly to keep talking to a router with a self-signed certificate — see
 [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0).
 
+## Wrong port, wrong transport
+
+`Api` and `ApiSsl` fail the same way on the wire when they are pointed at each other's port: the handshake
+simply never completes, and for a long time both produced an unattributable I/O error. Since 4.0 they are
+told apart and named.
+
+| What you did | What you get |
+|---|---|
+| `ApiSsl` on port **8728** | `TikConnectionProtocolMismatchException` — *"…closed the connection during the TLS handshake, so it is not serving API-SSL. Port 8728 is the PLAIN API port — use TikConnectionType.Api for it…"* |
+| `Api` on port **8729** | `TikConnectionProtocolMismatchException` — *"…closed the connection during the API login handshake… Port 8729 is the API-SSL port — use TikConnectionType.ApiSsl for it…"* |
+| `ApiSsl` on a port where api-ssl is enabled but **no certificate is assigned** | the same exception, pointing at the certificate — RouterOS accepts the connection and drops it exactly like a wrong port |
+| Wrong user or password | `TikConnectionLoginException` — the exchange worked, the router said no |
+| Nothing listening there | `SocketException` — the connection never opened |
+
+`Port` and `TlsAttempted` on the exception carry the same facts for code. Note that this is **not** a
+`TikConnectionSSLErrorException`: that one means TLS was negotiated and then went wrong (an untrusted
+certificate, no common protocol version), which is the opposite problem and needs the opposite fix.
+
+An unanswered handshake is bounded by `ConnectTimeout` (15 s by default) rather than waiting forever — a
+peer that is not speaking TLS may never answer the ClientHello at all instead of hanging up.
+
 ## Notes
 
 * api-ssl is available since RouterOS 6.1
