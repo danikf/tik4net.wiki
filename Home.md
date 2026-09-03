@@ -56,7 +56,7 @@ using tik4net;
 
 // TikConnectionSetup is the entry point: it carries every option and opens the transport you name.
 // TikConnectionType.Api works for the old and the new (v6.43+) login alike.
-var setup = new TikConnectionSetup(TikRouterAddress.FromHost(HOST), USER, PASS);
+var setup = new TikConnectionSetup(HOST, USER, PASS);
 
 using (ITikConnection connection = setup.Create(TikConnectionType.Api))
 {
