@@ -1,0 +1,49 @@
+### [tik4net](Home)
+
+**Start here**
+* [Getting started](Getting-started) — first project
+* [Which API level?](How-to-use-tik4net-library)
+* [One task, every transport & level](One-task-on-every-transport-and-API-level) — 29 runnable programs
+* [CRUD examples, all levels](CRUD-examples-for-all-APIs)
+* [Upgrading from 3.x](Upgrading-from-3.x-to-4.0) · [with an AI agent](Upgrading-from-3.x-to-4.0-with-an-AI-agent)
+
+**API levels**
+* [High-level — O/R mapper](High-level-API-with-O-R-mapper)
+  * [Reading data](High-level-API-reading-data)
+  * [CRUD](High-level-API-CRUD) · [async CRUD](High-level-API-async-CRUD)
+  * [Advanced](High-level-API-advanced) — streaming, ordering
+  * [Change tracking](Change-tracking)
+  * [List merging](TikListMerge)
+* [ADO.NET-like](ADO.NET-like-API) — commands, parameters
+* [Low-level](Low-level-API) — raw sentences
+* [VB.NET example](VB-trivial-example)
+
+**Entities**
+* [Entity reference](Entity-reference) — all 169 menus
+* [How the mapping works](High-level-API-entities)
+* [Custom entities](High-level-API-custom-entities)
+* [Value types](Entity-value-types) · [helpers](Entity-helpers)
+* [Scaffolding tools](High-level-API-tools)
+
+**Transports**
+* [Types & capabilities](Connection-types-and-capabilities) — the matrix
+* [API-SSL](SSL-connection) · [login versions](login-versions)
+* [REST](REST-connection)
+* [Telnet](Telnet-connection) · [SSH](SSH-connection)
+* [MAC-Telnet](MAC-Telnet-connection)
+* [WinBox CLI](WinBox-CLI-connection) · [over MAC](WinBox-CLI-MAC-connection)
+* [WinBox native](WinBox-Native-connection) · [over MAC](WinBox-Native-MAC-connection)
+* [Command translation](Command-translation-on-non-API-transports)
+* [MNDP discovery](MNDP)
+
+**Safety & diagnostics**
+* [Safe Mode](Safe-Mode) — rollback protection
+* [Exception handling](Exception-handling)
+* [Communication debugging](Communication-debugging)
+* [Testing without a router](Unit-testing-without-a-router)
+  * [high](Testing-high-level-API) · [mid](Testing-mid-level-API) · [low](Testing-low-level-API) level
+
+**Project**
+* [MCP server](MCP-server)
+* [History / changelog](History)
+* [4.x roadmap](Roadmap-4x)

@@ -11,7 +11,7 @@ Imports tik4net.Objects.Ip.Firewall
 Namespace Test
    Public Class MyTest
       Public Sub TestMikrotik()   
-         Dim setup As New TikConnectionSetup(TikRouterAddress.FromHost(HOST), USER, PASS)
+         Dim setup As New TikConnectionSetup(HOST, USER, PASS)
 
          Using connection As ITikConnection = setup.Create(TikConnectionType.Api)
             Dim cmd As ITikCommand = connection.CreateCommand("/system/identity/print")
@@ -23,9 +23,9 @@ Namespace Test
                Console.WriteLine("{0}[{1}]: {2}", log.Time, log.Topics, log.Message)
             Next
 
-            Dim fwf = New FirewallFilter() With { _
-               .Chain = FirewallFilter.ChainType.Forward, _
-               .Action = FirewallFilter.ActionType.Accept _
+            Dim fwf = New FirewallFilter() With {
+               .Chain = FirewallFilter.ChainType.Forward,
+               .Action = FirewallFilter.ActionType.Accept
             }
             connection.Save(fwf)
          End Using

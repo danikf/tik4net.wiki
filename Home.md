@@ -47,6 +47,10 @@ dotnet add package tik4net.ssh        # SSH transport — separate package becau
 > **Coming from 3.x?** The O/R mapper ships inside `tik4net` — remove any separate `tik4net.objects`
 > reference. See [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0).
 
+> **Want the guided version?** [**Getting started**](Getting-started) is the same ground as this page
+> but step by step — empty console app to reading and writing router data, with what each piece is for.
+> The rest of this page is the tour.
+
 ## Quick start — read the router identity
 
 The simplest possible program: open a connection and print one value.
@@ -67,6 +71,21 @@ using (ITikConnection connection = setup.Create(TikConnectionType.Api))
 
 Swap `TikConnectionType.Api` for `Rest`, `Ssh`, `Telnet`, `MacTelnet` or one of the WinBox types and
 nothing else in your code changes.
+
+## Choosing the three API levels
+
+That was the middle one. All three run on the same open connection, so this is not a decision you have
+to get right up front — you can drop a level for a single call and carry on.
+
+* **[High-level O/R mapper](High-level-API-with-O-R-mapper)** (_recommended_) — typed entities
+  (`QueueTree`, `FirewallFilter`, …) with full CRUD. **Start here**; the samples below use it.
+* **[ADO.NET-like API](ADO.NET-like-API)** — `ITikCommand` with parameters, scalars and lists, shaped
+  like the database API you already know. The quick start above is this level.
+* **[Low-level API](Low-level-API)** — write the command in the transport's own language and read the
+  raw response sentences, the way simpler MikroTik libraries work.
+
+[How to use tik4net](How-to-use-tik4net-library) walks through the choice in more detail;
+[CRUD examples for all APIs](CRUD-examples-for-all-APIs) writes the same four operations at all three.
 
 ## Read a list of typed entities (high-level API)
 
@@ -145,14 +164,6 @@ using (ITikConnection connection = setup.Create(TikConnectionType.Api))
 * [Unit testing without a router](Unit-testing-without-a-router) — `TikFakeConnection`, tests with no hardware.
 * [Communication debugging](Communication-debugging) — protocol words and raw wire bytes.
 * **[4.x Roadmap](Roadmap-4x)** — what's planned for future 4.x releases.
-
-## Choosing the three API levels
-
-* **[Low-level API](Low-level-API)** — send raw API sentences and read raw responses.
-* **[ADO.NET-like API](ADO.NET-like-API)** — strongly-typed `ITikConnection` / `ITikCommand` / `ITikCommandParameter`.
-* **[High-level O/R mapper](High-level-API-with-O-R-mapper)** — typed entities (QueueTree, FirewallFilter, …) with full CRUD.
-
----
 
 ## Features
 
