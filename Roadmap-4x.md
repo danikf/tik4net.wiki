@@ -151,6 +151,21 @@ Running list of behavioural / API-surface changes on the `4.x` line that need to
 
 ### Exception model
 - **`TikSentenceException` now derives from `TikConnectionException`** (was `System.Exception`). Catching `TikConnectionException` now also catches malformed-sentence errors — the documented "one root catches everything" contract. *Source-compatible* (a widening: existing `catch (TikSentenceException)` / `catch (Exception)` still work); *binary-breaking* (base type changed).
+- **`TikSentenceException.Sentence` is now `ITikSentence?`.** It was declared non-nullable while the CLI
+  JSON parser passed `null` into it — a failure there is a failure to build a sentence at all, so there is
+  nothing to attach. The type now says so and nullable-aware callers get the warning they should always
+  have had. *Source-compatible* for `catch` and for code that does not dereference `Sentence`; a caller
+  writing `ex.Sentence.Words` in a nullable-enabled project gets a warning where it previously got a
+  silent `NullReferenceException` on the CLI transports. The constructor's `sentence` parameter is now
+  optional.
+- **`CancelAndJoin(int milisecondsTimeout)` now bounds the whole cancel, not just the join.** The `/cancel`
+  it sends first was an ordinary command running on the connection's `ReceiveTimeout`, so a
+  `CancelAndJoin(2000)` could block for 30 s and throw where the caller had asked for 2 s and a `bool` —
+  measured once on a loaded router at 62 s. The round trip now gets the caller's budget and the join gets
+  what is left. *Source-compatible*; the change is in timing. A router that never answers the cancel still
+  throws `TikConnectionReceiveTimeoutException` rather than degrading to `false`, because "the cancel was
+  never answered" and "the command did not stop in time" are different facts — you just hear the first one
+  within the budget now. Pinned router-free by `ApiCancelAndJoinBudgetTests`.
 - **Exception serialization removed.** `[Serializable]`, the `ISerializable`/`SerializationInfo` constructors and `GetObjectData` were dropped from `TikConnectionException` and `TikConnectionCapabilityNotSupportedException` (the plumbing was incomplete across leaf types, carried non-serializable members, and `BinaryFormatter` is obsolete on the `netstandard2.0`/`2.1` targets). Code relying on binary/remoting serialization of tik4net exceptions must use `ToString()` / structured logging instead.
 - **An `add` over a CLI transport whose `.id` does not come back now throws `TikAddIdNotReadException`**
   instead of returning an empty (or, worse, an arbitrarily-shaped) id. The row is very likely on the

@@ -81,7 +81,11 @@ Sometimes you need to perform a command for a longer time and read response mess
 Async command support methods:
 * command.**ExecuteWithCallback**
 * command.**Cancel**
-* command.**CancelAndJoin** 
+* command.**CancelAndJoin** — the `CancelAndJoin(milisecondsTimeout)` overload bounds the **whole** cancel:
+  the `/cancel` round trip to the router and the join on the reading thread share that one budget. It returns
+  `false` when the command was cancelled but the reading thread had not finished in time, and throws
+  `TikConnectionReceiveTimeoutException` when the router never answered the cancel at all — those are
+  different facts and only the second one means the connection is in trouble.
 
 ```cs
 ITikCommand torchCmd = connection.CreateCommand("/tool/torch", 
