@@ -47,8 +47,8 @@ Copy everything in the box below.
 ````text
 # Agent task: upgrade a .NET project from tik4net 3.x to tik4net 4.0
 
-You are upgrading a .NET codebase from **tik4net 3.6.x** to **tik4net 4.0** (published as
-the `4.0.0-alphaN` prerelease line — resolve the current version yourself, see Step 1).
+You are upgrading a .NET codebase from **tik4net 3.6.x** to **tik4net 4.0** (published as a
+prerelease — currently the `4.0.0-beta` line; resolve the current version yourself, see Step 1).
 Work through the steps below in order. Do not skip the verification build at the end.
 
 Authoritative references — read them before touching code:
@@ -108,7 +108,7 @@ Remove **every** form of the mapper reference:
 
 - `PackageReference` / `packages.config` entry for `tik4net.objects` (the 3.x mapper package).
 - `PackageReference` for `tik4net.entities` (the name the mapper package had during the very
-  first 4.0 alpha; later alphas fold it into `tik4net`).
+  first 4.0 alpha; every release since folds it into `tik4net`).
 - `ProjectReference` to `…/tik4net.objects/tik4net.objects.csproj` **and** to
   `…/tik4net/tik4net.csproj` when the dependency was a checkout of the tik4net **source
   tree** rather than a package. Both go; the one package replaces them.
@@ -118,7 +118,7 @@ Keep / add a single `tik4net` reference at the target version:
 ```diff
 -  <PackageReference Include="tik4net" Version="3.6.0" />
 -  <PackageReference Include="tik4net.entities" Version="3.6.0" />
-+  <PackageReference Include="tik4net" Version="4.0.0-alphaN" />
++  <PackageReference Include="tik4net" Version="4.0.0-beta" />
 ```
 
 **Pin an explicit version.** It is a prerelease, so a floating `*` will not pick it up

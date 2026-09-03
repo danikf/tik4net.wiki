@@ -135,8 +135,8 @@ Maintainer checklist — things that cannot be automated and are easy to forget.
   so it cannot be scripted into the publish workflow.
   * Where: [nuget.org](https://www.nuget.org/packages/tik4net.entities) → *Manage package* → *Deprecation*
   * Reason: **Legacy**, alternate package: **`tik4net`**
-  * **Do this after 4.0.0 stable ships**, not during the alphas — the alternate-package pointer
-    should resolve to a stable version.
+  * **Do this after 4.0.0 stable ships**, not during the prereleases — the alternate-package
+    pointer should resolve to a stable version.
   * Background: `tik4net.entities` was the mapper's package ID for the 4.0 alphas only. Since
     `4.0.0-alpha2` the mapper ships inside `tik4net`, so the ID is dead. No replacement package is
     published for it — a single alpha does not justify a permanent empty package on nuget.org.

@@ -5,7 +5,7 @@ intercepts at `CallCommandSync`, which means the whole call stack above it — c
 O/R mapper — runs through real library code, and only the wire is replaced. Use it to test the code that
 *uses* tik4net; to watch a real exchange instead, see [Communication debugging](Communication-debugging).
 
-> ⚠️ **Alpha** — ships in [`v4.0.0-alpha`](https://github.com/danikf/tik4net/releases/tag/v4.0.0-alpha): tested and functional, but the API may still change before the final 4.0 release. See [Connection types & capabilities](Connection-types-and-capabilities).
+> 🔷 **Beta** — ships in [`v4.0.0-beta`](https://github.com/danikf/tik4net/releases/tag/v4.0.0-beta): the 4.0 public API is frozen — what remains before 4.0.0 stable is fixes, not renames. See [Connection types & capabilities](Connection-types-and-capabilities).
 
 Add the `tik4net.testing` NuGet package to your test project:
 

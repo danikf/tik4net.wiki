@@ -1,11 +1,54 @@
 # Version history
 
-> ⚠️ **4.0 has not shipped yet.** The 4.0.0 line is in prerelease — the published packages are
-> `4.0.0-alpha`, `-alpha2`, `-alpha3`, `-alpha4`, `-alpha5`, `-alpha6`, … and at least one further prerelease is expected
-> before 4.0.0 stable. What that means is that the **public API may still change** between prereleases —
-> not that the features are unfinished; every transport is verified against a live router.
+> 🔷 **4.0 is in beta.** The published packages are `4.0.0-alpha` through `-alpha6`, and now
+> `4.0.0-beta`. The **public API is frozen** as of the beta: what remains before 4.0.0 stable is
+> fixes, not renames. The features were never the unfinished part — every transport is verified
+> against a live router.
 > Coming from 3.x? Start at
 > [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0).
+
+## 4.0.0-beta (2026-09)
+
+**The API freeze.** Everything public is now what 4.0.0 will ship; from here to stable the changes are
+fixes, not renames. The release is accordingly small and made mostly of things a freeze makes permanent
+if you leave them — a mutable field on a struct, a name that collided, a nullable annotation that lied.
+
+* **`TikSentenceException.Sentence` is `ITikSentence?`.** It was declared non-nullable and the CLI JSON
+  parser passed `null!` into it at five sites, because on the CLI transports the exception *is* the
+  failure to build a sentence — there is nothing to attach. `ex.Sentence.Words` threw a
+  `NullReferenceException` there while the compiler said it was safe. Source-compatible for `catch` and
+  for anything that does not dereference it; a nullable-aware caller now gets the warning it should
+  always have had.
+* **`CancelAndJoin(int)` honours its budget.** Cancelling is two steps and only the second was bounded —
+  the `/cancel` round trip ran on the connection's `ReceiveTimeout`, so `CancelAndJoin(2000)` could block
+  30 s and throw where the caller asked for 2 s and a `bool`. Observed once on a live router at 62 s. The
+  round trip now takes the caller's budget and the join gets what is left. A healthy cancel measures
+  0–130 ms.
+* **`ConnectionFactory` and `TikConnectionSetup` genuinely agree.** Every `OpenConnection` overload now
+  builds a setup and hands it the work, so an option is applied in exactly one place. The divergence this
+  found: `ApiConnection` defaulted `SendTimeout` to 0 — an unbounded blocking send — where a setup applied
+  30 s. New: `OpenConnection(type, setup)` and `CreateConnection(type, setup)`, so existing factory code
+  can state a timeout or a certificate policy without being restructured.
+* **Trimming and AOT are declared per assembly.** `tik4net.dll` is `IsAotCompatible` — measured at zero
+  analyzer warnings, and with warnings-as-errors that claim is now re-checked on every build.
+  `tik4net.objects.dll` cannot be and says so: the mapper reflects over the caller's types, so its surface
+  carries `[RequiresUnreferencedCode]` / `[RequiresDynamicCode]` and publishing trimmed produces
+  IL2026/IL3050 at the call site rather than a field that silently stops being mapped.
+* **`TikInstanceDescriptor.Platform` is a property**, not a public mutable field among ten get-only
+  properties. The constructor is internal, so nothing outside the library could set it meaningfully.
+  Reads compile unchanged.
+* **`tik4net.Objects.TikCommandAsyncExtensions` → `TikObjectsCommandAsyncExtensions`**, so it no longer
+  shares a type name with `tik4net.TikCommandAsyncExtensions`. The methods never collided
+  (`ExecuteListAsync` against `LoadListAsync<T>`); the type name did.
+* **XML docs name the methods that exist.** Ten `///` sites — including the summary on
+  `TikConnectionCapability.Listen` — still described the callback monitors as `LoadAsync` /
+  `LoadListenAsync`, which have been `[Obsolete(error: true)]` since 4.0. They are `LoadWithCallback` /
+  `LoadListenWithCallback`. Also the typos that shipped in the `.xml` doc files (`Comand` ×29,
+  `Excecutes`, `sucessfull`, `seperated`, `backgroud`).
+
+Verified for the freeze: release build warning-clean with `-warnaserror`, 953 unit tests on net8.0 and
+946 on net48, every C# sample in this wiki and in `README.md` recompiled, and the full 11-transport
+integration matrix — 541 tests per transport.
 
 ## 4.0.0-alpha6 (2026-08)
 

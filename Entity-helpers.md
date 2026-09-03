@@ -4,7 +4,7 @@ The verbs that are not CRUD. Some RouterOS menus do more than hold rows — you 
 another, take a snapshot of a third — and those actions are extension methods on `ITikConnection`,
 grouped here by what you would be doing in WinBox rather than by which class they live on.
 
-> ⚠️ **Alpha** — ships in [`v4.0.0-alpha`](https://github.com/danikf/tik4net/releases/tag/v4.0.0-alpha): tested and functional, but the API may still change before the final 4.0 release. See [Connection types & capabilities](Connection-types-and-capabilities).
+> 🔷 **Beta** — ships in [`v4.0.0-beta`](https://github.com/danikf/tik4net/releases/tag/v4.0.0-beta): the 4.0 public API is frozen — what remains before 4.0.0 stable is fixes, not renames. See [Connection types & capabilities](Connection-types-and-capabilities).
 
 They all need `using tik4net.Objects;` plus the entity's own namespace. Entities that have helpers are
 marked ⁵ in the [entity reference](Entity-reference).

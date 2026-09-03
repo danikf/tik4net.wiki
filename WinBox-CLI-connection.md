@@ -1,6 +1,6 @@
 # WinBox CLI Connection
 
-> ⚠️ **Alpha** — ships in [`v4.0.0-alpha`](https://github.com/danikf/tik4net/releases/tag/v4.0.0-alpha): tested and functional, but the API may still change before the final 4.0 release. See [Connection types & capabilities](Connection-types-and-capabilities).
+> 🔷 **Beta** — ships in [`v4.0.0-beta`](https://github.com/danikf/tik4net/releases/tag/v4.0.0-beta): the 4.0 public API is frozen — what remains before 4.0.0 stable is fixes, not renames. See [Connection types & capabilities](Connection-types-and-capabilities).
 
 WinBox CLI (`TikConnectionType.WinboxCli`) connects to a MikroTik router over the **encrypted WinBox
 channel on TCP port 8291** — the same port and protocol the WinBox application uses — and drives the
