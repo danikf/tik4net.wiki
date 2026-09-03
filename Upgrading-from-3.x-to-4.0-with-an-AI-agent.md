@@ -233,6 +233,7 @@ using var conn = setup.Create(connType);   // connType: TikConnectionType.ApiSsl
 Better than blanket-trusting, if the router identity is known — pin the certificate and
 leave `AllowInvalidCertificate` alone (the callback wins outright when set):
 
+<!-- no-compile: object-initializer fragment, shown in place of the whole initializer -->
 ```csharp
 CertificateValidationCallback = (sender, cert, chain, errors) =>
     cert != null && cert.GetCertHashString() == expectedThumbprint,
@@ -270,6 +271,7 @@ unaffected; **reading** a value at the old type is a compile error.
 Three router states (`yes` / `no` / unset) don't fit in `bool`. Read-only flags
 (`Running`, `Dynamic`, `Invalid`, …) stay `bool`.
 
+<!-- no-compile: before/after lines for one expression, with elided bodies -->
 ```csharp
 // was: if (addr.Disabled)                       // no longer compiles
 if (addr.Disabled == true) …                     // "router says disabled"
@@ -289,6 +291,7 @@ setting a previously-loaded flag to `null` **unsets** it on the next `Save`.
 `Certificate.DaysValid`, every `Mtu`, `IpsecPolicy.Action`, certificate digest/key-size
 enums, etc.
 
+<!-- no-compile: two shapes of the same declaration, shown side by side -->
 ```csharp
 int port = proxy.Port ?? 8080;                   // was: int port = proxy.Port;
 int port = proxy.Port.GetValueOrDefault();
