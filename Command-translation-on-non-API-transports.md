@@ -349,8 +349,8 @@ name directly; this bridges the CLI gap).
   binary API raises (`TikNoSuchItemException`, `TikAlreadyHaveSuchItemException`, …).
 * **A write addresses its row with `numbers=*N`**, e.g. `/ip address remove numbers=*1`. This is what
   makes `Save` and `Delete` on a row that has gone away raise `TikNoSuchItemException` here as they do
-  on the API and REST: the older `[find where .id=*N]` form removes nothing and says nothing when it
-  matches nothing, and a CLI has no error channel other than the text it prints. Action verbs
+  on the API and REST: a `[find where .id=*N]` selector removes nothing and says nothing when it matches
+  nothing, and a CLI has no error channel other than the text it prints. Action verbs
   (`/system/script/run`) and a row addressed by *name* rather than `.id` still use `[find]` — see
   `Docs/terminal-cli-parsing.md` in the repository for the measurements.
 
