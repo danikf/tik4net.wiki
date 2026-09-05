@@ -341,6 +341,36 @@ set` accepts only `comment disabled l2mtu mtu name numbers` (RouterOS 7.23), so 
 command the router refuses. Assign them on the concrete interface menu instead — `InterfaceEthernet`
 has a writable `MacAddress`. `Interface` gained `L2Mtu`, which `/interface set` does accept.
 
+### `TikEntityAttribute.IsReadOnly` is replaced by `SupportedOperations`
+
+Only affects you if you wrote your own entities. `[TikEntity("/log", IsReadOnly = true)]` no longer
+compiles; the compiler names the replacement:
+
+```cs
+[TikEntity("/log", SupportedOperations = TikEntityOperations.None)]
+public class MyLogEntity
+{
+    [TikProperty(".id", IsReadOnly = true, IsMandatory = true)]
+    public string? Id { get; private set; }
+}
+```
+
+`TikEntityOperations` is a `[Flags]` enum — `Add`, `Set`, `Remove`, `Move`, `All` (the default) — and
+`IsReadOnly = true` maps to `None`, `false` to `All`. `IsReadOnly` on **`TikProperty`** is unchanged.
+
+**It is deliberately an error rather than a warning.** One bool could not say what RouterOS actually
+does, which is decide per verb: `/ppp/active` has `remove` and no `add`/`set`, so `Delete` on a live
+PPP session threw `"Can not save R/O entity."` for a command the router performs happily
+([#84](https://github.com/danikf/tik4net/issues/84)). Read back on such a menu the old property would
+now answer `false` — correct for "can I remove a row", wrong for "may I show an edit form" — so leaving
+it as a warning would let that change of meaning through silently.
+
+**Watch for this at run time too.** Seven shipped entities — `PppActive`, `HotspotActive`,
+`FirewallConnection`, `WirelessRegistrationTable`, `WifiRegistrationTable`,
+`CapsManRegistrationTable`, `IpsecActivePeers` — now accept `Delete` where 4.0-beta and 3.x refused it.
+UI that greyed out a Delete button for them will stop greying it. That is the fix, arriving without a
+compile error.
+
 ### `CallCommandAsync` means something else now
 
 The 3.x `[Obsolete]` entry point of that name returned a `System.Threading.Thread`, and it is removed — no

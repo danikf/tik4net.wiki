@@ -25,14 +25,21 @@ Where the menu already repeats itself the prefix is dropped once — hence `Fire
 A marker changes what you can do with the entity, so read these once and the table needs no prose:
 
 * **¹ Singleton** — one row, not a list. Read it with `LoadSingle<T>()`; there is no add or remove.
-* **² Read-only** — the router builds these rows (registration tables, active sessions, caches).
-  `Save` and `Delete` are not offered.
-* **³ Ordered** — position decides behaviour, first match wins. `Move` applies, and
+* **² Fields are read-only** — the router builds these rows (registration tables, active sessions,
+  caches). The menu has no `add` and no `set`, so `Save` is refused.
+* **³ Rows can be removed** — always alongside ², and the difference that matters: `Delete` works even
+  though nothing on the row can be written. Disconnecting a PPP or HotSpot session and de-authenticating
+  a wireless client are all of this shape.
+* **⁴ Ordered** — position decides behaviour, first match wins. `Move` applies, and
   [`SaveListDifferences`](High-level-API-advanced#ordered-entities) applies your list's order to the
   router.
-* **⁴ Live counters** — bytes/packets come from a second `print stats` query, not from `print detail`.
+* **⁵ Live counters** — bytes/packets come from a second `print stats` query, not from `print detail`.
   See [`IncludeCliStats`](High-level-API-custom-entities).
-* **⁵ Has helpers** — the menu has verbs beyond CRUD; see [Entity helpers](Entity-helpers).
+* **⁶ Has helpers** — the menu has verbs beyond CRUD; see [Entity helpers](Entity-helpers).
+
+An unmarked entity offers all four verbs. A handful of menus sit between the two — `/routing/ospf/neighbor`
+takes a `set` on its `comment` and nothing else, so it carries no marker; the class's XML doc says what its
+menu accepts. Whatever the markers say, the mapper refuses a verb the menu has not got, naming it.
 
 ## Notes shared by several entities
 
@@ -50,8 +57,19 @@ RouterOS version and the installed package set — check the router before picki
 generation of it. Same rule: look at the router.
 
 **`/ip/firewall/connection` and the `*/active` and `*/registration-table` menus are the router's own
-view of live state.** They are read-only ², their rows come and go without you, and an `.id` you kept
-from a previous read may be gone by the next one.
+view of live state.** Their fields are read-only ², their rows come and go without you, and an `.id` you
+kept from a previous read may be gone by the next one — so address a row you have just loaded.
+
+**Those same menus accept `Delete` ³.** Dropping a row is how you disconnect a PPP user, kick a HotSpot
+session, de-authenticate a wireless client or drop a tracked connection:
+
+```cs
+var session = connection.LoadSingleOrDefault<PppActive>(
+    connection.CreateParameter("name", userName, TikCommandParameterFormat.Filter));
+
+if (session != null)
+    connection.Delete(session);          // disconnects the user
+```
 
 ## The catalog
 
@@ -65,14 +83,14 @@ Namespace `tik4net.Objects.CapsMan`.
 
 | RouterOS path | Class | |
 |---|---|---|
-| `/caps-man/access-list` | `CapsManAccessList` | ³ |
+| `/caps-man/access-list` | `CapsManAccessList` | ⁴ |
 | `/caps-man/channel` | `CapsManChannel` |  |
 | `/caps-man/configuration` | `CapsManConfiguration` |  |
 | `/caps-man/datapath` | `CapsManDatapath` |  |
 | `/caps-man/interface` | `CapsManInterface` |  |
 | `/caps-man/manager` | `CapsManManager` | ¹ |
-| `/caps-man/provisioning` | `CapsManProvisioning` | ³ |
-| `/caps-man/registration-table` | `CapsManRegistrationTable` | ² |
+| `/caps-man/provisioning` | `CapsManProvisioning` | ⁴ |
+| `/caps-man/registration-table` | `CapsManRegistrationTable` | ² ³ |
 | `/caps-man/security` | `CapsManSecurity` |  |
 
 ### /certificate
@@ -97,17 +115,17 @@ Namespace `tik4net.Objects`.
 
 | RouterOS path | Class | |
 |---|---|---|
-| `/interface` | `Interface` | ⁴ |
+| `/interface` | `Interface` | ⁵ |
 | `/interface/bonding` | `InterfaceBonding` |  |
 | `/interface/bridge` | `InterfaceBridge` |  |
-| `/interface/bridge/filter` | `BridgeFilter` | ³ |
-| `/interface/bridge/nat` | `BridgeNat` | ³ |
+| `/interface/bridge/filter` | `BridgeFilter` | ⁴ |
+| `/interface/bridge/nat` | `BridgeNat` | ⁴ |
 | `/interface/bridge/port` | `BridgePort` |  |
 | `/interface/bridge/settings` | `BridgeSettings` | ¹ |
 | `/interface/bridge/vlan` | `BridgeVlan` |  |
 | `/interface/eoip` | `InterfaceEoip` |  |
 | `/interface/ethernet` | `InterfaceEthernet` |  |
-| `/interface/ethernet/monitor` | `EthernetMonitor` | ² ⁵ |
+| `/interface/ethernet/monitor` | `EthernetMonitor` | ² ⁶ |
 | `/interface/gre` | `InterfaceGre` |  |
 | `/interface/ipip` | `InterfaceIpip` |  |
 | `/interface/l2tp-client` | `L2tpClient` |  |
@@ -115,11 +133,11 @@ Namespace `tik4net.Objects`.
 | `/interface/list` | `InterfaceList` |  |
 | `/interface/list/member` | `InterfaceListMember` |  |
 | `/interface/lte` | `InterfaceLte` |  |
-| `/interface/monitor-traffic` | `InterfaceMonitorTraffic` | ² ⁵ |
+| `/interface/monitor-traffic` | `InterfaceMonitorTraffic` | ² ⁶ |
 | `/interface/ovpn-client` | `OvpnClient` |  |
 | `/interface/ovpn-server/server` | `OvpnServer` | ¹ |
 | `/interface/pppoe-client` | `InterfacePppoeClient` |  |
-| `/interface/pppoe-client/monitor` | `InterfacePppoeClientMonitor` | ² ⁵ |
+| `/interface/pppoe-client/monitor` | `InterfacePppoeClientMonitor` | ² ⁶ |
 | `/interface/pppoe-server/server` | `InterfacePppoeserverServer` |  |
 | `/interface/pptp-client` | `PptpClient` |  |
 | `/interface/pptp-server/server` | `PptpServer` | ¹ |
@@ -129,19 +147,19 @@ Namespace `tik4net.Objects`.
 | `/interface/vrrp` | `InterfaceVrrp` |  |
 | `/interface/vxlan` | `InterfaceVxlan` |  |
 | `/interface/wifi` | `InterfaceWifi` |  |
-| `/interface/wifi/access-list` | `WifiAccessList` | ³ |
+| `/interface/wifi/access-list` | `WifiAccessList` | ⁴ |
 | `/interface/wifi/channel` | `WifiChannel` |  |
 | `/interface/wifi/configuration` | `WifiConfiguration` |  |
 | `/interface/wifi/datapath` | `WifiDatapath` |  |
-| `/interface/wifi/provisioning` | `WifiProvisioning` | ³ |
-| `/interface/wifi/registration-table` | `WifiRegistrationTable` | ² |
+| `/interface/wifi/provisioning` | `WifiProvisioning` | ⁴ |
+| `/interface/wifi/registration-table` | `WifiRegistrationTable` | ² ³ |
 | `/interface/wifi/security` | `WifiSecurity` |  |
 | `/interface/wireguard` | `InterfaceWireguard` |  |
 | `/interface/wireguard/peers` | `WireguardPeer` |  |
 | `/interface/wireless` | `InterfaceWireless` |  |
 | `/interface/wireless/access-list` | `WirelessAccessList` |  |
 | `/interface/wireless/channels` | `WirelessChannels` |  |
-| `/interface/wireless/registration-table` | `WirelessRegistrationTable` | ² |
+| `/interface/wireless/registration-table` | `WirelessRegistrationTable` | ² ³ |
 | `/interface/wireless/security-profiles` | `WirelessSecurityProfile` |  |
 | `/interface/wireless/sniffer` | `WirelessSniffer` | ¹ |
 
@@ -152,7 +170,7 @@ Namespace `tik4net.Objects.Ip`.
 | RouterOS path | Class | |
 |---|---|---|
 | `/ip/accounting` | `IpAccounting` | ¹ |
-| `/ip/accounting/snapshot` | `AccountingSnapshot` | ² ⁵ |
+| `/ip/accounting/snapshot` | `AccountingSnapshot` | ² ⁶ |
 | `/ip/accounting/uncounted` | `AccountingUncounted` | ¹ ² |
 | `/ip/accounting/web-access` | `AccountingWebAccess` | ¹ |
 | `/ip/address` | `IpAddress` |  |
@@ -167,39 +185,39 @@ Namespace `tik4net.Objects.Ip`.
 | `/ip/dhcp-server/network` | `DhcpServerNetwork` |  |
 | `/ip/dhcp-server/option` | `DhcpServerOption` |  |
 | `/ip/dns` | `IpDns` | ¹ |
-| `/ip/dns/cache` | `DnsCache` | ² ⁵ |
+| `/ip/dns/cache` | `DnsCache` | ² ⁶ |
 | `/ip/dns/cache/all` | `DnsCacheAll` | ² |
-| `/ip/dns/static` | `DnsStatic` | ³ |
+| `/ip/dns/static` | `DnsStatic` | ⁴ |
 | `/ip/firewall/address-list` | `FirewallAddressList` |  |
-| `/ip/firewall/connection` | `FirewallConnection` | ² |
+| `/ip/firewall/connection` | `FirewallConnection` | ² ³ |
 | `/ip/firewall/connection/tracking` | `ConnectionTracking` | ¹ |
-| `/ip/firewall/filter` | `FirewallFilter` | ³ ⁴ |
+| `/ip/firewall/filter` | `FirewallFilter` | ⁴ ⁵ |
 | `/ip/firewall/layer7-protocol` | `FirewallLayer7Protocol` |  |
-| `/ip/firewall/mangle` | `FirewallMangle` | ³ ⁴ |
-| `/ip/firewall/nat` | `FirewallNat` | ³ ⁴ |
-| `/ip/firewall/raw` | `FirewallRaw` | ³ ⁴ |
+| `/ip/firewall/mangle` | `FirewallMangle` | ⁴ ⁵ |
+| `/ip/firewall/nat` | `FirewallNat` | ⁴ ⁵ |
+| `/ip/firewall/raw` | `FirewallRaw` | ⁴ ⁵ |
 | `/ip/firewall/service-port` | `FirewalServicePort` |  |
 | `/ip/hotspot` | `HotspotServer` |  |
-| `/ip/hotspot/active` | `HotspotActive` | ² |
+| `/ip/hotspot/active` | `HotspotActive` | ² ³ |
 | `/ip/hotspot/ip-binding` | `HotspotIpBinding` |  |
 | `/ip/hotspot/profile` | `HotspotServerProfile` |  |
 | `/ip/hotspot/user` | `HotspotUser` |  |
 | `/ip/hotspot/user/profile` | `HotspotUserProfile` |  |
-| `/ip/hotspot/walled-garden` | `HotspotWalledGarden` | ³ |
-| `/ip/hotspot/walled-garden/ip` | `HotspotWalledGardenIp` | ³ |
-| `/ip/ipsec/active-peers` | `IpsecActivePeers` | ² |
+| `/ip/hotspot/walled-garden` | `HotspotWalledGarden` | ⁴ |
+| `/ip/hotspot/walled-garden/ip` | `HotspotWalledGardenIp` | ⁴ |
+| `/ip/ipsec/active-peers` | `IpsecActivePeers` | ² ³ |
 | `/ip/ipsec/identity` | `IpsecIdentity` |  |
 | `/ip/ipsec/installed-sa` | `IpsecInstalledSa` | ² |
-| `/ip/ipsec/key/rsa` | `IpsecKey` | ⁵ |
+| `/ip/ipsec/key/rsa` | `IpsecKey` | ⁶ |
 | `/ip/ipsec/mode-config` | `IpsecModeConfig` |  |
 | `/ip/ipsec/peer` | `IpsecPeer` |  |
-| `/ip/ipsec/policy` | `IpsecPolicy` | ³ |
+| `/ip/ipsec/policy` | `IpsecPolicy` | ⁴ |
 | `/ip/ipsec/profile` | `IpsecProfile` |  |
 | `/ip/ipsec/proposal` | `IpsecProposal` |  |
 | `/ip/neighbor` | `IpNeighbor` | ² |
 | `/ip/pool` | `IpPool` |  |
 | `/ip/proxy` | `IpProxy` | ¹ |
-| `/ip/proxy/access` | `IpProxyAccess` | ³ |
+| `/ip/proxy/access` | `IpProxyAccess` | ⁴ |
 | `/ip/route` | `IpRoute` |  |
 | `/ip/service` | `IpService` |  |
 | `/ip/settings` | `IpSettings` | ¹ |
@@ -216,7 +234,7 @@ Namespace `tik4net.Objects`.
 
 | RouterOS path | Class | |
 |---|---|---|
-| `/log` | `Log` | ² ⁵ |
+| `/log` | `Log` | ² ⁶ |
 
 ### /ping
 
@@ -224,7 +242,7 @@ Namespace `tik4net.Objects.Tool`.
 
 | RouterOS path | Class | |
 |---|---|---|
-| `/ping` | `ToolPing` | ² ⁵ |
+| `/ping` | `ToolPing` | ² ⁶ |
 
 ### /ppp
 
@@ -233,7 +251,7 @@ Namespace `tik4net.Objects.Ppp`.
 | RouterOS path | Class | |
 |---|---|---|
 | `/ppp/aaa` | `PppAaa` | ¹ |
-| `/ppp/active` | `PppActive` | ² |
+| `/ppp/active` | `PppActive` | ² ³ |
 | `/ppp/profile` | `PppProfile` |  |
 | `/ppp/secret` | `PppSecret` |  |
 
@@ -243,8 +261,8 @@ Namespace `tik4net.Objects.Queue`.
 
 | RouterOS path | Class | |
 |---|---|---|
-| `/queue/simple` | `QueueSimple` | ³ ⁴ |
-| `/queue/tree` | `QueueTree` | ⁴ |
+| `/queue/simple` | `QueueSimple` | ⁴ ⁵ |
+| `/queue/tree` | `QueueTree` | ⁵ |
 | `/queue/type` | `QueueType` |  |
 
 ### /radius
@@ -266,12 +284,12 @@ Namespace `tik4net.Objects.Routing`.
 | `/routing/bgp/instance` | `BgpInstance` |  |
 | `/routing/bgp/network` | `BgpNetwork` |  |
 | `/routing/bgp/peer` | `BgpPeer` |  |
-| `/routing/filter/rule` | `RoutingFilterRule` | ³ |
+| `/routing/filter/rule` | `RoutingFilterRule` | ⁴ |
 | `/routing/ospf/area` | `OspfArea` |  |
 | `/routing/ospf/instance` | `OspfInstance` |  |
-| `/routing/ospf/interface-template` | `OspfInterfaceTemplate` | ³ |
-| `/routing/ospf/neighbor` | `OspfNeighbor` | ² |
-| `/routing/rule` | `RoutingRule` | ³ |
+| `/routing/ospf/interface-template` | `OspfInterfaceTemplate` | ⁴ |
+| `/routing/ospf/neighbor` | `OspfNeighbor` |  |
+| `/routing/rule` | `RoutingRule` | ⁴ |
 | `/routing/table` | `RoutingTable` |  |
 
 ### /snmp
@@ -298,7 +316,7 @@ Namespace `tik4net.Objects.System`.
 | `/system/note` | `SystemNote` | ¹ |
 | `/system/ntp/client` | `SystemNtpClient` | ¹ |
 | `/system/ntp/server` | `SystemNtpServer` | ¹ |
-| `/system/package` | `SystemPackage` | ² ⁵ |
+| `/system/package` | `SystemPackage` | ² ⁶ |
 | `/system/resource` | `SystemResource` | ¹ ² |
 | `/system/routerboard` | `SystemRouterboard` | ² |
 | `/system/scheduler` | `SystemScheduler` |  |
@@ -322,7 +340,7 @@ Namespace `tik4net.Objects.Tool`.
 | `/tool/romon` | `ToolRomon` | ¹ |
 | `/tool/romon/port` | `ToolRomonPort` |  |
 | `/tool/torch` | `ToolTorch` | ² |
-| `/tool/traceroute` | `ToolTraceroute` | ² ⁵ |
+| `/tool/traceroute` | `ToolTraceroute` | ² ⁶ |
 
 ### /user
 

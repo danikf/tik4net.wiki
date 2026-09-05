@@ -23,8 +23,22 @@ Mapper scans entity for its attributes and then performs operations. The only tw
 ### TikEntity
 Attribute that is used to decorate tik entity class. Every entity class have to be decorated by this attribute to enable O/R mapper logic.
 * **EntityPath**: The entity path in API notation (/ip/firewall/mangle).
-* **IsReadOnly**:  If the whole entity is R/O.
-* **IsOrdered**: If entity list is ordered (move operation does make sense)
+* **SupportedOperations**: Which of `add` / `set` / `remove` / `move` the RouterOS menu offers. A
+  `[Flags]` enum (`TikEntityOperations`), defaulting to `All` — you narrow it, you never widen it. The
+  mapper checks it before it builds a command and throws naming the verb and the path, so a menu that
+  does not do something says so instead of the router complaining later.
+  > **Why not one "read-only" flag.** RouterOS decides this **per verb**. `/ppp/active` has `remove` and
+  > no `add`/`set` — you cannot edit a live PPP session, but you can disconnect one — and
+  > `/routing/ospf/neighbor` has `set` and neither of the others. A single bool made
+  > `connection.Delete(pppActive)` throw for a `/remove` the router performs happily
+  > ([#84](https://github.com/danikf/tik4net/issues/84)). The 3.x entity-level `IsReadOnly` is gone; the
+  > compiler will tell you so and name this property. `IsReadOnly` on **`TikProperty`** is unchanged — a
+  > field is writable or it is not, and that really is a bool.
+  >
+  > When the menu offers neither `add` nor `set`, every mapped property is read-only whatever the
+  > property says: there is no command to write it with.
+* **IsOrdered**: If entity list is ordered (move operation does make sense). Whether the menu *has* an
+  order; whether you may change it is `TikEntityOperations.Move` above.
 * **IncludeDetails**: If entity should be loaded with **=detail=** option.
 * **IncludeProplist**: If entity fields should be listed explicitly via **.proplist** option.
 * **IsSingleton**:  If entity exists in single instance. (for example /system/resource) Read it with
@@ -40,7 +54,7 @@ Attribute that is used to decorate tik entity class. Every entity class have to 
 
 <!-- no-compile: the class header only - the body is the next section -->
 ```cs
-[TikEntity("/log", IsReadOnly = true)]
+[TikEntity("/log", SupportedOperations = TikEntityOperations.None)]
 public class Log
 ```
 
@@ -76,7 +90,7 @@ Attribute to mark object property as readable/writable from/to mikrotik router. 
 
 <!-- no-compile: the class header only - the body is the next section -->
 ```cs
-    [TikEntity("/log", IsReadOnly = true)]
+    [TikEntity("/log", SupportedOperations = TikEntityOperations.None)]
     public class Log
     {
         [TikProperty(".id", IsReadOnly = true, IsMandatory = true)]

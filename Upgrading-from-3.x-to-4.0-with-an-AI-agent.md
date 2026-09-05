@@ -320,6 +320,17 @@ fewer. So `Interface.Name`, `IpAddress.Address`, `ToolTorch.SrcAddress`/`DstAddr
   `/interface set` never accepted them. Assign on the concrete menu instead
   (`InterfaceEthernet.MacAddress` is writable). `Interface` gained `L2Mtu`, which
   `/interface set` does accept.
+- **`[TikEntity(IsReadOnly = …)]` is replaced by `SupportedOperations`** — only if the code
+  declares its own entities. `IsReadOnly = true` → `SupportedOperations =
+  TikEntityOperations.None`, `false` → `TikEntityOperations.All`; the compiler names the
+  replacement. `IsReadOnly` on `[TikProperty]` is unchanged, so change only the entity-level
+  one. The flags enum exists because RouterOS decides per verb, and for a menu that removes but
+  does not write, `None` is the wrong answer — declare `TikEntityOperations.Remove`.
+  **Run-time effect without a compile error:** `PppActive`, `HotspotActive`,
+  `FirewallConnection`, `WirelessRegistrationTable`, `WifiRegistrationTable`,
+  `CapsManRegistrationTable` and `IpsecActivePeers` now accept `Delete`, where 3.x threw
+  `InvalidOperationException`. Any `try { Delete } catch (InvalidOperationException)` around
+  them, or UI that greys a Delete button, needs revisiting.
 - **`Save()` no longer does a `LoadById` round-trip before `/set`** — it diffs against the
   snapshot the loaded entity already holds. Code that relied on `Save()` refreshing the
   entity first will behave differently. Restore the old behaviour globally with
