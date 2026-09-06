@@ -172,12 +172,13 @@ genuinely wrong password still fails, just ~200 ms later and with three `login f
 router's log. Full measurement and the diagnostic trace channel:
 [WinBox CLI connection](WinBox-CLI-connection#transient-login-refusals-are-retried-automatically).
 
-## Concurrent commands on one connection
+## Thread safety
 
-Supported, exactly as on the TCP native transport — the M2 channel is multiplexed by request id, so a
-running monitor does not block CRUD calls on other threads. See
-[WinBox Native → Concurrent commands](WinBox-Native-connection#concurrent-commands-on-one-connection) for
-what that does and does not buy you.
+Safe from several threads, and commands overlap exactly as on the TCP native transport — the M2 channel
+is multiplexed by request id, so a running monitor does not block CRUD calls on other threads. See
+[WinBox Native → Thread safety](WinBox-Native-connection#thread-safety) for what that does and does not
+buy you, and [Threading and concurrency](Threading-and-concurrency) for the contract shared by every
+transport.
 
 The MAC layer carries a single cumulative byte stream underneath, so a lost packet still stalls everything
 behind it until the retransmission gets through — concurrency hides latency here, it does not remove the

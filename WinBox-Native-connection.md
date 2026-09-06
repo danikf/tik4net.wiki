@@ -705,7 +705,7 @@ live columns of the interface list — so it is served from the interface record
 asynchronously alike, and reports the same `rx-bits-per-second` reading as the binary API at the same
 moment.
 
-### Concurrent commands on one connection
+### Thread safety
 
 The native transport multiplexes the M2 channel: every request carries a request id that the router
 echoes back, so a single reader dispatches each reply to the caller that is waiting for it. In practice
@@ -723,6 +723,10 @@ var interfaces = conn.LoadAll<Interface>();
 What this does **not** change: a single logical operation is not made faster. Reads that need reference
 resolution still issue their follow-up requests in sequence, because each one depends on the previous
 reply. The gain is concurrency between independent operations, not within one.
+
+`Open` is the one exception. Authentication, the RouterOS version probe and the `.jg` catalog load run
+lockstep on the raw channel *before* the reader loop starts, so open a connection from one thread and
+share it afterwards. Full contract: [Threading and concurrency](Threading-and-concurrency).
 
 > The MAC variant ([WinBox Native MAC](WinBox-Native-MAC-connection)) multiplexes too. Its MAC layer
 > interleaves ACK/keepalive traffic with reads, so it queues unacknowledged packets for retransmission

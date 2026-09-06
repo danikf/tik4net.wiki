@@ -27,6 +27,7 @@
 
 **Transports**
 * [Types & capabilities](Connection-types-and-capabilities) — the matrix
+* [Threading & concurrency](Threading-and-concurrency) — sharing one connection
 * [API-SSL](SSL-connection) · [login versions](login-versions)
 * [REST](REST-connection)
 * [Telnet](Telnet-connection) · [SSH](SSH-connection)

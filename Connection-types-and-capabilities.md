@@ -324,84 +324,18 @@ build going red and pointing here.
 
 ## Using one connection from several threads
 
-Not a capability flag, but the same kind of question. Two groups:
+Not a capability flag, but the same kind of question — and it has a page of its own:
+**[Threading and concurrency](Threading-and-concurrency)**. It covers which transports let commands
+overlap and which queue them, the one setting the binary API needs (already the default since 4.0),
+what a monitor does and does not see, what `Close` does to a command in flight, and the router-side
+throughput ceiling that makes extra connections counter-productive. The short version:
 
 | | Transports | Behaviour |
 |---|---|---|
 | **Concurrent** | `Api`, `ApiSsl`, `Rest`, `RestSsl`, `WinboxNative`, `WinboxNativeMac` | several commands may be in flight on one connection; each caller gets its own reply |
 | **Serialized** | `Telnet`, `Ssh`, `MacTelnet`, `WinboxCli`, `WinboxCliMac` | they drive a single request/reply terminal, so commands queue |
 
-On the **binary API** this needs the `.tag` word on every synchronous command, so the router can tell
-which caller a reply belongs to — `SendTagWithSyncCommand` on `ITikTaggedConnection` (there is no plain-
-`ITikConnection` extension method for it). It defaults to `true` since 4.0, so multi-threaded use of one
-`Api`/`ApiSsl` connection needs no setup. Only turn it off if you specifically need the untagged wire
-format and are not sharing the connection across threads:
-
-```cs
-((ITikTaggedConnection)connection).SendTagWithSyncCommand = false;   // API only — opts into the untagged wire format
-```
-
-Without the tag, concurrent synchronous commands cross-deliver rows between callers. The other
-concurrent transports correlate replies by their own means and need no setting.
-
-Whether concurrency is *faster* depends on round-trip latency, not on the flag: it pays off where a round
-trip is expensive (WinBox over the MAC layer most of all) and can cost slightly more than it saves on a
-transport whose round trip is already about a millisecond.
-
-### The rest of the contract
-
-Calling from several threads is **safe on every transport** — the serialized ones queue whole commands
-internally rather than interleaving them. Three things are not covered by that, on any transport:
-
-* **A monitor observing a change you make yourself.** `LoadListenWithCallback` / `ExecuteWithCallback` alongside ordinary
-  commands never corrupts anything, but on the serialized transports the monitor's worker occupies the
-  terminal on its own cadence, and a change made over the *same* connection may go unreported — measured on
-  Telnet and WinBox CLI, a listen missed it 3 times in 4, and triggering harder made it worse. Make the
-  change over a **second connection**, or use the binary API, where the tag makes the two independent.
-* **Closing.** `Close()` and `Dispose()` tear the channel down under whatever is using it, and they do
-  **not** wait for a running command — deliberately, because a caller closing a connection to escape a stuck
-  command would be defeated by a Close that blocked for `ReceiveTimeout` first. A command in flight at that
-  moment therefore fails, with a `TikConnectionNotOpenException` saying the connection was closed underneath
-  it (the underlying socket exception is kept as `InnerException`). **What nobody can tell you is whether the
-  router ran it** — the bytes may have reached the router before the socket went, so treat an interrupted
-  write as *unknown*, not as failed. Finish or cancel outstanding work first if that distinction matters.
-* **[Safe Mode](Safe-Mode).** It is connection-wide router state, not a per-command option: do not drive
-  `SafeModeTake`/`SafeModeRelease` from two threads, and remember that every command issued while it is held
-  takes part in it.
-
-The [O/R mapper](High-level-API-with-O-R-mapper) follows the connection, and its
-[change tracking](Change-tracking) is per connection and safe for distinct entities. Saving *the same*
-entity object from two threads is not — for the ordinary reason that two threads are then editing one
-object.
-
-### There is a throughput ceiling, and it is shared
-
-Threads make the *client* faster; they do not make the router faster, and past a point they make it
-slower. Measured on a lab router (RouterOS 7.23.2, virtualized), a burst of a couple of hundred
-commands runs at about a **1 ms** round trip and then hits a wall: round trips snap to **20 ms and
-worse** and stay there for as long as the load continues. This is the router's behaviour, not the
-library's — it happens on the binary API and on WinBox alike, over TCP and over the MAC layer.
-
-The important part is that **the ceiling is aggregate, not per connection**. Driving the same work
-over more connections does not get more through; it reaches the wall sooner and then the connections
-queue behind each other:
-
-| connections | commands before the wall (each) | combined |
-|---|---|---|
-| 1 | 216 | 216 |
-| 2 | ~66 | ~133 |
-| 4 | 31 | 124 |
-
-So the thing to do is **pace bulk work, not parallelize it**. The budget refills once the load stops
-— a short pause every so often keeps you in the fast regime, whereas opening a second connection to
-go faster achieves the opposite.
-
-On TCP transports the slowdown is lumpy rather than smooth (one delayed reply holds up the replies
-behind it), so a busy connection can go quiet for seconds at a time. Give commands a timeout that can
-sit through that; a request that times out under this load has usually not been lost, just delayed.
-
-How hard the ceiling bites will depend on your router and, if it is virtualized, on the resources it
-has been given — the numbers above are one lab router's, not a specification.
+Calling from several threads is safe on every transport, and none of them needs configuring.
 
 ## Checking capabilities at runtime
 

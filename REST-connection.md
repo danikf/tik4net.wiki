@@ -153,10 +153,20 @@ wrapped in the usual `IOException` reporting a failed REST connection, and that 
 > `ConnectionFactory.OpenConnection(type, host, user, password)` overloads have nowhere to say it and keep
 > the 15 s default; `ConnectionFactory.OpenConnection(type, setup)` applies whatever the setup carries.
 
-## Connection reuse and concurrency
+## Thread safety and connection reuse
 
-**Reuse the connection**, and it may be used from several threads at once — several commands can be in flight and each caller gets its own reply. REST is stateless, so nothing has to be set up for it. See
-[Using one connection from several threads](Connection-types-and-capabilities#using-one-connection-from-several-threads).
+**Reuse the connection**, and it may be used from several threads at once — several commands can be in
+flight and each caller gets its own reply. Every command is an independent HTTP request, so there is no
+channel to serialize and no correlation to get wrong; nothing has to be set up for it.
+
+**The limit here is the router, not the client.** RouterOS buffers a REST response until the command
+completes and keeps that REST session busy meanwhile, so a long-running command blocks the requests
+behind it — measured on 7.23.2, requests issued after a `count=30` ping had been abandoned at 5 s timed
+out for the remaining ~23 s the router took to finish it, and aborting the socket does not free the
+session. Ordinary commands are short and overlap fine; keep long monitors off a connection that also
+carries them (see [Listen and async monitors](#listen-and-async-monitors) below).
+
+Full contract: [Threading and concurrency](Threading-and-concurrency).
 
 ## Capability
 

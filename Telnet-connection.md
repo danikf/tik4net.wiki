@@ -61,11 +61,13 @@ using (var conn = setup.CreateTelnetConnection())
 }
 ```
 
-## Connection reuse and concurrency
+## Thread safety and connection reuse
 
 **Reuse the connection** — opening one per command is pure overhead here (the EC-SRP5/login handshake and terminal negotiation dominate), and an open connection costs the router a session either way.
 
-**One command at a time, though.** This transport drives a single request/reply terminal, so commands issued from several threads queue behind one another rather than overlapping. That is by design, not a limitation waiting to be lifted. When you need genuinely concurrent commands on one connection, use [`Api`/`ApiSsl`](Connection-types-and-capabilities#using-one-connection-from-several-threads), `Rest`, or a native WinBox transport — or simply open a second connection.
+**Calling it from several threads is safe; the commands simply do not overlap.** This transport drives a single request/reply terminal, so commands issued from several threads queue behind one another. That is by design, not a limitation waiting to be lifted — a gate that failed to hold here would not raise an error, it would interleave two commands' bytes and hand each caller a plausible answer built from the other's. When you need genuinely concurrent commands on one connection, use `Api`/`ApiSsl`, `Rest`, or a native WinBox transport — or simply open a second connection.
+
+**One case to plan around:** a monitor (`LoadListenWithCallback` / `ExecuteWithCallback`) running on this connection can miss a change you make over the *same* connection. Its poll worker holds the terminal on its own cadence, so the change may fall between two polls — measured on Telnet and WinBox CLI, a listen missed it 3 times in 4. Drive such a change from a second connection. Full contract: [Threading and concurrency](Threading-and-concurrency).
 
 ## Capability
 

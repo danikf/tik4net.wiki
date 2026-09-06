@@ -119,7 +119,7 @@ connection.SafeModeTake();
 connection.SafeModeRelease();   // skip on error → RouterOS rolls back on disconnect (or call SafeModeUnroll())
 ```
 
-## Connection reuse and concurrency
+## Thread safety and connection reuse
 
 **Reuse the connection** — the binary API keeps one authenticated session and a command is just a
 sentence on it, so opening a connection per command only pays the login cost again.
@@ -138,8 +138,8 @@ for it — is set. It defaults to `true` since 4.0, so multi-threaded use needs 
 happened — so only turn it off on a connection you know will stay single-threaded. Asynchronous commands
 (`ExecuteWithCallback` / `LoadWithCallback`) are always tagged and are unaffected.
 
-See [Using one connection from several threads](Connection-types-and-capabilities#using-one-connection-from-several-threads)
-for how the other transports behave.
+See [Threading and concurrency](Threading-and-concurrency) for how the other transports behave, what a
+monitor does and does not see, and why extra connections do not get more work through the router.
 
 ## How to encode non-ASCII characters
 * The wire encoding is the **`ITikConnection.Encoding`** property, and it defaults to UTF-8 — which is

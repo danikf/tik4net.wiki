@@ -138,6 +138,16 @@ certificate, no common protocol version), which is the opposite problem and need
 An unanswered handshake is bounded by `ConnectTimeout` (15 s by default) rather than waiting forever — a
 peer that is not speaking TLS may never answer the ClientHello at all instead of hanging up.
 
+## Thread safety and connection reuse
+
+**Reuse the connection** — the login exchange and the TLS handshake are both paid per connection, so
+opening one per command is pure overhead.
+
+It is also safe to use **from several threads**, and commands genuinely overlap. TLS changes nothing
+here: the correlation is the `.tag` word the router echoes back, and `SendTagWithSyncCommand` defaults
+to `true` since 4.0, so nothing has to be set up. See
+[Threading and concurrency](Threading-and-concurrency).
+
 ## Notes
 
 * api-ssl is available since RouterOS 6.1
