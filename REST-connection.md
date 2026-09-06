@@ -1,6 +1,6 @@
 # REST Connection
 
-> 🔷 **Beta** — ships in [`v4.0.0-beta`](https://github.com/danikf/tik4net/releases/tag/v4.0.0-beta): the 4.0 public API is frozen — what remains before 4.0.0 stable is fixes, not renames. See [Connection types & capabilities](Connection-types-and-capabilities).
+> 🔷 **Beta** — ships in [`v4.0.0-beta2`](https://github.com/danikf/tik4net/releases/tag/v4.0.0-beta2): the 4.0 public API is frozen — what remains before 4.0.0 stable is fixes, not renames. See [Connection types & capabilities](Connection-types-and-capabilities).
 
 REST (`TikConnectionType.Rest` / `TikConnectionType.RestSsl`) talks to the RouterOS **HTTP REST API**
 (`http://<host>/rest` on port 80, or `https://<host>/rest` on port 443). It is handy when only the web

@@ -1,6 +1,6 @@
 # Testing with TikFakeConnection — Low-level API
 
-> 🔷 **Beta** — ships in [`v4.0.0-beta`](https://github.com/danikf/tik4net/releases/tag/v4.0.0-beta): the 4.0 public API is frozen — what remains before 4.0.0 stable is fixes, not renames. See [Connection types & capabilities](Connection-types-and-capabilities).
+> 🔷 **Beta** — ships in [`v4.0.0-beta2`](https://github.com/danikf/tik4net/releases/tag/v4.0.0-beta2): the 4.0 public API is frozen — what remains before 4.0.0 stable is fixes, not renames. See [Connection types & capabilities](Connection-types-and-capabilities).
 
 > **Package:** `tik4net.testing` (NuGet) — add it to your test project only.  
 > **See also:** [Testing mid-level API](Testing-mid-level-API) · [Testing high-level API](Testing-high-level-API)

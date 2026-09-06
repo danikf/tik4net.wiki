@@ -1,6 +1,6 @@
 # SSH Connection
 
-> 🔷 **Beta** — ships in [`v4.0.0-beta`](https://github.com/danikf/tik4net/releases/tag/v4.0.0-beta): the 4.0 public API is frozen — what remains before 4.0.0 stable is fixes, not renames. See [Connection types & capabilities](Connection-types-and-capabilities).
+> 🔷 **Beta** — ships in [`v4.0.0-beta2`](https://github.com/danikf/tik4net/releases/tag/v4.0.0-beta2): the 4.0 public API is frozen — what remains before 4.0.0 stable is fixes, not renames. See [Connection types & capabilities](Connection-types-and-capabilities).
 
 SSH (`TikConnectionType.Ssh`) connects to a MikroTik router over **TCP port 22** and drives the RouterOS
 CLI through an interactive **SSH PTY shell**. It gives you full CRUD over an encrypted, standards-based

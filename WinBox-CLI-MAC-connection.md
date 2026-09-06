@@ -1,6 +1,6 @@
 # WinBox CLI over MAC Connection
 
-> 🔷 **Beta** — ships in [`v4.0.0-beta`](https://github.com/danikf/tik4net/releases/tag/v4.0.0-beta): the 4.0 public API is frozen — what remains before 4.0.0 stable is fixes, not renames. See [Connection types & capabilities](Connection-types-and-capabilities).
+> 🔷 **Beta** — ships in [`v4.0.0-beta2`](https://github.com/danikf/tik4net/releases/tag/v4.0.0-beta2): the 4.0 public API is frozen — what remains before 4.0.0 stable is fixes, not renames. See [Connection types & capabilities](Connection-types-and-capabilities).
 
 WinBox CLI over MAC (`TikConnectionType.WinboxCliMac`) is the same encrypted WinBox terminal CLI as
 [WinBox CLI](WinBox-CLI-connection), but the WinBox M2 protocol travels over the **MAC layer

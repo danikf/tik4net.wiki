@@ -1,13 +1,65 @@
 # Version history
 
-> 🔷 **4.0 is in beta.** The published packages are `4.0.0-alpha` through `-alpha6`, and now
-> `4.0.0-beta`. The **public API is frozen** as of the beta: what remains before 4.0.0 stable is
-> fixes, not renames. The features were never the unfinished part — every transport is verified
-> against a live router.
+> 🔷 **4.0 is in beta.** The published packages are `4.0.0-alpha` through `-alpha6`, then
+> `4.0.0-beta` and `4.0.0-beta2`. The **public API is frozen** as of the beta: what remains before
+> 4.0.0 stable is fixes, not renames — with one deliberate exception in beta2, the entity-level
+> `IsReadOnly` flag, which could not express what RouterOS actually does (see below). The features
+> were never the unfinished part — every transport is verified against a live router.
 > Coming from 3.x? Start at
 > [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0).
 
-## Unreleased (after 4.0.0-beta)
+## 4.0.0-beta2 (2026-09)
+
+**Two defects that reported success.** Both are cases where the library told a caller everything went
+fine while nothing happened — the failure mode that costs the most to find, because nothing is red.
+
+* **Read-only entities can be deleted, when the router allows it**
+  ([#84](https://github.com/danikf/tik4net/issues/84)). `connection.Delete(pppActive)` threw
+  `InvalidOperationException: Can not save R/O entity.` for a `/remove` the router performs happily, so
+  disconnecting a PPP user, kicking a HotSpot session or de-authenticating a wireless client had to drop
+  to a hand-built command. The cause is that one bool stood for two different questions, and RouterOS
+  answers them **per verb, per menu**: `/ppp/active` has `remove` and no `add`/`set`;
+  `/routing/ospf/neighbor` has `set` and neither of the others.
+
+  `[TikEntity]` now carries **`SupportedOperations`**, a `[Flags]` `TikEntityOperations`
+  (`Add`/`Set`/`Remove`/`Move`, default `All`). The mapper checks it where it decides on the verb — so a
+  menu can offer `set` and not `add` — and refuses with a message naming the verb and the path instead
+  of "R/O entity". Eight of the 25 read-only entities were declared wrong and are fixed: **`PppActive`,
+  `HotspotActive`, `FirewallConnection`, `WirelessRegistrationTable`, `WifiRegistrationTable`,
+  `CapsManRegistrationTable` and `IpsecActivePeers` now accept `Delete`**, and `OspfNeighbor` accepts a
+  `set` on its `Comment`.
+
+  ```csharp
+  var session = connection.LoadSingleOrDefault<PppActive>(
+      connection.CreateParameter("name", userName, TikCommandParameterFormat.Filter));
+
+  if (session != null)
+      connection.Delete(session);          // disconnects the user
+  ```
+
+  **This is the one source break after the freeze, and it is deliberate.** The entity-level
+  `IsReadOnly` is `[Obsolete(error: true)]` on both `TikEntityAttribute` and `TikEntityMetadata` —
+  a compile error naming its replacement, not a warning, because its getter still compiles and now
+  answers `false` for `/ppp/active`: code that kept reading it would silently start offering an edit
+  form on a menu whose fields cannot be written. It only affects you if you declare your own entities;
+  `IsReadOnly` on `[TikProperty]` is unchanged. 4.0.0 stable is the last moment this is free, and
+  leaving a bool that cannot express the router's model would have frozen the defect into 4.x. See
+  [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0) and
+  [Custom entities](High-level-API-custom-entities).
+
+  **Watch for the run-time half too**: UI that greys out a Delete button for those seven entities will
+  stop greying it, and that arrives without a compile error.
+
+* **On the CLI transports, deleting a row that was already gone reported success.** Found while writing
+  the test for the above. `Save` and `Delete` against a missing `.id` raise `TikNoSuchItemException` on
+  the binary API, REST and native WinBox — and returned normally on Telnet, SSH, MAC-Telnet and both
+  WinBox terminal transports. The record selector was the cause, not the error parser: the CLI addressed
+  the row with `[find where .id=*N]`, and a `[find]` that matches nothing is not an error, so the router
+  removed nothing, printed nothing, and a terminal has no error channel other than what it prints.
+  Writes now address the row with `numbers=*N`, which answers `no such item (4)` exactly as the API
+  does. It mattered most on precisely the menus the fix above unlocked — the ones whose rows come and go
+  on their own between your read and your write. Action verbs (`/system/script/run`) and rows addressed
+  by name keep the `[find]` form; both are measured.
 
 * **A wrong-port connection says which mistake you made.** Pointing `Api` at the API-SSL port, or `ApiSsl`
   at the plain API port, is the most reported problem in the issue tracker, and both mistakes produced the
@@ -24,8 +76,12 @@
   nothing — which is one of the two things RouterOS's plain API port does with a ClientHello — waited
   forever. `Open` had no bound on it at all; only the TCP connect ahead of it did.
 
-Additive only: a new exception type and a timeout where there was none. Nothing was renamed or removed,
-so the freeze the beta declared still holds.
+Everything else in this release is additive — a new exception type and a timeout where there was none.
+The freeze holds apart from the single, stated `IsReadOnly` removal above.
+
+Verified on **RouterOS 7.24.2**: 973 unit tests, a full integration pass on the binary API, and the new
+`EntityOperationMatrixTest` — which re-measures every narrowed entity declaration against the live
+router — green on all eleven transports.
 
 ## 4.0.0-beta (2026-09)
 
