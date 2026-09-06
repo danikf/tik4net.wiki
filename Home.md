@@ -28,8 +28,6 @@ itself. Around that:
 [unit tests without a router](Unit-testing-without-a-router), [MNDP discovery](MNDP) and an
 [MCP server](MCP-server). You pay for none of it to print the router's identity.
 
-> 🔷 **Beta** — ships in [`v4.0.0-beta2`](https://github.com/danikf/tik4net/releases/tag/v4.0.0-beta2): the 4.0 public API is frozen — what remains before 4.0.0 stable is fixes, not renames. See [Connection types & capabilities](Connection-types-and-capabilities).
-
 > **Upgrading from 3.x?** 4.0 flips two connection defaults (`AllowInvalidCertificate`,
 > `SendTagWithSyncCommand`), makes entity properties nullable and merges the `tik4net.objects`
 > package into `tik4net` — see [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0).

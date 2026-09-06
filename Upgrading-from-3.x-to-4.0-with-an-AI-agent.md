@@ -47,8 +47,7 @@ Copy everything in the box below.
 ````text
 # Agent task: upgrade a .NET project from tik4net 3.x to tik4net 4.0
 
-You are upgrading a .NET codebase from **tik4net 3.6.x** to **tik4net 4.0** (published as a
-prerelease — currently the `4.0.0-beta` line; resolve the current version yourself, see Step 1).
+You are upgrading a .NET codebase from **tik4net 3.6.x** to **tik4net 4.0**.
 Work through the steps below in order. Do not skip the verification build at the end.
 
 Authoritative references — read them before touching code:
@@ -118,17 +117,16 @@ Keep / add a single `tik4net` reference at the target version:
 ```diff
 -  <PackageReference Include="tik4net" Version="3.6.0" />
 -  <PackageReference Include="tik4net.entities" Version="3.6.0" />
-+  <PackageReference Include="tik4net" Version="4.0.0-beta" />
++  <PackageReference Include="tik4net" Version="4.0.0" />
 ```
 
-**Pin an explicit version.** It is a prerelease, so a floating `*` will not pick it up
-without `--prerelease` / source-mapping tweaks. Resolve the current version from
-<https://api.nuget.org/v3-flatcontainer/tik4net/index.json> (or the NuGet UI) and use that
-exact string — do not copy a version number out of this document.
+**Pin an explicit version** rather than a floating `*`, and resolve the current one from
+<https://api.nuget.org/v3-flatcontainer/tik4net/index.json> (or the NuGet UI) rather than
+copying a version number out of this document.
 
 On SDK-style projects `dotnet remove package tik4net.objects && dotnet remove package
-tik4net.entities && dotnet add package tik4net --prerelease --version <resolved>` does the
-edit. On non-SDK projects, edit the XML by hand.
+tik4net.entities && dotnet add package tik4net --version <resolved>` does the edit. On
+non-SDK projects, edit the XML by hand.
 
 More gotchas:
 
@@ -399,7 +397,7 @@ rename, and — where they applied — the `.sln` cleanup and the deployment-man
 - [ ] mapper reference removed in **every** form — package, `packages.config`, and
       source-tree `ProjectReference` to `tik4net.csproj` + `tik4net.objects.csproj` — in
       all build arms
-- [ ] single `tik4net` 4.0 reference, explicit resolved prerelease version
+- [ ] single `tik4net` 4.0 reference, at an explicit resolved version
 - [ ] `.sln` entries for removed tik4net source projects deleted (+ empty solution folder)
 - [ ] hand-maintained deployment manifests (WiX / ClickOnce / Docker / nuspec / scripts)
       carry `tik4net.objects.dll`

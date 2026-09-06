@@ -4,7 +4,7 @@ The typed structs entity properties use instead of `string`, and **which RouterO
 corresponds to**. Read this before you compare, parse or round-trip a value: the reason these types
 exist is that RouterOS writes the same value differently depending on which transport asked.
 
-> 🔷 **Beta** — ships in [`v4.0.0-beta2`](https://github.com/danikf/tik4net/releases/tag/v4.0.0-beta2): the 4.0 public API is frozen — what remains before 4.0.0 stable is fixes, not renames. See [Connection types & capabilities](Connection-types-and-capabilities).
+> 🆕 **New in 4.0** — these types are new: the properties listed here were plain `string` in 3.x. See [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0) for what that changes in your source.
 
 All four are `readonly struct`, all convert implicitly to and from `string`, and all are declared
 nullable on entities (`TikDuration?`) because a record carries only the fields the router sent.

@@ -6,8 +6,6 @@ call does something you did not expect and the exception is not enough — a fie
 transport that disagrees with the API baseline, or a terminal that hangs. To run tests with no router at
 all, see [Unit testing without a router](Unit-testing-without-a-router) instead.
 
-> 🔷 **Beta** — ships in [`v4.0.0-beta2`](https://github.com/danikf/tik4net/releases/tag/v4.0.0-beta2): the 4.0 public API is frozen — what remains before 4.0.0 stable is fixes, not renames. See [Connection types & capabilities](Connection-types-and-capabilities).
-
 ## Watching the exchange (`OnReadRow` / `OnWriteRow`)
 
 When a debugger is attached the complete communication is written to the Output window —

@@ -1,6 +1,6 @@
 # Telnet Connection
 
-> 🔷 **Beta** — ships in [`v4.0.0-beta2`](https://github.com/danikf/tik4net/releases/tag/v4.0.0-beta2): the 4.0 public API is frozen — what remains before 4.0.0 stable is fixes, not renames. See [Connection types & capabilities](Connection-types-and-capabilities).
+> 🆕 **New in 4.0** — this transport did not exist in 3.x. It shares the whole `ITikConnection` surface and the O/R mapper with the binary API, so switching to it is one `TikConnectionType` value. See [Connection types & capabilities](Connection-types-and-capabilities) for what it can and cannot do.
 
 Telnet (`TikConnectionType.Telnet`) connects to a MikroTik router over **plain-text TCP port 23** and drives
 the RouterOS CLI through an interactive terminal session. It gives you full CRUD when the binary API and SSH

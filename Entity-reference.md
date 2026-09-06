@@ -4,8 +4,6 @@ Which RouterOS menus the O/R mapper covers, and what each one's class is called.
 already know the menus — it answers *"is it covered, and what do I type?"*, not what the fields mean.
 For what an entity **is**, see [High-level API entities](High-level-API-entities).
 
-> 🔷 **Beta** — ships in [`v4.0.0-beta2`](https://github.com/danikf/tik4net/releases/tag/v4.0.0-beta2): the 4.0 public API is frozen — what remains before 4.0.0 stable is fixes, not renames. See [Connection types & capabilities](Connection-types-and-capabilities).
-
 ## Guessing the class name
 
 You usually do not need the table. The path is the name, and the menu is the namespace:

@@ -1,7 +1,5 @@
 # WinBox Native (M2) Connection
 
-> 🔷 **Beta** — ships in [`v4.0.0-beta2`](https://github.com/danikf/tik4net/releases/tag/v4.0.0-beta2): the 4.0 public API is frozen — what remains before 4.0.0 stable is fixes, not renames. See [Connection types & capabilities](Connection-types-and-capabilities).
-
 > ⚠️ **Experimental, for one specific reason: the translation between RouterOS API syntax and the WinBox
 > M2 protocol is not a straightforward one.** M2 addresses everything by number, and the API name ↔ WinBox
 > key mapping is reconstructed from the router's own `.jg` catalog rather than being a published contract —
