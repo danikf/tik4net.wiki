@@ -143,7 +143,10 @@ them cannot always be acted on, and it is worth knowing which rather than discov
   covers the **login exchange** but not the synchronous socket connect ahead of it; `WinboxNative`/
   `WinboxNativeMac` check it before starting and cannot honour it afterwards, because the EC-SRP5 handshake
   and catalog fetch have no awaitable form. On every transport an already-cancelled token stops the open
-  before a socket is opened. `ConnectTimeout` is the bound that always applies.
+  before a socket is opened. `ConnectTimeout` bounds the connect and the login exchange on every transport,
+but it is not the *only* clock: MNDP discovery on the MAC-layer transports is a fixed 5 s of its own
+(set the router MAC to skip it), and native WinBox's `.jg` catalog load happens after the handshake and
+outside the budget.
 
 `ApplyTo(ITikConnection)` is the piece that does the applying, and it is public so that satellite
 transport packages (`tik4net.ssh`) can configure their own connection type exactly the way the built-in

@@ -25,6 +25,19 @@ To handle the traffic yourself, hook **OnWriteRow** and **OnReadRow** on the **I
         }
 ```
 
+> ⚠️ **On the binary API these carry your login password in clear text.** The API login is an ordinary
+> command sentence, so the `=password=…` word goes through `OnWriteRow` — and through `DebugEnabled`'s
+> Output-window trace — with the real password in it. That is accepted rather than filtered: these are a
+> verbatim view of the wire, which is what makes them useful for a protocol problem, and hiding one word
+> would make the view a half-truth without making the credential any less present in the process.
+>
+> So treat a handler on them as handling secrets: **do not write it to a log file, a crash report or a bug
+> tracker unfiltered**, and do not leave `DebugEnabled` on while `Debug` output is routed somewhere
+> persistent. The other transports do not reach these events with credentials — the CLI family sends its
+> password outside the row path, REST reports method and path only, and native WinBox starts tracing after
+> authentication. [`TikWireTrace`](#byteframe-level-wire-tracing-tikwiretrace) is the diagnostic built for
+> capture instead: it redacts the credential, and it covers the transports these events do not.
+
 The same **OnReadRow / OnWriteRow** events back the [MCP server](MCP-server)'s `traceLevel='words'` option
 (also reachable as the legacy `includeRawTrace=true`), which renders the raw words for **every** transport
 (API words, REST HTTP, CLI text, or WinBox M2). See the [MCP server](MCP-server) page for the per-transport

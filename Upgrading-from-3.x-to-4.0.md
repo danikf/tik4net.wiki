@@ -426,8 +426,12 @@ which no type can know.
 
 `TikFakeConnection` implements `ITikRawSentenceConnection` and `ITikSafeModeConnection`, and its
 default capability set now includes `SafeMode` (clear it to test the branch where a transport has
-none). It no longer has `SendTagWithSyncCommand` — it has no wire to put a tag on. Its
-`CallCommandAsync` is internal, so `TikFakeCommand.ExecuteWithCallback` still works and nothing else calls it.
+none). It also implements `ITikTaggedConnection`, so `SendTagWithSyncCommand` is still there and still
+settable — there is no wire underneath, so it changes nothing about what the fake returns, which is what
+lets code under test set it without knowing. The 3.x thread-based `CallCommandAsync(rows, tag, callback)`
+is internal now; the `ITikRawSentenceConnection` overloads of that name are public, and
+`TikFakeCommand.ExecuteWithCallback` works as before. See
+[Unit testing without a router](Unit-testing-without-a-router) for the current surface.
 
 ## New in 4.0, nothing to migrate
 
