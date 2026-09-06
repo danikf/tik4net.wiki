@@ -111,4 +111,3 @@ builder instead — see [Command translation](Command-translation-on-non-API-tra
 * [MAC-Telnet-connection](MAC-Telnet-connection) — Layer-2 CLI (no IP route needed)
 * [WinBox-CLI-connection](WinBox-CLI-connection) — encrypted CLI over the WinBox channel
 * [Connection types & capabilities](Connection-types-and-capabilities) — full capability matrix
-* [Roadmap-4x](Roadmap-4x) — transport roadmap

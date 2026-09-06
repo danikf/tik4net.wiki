@@ -269,4 +269,3 @@ framing / EC-SRP5-over-MAC work behind the [MAC-Telnet](MAC-Telnet-connection) a
   for MAC-layer login timeouts — it applies to this transport too (shared MAC layer)
 * [Safe-Mode](Safe-Mode) — rollback protection (supported on this transport)
 * [MNDP](MNDP) — router discovery without a connection
-* [Roadmap-4x](Roadmap-4x) — transport roadmap

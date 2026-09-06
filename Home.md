@@ -163,7 +163,6 @@ using (ITikConnection connection = setup.Create(TikConnectionType.Api))
 * [VisualBasic example](VB-trivial-example) · [Exception handling](Exception-handling) · [API login versions](login-versions) · [History / changelog](History)
 * [Unit testing without a router](Unit-testing-without-a-router) — `TikFakeConnection`, tests with no hardware.
 * [Communication debugging](Communication-debugging) — protocol words and raw wire bytes.
-* **[4.x Roadmap](Roadmap-4x)** — what's planned for future 4.x releases.
 
 ## Features
 

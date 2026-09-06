@@ -192,4 +192,3 @@ The WinBox implementation builds on protocol research by the MikroTik reverse-en
 * [WinBox-Native-connection](WinBox-Native-connection) — structured M2 CRUD over the same channel (no terminal)
 * [MAC-Telnet-connection](MAC-Telnet-connection) — Layer-2 CLI (UDP 20561), same EC-SRP5 auth
 * [SSL-connection](SSL-connection) — encrypted binary API connection
-* [Roadmap-4x](Roadmap-4x) — transport roadmap

@@ -194,4 +194,3 @@ rejects it. Private-key authentication is not yet exposed.
 * [WinBox-CLI-connection](WinBox-CLI-connection) — encrypted CLI over the WinBox channel
 * [Safe-Mode](Safe-Mode) — take / release / unroll semantics across transports
 * [SSL-connection](SSL-connection) — encrypted binary API connection
-* [Roadmap-4x](Roadmap-4x) — transport roadmap

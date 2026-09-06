@@ -409,4 +409,3 @@ The MAC-Telnet implementation builds on protocol research by the MikroTik revers
 
 * [MNDP](MNDP) — router discovery without a connection
 * [SSL-connection](SSL-connection) — encrypted API connection
-* [Roadmap-4x](Roadmap-4x) — transport roadmap

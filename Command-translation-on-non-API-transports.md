@@ -600,8 +600,6 @@ knows — use `PathAlias("/ppp/secret", "/ppp/secrets/ppp-secret")`; see
 Because the resolver dictionaries are already case-insensitive, what `UseGuiNames` really adds is folding
 the WinBox **separators** (space / `_` → `-`, `.` dropped) on the input side.
 
-Both features are listed on the [4.x roadmap](Roadmap-4x).
-
 ---
 
 ## See also

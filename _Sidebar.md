@@ -47,4 +47,3 @@
 **Project**
 * [MCP server](MCP-server)
 * [History / changelog](History)
-* [4.x roadmap](Roadmap-4x)

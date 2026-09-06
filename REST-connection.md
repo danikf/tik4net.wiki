@@ -337,4 +337,3 @@ group, radius` — so a row can be attributed to a *host*, never to a process or
 * [Connection types & capabilities](Connection-types-and-capabilities) — full capability matrix
 * [SSL-connection](SSL-connection) — encrypted binary API (and `www-ssl` certificate setup)
 * [Command translation on non-API transports](Command-translation-on-non-API-transports) — how `ExecuteXxx` maps to HTTP
-* [Roadmap-4x](Roadmap-4x) — transport roadmap

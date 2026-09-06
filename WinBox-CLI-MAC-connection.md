@@ -260,4 +260,3 @@ transport.
   for MAC-layer login timeouts — it applies to this transport too (shared MAC layer; here the symptom is
   usually `MAC-WinBox: bad challenge (none)`)
 * [MNDP](MNDP) — router discovery without a connection
-* [Roadmap-4x](Roadmap-4x) — transport roadmap
