@@ -42,7 +42,7 @@ mikrotik_call(host, username, password, command,
 | `port`            | int      | TCP/UDP port; `0` = transport default |
 | `routerMac`       | string   | Router MAC `AA:BB:CC:DD:EE:FF` — **only** the MAC-layer transports `MacTelnet` / `WinboxCliMac` / `WinboxNativeMac`; omitted → MNDP discovery (~5 s) |
 | `traceLevel`      | string   | `off` (default), `words` (raw words/CLI lines), or `bytes` (words **plus** a byte/frame-level wire trace) — see [RAW trace](#raw-trace--debugging-the-protocol) below |
-| `traceChannels`   | string[] | `bytes` only: keep just these emit-site channels (`wbxcli.mepty`, `wbxtcp.frame`, `telnet.sock`, `mactelnet.udp`, `api.word`); omit = all |
+| `traceChannels`   | string[] | `bytes` only: keep just these emit-site channels (`wbxcli.mepty`, `wbxtcp.frame`, `wbxtcp.sock`, `telnet.sock`, `mactelnet.udp`, `api.word`); omit = all |
 | `includeRawTrace` | bool     | Back-compat alias for `traceLevel='words'`, default `false` |
 | `includeRouterLog`| bool     | Also append the router's own `/log` lines emitted during the command (`--- ROUTER LOG ---`) — see [Router-log correlation](#router-log-correlation-includerouterlog) below, default `false` |
 | `routerLogTail`   | int      | `includeRouterLog` only: cap on kept log lines, default `200` |
@@ -153,7 +153,8 @@ down the [WinBox CLI](WinBox-CLI-connection) `mepty` large-output stall). It is 
 section. Each event is `[+<ms>] <channel> >>/<</-- <escaped-bytes>  (<note>)`, timestamps relative to call start.
 
 Channels (filter with `traceChannels`): `wbxcli.mepty` (WinBox CLI terminal payload + `PULL`/prompt notes),
-`wbxtcp.frame` (WinBox M2 frames, tag `0x06`/`0x01`), `telnet.sock` (raw Telnet socket), `mactelnet.udp`
+`wbxtcp.frame` (WinBox M2 frames, tag `0x06`/`0x01`), `wbxtcp.sock` (the socket reads underneath those
+frames — the layer that shows a reader waiting mid-frame), `telnet.sock` (raw Telnet socket), `mactelnet.udp`
 (MAC-Telnet UDP payloads), `api.word` (binary-API word bodies). Example — a WinBox CLI `print` showing the
 fire-on-idle pulls and the settle decision:
 

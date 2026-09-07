@@ -101,7 +101,8 @@ Channels (the `channel` argument identifies the emit site):
 | Channel | Layer | Emitted by |
 |---------|-------|------------|
 | `wbxcli.mepty`  | WinBox CLI terminal payload (keystrokes, pulls, VT100, prompt/settle notes) | `WinboxCli`/`WinboxCliMac` |
-| `wbxtcp.frame`  | WinBox M2 chunked frames (tag `0x06` encrypted / `0x01` raw)                 | all WinBox transports      |
+| `wbxtcp.frame`  | WinBox M2 chunked frames (tag `0x06` encrypted / `0x01` raw), emitted once a frame is **complete** | all WinBox transports      |
+| `wbxtcp.sock`   | the layer below `wbxtcp.frame`: one note per blocking socket read entered (`read want=N into T/C`) and one `Recv` per read that returned (`got=N`). A trailing note with no `Recv` after it is a reader waiting on a router that sent nothing; a `Recv` short of its `want` is a frame arriving in pieces | WinBox transports over TCP (8291) |
 | `telnet.sock`   | raw Telnet socket bytes (pre-IAC-filtering)                                  | `Telnet`                   |
 | `mactelnet.udp` | MAC-Telnet UDP packet payloads (by packet type)                             | `MacTelnet`/`WinboxCliMac` (MAC layer) |
 | `ssh.pty`       | raw SSH shell-stream bytes, plus prompt-settle / truncation notes            | `Ssh`                      |
