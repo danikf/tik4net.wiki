@@ -271,6 +271,41 @@ ACK, a client-initiated `PING` (RouterOS never answers one) and an empty DATA pa
 to be logged out anyway, while answering the router's own periodic ACK probe, or typing a periodic
 `CR`/`NUL`, measurably *shortens* the session's life. Reconnecting is the supported answer.
 
+## Large reads: the MAC layer is slow, and it tells you when it is unsure
+
+The MAC layer is a UDP carrier with a per-packet acknowledgement, so it moves roughly **7–15 KB/s**
+against Telnet's ~70 KB/s over the same router. A read of a few dozen rows is unaffected; a read of a few
+hundred KB will not finish inside the default 30 s `ReceiveTimeout`, and raising the timeout only buys
+time — it does not make the carrier faster.
+
+There is a second, less obvious limit, and it is the reason a large read can fail even when it *looks*
+like it succeeded. When a datagram is lost, the client holds its acknowledgement at the last contiguous
+byte so RouterOS resends. Measured on 7.24, RouterOS answers that by discarding a run of its own terminal
+output and carrying on with an unbroken byte counter: the response then ends normally, at a real shell
+prompt, with rows missing from the middle and nothing in the stream to say so. One measured read of a
+1672-row table came back with 413 rows and no error at all.
+
+Because the gap cannot be detected in the response, tik4net watches the packet loss that causes it and
+raises [`TikConnectionResponseIncompleteException`](Exception-handling) instead of handing you the rows.
+Only a gap wider than one datagram counts — a smaller one is ordinary loss the router refills exactly —
+so ordinary reads are unaffected.
+
+```csharp
+try
+{
+    var rules = connection.LoadAll<FirewallMangle>();
+}
+catch (TikConnectionResponseIncompleteException ex)
+{
+    // The answer looked complete and is not trustworthy. The loss is transient, so a retry
+    // usually succeeds; for a table this large, an IP transport is the better answer.
+    Console.WriteLine($"{ex.LostDatagrams} gap(s); got {ex.PartialResponse?.Length} characters");
+}
+```
+
+**Rule of thumb:** use the MAC layer for what it is for — reaching a router that has no usable IP
+address, and configuring it. For bulk reads, get an IP onto the router and use `Api` or `Telnet`.
+
 ## Troubleshooting: MAC-layer transports time out while every IP transport works
 
 If `MacTelnet` fails with `Cannot log in. Timed out waiting for expected MAC-layer packet` (or
