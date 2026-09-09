@@ -271,40 +271,58 @@ ACK, a client-initiated `PING` (RouterOS never answers one) and an empty DATA pa
 to be logged out anyway, while answering the router's own periodic ACK probe, or typing a periodic
 `CR`/`NUL`, measurably *shortens* the session's life. Reconnecting is the supported answer.
 
-## Large reads: the MAC layer is slow, and it tells you when it is unsure
+## Large reads are split into slices, and why they have to be
 
-The MAC layer is a UDP carrier with a per-packet acknowledgement, so it moves roughly **7–15 KB/s**
-against Telnet's ~70 KB/s over the same router. A read of a few dozen rows is unaffected; a read of a few
-hundred KB will not finish inside the default 30 s `ReceiveTimeout`, and raising the timeout only buys
-time — it does not make the carrier faster.
-
-There is a second, less obvious limit, and it is the reason a large read can fail even when it *looks*
-like it succeeded. When a datagram is lost, the client holds its acknowledgement at the last contiguous
-byte so RouterOS resends. Measured on 7.24, RouterOS answers that by discarding a run of its own terminal
-output and carrying on with an unbroken byte counter: the response then ends normally, at a real shell
+The MAC layer is a UDP carrier with a per-packet acknowledgement: it moves roughly **7–15 KB/s** against
+Telnet's ~70 KB/s over the same router. That alone would only make a big read slow. What makes it *wrong* is
+what happens when the client falls behind — the client holds its acknowledgement at the last contiguous byte
+so RouterOS resends, and RouterOS answers that backlog replay by **discarding a run of its own terminal
+output and carrying on with an unbroken byte counter**. The response then ends normally, at a real shell
 prompt, with rows missing from the middle and nothing in the stream to say so. One measured read of a
 1672-row table came back with 413 rows and no error at all.
 
-Because the gap cannot be detected in the response, tik4net watches the packet loss that causes it and
-raises [`TikConnectionResponseIncompleteException`](Exception-handling) instead of handing you the rows.
-Only a gap wider than one datagram counts — a smaller one is ordinary loss the router refills exactly —
-so ordinary reads are unaffected.
+So MAC-Telnet and WinBox-CLI-MAC **read in windows by default**. Instead of one
+`:put [/ip firewall mangle print as-value]`, the connection asks for 100 rows at a time. The router never
+accumulates a backlog, so there is nothing for it to drop:
+
+| | 1672-row `/ip firewall mangle` | 681-row `/queue/tree` |
+|---|---|---|
+| one command (before) | 413 rows reported as success, or a 30 s timeout | never completed |
+| in slices (now) | every row, repeatably | every row, repeatably |
+
+Nothing in your code changes — `LoadAll<FirewallMangle>()` is the same call, and **a table that fits in one
+page still costs a single request**: the first window answers it, so ordinary small reads are not taxed
+(measured at 191–226 ms for a two-row read, the same as an unpaged one). Only a table bigger than a page
+pays, one request per window.
+
+### Tuning or turning it off
 
 ```csharp
-try
+var setup = new TikConnectionSetup("192.168.88.1", "admin", "")
 {
-    var rules = connection.LoadAll<FirewallMangle>();
-}
-catch (TikConnectionResponseIncompleteException ex)
-{
-    // The answer looked complete and is not trustworthy. The loss is transient, so a retry
-    // usually succeeds; for a table this large, an IP transport is the better answer.
-    Console.WriteLine($"{ex.LostDatagrams} gap(s); got {ex.PartialResponse?.Length} characters");
-}
+    CliReadPageSize = 50,   // rows per slice; 0 reads each table in a single command
+};
+using var connection = setup.Create(TikConnectionType.MacTelnet);
 ```
 
-**Rule of thumb:** use the MAC layer for what it is for — reaching a router that has no usable IP
-address, and configuring it. For bulk reads, get an IP onto the router and use `Api` or `Telnet`.
+Leave `CliReadPageSize` unset to keep each transport's own default — 100 on the MAC layer, off on
+`Telnet`, `Ssh` and `WinboxCli`. Setting it on an IP transport is legitimate too, and costs about 30 % on a
+large read (7.5 s against 5.8 s for that same table over Telnet).
+
+A paged read **is not a snapshot**: the windows are separate commands, so a row inserted or removed
+part-way through shifts the ones after it and can be seen twice or missed. A single-command read cannot do
+that. For a table being edited concurrently, prefer an IP transport and `CliReadPageSize = 0`.
+
+Row order is unaffected — the router lists ids in the same order it prints rows, so a windowed read returns
+the same sequence as a single-command one. Ordered menus such as `/ip/firewall/mangle` keep their rule order.
+
+### With paging off, a short read is refused rather than returned
+
+Setting `CliReadPageSize = 0` on the MAC layer brings back the case above, so the connection watches the
+packet loss instead and raises
+[`TikConnectionResponseIncompleteException`](Exception-handling) rather than handing you rows it cannot
+vouch for. That check is a heuristic and only applies to unpaged reads — the default paged path does not
+need it.
 
 ## Troubleshooting: MAC-layer transports time out while every IP transport works
 

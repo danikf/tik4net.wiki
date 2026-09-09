@@ -126,6 +126,7 @@ set here and silently dropped.
 | `RouterMac` | `ITikMacLayerConnection` | the address's MAC, else `null` (MNDP discovery) | `MacTelnet`, `WinboxCliMac`, `WinboxNativeMac` |
 | `CancellationMode` | `ITikCancellationModeConnection` | `Cooperative` | `Telnet`, `Ssh`, `MacTelnet`, `WinboxCli`, `WinboxCliMac` |
 | `SendTagWithSyncCommand` | `ITikTaggedConnection.SendTagWithSyncCommand` | `true` since 4.0 | `Api`/`ApiSsl` only |
+| `CliReadPageSize` | `ITikCliPagedReadConnection` | 100 on `MacTelnet` / `WinboxCliMac`, 0 (off) elsewhere | `Telnet`, `Ssh`, `MacTelnet`, `WinboxCli`, `WinboxCliMac` |
 
 ### Two options that not every transport can act on
 
@@ -209,6 +210,7 @@ above meaningful:
 | `ITikTlsConnection` | `AllowInvalidCertificate` and the rest of the TLS options |
 | `ITikMacLayerConnection` | `RouterMac` — reaching a router with no IP address |
 | `ITikCancellationModeConnection` | `CancellationMode` — what a mid-command cancel costs on a terminal |
+| `ITikCliPagedReadConnection` | `CliReadPageSize` — reading a table in slices instead of one command |
 
 **Only the first three have a capability flag, and that is the rule rather than an accident.** A facet
 covering a *feature* a transport cannot perform gets a flag as well — `RawCommand`, `SafeMode`, `Tagging` —
