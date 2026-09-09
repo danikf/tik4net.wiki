@@ -313,6 +313,10 @@ A paged read **is not a snapshot**: the windows are separate commands, so a row 
 part-way through shifts the ones after it and can be seen twice or missed. A single-command read cannot do
 that. For a table being edited concurrently, prefer an IP transport and `CliReadPageSize = 0`.
 
+**A filtered read is never windowed** — `LoadAll<T>(...)` with a filter, `LoadSingle`, `LoadByName` — because
+a window covers the whole table and the filter is applied inside it, which would make a filtered read slower
+rather than faster. Those reads go as one command, as they always did.
+
 Row order is unaffected — the router lists ids in the same order it prints rows, so a windowed read returns
 the same sequence as a single-command one. Ordered menus such as `/ip/firewall/mangle` keep their rule order.
 
