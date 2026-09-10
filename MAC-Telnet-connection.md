@@ -320,13 +320,16 @@ rather than faster. Those reads go as one command, as they always did.
 Row order is unaffected — the router lists ids in the same order it prints rows, so a windowed read returns
 the same sequence as a single-command one. Ordered menus such as `/ip/firewall/mangle` keep their rule order.
 
-### With paging off, a short read is refused rather than returned
+### A short read is refused rather than returned
 
-Setting `CliReadPageSize = 0` on the MAC layer brings back the case above, so the connection watches the
-packet loss instead and raises
-[`TikConnectionResponseIncompleteException`](Exception-handling) rather than handing you rows it cannot
-vouch for. That check is a heuristic and only applies to unpaged reads — the default paged path does not
-need it.
+Every window ends with the router's own count of the rows it holds, and the rows read back must match it.
+A window that disagrees raises [`TikConnectionResponseIncompleteException`](Exception-handling) instead of
+being returned, so a paged read is either the whole table or an exception. This check is exact.
+
+Setting `CliReadPageSize = 0` on the MAC layer brings back the case above without that count, so the
+connection watches the packet loss instead and raises the same exception rather than handing you rows it
+cannot vouch for. That check is a heuristic, and it also covers the reads that are never windowed — a
+filtered read, or a menu with no `find`.
 
 ## Troubleshooting: MAC-layer transports time out while every IP transport works
 
