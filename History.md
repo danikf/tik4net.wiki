@@ -13,7 +13,7 @@
 **Reads that came back wrong without saying so.** The review for 4.0.0 stable, run against a router carrying
 a few thousand firewall rules, found more of the kind of defect beta2 closed: answers that looked complete
 and were not. Most were on the terminal transports reading large tables. Everything here is a fix; the API
-freeze holds, and what is new is one option, one interface and one exception type that the fixes needed.
+freeze holds, and what is new is one option, one interface, one exception type and one entity property that the fixes needed.
 
 ### Terminal (CLI) transports
 
@@ -97,6 +97,11 @@ freeze holds, and what is new is one option, one interface and one exception typ
   value, so any mangle table containing a `mark-routing` rule failed to load entirely — since v1.2.0. Four
   more actions the router sends are now known: `FirewallMangle` `Drop`, `FasttrackConnection` and `Route`,
   and `FirewallFilter` `FasttrackConnection`, which is in RouterOS's **default** firewall.
+* **`InterfaceBridge` could not read an MSTP bridge.** `ProtocolModeModes` had no `Mstp` and `ArpMode` no
+  `LocalProxyArp`, both RouterOS 7 values, and one unknown value fails the whole
+  `LoadAll<InterfaceBridge>()`. Both are added, and so is **`InterfaceBridge.VlanFiltering`**: RouterOS
+  accepts `protocol-mode=mstp` only on a bridge with VLAN filtering, so without it an MSTP bridge could be
+  neither created nor configured through the mapper.
 * **REST**: cancelling `OpenAsync` throws `OperationCanceledException`, not `IOException`.
 * **MNDP discovery asks every interface.** It broadcast on whichever interface the routing table picked,
   so on a machine with a VM host, a VPN or two network cards, routers on the other segments went unseen.
