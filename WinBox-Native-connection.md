@@ -745,6 +745,18 @@ values are asserted against the binary API by the test suite. If you carry a wor
 addresses reading back with a nonsense prefix, or for a written one being dropped by the router, remove
 it.
 
+### A filtered read still reads the whole table
+
+WinBox has no server-side query. A filtered read — `LoadList<T>(filter…)`, `LoadByName`, or a
+`?name=value` parameter on `print` — fetches **every row** of the table and applies the filter on the client.
+That is how WinBox and WebFig work too; the router's table read carries no filter at all. The answer is the
+same as on any other transport, but its cost is the size of the table, not the size of the answer.
+
+That matters for large tables. Finding one rule among a few thousand firewall rules, or one connection in
+the connection-tracking table, transfers all of them first. If you filter a large table often, a transport
+whose router filters for it — the API, REST or a CLI transport — does the same read in a fraction of the
+time.
+
 ## Native vs. WinBox CLI — which to use?
 
 Both use the same encrypted WinBox channel (TCP 8291, EC-SRP5 + AES). They differ above the channel:
@@ -755,6 +767,7 @@ Both use the same encrypted WinBox channel (TCP 8291, EC-SRP5 + AES). They diffe
 | Field mapping | API ↔ M2 keys via the live `.jg` + dictionary | none — uses CLI text directly |
 | Coverage | broad ([what native maps today](#coverage--what-native-maps-today)); exotic tables/verbs may need an override | every command the CLI accepts |
 | Speed | no prompt/echo/paging overhead | terminal round-trips |
+| Filtered reads | whole table read, filtered on the client ([why](#a-filtered-read-still-reads-the-whole-table)) | filtered by the router |
 | Maturity | **experimental** — the API ↔ M2 name mapping is reconstructed, not published | **stable and proven** — no name mapping to get wrong |
 | Best when | you want clean structured CRUD on common tables and can verify the fields you use | production work, full CLI parity, or a command the native mapping doesn't cover |
 
