@@ -322,14 +322,18 @@ the same sequence as a single-command one. Ordered menus such as `/ip/firewall/m
 
 ### A short read is refused rather than returned
 
-Every window ends with the router's own count of the rows it holds, and the rows read back must match it.
-A window that disagrees raises [`TikConnectionResponseIncompleteException`](Exception-handling) instead of
-being returned, so a paged read is either the whole table or an exception. This check is exact.
+Every read ends with the router's own count of what it sent — a window with the number of rows it holds,
+any other read (a filtered one, a singleton, or every read with `CliReadPageSize = 0`) with its record
+count — and the rows read back must match it. A read that disagrees raises
+[`TikConnectionResponseIncompleteException`](Exception-handling) instead of being returned, so a read is
+either the whole answer or an exception. This check is exact, and it runs on every CLI transport, not only
+the MAC layer.
 
-Setting `CliReadPageSize = 0` on the MAC layer brings back the case above without that count, so the
-connection watches the packet loss instead and raises the same exception rather than handing you rows it
-cannot vouch for. That check is a heuristic, and it also covers the reads that are never windowed — a
-filtered read, or a menu with no `find`.
+Paging still matters on the MAC layer: the count *detects* a short answer, and paging is what keeps the
+router from producing one. With `CliReadPageSize = 0` a large read is refused and retried rather than
+returned short — correct, but slower than reading it in slices. Commands other than reads have no count to
+check; for those the connection watches the packet loss instead and raises the same exception when it
+cannot vouch for the answer.
 
 ## Troubleshooting: MAC-layer transports time out while every IP transport works
 
