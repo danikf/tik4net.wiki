@@ -313,6 +313,13 @@ A paged read **is not a snapshot**: the windows are separate commands, so a row 
 part-way through shifts the ones after it and can be seen twice or missed. A single-command read cannot do
 that. For a table being edited concurrently, prefer an IP transport and `CliReadPageSize = 0`.
 
+A table that removes its own rows — the connection-tracking table, `/ip/firewall/connection`, is the one
+you will meet — can lose a row between the moment a window picks it and the moment the window prints it.
+RouterOS then abandons that window, and the connection simply takes it again; you do not see it. Only if
+the same window fails four times in a row is the read refused with
+[`TikConnectionResponseIncompleteException`](Exception-handling), whose message suggests reading that table
+with `CliReadPageSize = 0`.
+
 **A filtered read is never windowed** — `LoadAll<T>(...)` with a filter, `LoadSingle`, `LoadByName` — because
 a window covers the whole table and the filter is applied inside it, which would make a filtered read slower
 rather than faster. Those reads go as one command, as they always did.
