@@ -1,12 +1,114 @@
 # Version history
 
 > 🔷 **4.0 is in beta.** The published packages are `4.0.0-alpha` through `-alpha6`, then
-> `4.0.0-beta` and `4.0.0-beta2`. The **public API is frozen** as of the beta: what remains before
+> `4.0.0-beta`, `4.0.0-beta2` and `4.0.0-beta3`. The **public API is frozen** as of the beta: what remains before
 > 4.0.0 stable is fixes, not renames — with one deliberate exception in beta2, the entity-level
 > `IsReadOnly` flag, which could not express what RouterOS actually does (see below). The features
 > were never the unfinished part — every transport is verified against a live router.
 > Coming from 3.x? Start at
 > [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0).
+
+## 4.0.0-beta3 (2026-09)
+
+**Reads that came back wrong without saying so.** The review for 4.0.0 stable, run against a router carrying
+a few thousand firewall rules, found more of the kind of defect beta2 closed: answers that looked complete
+and were not. Most were on the terminal transports reading large tables. Everything here is a fix; the API
+freeze holds, and what is new is one option, one interface and one exception type that the fixes needed.
+
+### Terminal (CLI) transports
+
+* **Every read is checked against the router's own count.** A terminal has no framing, so "the answer
+  ended at a prompt" was the only evidence a read was whole — and over the MAC layer that evidence was
+  measured to be false. Every read over Telnet, SSH, MAC-Telnet and both WinBox terminal transports now
+  ends with the router's count of the records it sent, and the rows read back must match it. An answer that
+  does not is refused with the new **`TikConnectionResponseIncompleteException`** rather than returned.
+  Retrying is the answer to it. The count is written by the router in the same evaluation as the data, and
+  costs nothing measurable.
+* **MAC-layer reads are split into slices, and large tables read correctly.** Over `MacTelnet` and
+  `WinboxCliMac` a single command reading a 1672-row firewall table came back with **413 rows and
+  reported success**, or timed out: RouterOS discards part of its own output when it replays a backlog to a
+  client that fell behind, and keeps its byte counter unbroken, so nothing in the stream shows it. Those two
+  transports now read 100 rows at a time — the router never builds a backlog — and the same table reads in
+  about 7 s, 681 queue trees in about 3 s. A table smaller than a page still costs one command. The new
+  `CliReadPageSize` (on `ITikCliPagedReadConnection` and `TikConnectionSetup`) tunes it, `0` turns it off,
+  and it is off by default on the TCP transports. See
+  [MAC-Telnet connection](MAC-Telnet-connection#large-reads-are-split-into-slices-and-why-they-have-to-be).
+* **The WinBox terminal and MAC-Telnet corrupted every read over about 10 KB.** They told RouterOS the
+  terminal was 65 535 columns wide. RouterOS tests whether a terminal wraps by pushing the cursor right
+  and asking where it went, and its probe cannot reach 65 535 — so it concluded the terminal does not wrap
+  and inserted line breaks itself, every 10 002 characters, in the middle of a value. It surfaced as
+  `FormatException: Value '0,burst-tim'` on a queue-tree read, and in a string field it would not have
+  surfaced at all. All four terminal transports now report 4096 columns.
+* **A receive timeout closes the connection.** The rest of the timed-out answer went on arriving and the
+  *next* command read it as its own, so a later result held tokens spliced from the earlier one. A terminal
+  cannot resynchronise, so the connection is now closed, as a cancellation already did.
+* **The WinBox terminal no longer fails a read the router was still answering.** RouterOS pauses its
+  WinBox terminal output for 10–12 s now and then, mid-table. A pause between two frames of the answer
+  already had the whole `ReceiveTimeout`; one that landed in the middle of a frame had 5 s, failed the read,
+  and reported *"did not finish answering within 30000 ms"* after a few seconds. Both now get the receive
+  timeout, and a frame that does fail part-way says so and carries the channel's own exception.
+* **`AbandonAndClose` works on `MacTelnet`, `WinboxCli` and `WinboxCliMac`.** On those three it behaved as
+  `Cooperative` — the read ignored the token and the caller waited out `ReceiveTimeout`.
+* **A table that removes its own rows reads reliably in slices.** On the connection-tracking table a row
+  can expire between a slice picking it and printing it, which RouterOS answers by abandoning the slice.
+  That failed most sliced reads of a busy table, and on the first slice it was taken for a menu that cannot
+  be sliced, switching slicing off for the rest of the connection. The slice is now taken again.
+
+### Binary API
+
+* **A client-side failure is no longer blamed on the router.** An assembly that failed to load on the
+  reader thread — `System.Buffers` on a .NET Framework application without its binding redirect — came out
+  of `Open` as `TikConnectionProtocolMismatchException`, *"the router closed the connection during the API
+  login handshake"*, with advice to check `/ip/service`. It is now a `TikCommandFatalException` saying the
+  failure happened on this machine, and **the original exception is its `InnerException`**, which is where
+  the binding details are. Every lost-connection `TikCommandFatalException` now carries its cause that way.
+* **A timeout keeps the rows that already arrived**, on `TikConnectionReceiveTimeoutException.PartialResponse`,
+  as every other transport already did.
+* **A session that has stopped answering is retired.** Two consecutive commands during which the session
+  receives no byte at all — twice `ReceiveTimeout` of complete silence — mark it unusable, and later commands
+  are refused with `TikConnectionSessionClosedException` without being sent. Open a new connection. Before,
+  each command waited out a full timeout to learn the same thing.
+* **A timeout says which end went quiet.** The message reports bytes and sentences received, how long ago
+  each last arrived, and bytes left unread in the socket — the readings that tell a silent router from a
+  reply still arriving. It names the local port for finding the session on the router, with the address
+  masked (`xx.xx.xx.31:56864`) because these messages get pasted into public bug reports.
+* **Monitors hear about failures, and not about your own `Close`.** An `ExecuteWithCallback` monitor that
+  timed out stopped without calling any of its callbacks; it now calls the error callback. Closing the
+  connection reported *"connection lost"* to monitors on other tags; it no longer does.
+* **`Dispose` releases the socket when the connection had already dropped.** It did nothing then, leaving
+  the handle to the finalizer and the router seeing a connected peer.
+* **Command tags carry the process id** (`prefix-pid-stamp-counter`), so two programs' commands can be told
+  apart in a router log or a wire trace. Only matters if you parse `.tag` values.
+
+### WinBox native
+
+* **A reused request id could hand a late reply to a new reader, as success.** The id is one byte and paged
+  reads wrap it in seconds; a reply still owed when its caller gave up completed the next request that drew
+  the id — right shape, wrong rows, no error. An id with a reply outstanding is now not reissued.
+* **A paged read is bounded as a whole by 4 × `ReceiveTimeout`**, not by one round trip's worth.
+* **Three framing defects fixed**: an unencrypted message of 253 bytes or more was framed wrongly; a frame
+  that failed to decrypt was reported as the channel closing; and two long-form field types were skipped
+  by the wrong length, scrambling the rest of the message.
+* **A timeout says whether any byte arrived** for the request, or none at all.
+
+### Everything else
+
+* **`FirewallMangle` could not read a policy-routing rule.** `ActionType.MarkRouting` had an empty wire
+  value, so any mangle table containing a `mark-routing` rule failed to load entirely — since v1.2.0. Four
+  more actions the router sends are now known: `FirewallMangle` `Drop`, `FasttrackConnection` and `Route`,
+  and `FirewallFilter` `FasttrackConnection`, which is in RouterOS's **default** firewall.
+* **REST**: cancelling `OpenAsync` throws `OperationCanceledException`, not `IOException`.
+* **MNDP discovery asks every interface.** It broadcast on whichever interface the routing table picked,
+  so on a machine with a VM host, a VPN or two network cards, routers on the other segments went unseen.
+* **Nullable annotations that lied are corrected**: `ITikCommandParameter.Value` is `string?` (a bare
+  `?name` filter has no value), `ExecuteListWithDuration`'s `abortReason` is `out string?`,
+  `TryGetResponseField` is `[MaybeNullWhen(false)]`, and a trap's `CategoryCode` is never null.
+* **Documentation**: every connection type states its threading model, and a new
+  [Threading and concurrency](Threading-and-concurrency) page covers sharing a connection.
+
+Verified on **RouterOS 7.24.2**: 1085 unit tests on net8.0 and 1078 on net48, and the full 11-transport
+integration matrix — 559 tests per transport, no failures — against a router carrying 1672 firewall rules,
+the table these defects were found on.
 
 ## 4.0.0-beta2 (2026-09)
 
