@@ -378,4 +378,5 @@ if (conn is ITikSafeModeConnection safe)
 > **Fail-closed:** a connection that does not implement `ITikConnectionCapabilities` is treated as supporting
 > **nothing**. Every built-in transport declares its capabilities explicitly (the binary API declares the full
 > set), so this only affects custom third-party `ITikConnection` implementations — they must declare a
-> capability to be allowed to use it.
+> capability to be allowed to use it. [Writing your own transport](Writing-your-own-transport) covers
+> what to declare.

@@ -422,6 +422,17 @@ visible in IntelliSense instead of discovered by exception. See
 the same question for the transports; `Supports` additionally covers what the ROUTER's version allows,
 which no type can know.
 
+### Two helper classes are gone from the public surface
+
+Both were plumbing, so this only matters if a compile error names one of them:
+
+- **`InterfaceMonitorConnectionExtensions`** is now **`InterfaceMonitorTrafficConnectionExtensions`** — every
+  entity's helper class is named after the entity it serves. The method is unchanged, so
+  `connection.GetInterfaceMonitorTrafficSnapshot("ether1")` still compiles; only a call spelled out through
+  the class name needs the new name.
+- **`BinaryReaderExtensions`** (namespace `tik4net.Mndp`) is internal. It was the MNDP packet reader's
+  helper, not an API; read MNDP results through `MndpHelper` instead.
+
 ### `tik4net.testing`
 
 `TikFakeConnection` implements `ITikRawSentenceConnection` and `ITikSafeModeConnection`, and its

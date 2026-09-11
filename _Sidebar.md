@@ -36,6 +36,7 @@
 * [WinBox native](WinBox-Native-connection) · [over MAC](WinBox-Native-MAC-connection)
 * [Command translation](Command-translation-on-non-API-transports)
 * [MNDP discovery](MNDP)
+* [Writing your own transport](Writing-your-own-transport)
 
 **Safety & diagnostics**
 * [Safe Mode](Safe-Mode) — rollback protection
