@@ -103,6 +103,8 @@ freeze holds, and what is new is one option, one interface, one exception type a
   accepts `protocol-mode=mstp` only on a bridge with VLAN filtering, so without it an MSTP bridge could be
   neither created nor configured through the mapper.
 * **REST**: cancelling `OpenAsync` throws `OperationCanceledException`, not `IOException`.
+* **`TikListMerge` without `WithKey`** throws `InvalidOperationException` naming the missing call from `Save`
+  and `Simulate`, instead of a `NullReferenceException` from inside the merge.
 * **MNDP discovery asks every interface.** It broadcast on whichever interface the routing table picked,
   so on a machine with a VM host, a VPN or two network cards, routers on the other segments went unseen.
 * **Nullable annotations that lied are corrected**: `ITikCommandParameter.Value` is `string?` (a bare

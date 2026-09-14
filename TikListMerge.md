@@ -73,6 +73,9 @@ one in your expectation. This is the only thing that decides insert vs. update.
 .WithKey(q => q.Name)   // a queue is identified by its name
 ```
 
+`WithKey` is the one call a merge cannot do without: `Save` and `Simulate` throw `InvalidOperationException`
+until it has been made. Every other call is optional — a merge with no `Field` only inserts and deletes.
+
 The key must be built **only from values you consider identity**. If you put a field into the key that your
 code also updates, then changing that field stops being an update and becomes a delete plus an insert —
 which on an ordered menu also loses the row's position.
