@@ -103,8 +103,11 @@ Two normalizations happen before the hook is called, identical on every transpor
 * **Read parameter coercion** — for reads, bare `Default` parameters are promoted to **Filter**
   (`?name=value`) form, because on a read they mean "filter by", not "set" (`ResolveParamsForRead`).
 
-`proplist` (field trimming) is **ignored** off the binary API — the CLI/native/REST reads always return
-the full field set, and the O/R mapper just picks the fields it needs.
+`.proplist` (field trimming) returns only the listed fields on every transport, and a name the menu does not
+have is ignored. REST forwards it as `?.proplist=`. The CLI reads the full field set (`print detail`, or a
+plain print on a singleton menu, which has no `detail`) and trims the rows itself — RouterOS's own CLI
+`proplist=` would refuse the whole read over one unknown name. WinBox native has no field projection on the
+wire, so it decodes every field and trims the same way.
 
 ---
 
