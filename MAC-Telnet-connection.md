@@ -349,6 +349,10 @@ If `MacTelnet` fails with `Cannot log in. Timed out waiting for expected MAC-lay
 are all healthy, the fault is almost always **your host's broadcast send path**, not the router and not
 the library.
 
+The message ends with the route the session used — `local interface '<name>' (<description>)` and whether
+the data went to the router's address or to the subnet broadcast. On a machine with several adapters,
+check that the named interface is the one actually cabled to the router.
+
 ### Why this symptom pattern is so misleading
 
 MNDP discovery and MAC-Telnet use the broadcast path in *opposite directions*:
