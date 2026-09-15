@@ -37,11 +37,15 @@ Without the tag, concurrent synchronous commands **cross-deliver rows between ca
 happened. Only turn it off on a connection you know will stay single-threaded. Asynchronous commands
 (`ExecuteWithCallback` / `LoadWithCallback`) are always tagged and are unaffected.
 
-### `Rest` / `RestSsl` — nothing shared to get wrong
+### `Rest` / `RestSsl` — independent requests, at most eight at once
 
 Every command is an independent HTTP request on a shared `HttpClient`. There is no channel to serialize
-and no correlation to get wrong, and this is the only transport that takes no command gate at all
-internally.
+and no correlation to get wrong. Up to eight requests are on the wire at once; a further one waits for a
+slot, and the wait counts against its timeout.
+
+The cap exists because RouterOS answers only the first of several requests queued on one HTTP connection.
+On .NET Framework `HttpClient` queues a request on a busy connection once the per-host connection limit
+(2 by default) is reached, so the connection raises that limit for the router's address when it opens.
 
 **The limit here is the router, not the client.** RouterOS buffers a REST response until the command
 completes and keeps that REST session busy meanwhile, so a long-running command blocks the requests

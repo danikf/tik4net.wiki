@@ -157,7 +157,13 @@ wrapped in the usual `IOException` reporting a failed REST connection, and that 
 
 **Reuse the connection**, and it may be used from several threads at once — several commands can be in
 flight and each caller gets its own reply. Every command is an independent HTTP request, so there is no
-channel to serialize and no correlation to get wrong; nothing has to be set up for it.
+channel to serialize and no correlation to get wrong; nothing has to be set up for it. Up to eight
+requests are on the wire at once, and a further one waits for a slot within its own timeout.
+
+The cap is there because RouterOS answers only the first of several requests queued on one HTTP
+connection. On .NET Framework, `HttpClient` queues a request on a busy connection once the per-host
+connection limit (2 by default) is reached, so the connection raises that limit for the router's address
+when it opens. Nothing needs configuring for it on either framework.
 
 **The limit here is the router, not the client.** RouterOS buffers a REST response until the command
 completes and keeps that REST session busy meanwhile, so a long-running command blocks the requests

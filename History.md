@@ -91,6 +91,16 @@ freeze holds, and what is new is one option, one interface, one exception type a
   by the wrong length, scrambling the rest of the message.
 * **A timeout says whether any byte arrived** for the request, or none at all.
 
+### REST
+
+* **Concurrent commands on .NET Framework timed out, or got another caller's reply.** RouterOS answers only
+  the first of several requests queued on one HTTP connection, and on .NET Framework `HttpClient` queues a
+  request on a busy connection as soon as two are open to the router. A third concurrent command was never
+  answered, and a reply could reach the wrong caller. The connection now raises that limit for the router's
+  address and keeps at most eight requests on the wire at once; a further one waits for a slot within its own
+  timeout. Applications on .NET 8 were not affected. See
+  [Threading and concurrency](Threading-and-concurrency#rest--restssl--independent-requests-at-most-eight-at-once).
+
 ### Everything else
 
 * **`FirewallMangle` could not read a policy-routing rule.** `ActionType.MarkRouting` had an empty wire
@@ -113,8 +123,8 @@ freeze holds, and what is new is one option, one interface, one exception type a
 * **Documentation**: every connection type states its threading model, and a new
   [Threading and concurrency](Threading-and-concurrency) page covers sharing a connection.
 
-Verified on **RouterOS 7.24.2**: 1085 unit tests on net8.0 and 1078 on net48, and the full 11-transport
-integration matrix — 559 tests per transport, no failures — against a router carrying 1672 firewall rules,
+Verified on **RouterOS 7.24.3**: 1133 unit tests on net8.0 and 1129 on net48, and the full 11-transport
+integration matrix — 563 tests per transport, no failures — against a router carrying 1672 firewall rules,
 the table these defects were found on.
 
 ## 4.0.0-beta2 (2026-09)
