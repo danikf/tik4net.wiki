@@ -8,6 +8,28 @@
 > Coming from 3.x? Start at
 > [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0).
 
+## 4.0.0 (2026-09)
+
+**Every entity enum was checked against the router's own vocabulary.** One value the mapper does not know
+fails the read of the **whole** menu, which is how `mark-routing` and `mstp` reached users as "this table
+cannot be loaded". All 161 enum-typed properties, over 69 menus, were compared with what RouterOS 7.24.3
+Tab-completes for that field. **Fourteen menus accepted a value no entity could read:**
+
+* **`arp = local-proxy-arp`** on `/interface/bonding`, `/interface/eoip`, `/interface/vlan` and
+  `/interface/vrrp` — `/interface/bridge` was fixed in beta3, and these four had the same gap.
+* **`/interface/bridge/nat` `action`** — the mapper sent and expected `mark`, which RouterOS neither
+  accepts nor sends. It is `mark-packet`, verified by writing a rule and reading it back.
+* **`/interface/l2tp-server/server` `use-ipsec`** — likewise `require` for the router's `required`, so any
+  server configured to require IPsec could not be read at all.
+* `/ip/ipsec/identity` `my-id = dn`, `/ip/ipsec/profile` `hash-algorithm = sha384`,
+  `/ip/proxy/access` `action = redirect` and `url-append`, `/ip/hotspot/walled-garden/ip` `action = reject`,
+  `/routing/rule` `action = mangle`, `/system/logging/action` `target = script`,
+  `/system/leds` `type = interface-speed-2.5G`, `/interface/lte` `sms-protocol = at` and `mbim`, and
+  `/interface/wifi/provisioning` `action = use-network-config`.
+
+The measured lists are now a test (`EntityEnumVocabularyTests`), so the vocabularies are pinned rather than
+re-derived, and a new enum-typed property has to be measured or explicitly excused.
+
 ## 4.0.0-beta3 (2026-09)
 
 **Reads that came back wrong without saying so.** The review for 4.0.0 stable, run against a router
