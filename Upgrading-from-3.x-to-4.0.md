@@ -389,7 +389,7 @@ it as a warning would let that change of meaning through silently.
 
 **Watch for this at run time too.** Seven shipped entities — `PppActive`, `HotspotActive`,
 `FirewallConnection`, `WirelessRegistrationTable`, `WifiRegistrationTable`,
-`CapsManRegistrationTable`, `IpsecActivePeers` — now accept `Delete` where 4.0-beta and 3.x refused it.
+`CapsManRegistrationTable`, `IpsecActivePeers` — now accept `Delete`, which 3.x refused.
 UI that greyed out a Delete button for them will stop greying it. That is the fix, arriving without a
 compile error.
 

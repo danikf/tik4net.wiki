@@ -1,12 +1,19 @@
 # Version history
 
-> 🔷 **4.0 is in beta.** The published packages are `4.0.0-alpha` through `-alpha6`, then
-> `4.0.0-beta`, `4.0.0-beta2`, `4.0.0-beta3` and `4.0.0-beta4`. The **public API is frozen** as of the beta: what remains before
-> 4.0.0 stable is fixes, not renames — with one deliberate exception in beta2, the entity-level
-> `IsReadOnly` flag, which could not express what RouterOS actually does (see below). The features
-> were never the unfinished part — every transport is verified against a live router.
+> 🔷 **4.0.0 is the first stable 4.x release.** It was preceded by `4.0.0-alpha` through `-alpha6` and
+> `4.0.0-beta` through `-beta4`; the sections below them record what each prerelease changed.
 > Coming from 3.x? Start at
 > [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0).
+
+## 4.0.0 (2026-09-16)
+
+**The first stable 4.x release** — the same code as `4.0.0-beta4`, plus a package icon. What 4.0 brings over
+3.x, in one place: eleven transports behind one connection contract (API and API-SSL, REST and REST-SSL,
+Telnet, SSH, MAC-Telnet, and WinBox as a terminal or natively, over IP or the MAC layer), a capability model
+that fails closed, Safe Mode, change tracking, `TikConnectionSetup` as the single entry point, `net8.0`
+alongside `netstandard2.0`, nullable annotations, and the O/R mapper inside the `tik4net` package. The two
+**WinBox native** transports remain **experimental**. Verified on RouterOS 7.24.3: the full integration suite,
+565 tests, with no failures on any of the eleven transports.
 
 ## 4.0.0-beta4 (2026-09)
 
