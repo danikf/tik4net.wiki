@@ -2,7 +2,7 @@
 
 **tik4net** is a .NET library for talking to MikroTik RouterOS devices. It scales from raw API access up
 to a fully typed O/R mapper, all behind one `ITikConnection` interface. Tested and debugged against
-**RouterOS 7.24.3** — every transport is verified against a live router on that version.
+**RouterOS 7.24.4** — every transport is verified against a live router on that version.
 
 **Three lines get you connected** ([quick start](#quick-start--read-the-router-identity)), and the same
 three lines reach the router over any of **[11 transports](Connection-types-and-capabilities)** — the
