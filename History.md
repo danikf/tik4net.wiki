@@ -1,14 +1,14 @@
 # Version history
 
 > 🔷 **4.0 is in beta.** The published packages are `4.0.0-alpha` through `-alpha6`, then
-> `4.0.0-beta`, `4.0.0-beta2` and `4.0.0-beta3`. The **public API is frozen** as of the beta: what remains before
+> `4.0.0-beta`, `4.0.0-beta2`, `4.0.0-beta3` and `4.0.0-beta4`. The **public API is frozen** as of the beta: what remains before
 > 4.0.0 stable is fixes, not renames — with one deliberate exception in beta2, the entity-level
 > `IsReadOnly` flag, which could not express what RouterOS actually does (see below). The features
 > were never the unfinished part — every transport is verified against a live router.
 > Coming from 3.x? Start at
 > [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0).
 
-## 4.0.0 (2026-09)
+## 4.0.0-beta4 (2026-09)
 
 **Every entity enum was checked against the router's own vocabulary.** One value the mapper does not know
 fails the read of the **whole** menu, which is how `mark-routing` and `mstp` reached users as "this table
@@ -29,6 +29,22 @@ Tab-completes for that field. **Fourteen menus accepted a value no entity could 
 
 The measured lists are now a test (`EntityEnumVocabularyTests`), so the vocabularies are pinned rather than
 re-derived, and a new enum-typed property has to be measured or explicitly excused.
+
+**`ConnectionFactory.RegisterConnectionFactory` refuses a type it cannot honour.** Every
+`TikConnectionType` value except `Ssh` is implemented by tik4net itself, and a registration for one of
+them used to be stored and never consulted. It now throws `ArgumentException`, as does an undeclared enum
+value. `Tik4NetSsh.Register()` is unaffected.
+
+**`InterfaceBridge` maps the RouterOS 7 bridge.** It carried the 13 fields of the RouterOS 6 menu; it now
+maps all of them — comment and disabled, VLAN filtering, MSTP, IGMP/MLD snooping, DHCP snooping, MLAG and
+the read-only state. **Breaking:** the constructor no longer seeds router defaults, so an `add` sends only
+what the caller assigned, and `TransmitHoldCount` is `int?`. See
+[Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0#interfacebridge-covers-the-routeros-7-bridge-and-no-longer-seeds-defaults).
+
+**Trimming.** `TrimmingAnnotationTests` pins the split: `tik4net.dll` declares itself trimmable, and every
+public member of `tik4net.objects` that returns entities or is generic over one carries
+`[RequiresUnreferencedCode]` and `[RequiresDynamicCode]`. The package description and the README now mark
+the two WinBox-native transports experimental, as the wiki already did.
 
 ## 4.0.0-beta3 (2026-09)
 

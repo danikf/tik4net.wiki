@@ -234,8 +234,8 @@ To make it read like a built-in transport, add a `Create…Connection` extension
 above. That is how the `tik4net.ssh` package offers `CreateSshConnection`.
 
 **`ConnectionFactory.RegisterConnectionFactory` is not for a new transport.** It registers a factory for a
-`TikConnectionType`, and that enum is closed: every value except `Ssh` is implemented by tik4net itself and
-always wins over a registration. The method exists so that the separate `tik4net.ssh` package can fill the
+`TikConnectionType`, and that enum is closed: every value except `Ssh` is implemented by tik4net itself, and
+registering one of those throws `ArgumentException`. The method exists so that the separate `tik4net.ssh` package can fill the
 `Ssh` slot, which makes `TikConnectionSetup.Create(TikConnectionType.Ssh)` work. A transport of your own
 has no `TikConnectionType` value and is created directly, as above.
 

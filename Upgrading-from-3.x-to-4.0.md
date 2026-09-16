@@ -341,6 +341,28 @@ set` accepts only `comment disabled l2mtu mtu name numbers` (RouterOS 7.23), so 
 command the router refuses. Assign them on the concrete interface menu instead — `InterfaceEthernet`
 has a writable `MacAddress`. `Interface` gained `L2Mtu`, which `/interface set` does accept.
 
+### `InterfaceBridge` covers the RouterOS 7 bridge, and no longer seeds defaults
+
+`InterfaceBridge` mapped 13 fields of the RouterOS 6 bridge; it now maps the whole RouterOS 7 menu —
+`Comment`, `Disabled`, VLAN filtering (`Pvid`, `FrameTypes`, `IngressFiltering`, `EtherType`, `Mvrp`), MSTP
+(`RegionName`, `RegionRevision`, `MaxHops`), IGMP/MLD snooping, DHCP snooping, MLAG and the read-only
+`ActualMtu`, `MacAddress`, `Running`, `Dynamic`, `Managed`. Adding them changes nothing you wrote. Two
+things do:
+
+* **The constructor no longer assigns router defaults.** In 3.x a `new InterfaceBridge()` held `Arp =
+  Enabled`, `AgeingTime = "00:05:00"`, `Mtu = "1500"`, `ProtocolMode = Rstp` and five more, and an `add`
+  sent them. Now every property starts `null`, an `add` sends only what you assigned, and the router
+  applies its own defaults — which on RouterOS 7 are not all the ones the constructor had (`mtu` is `auto`).
+  Code that *read* one of those values from a fresh instance, rather than from a loaded one, reads `null`.
+* **`TransmitHoldCount` is `int?`**, like every other numeric property with a router default.
+
+<!-- no-compile: shown BECAUSE it no longer compiles - that is the upgrade note -->
+```cs
+var bridge = connection.LoadAll<InterfaceBridge>().First();
+int holdCount = bridge.TransmitHoldCount;          // no longer compiles
+int holdCount = bridge.TransmitHoldCount ?? 6;     // ✔ the router's default as your fallback
+```
+
 ### `TikEntityAttribute.IsReadOnly` is replaced by `SupportedOperations`
 
 Only affects you if you wrote your own entities. `[TikEntity("/log", IsReadOnly = true)]` no longer
