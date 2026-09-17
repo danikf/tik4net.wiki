@@ -320,9 +320,10 @@ the same window fails four times in a row is the read refused with
 [`TikConnectionResponseIncompleteException`](Exception-handling), whose message suggests reading that table
 with `CliReadPageSize = 0`.
 
-**A filtered read is never windowed** — `LoadAll<T>(...)` with a filter, `LoadSingle`, `LoadByName` — because
-a window covers the whole table and the filter is applied inside it, which would make a filtered read slower
-rather than faster. Those reads go as one command, as they always did.
+**A filtered read is windowed too** — `LoadAll<T>(...)` with a filter, `LoadSingle`, `LoadByName` — and the
+filter goes into the window itself, so the windows cover only the rows that match. A `LoadByName` is one
+request whatever the size of the table it searches, and a filter matching more rows than fit a page is read
+in slices like any other table, rather than arriving in one reply however large it is.
 
 Row order is unaffected — the router lists ids in the same order it prints rows, so a windowed read returns
 the same sequence as a single-command one. Ordered menus such as `/ip/firewall/mangle` keep their rule order.
@@ -330,8 +331,8 @@ the same sequence as a single-command one. Ordered menus such as `/ip/firewall/m
 ### A short read is refused rather than returned
 
 Every read ends with the router's own count of what it sent — a window with the number of rows it holds,
-any other read (a filtered one, a singleton, or every read with `CliReadPageSize = 0`) with its record
-count — and the rows read back must match it. A read that disagrees raises
+any other read (a singleton, a menu with no `find` verb, or every read with `CliReadPageSize = 0`) with its
+record count — and the rows read back must match it. A read that disagrees raises
 [`TikConnectionResponseIncompleteException`](Exception-handling) instead of being returned, so a read is
 either the whole answer or an exception. This check is exact, and it runs on every CLI transport, not only
 the MAC layer.
