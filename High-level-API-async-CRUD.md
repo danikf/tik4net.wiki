@@ -14,6 +14,8 @@ identically apart from being awaited.
 * connection.**LoadByIdAsync&lt;TEntity&gt;** / **LoadByNameAsync&lt;TEntity&gt;**
 * connection.**SaveAsync&lt;TEntity&gt;**
 * connection.**DeleteAsync&lt;TEntity&gt;**
+* connection.**SaveListDifferencesAsync&lt;TEntity&gt;** / **DeleteAllAsync&lt;TEntity&gt;** — see [lists and moves](#lists-and-moves)
+* connection.**MoveAsync&lt;TEntity&gt;** / **MoveToEndAsync&lt;TEntity&gt;**
 * command.**LoadListAsync&lt;TEntity&gt;** / **LoadSingleAsync&lt;TEntity&gt;** / **LoadSingleOrDefaultAsync&lt;TEntity&gt;**
 
 ```cs
@@ -77,9 +79,25 @@ wire differs by transport — see
   they hand you a running `ITikCommand` rather than a `Task`. The 3.x names `LoadAsync` /
   `LoadListenAsync` are `[Obsolete(error: true)]` in 4.0 and no longer compile: they sat next to this
   family in IntelliSense while not being awaitable, so a warning would have let the mistake through.
-* **`SaveListDifferences`, `DeleteAll`, `Move`, `MoveToEnd`** stay synchronous. Each is a sequence of the
-  primitives above, and an async form of them raises a question about what should happen when the third
-  of five writes fails — a design decision, not a mechanical translation.
+
+## Lists and moves
+
+`SaveListDifferencesAsync`, `DeleteAllAsync`, `MoveAsync`, `MoveToEndAsync`, and the merge's
+[`TikListMerge.SaveAsync`](TikListMerge#async-and-failure-part-way) send the same commands as their
+synchronous originals, in the same order:
+
+```cs
+var rules = await connection.LoadListAsync<FirewallMangle>(cancellationToken,
+    connection.CreateParameter("chain", "prerouting"));
+var backup = rules.CloneEntityList();
+rules.Insert(0, new FirewallMangle { Chain = "prerouting", Action = FirewallMangle.ActionType.Accept, Comment = "first" });
+
+await connection.SaveListDifferencesAsync(rules, backup, cancellationToken);
+```
+
+A list save is several commands with no transaction behind them. The token is checked **between** commands,
+so a cancellation or a refused command part-way leaves the commands already sent applied. Reload and run it
+again: the differences are computed from what the router holds, so the second run finishes the job.
 
 ## See also
 

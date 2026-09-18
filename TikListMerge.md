@@ -154,11 +154,14 @@ And to veto a whole class of operation - e.g. never let an automated run delete 
 
 Entities whose `[TikEntity]` declares `IsOrdered = true` live in a menu where position decides behaviour —
 the first matching rule wins. For those, the merge does not only insert/update/delete: it also **reorders the
-rows on the router so their order matches the order of your expected list**, using `/move`.
+rows on the router so their order matches the order of your expected list**. On an ordered menu the order of
+your expected list is not cosmetic, it *is* the configuration.
 
-This matters because the router appends every newly added row to the end of the menu, so a freshly inserted
-rule owes its position entirely to the move the merge issues afterwards. In other words: on an ordered menu the
-order of your expected list is not cosmetic, it *is* the configuration.
+Each rule moves at most once and the longest run of rules already in order stays put; a new rule is created
+**in place** (`add place-before=`) rather than appended and moved. `Simulate`'s `moveCnt` is the number of
+moves. RouterOS can only put a rule in *front* of another, and what follows your section on the router is not
+read (that would mean reading the whole table), so nothing is placed after the section's current last rule:
+when the last rule changes, that can cost one move more — sending one rule of four to the end is two moves.
 
 Notes:
 
@@ -166,7 +169,10 @@ Notes:
   four-argument overload when the entity is ordered. A pure reordering reports `0/0/0` on the short overload
   and is easy to mistake for "nothing to do".
 * Only the rows you pass in `original` are reordered, and only relative to each other. Rows on the router
-  outside the merged subset keep their place, so it is safe to merge one managed section of a large chain.
+  outside the merged subset keep their place, so it is safe to merge one managed section of a large chain:
+  the section's last rule stays in front of the rule that followed the section.
+* **Dynamic rules** (`dynamic=true`, such as the fasttrack counter rule) are never deleted or moved — RouterOS
+  refuses both. A field change you ask for on one is still sent, and the router's refusal comes back.
 * `Save()` returns the final list in the order the router now holds it.
 
 ## Merging only a section of a menu
@@ -190,6 +196,60 @@ var managedOnRouter = allMangles.Skip(first).Take(last - first + 1).ToList();
 var expected = new List<FirewallMangle> { managedOnRouter.First() };
 expected.AddRange(BuildExpectedRules());
 expected.Add(managedOnRouter.Last());
+```
+
+## Merging part of a list - what `original` covers, and vetoing deletes
+
+A merge only ever deletes rows that are in `original`. So the one rule for merging part of a menu is: **load
+`original` with the same filter that describes what `expected` covers** — one chain, one comment tag — and the
+rest of the menu is out of reach.
+
+When `expected` is deliberately **partial** — "make sure these rules exist and are right, but leave everything
+else in `original` alone" — veto the deletes with `WithOperationFilter`. Rows the filter keeps from being
+deleted stay where they are; the merged rows are ordered around them.
+
+```cs
+var onRouter = tikConnection.LoadList<FirewallMangle>(
+    tikConnection.CreateParameter("chain", "prerouting"));
+
+var mustExist = new List<FirewallMangle>
+{
+    new FirewallMangle { Chain = "prerouting", Action = FirewallMangle.ActionType.Accept, Comment = "MYAPP-allow-dns" },
+};
+
+tikConnection.CreateMerge(mustExist, onRouter)
+    .WithKey(m => m.Comment)
+    .Field(m => m.Chain)
+    .JustForInsertField(m => m.Action)
+    .JustForInsertField(m => m.Comment)
+    .WithOperationFilter((operation, oldEntity, newEntity) =>
+        operation != TikListMerge<FirewallMangle>.MergeOperation.Delete)   // add and update only
+    .Save();
+```
+
+The filter can be narrower than "no deletes at all" — delete only rows your application owns, for instance:
+`operation != MergeOperation.Delete || (oldEntity.Comment ?? "").StartsWith("MYAPP-")`.
+
+## Async, and failure part-way
+
+`SaveAsync(cancellationToken)` sends the same commands as `Save()`, in the same order, through the connection's
+async surface. RouterOS has no transaction, so neither form is atomic: the commands already sent stay applied
+when a later one is refused, or when the token is cancelled (it is checked between commands), and the error is
+thrown. **Recovery is to reload `original` and run the merge again** — it compares against what the router
+holds now, so the second run does exactly what the first did not get to.
+
+```cs
+var onRouter = await tikConnection.LoadListAsync<FirewallMangle>(cancellationToken,
+    tikConnection.CreateParameter("chain", "prerouting"));
+var expected = new List<FirewallMangle>
+{
+    new FirewallMangle { Chain = "prerouting", Action = FirewallMangle.ActionType.Accept, Comment = "MYAPP-allow-dns" },
+};
+
+await tikConnection.CreateMerge(expected, onRouter)
+    .WithKey(m => m.Comment)
+    .Field(m => m.Chain)
+    .SaveAsync(cancellationToken);
 ```
 
 ## Full example - an ordered firewall section
@@ -268,5 +328,5 @@ private void UpdateMangles(ITikConnection tikConnection, IEnumerable<Customer> c
 * **Own as little as possible.** Every field you pass to `.Field(...)` is a field an operator can no longer
   adjust by hand. Prefer `JustForInsertField` for anything that is merely a sensible starting value.
 * **Ordered entities need the four-argument `Simulate`**, otherwise reordering work is invisible.
-* Merging is built from ordinary CRUD plus `/move`, so it works over every transport (API, REST, Telnet, SSH,
+* Merging is built from ordinary CRUD plus `/move` and `add place-before=`, so it works over every transport (API, REST, Telnet, SSH,
   MAC-Telnet, WinBox) — see [Connection types and capabilities](Connection-types-and-capabilities).

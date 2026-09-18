@@ -47,7 +47,7 @@ On an entity declared `IsOrdered` — the IP firewall chains (`filter`, `mangle`
 firewall (`/interface/bridge/filter`, `/interface/bridge/nat`), `/routing/rule`, `/routing/filter/rule`,
 `/routing/ospf/interface-template`, `/ip/ipsec/policy`, `/ip/proxy/access`, `/queue/simple`, the hotspot
 walled garden (both menus), the CAPsMAN and wifi access/provisioning lists, and `/ip/dns/static` — the
-**order of the modified list is applied to the router**, with the `/move` commands the difference needs:
+**order of the modified list is applied to the router**, moving each rule at most once:
 
 ```cs
 var rules = connection.LoadList<FirewallMangle>(connection.CreateParameter("chain", "prerouting")).ToList();
@@ -64,11 +64,21 @@ Two things follow from this:
 * **Reordering the list is a change like any other.** Moving a rule without touching a single field still
   rewrites the chain — which is the point, because a rule in the wrong position does the wrong thing while
   every field on it reads correct.
-* **A new rule goes where the list puts it.** The router *appends* a created row, so a rule inserted in the
-  middle of the list owes its final position entirely to the follow-up move. Keep the entity instances you
-  passed in: the move uses the `.id` that `Save` writes back onto the new entity.
+* **A new rule goes where the list puts it.** It is created in place (`add place-before=`), not appended and
+  moved. Keep the entity instances you passed in: a rule created in front of another new one is placed by the
+  `.id` the first create wrote back onto its entity.
+* **The list can be part of a chain.** Rules on the router that are not in the lists keep their positions —
+  above, the `prerouting` rules move among the other chains' rules, and the last one stays in front of
+  whatever followed it.
+* **Dynamic rules are left alone.** A rule the router made itself (`dynamic=true`, such as the fasttrack
+  counter rule) is never deleted or moved — RouterOS refuses both — so leaving it out of the list is harmless.
 
 On an unordered entity nothing is moved and the list order carries no meaning.
+
+There is no transaction behind a list save: if the router refuses the third of five commands, the first two
+stay applied and the error is thrown. Reload the list and save again — the differences are computed from what
+the router holds, so the second run finishes the job. `SaveListDifferencesAsync` is the async form, with the
+same commands in the same order; its `CancellationToken` is checked between commands.
 
 For building expected state from scratch — where rows are matched by a business key rather than by `.id`,
 and where you want per-field control, filters, logging or a dry run — use
