@@ -209,6 +209,10 @@ so `Interface.Running` and the rest match the binary API. The router is recognis
 on 7.20 and later nothing extra is sent. A low-level `print` you build yourself gets what the router
 prints — on a router before 7.20, no flags.
 
+**Row ids before RouterOS 7.20** — RouterOS before 7.20 prints a row id in lowercase hex on the CLI (`*5a0`)
+where the binary API prints `*5A0`. The CLI transports return every `.id`, and the id an `add` returns, in the
+API's spelling, so an id read over one transport matches the same row read over another.
+
 ### Secrets are write-only on the CLI transports
 
 RouterOS's own CLI does not print a **secret** field — a pre-shared key, a WEP key, a RADIUS or MSCHAPv2
