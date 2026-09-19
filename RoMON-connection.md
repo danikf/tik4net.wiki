@@ -64,6 +64,12 @@ using ITikConnection connection = targetSetup.Create(TikConnectionType.MacTelnet
 The agent's MAC belongs in the agent setup; `RouterMac` on the target setup is refused, like `Port`. Given a host
 instead of a MAC, MAC-Telnet looks the agent's MAC up by MNDP, as it does for a direct connection.
 
+### Safe Mode
+
+[Safe Mode](Safe-Mode) works through the relay and is held **on the target**: `SafeModeTake`, `SafeModeRelease`
+and `SafeModeUnroll` act on the target, never on the agent, and closing the connection while Safe Mode is held
+rolls the change back on the target.
+
 ## Finding the target's RoMON id
 
 A RoMON id looks like a MAC address, but it is not necessarily any of the router's MACs: it is its
