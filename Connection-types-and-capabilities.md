@@ -107,7 +107,7 @@ A MAC-only setup handed to an IP transport throws at `Create` with a message nam
 coordinate. A MAC-only setup on a MAC transport is the router-with-no-IP case — see
 [MAC-Telnet connection](MAC-Telnet-connection#connecting-to-a-router-that-has-no-ip-address).
 
-A router behind a **RoMON agent** has a third kind of coordinate, its RoMON id — `TikRouterAddress.FromRomonId("AA:BB:CC:DD:EE:FF")` together with `RomonAgentSetup`; Telnet and SSH carry it, every other transport refuses it. See [RoMON connection](RoMON-connection).
+A router behind a **RoMON agent** has a third kind of coordinate, its RoMON id — `TikRouterAddress.FromRomonId("AA:BB:CC:DD:EE:FF")` together with `RomonAgentSetup`; Telnet, SSH and MAC-Telnet carry it, every other transport refuses it. See [RoMON connection](RoMON-connection).
 
 Some options are universal — every transport has somewhere to put them, so they live directly on
 [`ITikConnection`](ADO.NET-like-API). Others only mean something to a subset of transports, and each of
@@ -129,7 +129,7 @@ set here and silently dropped.
 | `CancellationMode` | `ITikCancellationModeConnection` | `Cooperative` | `Telnet`, `Ssh`, `MacTelnet`, `WinboxCli`, `WinboxCliMac` |
 | `SendTagWithSyncCommand` | `ITikTaggedConnection.SendTagWithSyncCommand` | `true` since 4.0 | `Api`/`ApiSsl` only |
 | `CliReadPageSize` | `ITikCliPagedReadConnection` | 100 on `MacTelnet` / `WinboxCliMac`, 0 (off) elsewhere | `Telnet`, `Ssh`, `MacTelnet`, `WinboxCli`, `WinboxCliMac` |
-| `RomonAgentSetup` | RoMON relay (internal) | `null` = direct | `Telnet`, `Ssh`; **refused** by every other transport — see [RoMON connection](RoMON-connection) |
+| `RomonAgentSetup` | RoMON relay (internal) | `null` = direct | `Telnet`, `Ssh`, `MacTelnet`; **refused** by every other transport — see [RoMON connection](RoMON-connection) |
 
 ### Two options that not every transport can act on
 

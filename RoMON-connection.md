@@ -26,7 +26,7 @@ var targetSetup = new TikConnectionSetup(TikRouterAddress.FromRomonId("AA:BB:CC:
     RomonAgentSetup = agentSetup,
 };
 
-using ITikConnection connection = targetSetup.Create(TikConnectionType.Ssh);   // or TikConnectionType.Telnet
+using ITikConnection connection = targetSetup.Create(TikConnectionType.Ssh);   // or Telnet, MacTelnet
 
 Console.WriteLine(connection.LoadSingle<SystemIdentity>().Name);               // the target's identity
 ```
@@ -39,9 +39,30 @@ Console.WriteLine(connection.LoadSingle<SystemIdentity>().Name);               /
 
 ### Which transports
 
-Telnet and SSH to the agent. `TikConnectionSetup.SupportsRomon(type)` tells you at runtime. Every other
-transport is **refused** when the connection is created — it throws before anything connects, rather than
+Telnet, SSH and MAC-Telnet to the agent. `TikConnectionSetup.SupportsRomon(type)` tells you at runtime. Every
+other transport is **refused** when the connection is created — it throws before anything connects, rather than
 quietly running your commands on the agent.
+
+### No IP at all: MAC-Telnet to the agent
+
+Over MAC-Telnet the agent needs no IP address, and neither does the target — the MAC layer reaches the agent,
+RoMON reaches everything beyond it:
+
+```cs
+using tik4net;
+
+var agentSetup = new TikRomonAgentSetup(TikRouterAddress.FromMac("AA:BB:CC:00:00:01"), "admin", "agent-password");
+
+var targetSetup = new TikConnectionSetup(TikRouterAddress.FromRomonId("AA:BB:CC:DD:EE:FF"), "admin", "target-password")
+{
+    RomonAgentSetup = agentSetup,
+};
+
+using ITikConnection connection = targetSetup.Create(TikConnectionType.MacTelnet);
+```
+
+The agent's MAC belongs in the agent setup; `RouterMac` on the target setup is refused, like `Port`. Given a host
+instead of a MAC, MAC-Telnet looks the agent's MAC up by MNDP, as it does for a direct connection.
 
 ## Finding the target's RoMON id
 
@@ -67,7 +88,7 @@ a RoMON id (it would be a MAC); `TikRouterAddress.FromRomonId` is the only way t
 
 | Router | Needs |
 |---|---|
-| Agent | RoMON enabled (`/tool romon set enabled=yes`); the transport you use to reach it (Telnet or SSH) |
+| Agent | RoMON enabled (`/tool romon set enabled=yes`); the transport you use to reach it (Telnet, SSH, or MAC-Telnet through `/tool mac-server`) |
 | Target | RoMON enabled and reachable from the agent; a user whose group has the **`ssh` policy** |
 
 The target's IP `ssh` service is **not** used — it can be disabled. The `ssh` policy of the user is.
@@ -108,14 +129,27 @@ proves nothing.
 On a refused login tik4net sends the target exactly one password and then backs out — every further attempt
 would be another failed-login entry in the target's log.
 
+### When the relay ends while the connection is open
+
+If the target logs the session out, reboots, or drops out of the RoMON overlay, the relay ends — and the agent
+would hand its own prompt back. tik4net never lets a command run there: the agent's session is ended with the
+relay, and the command raises `TikRomonRelayEndedException`. The connection is closed; open a new one to go on.
+
+`CommandMayHaveRun` tells the two cases apart. `true`: the relay ended while the command was running, so it may
+have taken effect on the target (a `/system reboot` ends the relay exactly so). `false`: it had already ended and
+the command was never sent.
+
+Over MAC-Telnet, RouterOS logs a console out after about 30 s of idle. tik4net reconnects as it does for a direct
+MAC-Telnet connection, and relays to the target again before it resends the command.
+
 ## Security
 
 - **RoMON itself is not encrypted** — its secrets authenticate messages, they do not hide them. The overlay hop
   here is SSH, so it is encrypted.
 - **The agent sees everything.** It runs the SSH client, so the whole session — and the target's password — is
   in clear on the agent. Use an agent you trust as much as the target.
-- **The leg to the agent is as private as the transport you choose.** Over Telnet, the target's password crosses
-  the network in cleartext. Prefer SSH to the agent.
+- **The leg to the agent is as private as the transport you choose.** Over Telnet and MAC-Telnet, the target's
+  password crosses the network in cleartext. Prefer SSH to the agent where there is IP.
 - **A user's IP `address` restriction does not limit RoMON logins.** The target sees the agent's RoMON id as the
   source, not an IP. Anyone who can use RoMON on a neighbouring router can reach that account — restrict RoMON
   with `/tool romon port` secrets and forbidden ports instead.
@@ -123,5 +157,5 @@ would be another failed-login entry in the target's log.
 ## See also
 
 - [Connection types & capabilities](Connection-types-and-capabilities)
-- [SSH connection](SSH-connection) · [Telnet connection](Telnet-connection)
+- [SSH connection](SSH-connection) · [Telnet connection](Telnet-connection) · [MAC-Telnet connection](MAC-Telnet-connection)
 - [Entity helpers — RoMON](Entity-helpers#romon)

@@ -484,4 +484,5 @@ The MAC-Telnet implementation builds on protocol research by the MikroTik revers
 ## See also
 
 * [MNDP](MNDP) — router discovery without a connection
+* [RoMON connection](RoMON-connection) — MAC-Telnet to a RoMON agent, and on to routers beyond it
 * [SSL-connection](SSL-connection) — encrypted API connection
