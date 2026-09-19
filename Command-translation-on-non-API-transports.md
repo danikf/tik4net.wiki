@@ -209,6 +209,11 @@ so `Interface.Running` and the rest match the binary API. The router is recognis
 on 7.20 and later nothing extra is sent. A low-level `print` you build yourself gets what the router
 prints — on a router before 7.20, no flags.
 
+A **singleton** menu needs none of this: its plain read carries its flags on every version. A **low-level**
+`print` you build yourself gets the flags it names in `.proplist` (`.proplist=.id,dynamic` reports `dynamic`
+on any version, as the binary API does); without a `.proplist` it gets what the router prints — on a router
+before 7.20, no flags.
+
 **Row ids before RouterOS 7.20** — RouterOS before 7.20 prints a row id in lowercase hex on the CLI (`*5a0`)
 where the binary API prints `*5A0`. The CLI transports return every `.id`, and the id an `add` returns, in the
 API's spelling, so an id read over one transport matches the same row read over another.
