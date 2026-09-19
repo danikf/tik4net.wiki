@@ -202,6 +202,13 @@ is passed through as-is (that is how a multi-line script source round-trips).
 (`print detail as-value` for config + `print stats as-value` for byte/packet counters) and merged by
 `.id`, because RouterOS exposes those columns only under the `stats` modifier.
 
+**Flag fields before RouterOS 7.20** — RouterOS before 7.20 leaves every flag (`disabled`, `dynamic`,
+`running`, `invalid`, `active`, …) out of `print as-value`. On such a router the CLI transports read an
+entity's flags with a second `print … as-value proplist=<flags>` of the same rows and merge it by `.id`,
+so `Interface.Running` and the rest match the binary API. The router is recognised once per connection;
+on 7.20 and later nothing extra is sent. A low-level `print` you build yourself gets what the router
+prints — on a router before 7.20, no flags.
+
 ### Secrets are write-only on the CLI transports
 
 RouterOS's own CLI does not print a **secret** field — a pre-shared key, a WEP key, a RADIUS or MSCHAPv2
