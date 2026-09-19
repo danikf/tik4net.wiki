@@ -93,6 +93,9 @@ a RoMON id (it would be a MAC); `TikRouterAddress.FromRomonId` is the only way t
 
 The target's IP `ssh` service is **not** used — it can be disabled. The `ssh` policy of the user is.
 
+A target user with an empty password works too: RouterOS then asks for no password and shows its
+change-password prompt instead, which tik4net declines — the account's password is never changed.
+
 ## Which route did the connection take?
 
 ```cs
