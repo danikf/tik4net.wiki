@@ -26,6 +26,32 @@ foreach (ToolPing reply in connection.Ping("10.0.0.1", 4))
 `ExecuteWol` takes the MAC either as a `string` or as a
 [`MacAddress`](Entity-value-types#macaddress); the interface is optional.
 
+### RoMON
+
+| WinBox | tik4net |
+|---|---|
+| Tools → RoMON → Discovery | `connection.RomonDiscover(3)` → `IEnumerable<ToolRomonDiscover>` |
+| Tools → RoMON → Ping | `connection.RomonPing("AA:BB:CC:DD:EE:FF", 4)` → `IEnumerable<ToolRomonPing>` |
+
+Both run on the router you are connected to and need RoMON enabled there (`ToolRomon.Enabled`);
+otherwise the router answers `RoMON not running`. A RoMON id is MAC-shaped but is not necessarily any
+interface's MAC — take it from a neighbour's `Address`, or from the target's own `ToolRomon.CurrentId`.
+
+```cs
+using tik4net.Objects;
+using tik4net.Objects.Tool.Romon;
+
+foreach (ToolRomonDiscover neighbour in connection.RomonDiscover(3))
+{
+    Console.WriteLine($"{neighbour.Address}  {neighbour.Identity}  hops={neighbour.Hops}");
+    foreach (ToolRomonPing reply in connection.RomonPing(neighbour.Address!, 2))
+        Console.WriteLine($"    {reply.Time?.ToString() ?? reply.Status}");
+}
+```
+
+`RomonDiscover` scans for the given number of seconds (at least 2) and returns each neighbour once. The
+router itself reports the neighbour set on every one-second refresh; the helper keeps the latest report.
+
 ## Log
 
 Reading the log is an entity (`Log`, `/log`). **Writing** to it is a helper — one method per severity,
