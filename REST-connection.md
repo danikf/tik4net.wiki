@@ -196,8 +196,8 @@ bool hasSafeMode = conn.Supports(TikConnectionCapability.SafeMode);       // fal
 
 `LoadListenWithCallback`, `LoadWithCallback` and `ExecuteWithCallback` work over REST, emulated by polling on a background
 worker — the same engine the Telnet/SSH/WinBox transports use, which needs nothing but a repeatable "read the
-table". A `/listen` re-reads the table once a second and reports what changed by `.id`; a continuous monitor
-re-issues a bounded snapshot on the same cadence; `ping`/`traceroute` run once and complete.
+table". A `/listen` reads the table once before the call returns, then re-reads it once a second and reports
+what changed by `.id`; a continuous monitor re-issues a bounded snapshot on the same cadence; `ping`/`traceroute` run once and complete.
 
 ```csharp
 var cmd = connection.LoadListenWithCallback<IpAddress>(

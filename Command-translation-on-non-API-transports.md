@@ -405,7 +405,8 @@ polling** (that's why CLI reports `Listen` but not `Streaming`):
 
 * `/path/print` (LoadWithCallback) — runs the read once on a worker, emits rows, completes.
 * `/path/listen` — re-reads the table on a timer and diffs snapshots by `.id`; an added/changed row fires
-  your callback, a vanished `.id` fires a synthetic delete.
+  your callback, a vanished `.id` fires a synthetic delete. The first read happens before the call returns and
+  reports nothing, so a change made after the call returns is reported.
 * a continuous monitor verb (`monitor-traffic`, `profile`, …) — re-issues a one-shot
   `:put [… once as-value]` every ~500 ms.
 * a **self-terminating** monitor (`ping`, `traceroute`) — runs the command **once, in its bare

@@ -102,6 +102,13 @@ Unlike `LoadWithCallback` (which uses `/print`), `/listen` sends `!re` sentences
 Useful for watching interface state, IP address changes, routing table updates, etc.
 
 Deleted items (RouterOS sends `=.dead=true`) are routed to the optional **onDeletedCallback** with the item's `.id`.
+Items that already exist are not reported, only later changes.
+
+The transports without server push (REST, the CLI family, WinBox Native) emulate `/listen` by re-reading the
+table and comparing reads. They read the table once **before the call returns**, so a change you make after
+`LoadListenWithCallback` returns is reported there too. That read makes the call itself as slow as one read
+of the table: a second or more through a [RoMON](RoMON-connection) relay or over MAC-Telnet. If it fails, the
+error arrives through **onExceptionCallback**, like any later failure; the call does not throw.
 Stop monitoring by calling **Cancel** or **CancelAndJoin** on the returned command.
 
 REMARKS: callbacks are called from a non-UI thread — use synchronization if updating UI.
