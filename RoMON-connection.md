@@ -64,7 +64,7 @@ using ITikConnection connection = targetSetup.Create(TikConnectionType.MacTelnet
 The agent's MAC belongs in the agent setup; `RouterMac` on the target setup is refused, like `Port`. Given a host
 instead of a MAC, MAC-Telnet looks the agent's MAC up by MNDP, as it does for a direct connection.
 
-### Safe Mode, listen and monitors
+### Safe Mode, listen, monitors and Tab-completion
 
 [Safe Mode](Safe-Mode) works through the relay and is held **on the target**: `SafeModeTake`, `SafeModeRelease`
 and `SafeModeUnroll` act on the target, never on the agent, and closing the connection while Safe Mode is held
@@ -72,6 +72,7 @@ rolls the change back on the target.
 
 Listen (`LoadListenWithCallback`) and monitors (`LoadWithCallback`, or a bounded monitor such as `ping count=2`
 read with `LoadList`) work as on a direct CLI connection: they are polled, and every poll goes to the target.
+Tab-completion (`ITikCliCompletion`) lists the target's menus, and leaves the relay on the target.
 
 ## Finding the target's RoMON id
 
