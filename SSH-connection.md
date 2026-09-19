@@ -155,6 +155,24 @@ offers — child menus and verbs after a menu path, the settable parameter names
 the scriptable way to enumerate an object's writable fields, and it is what the
 [MCP server](MCP-server)'s `mikrotik_cli_complete` drives.
 
+When the candidates share a prefix, or there is only one, RouterOS completes the word in place instead of
+listing: `CompleteCli` then returns no tokens, and `CompleteCliRaw` returns the line as completed. Type the
+completed line to see what follows it:
+
+```cs
+using tik4net;
+using tik4net.Ssh;
+
+var setup = new TikConnectionSetup(HOST, USER, PASS);
+using ITikCliConnection ssh = setup.CreateSshConnection();
+
+IReadOnlyList<string> tokens = ssh.CompleteCli("/interface/bridge add frame-types=");   // empty
+string completed = ssh.CompleteCliRaw("/interface/bridge add frame-types=");       // "... frame-types=admit-"
+IReadOnlyList<string> values = ssh.CompleteCli(completed);   // admit-all, admit-only-untagged-and-priority-tagged, ...
+```
+
+The same holds on every CLI transport.
+
 `TikConnectionCapability.Streaming` (`ExecuteListWithDuration`) is **not** reported — use the API
 transport for that (a blocking read within one command exchange isn't possible over a terminal).
 That is only about `ExecuteListWithDuration`: a **one-shot** monitor read — `ToolPing.Execute`,
