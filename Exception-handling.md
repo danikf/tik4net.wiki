@@ -57,6 +57,20 @@ System.Exception
         └── TikCommandAmbiguousResultException      exactly one item expected but more than one was returned
 ```
 
+### Nothing answered: `SocketException`
+
+A connection that never reaches the router is not a `TikConnectionException`. When `Open` finds nothing to talk
+to — the port refuses the connection (the service is disabled, or it listens elsewhere), the host is unreachable
+or does not resolve, or the TCP connect does not complete within `ConnectTimeout` — the TCP transports (`Api`,
+`ApiSsl`, `Telnet`, `Ssh`, `WinboxCli`, `WinboxNative`) throw the `System.Net.Sockets.SocketException` itself.
+`SocketErrorCode` says which: `ConnectionRefused`, `HostUnreachable`, `HostNotFound`, `TimedOut`. Through a
+[RoMON agent](RoMON-connection) the same holds for the agent's port. `Rest`/`RestSsl` report it as an
+`IOException` whose message starts with `REST connection failed` (or says the open probe timed out), with the
+HTTP stack's exception inside.
+
+`TikConnectionLoginException` is kept for a router that **answered** and refused you, so a `catch` for it never
+has to ask whether the credentials or the network were at fault.
+
 ## When each is thrown
 
 ### Connection / session level — `TikConnectionException` (direct subclasses)
