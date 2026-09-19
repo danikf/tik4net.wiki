@@ -19,7 +19,7 @@
 * [VB.NET example](VB-trivial-example)
 
 **Entities**
-* [Entity reference](Entity-reference) — all 169 menus
+* [Entity reference](Entity-reference) — all 171 menus
 * [How the mapping works](High-level-API-entities)
 * [Custom entities](High-level-API-custom-entities)
 * [Value types](Entity-value-types) · [helpers](Entity-helpers)
@@ -32,6 +32,7 @@
 * [REST](REST-connection)
 * [Telnet](Telnet-connection) · [SSH](SSH-connection)
 * [MAC-Telnet](MAC-Telnet-connection)
+* [RoMON](RoMON-connection) — through a neighbouring router
 * [WinBox CLI](WinBox-CLI-connection) · [over MAC](WinBox-CLI-MAC-connection)
 * [WinBox native](WinBox-Native-connection) · [over MAC](WinBox-Native-MAC-connection)
 * [Command translation](Command-translation-on-non-API-transports)
