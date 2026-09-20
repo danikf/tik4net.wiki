@@ -1,11 +1,12 @@
-# tik4net MCP server
+﻿# tik4net MCP server
 
 `Tools/tik4net.mcp` is a small [Model Context Protocol](https://modelcontextprotocol.io) server that
 exposes tik4net to an MCP client (Claude Code, Claude Desktop, …). Its main tool, **`mikrotik_call`**,
 lets an AI assistant — or any MCP client — run a MikroTik command against a live router over **any**
-tik4net transport and get the result back as JSON. Two smaller tools sit beside it:
-**`mikrotik_cli_complete`** (enumerate a menu's writable fields through RouterOS Tab-completion) and
-**`mikrotik_discover`** (find routers on the local segment via MNDP, with no host or credentials).
+tik4net transport and get the result back as JSON. Three smaller tools sit beside it:
+**`mikrotik_cli_complete`** (enumerate a menu's writable fields through RouterOS Tab-completion),
+**`mikrotik_discover`** (find routers on the local segment via MNDP, with no host or credentials) and
+**`mikrotik_romon_discover`** (the RoMON ids of the routers reachable *through* one router).
 
 Its main purpose is **protocol debugging across transports**: the exact same command and parameters run
 over `Api`, `Telnet`, `WinboxNative`, … so you can diff the results — and, with `traceLevel`, the raw
@@ -261,6 +262,49 @@ MAC-layer transports (`MacTelnet`, `WinboxCliMac`, `WinboxNativeMac`) need.
 > inbound UDP 5678 broadcast — it fails silently and looks exactly like "no routers here". MNDP also does
 > not cross a router, so a device on another subnet never appears.
 
+## `mikrotik_romon_discover` — finding what is behind a router
+
+Scans one router's [RoMON](RoMON-connection) overlay and returns the neighbours it can reach, each with
+the **RoMON id** that addresses it. That id is what `mikrotik_call` takes as `host` when `romonAgentHost`
+names this router, so this is the tool that turns one reachable router into a way in to the ones behind
+it — including a router with **no IP address at all**, and one on a segment this machine cannot route to.
+`mikrotik_discover` is the other half: MNDP, this machine's own segment, no credentials.
+
+```
+mikrotik_romon_discover(host, username, password, transport = "Api", durationSeconds = 3,
+                        port = 0, routerMac = null)
+```
+
+| Parameter | Description |
+|---|---|
+| `host`, `username`, `password` | the router to scan **from** — the one that would relay. On the MAC-layer transports `host` may be its MAC. |
+| `transport` | any tik4net transport; default `Api`. |
+| `durationSeconds` | how long to scan; default `3`, clamped to 2–30. Below 2 the CLI transports report nothing. |
+| `port`, `routerMac` | as elsewhere: `0` = transport default; `routerMac` only for the MAC-layer transports. |
+
+Returns `{ serverBuild, host, transport, durationSeconds, romonEnabled, currentId, count, neighbours[] }`.
+`currentId` is the scanned router's own RoMON id; each neighbour carries `address` (its RoMON id),
+`identity`, `version`, `board`, `hops`, `cost`, `path`, `l2mtu` and `uptime`. A neighbour reported more
+than once during the scan appears once, with its last report.
+
+```jsonc
+{
+  "romonEnabled": "true",
+  "currentId": "AA:BB:CC:DD:EE:FF",
+  "count": 1,
+  "neighbours": [
+    { "address": "AA:BB:CC:00:00:01", "identity": "branch-office", "version": "7.19.6", "board": "CHR",
+      "hops": "1", "cost": "200", "path": "AA:BB:CC:00:00:01", "l2mtu": "1500", "uptime": "14h9m45s" }
+  ]
+}
+```
+
+> **RoMON is off by default, on both ends.** `romonEnabled=false` with an empty list is the usual reason
+> for finding nothing, and a neighbour that has not enabled it stays invisible however long you scan
+> (`/tool/romon/set enabled=yes`). This is a live scan, not a stored table. To then *connect* through the
+> router, see [RoMON connection](RoMON-connection) — relaying needs `Telnet`, `Ssh` or `MacTelnet`, and a
+> user on the target whose group carries the `ssh` policy.
+
 ## See also
 
 * [Communication debugging](Communication-debugging) — `OnReadRow`/`OnWriteRow`, the events the trace rides on
@@ -268,3 +312,4 @@ MAC-layer transports (`MacTelnet`, `WinboxCliMac`, `WinboxNativeMac`) need.
 * [How to use tik4net library](How-to-use-tik4net-library) — `TikConnectionSetup` and the transport types
 * [ADO.NET-like API](ADO.NET-like-API) — `ITikCommand`, the level the tool dispatches through
 * [Low-level API](Low-level-API) — one level down, in the transport's own language
+* [RoMON connection](RoMON-connection) — connecting through an agent, once you have the target's id
