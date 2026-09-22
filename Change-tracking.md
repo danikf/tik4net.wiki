@@ -125,7 +125,7 @@ tracker.TakeSnapshot(clonedRule, metadata);
 | `LoadWithCallback` | Snapshot taken in the callback, same as synchronous load |
 | `LoadListenWithCallback` | No snapshot — push events represent current state, not a prior baseline |
 | `LoadWithDuration` | No snapshot — time-windowed results are not intended for save |
-| Singleton entity (`IsSingleton = true`) | Snapshot taken; diff works; `.id` is not required |
+| Singleton entity (`IsSingleton = true`) | Snapshot taken; only changed fields are sent (`FullUpdate` compares against a fresh `LoadSingle`); `.id` is not required |
 | Multiple threads | `TikChangeTracker` is thread-safe |
 | **Loaded on one connection, saved on another** | **Not recommended — see below.** No snapshot on the saving connection → sends all writable fields |
 

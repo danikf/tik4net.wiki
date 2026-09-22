@@ -54,17 +54,18 @@ RouterOS version and the installed package set — check the router before picki
 **CAPsMAN likewise.** `/caps-man` is the older manager; newer RouterOS versions also expose the wifi
 generation of it. Same rule: look at the router.
 
-**A few fields changed their name between RouterOS 6 and 7, and the entity maps both.** The router prints
-one of them, so the other property reads `null`; read the one that is not:
+**A few fields changed their name between RouterOS 6 and 7; the property reads either.** It is read under
+whichever name the router prints and saved under the name it was read under, so the same code works on both:
 
-| Entity | RouterOS 6 | RouterOS 7 | Writing |
+| Property | RouterOS 6 | RouterOS 7 | Saving |
 |---|---|---|---|
-| `IpService` | `Address` | `AvailableFrom` | `Address` works on both — RouterOS 7 still accepts `address` |
-| `ToolEmail` | `Address` | `Server` | each version accepts only its own name |
+| `IpService.Address` | `address` | `available-from` | always as `address`, which RouterOS 7 still accepts |
+| `ToolEmail.Server` | `address` | `server` | under the name it was read — load before saving to a RouterOS 6 router |
 
 ```cs
 var ftp = connection.LoadAll<IpService>().Single(s => s.Name == "ftp");
-string? allowed = ftp.AvailableFrom ?? ftp.Address;
+ftp.Address = "192.168.88.0/24";      // available-from on RouterOS 7, address on 6
+connection.Save(ftp);
 ```
 
 **`/ip/firewall/connection` and the `*/active` and `*/registration-table` menus are the router's own
