@@ -54,6 +54,19 @@ RouterOS version and the installed package set — check the router before picki
 **CAPsMAN likewise.** `/caps-man` is the older manager; newer RouterOS versions also expose the wifi
 generation of it. Same rule: look at the router.
 
+**A few fields changed their name between RouterOS 6 and 7, and the entity maps both.** The router prints
+one of them, so the other property reads `null`; read the one that is not:
+
+| Entity | RouterOS 6 | RouterOS 7 | Writing |
+|---|---|---|---|
+| `IpService` | `Address` | `AvailableFrom` | `Address` works on both — RouterOS 7 still accepts `address` |
+| `ToolEmail` | `Address` | `Server` | each version accepts only its own name |
+
+```cs
+var ftp = connection.LoadAll<IpService>().Single(s => s.Name == "ftp");
+string? allowed = ftp.AvailableFrom ?? ftp.Address;
+```
+
 **`/ip/firewall/connection` and the `*/active` and `*/registration-table` menus are the router's own
 view of live state.** Their fields are read-only ², their rows come and go without you, and an `.id` you
 kept from a previous read may be gone by the next one — so address a row you have just loaded.
