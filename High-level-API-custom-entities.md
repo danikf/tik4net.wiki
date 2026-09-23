@@ -71,6 +71,14 @@ Attribute to mark object property as readable/writable from/to mikrotik router. 
   property is `null` and is never sent, so the default only decides whether an explicitly assigned value is
   worth repeating.
 
+  **It is also what a field the row does not carry reads as.** A router prints no word for a field its version
+  does not have, and the CLI leaves some fields out of a print. Such a field reads as the declared
+  `DefaultValue`; with none declared, a nullable property (`string?`, `int?`, `MyEnum?`) reads `null`, and a
+  non-nullable one its type's default (`0`, the enum's first member). So a property that must be able to say
+  "the router did not print this" is nullable **and** declares no default. (A `string?` has read `null` for an
+  absent field since 4.1 — before, it read `""`. An entity compiled without nullable annotations still reads
+  `""`.)
+
 > **Declare a writable flag as `bool?`, a read-only one as `bool`.** A flag has three states on the router
 > (`yes`, `no`, "you did not say") and only `bool?` can hold all three; a plain `bool` makes an unassigned
 > property indistinguishable from an explicit `false`, and there is no `DefaultValue` that repairs it.
@@ -88,8 +96,9 @@ Attribute to mark object property as readable/writable from/to mikrotik router. 
   list on RouterOS 6 (`address`) and 7 (`available-from`). The property is read under the first name the row
   carries and saved under the name it was read under; an entity that was never read (a create, a singleton
   saved without loading) is sent under the declared name, so declare the name both versions accept where there
-  is one. Map one property, not one per name: a name the router does not print reads as the property's
-  default (`""` for a string), not as `null`, so a second property cannot tell you which one is real.
+  is one. Map one property, not one per name: a property with a declared default reads that default for a
+  name the router does not print, so a second property cannot tell you which one is real — and a write must
+  use the name this router accepts, which only the name read can tell.
 * **UnsetOnDefault**: If unset command should be called when saving modified object and marked property contains DefaultValue or null (set to default value will be used when false).
 * **IsPresenceFlag**: The field is a `bool` the router stores as a valueless **presence flag** — the binary API and REST report it as `fib=` (the word present, the value empty) when it is set and omit the word when it is not. Parsed as an ordinary bool that empty value is `false`, so such a field read back as `false` whatever the router said; marking the property makes an empty value mean `true`. Absence still leaves a `bool?` as `null` — the router reported nothing, and the mapper does not invent a `false`. The CLI transports and `WinboxNative` report the same field as `true` outright, so the marker makes every transport agree rather than changing one of them; writes are unaffected (`=fib=yes` is what the router accepts). `/routing/table`'s `fib` is the field this exists for.
 * **IsFreeText**: The field holds free-form text that may contain `;`, `=` or newlines — a file body, a script source. Those are exactly the separators of the CLI's unescaped `as-value` output, which cannot represent such a value at all, so marking the property makes the O/R mapper read the whole entity through `:serialize to=json` on CLI transports (`Telnet`/`Ssh`/`MacTelnet`/`WinboxCli`/`WinboxCliMac`). Other transports frame their values themselves and are unaffected. Needs RouterOS 7.13+; see [Command translation on non-API transports](Command-translation-on-non-API-transports) for the fallback and for why a binary file body is lossy on every transport.
