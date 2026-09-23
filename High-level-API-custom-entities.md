@@ -334,6 +334,28 @@ public enum ActionType
     [TikEnum("add-dst-to-address-list")]
     AddDstToAddressList,
 ```
+
+**Give it an `Unknown` member.** RouterOS adds words to a field's vocabulary between versions, and an older
+router uses words a newer one dropped. Without such a member, a word the enum does not know fails the read of
+the **whole** menu — every row, every property. With one marked `[TikEnumUnknown]` (and no `[TikEnum]`), the
+property reads as that member and the router's word is kept:
+
+<!-- no-compile: continues the enum above -->
+```cs
+    [TikEnumUnknown] Unknown = -1,      // a high bit instead on a [Flags] enum
+}
+```
+
+```cs
+foreach (var rule in connection.LoadAll<FirewallFilter>())
+    if (rule.Action == FirewallFilter.ActionType.Unknown)
+        Console.WriteLine($"{rule.Id}: action '{rule.GetUnknownWord(nameof(FirewallFilter.Action))}' is new to this tik4net");
+```
+
+Writing stays strict. A save of the entity sends the field only if it changed (or on a full update, as the word
+the router printed — never an invented one), and an `Unknown` you assign yourself, with no word read behind it,
+throws a `FormatException` on save. Every enum the built-in entities map has this member since 4.1.
+
 ## Creating a custom entity
 ### Conventions
 * **Class names** correspond to the API path.

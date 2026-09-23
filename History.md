@@ -5,6 +5,29 @@
 > Coming from 3.x? Start at
 > [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0).
 
+## 4.1.0 (unreleased)
+
+*Collected as the changes land — not yet the complete list for 4.1.*
+
+### Reading entities across RouterOS versions
+
+- **A word an enum does not know no longer fails the whole read.** Every enum the entities map has an
+  `Unknown` member (`[TikEnumUnknown]`); a property reads as it and the router's word is kept —
+  `entity.GetUnknownWord(nameof(...))`. A save writes that word back unchanged; an `Unknown` you assign yourself
+  throws. See [Custom entities](High-level-API-custom-entities#enums).
+- **A `string?` field the router did not print reads `null`, not `""`** — a field another RouterOS version does
+  not have, or one a CLI print leaves out. A declared `DefaultValue` still fills in. Check for `null` where you
+  used a string property directly (`Interface.DefaultName` is `null` on a bridge). An entity saved without being
+  loaded no longer sends an empty value for every string nobody set.
+- **A field RouterOS renamed reads on both versions:** `TikPropertyAttribute.AlternateNames`.
+  `IpService.Address` reads `address` (RouterOS 6) or `available-from` (7); `ToolEmail.Server` reads `server`
+  or `address`. A loaded entity saves under the name its router printed.
+- **A loaded singleton saves only what changed**, like every other entity. It sent every writable field,
+  including the defaults filled in for fields the router lacks, which RouterOS 6 refused.
+- `IpsecProposal.PfsGroup` reads RouterOS 6's `ec2n155` / `ec2n185`.
+- `tik4net.testing`: `TikFakeConnection.WithEntities` leaves a `null` field out of the row instead of printing
+  it empty, as a router does.
+
 ## 4.0.0 (2026-09-16)
 
 **The first stable 4.x release** — the same code as `4.0.0-beta4`, plus a package icon. What 4.0 brings over
