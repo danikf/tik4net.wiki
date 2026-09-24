@@ -25,6 +25,10 @@
 - **A loaded singleton saves only what changed**, like every other entity. It sent every writable field,
   including the defaults filled in for fields the router lacks, which RouterOS 6 refused.
 - `IpsecProposal.PfsGroup` reads RouterOS 6's `ec2n155` / `ec2n185`.
+- **`OvpnServer` is a list entity** (`/interface/ovpn-server/server` holds several named servers on current
+  RouterOS 7): it has `Id` and `Inactive`, and is added, saved and deleted like any list. Read it with `LoadAll`,
+  not `LoadSingle`. On RouterOS 6 the menu is one unnamed server, which `LoadAll` reads as one row that cannot be
+  saved through this entity.
 - `tik4net.testing`: `TikFakeConnection.WithEntities` leaves a `null` field out of the row instead of printing
   it empty, as a router does.
 
