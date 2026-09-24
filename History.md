@@ -32,6 +32,24 @@
 - `tik4net.testing`: `TikFakeConnection.WithEntities` leaves a `null` field out of the row instead of printing
   it empty, as a router does.
 
+## 4.0.1 (unreleased)
+
+Fixes on the 4.0 release train.
+
+- **WinBox transports: a large read no longer hangs or cuts the session.** An encrypted frame that ends on a
+  full chunk has no terminator after it; the reader waited for one and swallowed the next frame (TCP) or
+  stalled (MAC).
+- **CLI transports (Telnet, SSH, MAC-Telnet): a successful login is no longer refused because of the banner.**
+  RouterOS prints the account's recent critical log lines under the banner, and a failed login elsewhere reads
+  `login failure for user …`; that text was taken for the router's answer. A wrong password is still refused
+  at once.
+- **CLI transports on RouterOS 6: reads no longer return without their output.** RouterOS 6 repaints the
+  typed command line, prompt included, after every character, and a read could stop on one of those prompts
+  — about a quarter of all entity reads over the WinBox terminal failed as incomplete on 6.49.13.
+- **CLI transports on RouterOS before 7.13: free-text fields read reliably on a long-lived connection.** A
+  free-text menu with no rows could mark the connection as supporting `:serialize`, and the next such menu with
+  rows then failed with `bad command name serialize`.
+
 ## 4.0.0 (2026-09-16)
 
 **The first stable 4.x release** — the same code as `4.0.0-beta4`, plus a package icon. What 4.0 brings over
