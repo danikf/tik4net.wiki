@@ -406,6 +406,10 @@ print turns them into a `where` clause, a monitor emits them as the command's ow
 monitor through the print builder keeps neither: `/ping` goes out as `:put [/ping as-value]` and the
 router answers `failure: resolve failed`.
 
+RouterOS 6 has no `as-value` on `/ping` or `/tool traceroute` (`expected end of command`). There the plain
+command is sent instead — `/ping address=127.0.0.1 count=2` — and its table is read by column; the rows carry
+the same fields.
+
 Two consequences worth knowing:
 
 * **The snapshot modifier is per verb.** `once` for `monitor-traffic`/`monitor`, `count=1` for `ping`

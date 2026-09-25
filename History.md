@@ -43,6 +43,8 @@ after 4.0 are too many for a minor version, so they ship as 5.0. Fixes for 4.0 c
 - **A `FullUpdate` save no longer sets the router's clock back.** It re-reads the entity and sends what differs,
   and `SystemClock.Time`/`Date` always differ — so saving a loaded clock after changing only its time zone wrote
   back the time it was loaded at. Such a field is marked `ChangesOnItsOwn` and compared against the load instead.
+- **`ToolPing` (and other one-shot monitors) work on RouterOS 6 over the CLI transports.** RouterOS 6 has no
+  `as-value` on `/ping` or `/tool traceroute` and refused the read; the plain command's table is read instead.
 
 ## 4.0.1 (2026-09-25)
 
