@@ -384,9 +384,18 @@ public class UpnpInterface
 | `Present` | printed and read, or assigned by you; `Value` holds it and may be `null` |
 | `Unparsed` | printed, but `T` cannot hold it — a word the enum does not know, a number in another format; `RawValue` keeps the router's word |
 
-Assign directly — `row.Type = UpnpInterfaceType.External`, `row.Interface = null` (an update then unsets it). Read
-with `.Value` or `.ValueOrDefault(fallback)`; `row.Type == UpnpInterfaceType.External` compares a present value.
-There is no implicit conversion back to `T`, so an unparsed value can never turn silently into `null`.
+Assign directly — `row.Type = UpnpInterfaceType.External`, `row.Interface = null` (an update then unsets it). Reading:
+
+- `row.Type == UpnpInterfaceType.External` compares a present value; `row.Comment == null` means **has no value**
+  (absent, or present with `null`) — an unparsed value is never `null`.
+- `.Value` is the value, `null` when absent, and **throws `TikUnparsedValueException`** when unparsed rather than
+  invent one. `.TryGetValue(out v)` and `.ValueOrDefault(fallback)` are the tolerant forms; `.RawValue` is the word.
+- `<`, `>` compare like a nullable (false without a value); a list sorts absent, then unparsed, then present.
+- `ToString()` prints the router's spelling (`auto`, `true`), so it is safe for display and logs.
+- `TikValue<T>.FromWire("ec2n155")` writes a word the enum has no member for — a word of another RouterOS version.
+
+There is no implicit conversion back to `T`. A test or any `object`-typed comparison must compare `.Value`:
+`Assert.AreEqual(UpnpInterfaceType.External, row.Type)` compiles and is never equal.
 
 What a save sends: an add sends what you assigned (an explicit value equal to the router's default too); an update
 sends what changed since the load, unsets a loaded value you set to `null`, and leaves an `Unparsed` value you did
