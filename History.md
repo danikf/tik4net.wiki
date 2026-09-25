@@ -35,17 +35,25 @@ after 4.0 are too many for a minor version, so they ship as 5.0. Fixes for 4.0 c
 
 ### Fixes
 
-- **The CLI transports read secrets.** RouterOS 7 leaves a sensitive field out of a terminal `print`, so
-  `Telnet`, `Ssh`, `MacTelnet`, `WinboxCli` and `WinboxCliMac` read every password, pre-shared key and RADIUS or
-  IPsec secret as `null` where the API returned it. An entity with a sensitive property
-  (`[TikProperty(…, IsSensitive = true)]`, now on 46 shipped properties) is read with `show-sensitive`; RouterOS 6,
-  which has no such word, is read as before.
-- **A `FullUpdate` save no longer sets the router's clock back.** It re-reads the entity and sends what differs,
-  and `SystemClock.Time`/`Date` always differ — so saving a loaded clock after changing only its time zone wrote
-  back the time it was loaded at. Such a field is marked `ChangesOnItsOwn` and compared against the load instead.
 - **A row without a comment reads the same on every transport.** WinBox native, and the CLI transports on
   RouterOS 6, delivered an empty `comment` where the API leaves it out; a `Comment` read `""` there and `null` over
   the API. RouterOS has no empty comment (`comment=""` clears it), so it now reads `null` everywhere.
+
+5.0 also carries every 4.0.x fix below.
+
+## 4.0.2 (unreleased)
+
+Fixes on the 4.0 release train.
+
+- **CLI transports read secrets.** RouterOS 7 leaves a sensitive field out of a terminal `print`, so `Telnet`,
+  `Ssh`, `MacTelnet`, `WinboxCli` and `WinboxCliMac` read every password, pre-shared key and RADIUS or IPsec secret
+  as `null` where the API returned it. An entity with a sensitive property
+  (`[TikProperty(…, IsSensitive = true)]`, now on 46 shipped properties) is read with `show-sensitive`; RouterOS 6,
+  which has no such word, is read as before.
+- **Saving a loaded `SystemClock` no longer sets the router's clock back.** A loaded singleton sent every
+  writable field on save — the time and date it was loaded with included. **A loaded singleton now saves only
+  what changed**, like every other entity; under `FullUpdate` a field the router changes by itself (`ChangesOnItsOwn`,
+  the clock's `time` and `date`) is compared against the load rather than against a fresh read.
 - **`ToolPing` (and other one-shot monitors) work on RouterOS 6 over the CLI transports.** RouterOS 6 has no
   `as-value` on `/ping` or `/tool traceroute` and refused the read; the plain command's table is read instead.
 
