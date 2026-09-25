@@ -393,6 +393,10 @@ sends what changed since the load, unsets a loaded value you set to `null`, and 
 not touch as it is. `DefaultValue` on a `TikValue<T>` property documents the router's default; it is never read into
 the property. The mapper takes plain and `TikValue<T>` properties side by side.
 
+`IsMandatory` and `UnsetOnDefault` are refused on a `TikValue<T>` property (the metadata build throws): a row that
+lacks a field reads `Absent` instead of failing the load, and an unset is an assigned `null` — an `Absent` value is
+never unset.
+
 ## Creating a custom entity
 ### Conventions
 * **Class names** correspond to the API path.
