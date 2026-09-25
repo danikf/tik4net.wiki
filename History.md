@@ -32,7 +32,7 @@
 - `tik4net.testing`: `TikFakeConnection.WithEntities` leaves a `null` field out of the row instead of printing
   it empty, as a router does.
 
-## 4.0.1 (unreleased)
+## 4.0.1 (2026-09-25)
 
 Fixes on the 4.0 release train.
 
