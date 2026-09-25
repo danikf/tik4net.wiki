@@ -39,6 +39,9 @@ after 4.0 are too many for a minor version, so they ship as 5.0. Fixes for 4.0 c
   `Unparsed`) and keeps a value its type cannot hold. A read never fails on a value from another RouterOS
   version, and a save never sends a value you did not set. See
   [Custom entities](High-level-API-custom-entities#tikvaluet-whether-the-router-printed-the-field).
+- `EnsureStrict()` / `EnsureAllStrict()` throw, naming the fields, when a load met a value it could not read (or, on
+  request, a field the row lacked); `GetValueReport()` lists every field's state. `TikValue<T>` serializes with
+  System.Text.Json.
 
 ### Fixes
 

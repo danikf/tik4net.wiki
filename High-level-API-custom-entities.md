@@ -397,6 +397,19 @@ Assign directly — `row.Type = UpnpInterfaceType.External`, `row.Interface = nu
   compares the known flags, `.UnknownFlagWords` holds the rest, and a save writes them back. Change the set with
   `.With(flags)` / `.Without(flags)`, which keep them; assigning a new value means exactly that set.
 
+**Finding out what a load met.** A load never fails on a value from another RouterOS version, so check the values you
+act on:
+
+```cs
+var cloud = connection.LoadSingle<IpCloud>().EnsureStrict();          // throws, naming every Unparsed field
+var rows = connection.LoadAll<IpUpnpInterface>().EnsureAllStrict(TikStrictness.Unparsed | TikStrictness.Absent, "forced-ip");
+foreach (var item in cloud.GetValueReport())                          // every TikValue<T> field: state, raw word
+    Console.WriteLine(item);
+```
+
+`TikStrictness.Absent` refuses a field the row did not carry (name the ones that may be missing);
+`TikStrictness.UnknownFlagWords` a `[Flags]` value with words its enum does not know.
+
 **JSON** (System.Text.Json, .NET 8 build): a `TikValue<T>` serializes as its value (an enum as the router's word,
 `TikDuration` and friends as the router spells them), absent as `null`, unparsed as `{"$raw":"word"}`, and reads
 back the same. `null` reads back absent — a deserialized entity never unsets a field.
