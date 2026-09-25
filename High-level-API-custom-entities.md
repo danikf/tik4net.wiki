@@ -393,6 +393,9 @@ Assign directly — `row.Type = UpnpInterfaceType.External`, `row.Interface = nu
 - `<`, `>` compare like a nullable (false without a value); a list sorts absent, then unparsed, then present.
 - `ToString()` prints the router's spelling (`auto`, `true`), so it is safe for display and logs.
 - `TikValue<T>.FromWire("ec2n155")` writes a word the enum has no member for — a word of another RouterOS version.
+- A `[Flags]` enum keeps the words it has no member for **outside** `.Value`: `rule.ConnectionState == Established`
+  compares the known flags, `.UnknownFlagWords` holds the rest, and a save writes them back. Change the set with
+  `.With(flags)` / `.Without(flags)`, which keep them; assigning a new value means exactly that set.
 
 **JSON** (System.Text.Json, .NET 8 build): a `TikValue<T>` serializes as its value (an enum as the router's word,
 `TikDuration` and friends as the router spells them), absent as `null`, unparsed as `{"$raw":"word"}`, and reads
