@@ -1,6 +1,6 @@
 # RoMON connection
 
-> 🆕 **New in 4.1.** Reach a router that has no usable IP connectivity — or none from where you are — through
+> 🆕 **New in 5.0.** Reach a router that has no usable IP connectivity — or none from where you are — through
 > a neighbouring MikroTik, over RoMON.
 
 **RoMON** (Router Management Overlay Network) is MikroTik's own Layer-2 overlay: every RoMON-enabled router

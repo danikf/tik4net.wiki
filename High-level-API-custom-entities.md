@@ -76,7 +76,7 @@ Attribute to mark object property as readable/writable from/to mikrotik router. 
   `DefaultValue`; with none declared, a nullable property (`string?`, `int?`, `MyEnum?`) reads `null`, and a
   non-nullable one its type's default (`0`, the enum's first member). So a property that must be able to say
   "the router did not print this" is nullable **and** declares no default. (A `string?` has read `null` for an
-  absent field since 4.1 — before, it read `""`. An entity compiled without nullable annotations still reads
+  absent field since 5.0 — before, it read `""`. An entity compiled without nullable annotations still reads
   `""`.)
 
 > **Declare a writable flag as `bool?`, a read-only one as `bool`.** A flag has three states on the router
@@ -354,7 +354,7 @@ foreach (var rule in connection.LoadAll<FirewallFilter>())
 
 Writing stays strict. A save of the entity sends the field only if it changed (or on a full update, as the word
 the router printed — never an invented one), and an `Unknown` you assign yourself, with no word read behind it,
-throws a `FormatException` on save. Every enum the built-in entities map has this member since 4.1.
+throws a `FormatException` on save. Every enum the built-in entities map has this member since 5.0.
 
 ## Creating a custom entity
 ### Conventions
