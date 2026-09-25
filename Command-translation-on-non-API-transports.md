@@ -240,29 +240,20 @@ before 7.20, no flags.
 where the binary API prints `*5A0`. The CLI transports return every `.id`, and the id an `add` returns, in the
 API's spelling, so an id read over one transport matches the same row read over another.
 
-### Secrets are write-only on the CLI transports
+### Secrets are read with `show-sensitive` on the CLI transports
 
-RouterOS's own CLI does not print a **secret** field — a pre-shared key, a WEP key, a RADIUS or MSCHAPv2
-password. The field is not empty in `print as-value`, it is **absent**, and `detail` does not bring it back.
-The catalog types 166 fields this way, so this affects far more than one menu.
+RouterOS 7 leaves a **secret** field — a pre-shared key, a WEP key, a RADIUS or MSCHAPv2 password, an IPsec
+secret — out of a terminal `print`: the field is not empty in `print as-value`, it is **absent**, and `detail`
+does not bring it back. The menu's `print` takes a `show-sensitive` modifier that does.
 
-One wireless security profile carrying `wpa2-pre-shared-key=SuperSecret123`, read on RouterOS 7.24:
+Every shipped property holding such a value is marked `[TikProperty(…, IsSensitive = true)]`, and the O/R
+mapper reads an entity that has one with `show-sensitive` on `Telnet`, `Ssh`, `MacTelnet`, `WinboxCli` and
+`WinboxCliMac` — so those transports return the secret like `Api`, `Rest` and `WinboxNative` do. RouterOS 6
+has no such word and prints secrets without it; a menu that refuses the word is read without it. Whether the
+router returns a secret at all still depends on the user's `sensitive` policy, on every transport.
 
-| transport | what you get |
-|---|---|
-| `Api` · `ApiSsl` · `Rest` · `RestSsl` | `SuperSecret123` |
-| `WinboxNative` · `WinboxNativeMac` | `SuperSecret123` |
-| `Telnet` · `Ssh` · `MacTelnet` · `WinboxCli` · `WinboxCliMac` | the field is not in the record |
-
-So on a CLI transport such a property reads back `null`, and that `null` is indistinguishable from a secret
-the router genuinely holds empty. **Writing** works normally everywhere — these fields are write-only, not
-unsupported.
-
-What to watch for: a read-modify-write cycle over a CLI transport must not send the secret back. The default
-diff-based `Save` is safe, because a field that was never read cannot differ from its snapshot. A
-`TikSaveMode.FullUpdate` save, or your own code copying an entity field by field, will write the `null` and
-blank the router's secret. If you need to change one field of an entity that has secrets, either save on a
-transport that can read them or restrict the save with `usedFieldsFilter`.
+Mark the same on a custom entity. A low-level command (`CreateCommand`, `CallCommandSync`) is sent as written,
+so add `show-sensitive` yourself there.
 
 ### Free-text fields: the JSON read
 

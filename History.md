@@ -33,6 +33,17 @@ after 4.0 are too many for a minor version, so they ship as 5.0. Fixes for 4.0 c
 - `tik4net.testing`: `TikFakeConnection.WithEntities` leaves a `null` field out of the row instead of printing
   it empty, as a router does.
 
+### Fixes
+
+- **The CLI transports read secrets.** RouterOS 7 leaves a sensitive field out of a terminal `print`, so
+  `Telnet`, `Ssh`, `MacTelnet`, `WinboxCli` and `WinboxCliMac` read every password, pre-shared key and RADIUS or
+  IPsec secret as `null` where the API returned it. An entity with a sensitive property
+  (`[TikProperty(…, IsSensitive = true)]`, now on 46 shipped properties) is read with `show-sensitive`; RouterOS 6,
+  which has no such word, is read as before.
+- **A `FullUpdate` save no longer sets the router's clock back.** It re-reads the entity and sends what differs,
+  and `SystemClock.Time`/`Date` always differ — so saving a loaded clock after changing only its time zone wrote
+  back the time it was loaded at. Such a field is marked `ChangesOnItsOwn` and compared against the load instead.
+
 ## 4.0.1 (2026-09-25)
 
 Fixes on the 4.0 release train.
