@@ -55,7 +55,7 @@ Each `Save` call can specify a `TikSaveMode` to override the default behavior:
 |---|---|
 | `TikSaveMode.Default` | Uses `TikDefaults.SaveMode` (see below) |
 | `TikSaveMode.OnlyChanges` | Diff against snapshot; no snapshot → send all fields |
-| `TikSaveMode.FullUpdate` | Round-trip `LoadById` to compute the diff |
+| `TikSaveMode.FullUpdate` | Round-trip `LoadById` to compute the diff; a field the router changes by itself (`ChangesOnItsOwn`, e.g. the clock's `time`) is compared against the load instead |
 
 ```cs
 // Force full update for this one call
