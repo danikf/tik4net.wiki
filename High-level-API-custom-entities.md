@@ -394,6 +394,10 @@ Assign directly — `row.Type = UpnpInterfaceType.External`, `row.Interface = nu
 - `ToString()` prints the router's spelling (`auto`, `true`), so it is safe for display and logs.
 - `TikValue<T>.FromWire("ec2n155")` writes a word the enum has no member for — a word of another RouterOS version.
 
+**JSON** (System.Text.Json, .NET 8 build): a `TikValue<T>` serializes as its value (an enum as the router's word,
+`TikDuration` and friends as the router spells them), absent as `null`, unparsed as `{"$raw":"word"}`, and reads
+back the same. `null` reads back absent — a deserialized entity never unsets a field.
+
 There is no implicit conversion back to `T`. A test or any `object`-typed comparison must compare `.Value`:
 `Assert.AreEqual(UpnpInterfaceType.External, row.Type)` compiles and is never equal.
 
