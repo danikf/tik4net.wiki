@@ -115,6 +115,27 @@ var merge = tikConnection.CreateMerge(expectedQueues, onRouterQueues)
   .Field(q => q.Comment);
 ```
 
+### A field's own merge rule - `Field(x => x.Foo, (expected, current) => ...)`
+
+By default a `Field` takes the expected row's value, so an expected row that does not carry the field
+(a `TikValue<T>` in state `Absent`) **unsets** it on the router. That is right when your expected rows are complete
+(an absent `comment` means "no comment"). When they come from somewhere that may simply lack a field — another
+RouterOS version, a partial source — give the field its own rule:
+
+```cs
+var original = connection.LoadAll<IpUpnpInterface>();
+var expected = new[] { new IpUpnpInterface { Interface = "ether1", Type = UpnpInterfaceType.External } };
+
+connection.CreateMerge(expected, original)
+    .WithKey(i => i.Interface.ToString())
+    .Field(i => i.ForcedIp, (wanted, current) => wanted.IfAbsent(current))   // absent: keep what is there
+    .Field(i => i.Type)
+    .Save();
+```
+
+The function decides the comparison too: a row whose merged value equals its current one is not an update — nothing
+is sent, nothing logged.
+
 ## Looking before you leap - `Simulate` and DML limits
 
 `Simulate` runs the whole comparison and reports what `Save` *would* do, **without sending anything to the

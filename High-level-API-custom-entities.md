@@ -392,6 +392,8 @@ Assign directly — `row.Type = UpnpInterfaceType.External`, `row.Interface = nu
   invent one. `.TryGetValue(out v)` and `.ValueOrDefault(fallback)` are the tolerant forms; `.RawValue` is the word.
 - `<`, `>` compare like a nullable (false without a value); a list sorts absent, then unparsed, then present.
 - `ToString()` prints the router's spelling (`auto`, `true`), so it is safe for display and logs.
+- A presence flag (`IsPresenceFlag`, e.g. `/routing/table` `fib`) is `true` when the router prints it and **absent**
+  when it does not — the router omits a flag that is off. Test it with `== true`; `== false` never matches.
 - `TikValue<T>.FromWire("ec2n155")` writes a word the enum has no member for — a word of another RouterOS version.
 - A `[Flags]` enum keeps the words it has no member for **outside** `.Value`: `rule.ConnectionState == Established`
   compares the known flags, `.UnknownFlagWords` holds the rest, and a save writes them back. Change the set with
