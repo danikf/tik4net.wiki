@@ -24,37 +24,39 @@ This page explains **what gets translated, into what, and in which layer**.
 
 ```
             your code: conn.CreateCommand("/ip/address/print").ExecuteList()
-                                   │
-   ┌───────────────────────────────┼─────────────────────────────────────────────┐
-   │ ITikCommand  (TikGenericCommand)                                              │
-   │   • ExecuteList / ExecuteScalar / ExecuteSingleRow → read   → RunPrint        │
-   │   • ExecuteNonQuery                                 → write  → RunNonQuery     │
-   │   • (add verb / ExecuteScalar on add)              → insert → RunAdd          │
-   │   • ExecuteWithCallback / LoadWithCallback / LoadListenWithCallback     → monitor → RunMonitorAsync │
-   │   • verb is the LAST path segment (print/add/set/remove/move/…)               │
-   └───────────────────────────────┼─────────────────────────────────────────────┘
-                                   │  (transport-neutral: path + ITikCommandParameter list)
-   ┌───────────────────────────────┼─────────────────────────────────────────────┐
-   │ TikCommandConnectionBase  — common plumbing for all non-API transports        │
-   │   abstract RunPrint(descriptor) : IList<TikRecordSentence>                     │
-   │   abstract RunAdd(descriptor)   : string (new .id)                             │
-   │   abstract RunNonQuery(descriptor)                                             │
-   └───────────────────────────────┼─────────────────────────────────────────────┘
-              ┌────────────────────┼─────────────────────────┐
-              ▼                    ▼                          ▼
-   ┌────────────────────┐ ┌────────────────────┐  ┌───────────────────────────┐
-   │ CliConnectionBase  │ │ WinboxNative       │  │ RestConnection            │
-   │ Telnet / SSH /     │ │ Connection         │  │ (own builder/parser)      │
-   │ MAC-Telnet /       │ │                    │  │                           │
-   │ WinBox CLI(+MAC)   │ │ M2 getall/set/…    │  │ GET/POST/PATCH/DELETE     │
-   │                    │ │                    │  │                           │
-   │ CliCommandBuilder  │ │ WinboxHandlerMap   │  │ RestRequestBuilder        │
-   │  → CLI text        │ │  path → [maj,min]  │  │  → URL + JSON             │
-   │ CliOutputParser    │ │ WinboxFieldResolver│  │  System.Text.Json parse   │
-   │  text → sentences  │ │  name ↔ M2 key     │  │                           │
-   └────────────────────┘ └────────────────────┘  └───────────────────────────┘
-              │                    │                          │
-        terminal / PTY      encrypted M2 (8291/20561)     HTTP(S)
+                                            │
+   ┌────────────────────────────────────────┼───────────────────────────────────────┐
+   │ ITikCommand  (TikGenericCommand)                                               │
+   │  • ExecuteList / ExecuteScalar / ExecuteSingleRow  → read    → RunPrint        │
+   │  • ExecuteNonQuery                                 → write   → RunNonQuery     │
+   │  • add verb (ExecuteScalar / ExecuteNonQuery)      → insert  → RunAdd          │
+   │  • ExecuteWithCallback / LoadWithCallback /                                    │
+   │    LoadListenWithCallback                          → monitor → RunMonitorAsync │
+   │  • the verb is the LAST path segment (print/add/set/remove/move/…)             │
+   └────────────────────────────────────────┼───────────────────────────────────────┘
+                                            │  transport-neutral: path + parameters
+   ┌────────────────────────────────────────┼───────────────────────────────────────┐
+   │ TikCommandConnectionBase — common plumbing for all non-API transports          │
+   │  abstract RunPrint(descriptor)    : IList<TikRecordSentence>                   │
+   │  abstract RunAdd(descriptor)      : string (the new .id)                       │
+   │  abstract RunNonQuery(descriptor)                                              │
+   │  + ITikMonitorTransport.RunMonitorAsync  (listen / monitor, where supported)   │
+   └────────────────────────────────────────┼───────────────────────────────────────┘
+                ┌───────────────────────────┼───────────────────────────┐
+                ▼                           ▼                           ▼
+   ┌────────────────────────┐  ┌────────────────────────┐  ┌────────────────────────┐
+   │ CliConnectionBase      │  │ WinboxNative           │  │ RestConnection         │
+   │ Telnet / SSH /         │  │ Connection             │  │ (own builder/parser)   │
+   │ MAC-Telnet /           │  │                        │  │                        │
+   │ WinBox CLI (+MAC)      │  │ M2 getall/set/…        │  │ GET/PUT/PATCH/DELETE   │
+   │                        │  │                        │  │ POST …/<verb>          │
+   │ CliCommandBuilder      │  │ WinboxHandlerMap       │  │ RestRequestBuilder     │
+   │  → CLI text            │  │  path → [maj,min]      │  │  → URL + JSON          │
+   │ CliOutputParser        │  │ WinboxFieldResolver    │  │ System.Text.Json       │
+   │  text → sentences      │  │  name ↔ M2 key         │  │  → sentences           │
+   └────────────────────────┘  └────────────────────────┘  └────────────────────────┘
+                │                           │                           │
+         terminal / PTY         encrypted M2 (8291/20561)            HTTP(S)
 ```
 
 The **transport-neutral** half (top two boxes) is identical for everyone: command parsing, verb
@@ -138,8 +140,14 @@ A read is wrapped in `:put [ … as-value ]` so RouterOS materialises a machine-
 
 ```
 ExecuteList() on /ip/address with ?disabled=false
-   →  :put [/ip address print as-value where disabled=false]
+   →  :put [/ip address print as-value where disabled=no]
 ```
+
+That is the essential shape. What goes on the wire also binds the answer to a variable and prints one more
+line stating how many records it holds (`:local d [ … ]; :put $d; :put ("#n=" . [:len $d] …)`), so a reply
+that arrives short is refused rather than returned. On the MAC layer (`CliReadPageSize`, 100 by default on
+`MacTelnet`/`WinboxCliMac`) a table is read in windows of ids taken with `:pick [/ip address find (…)]`, with the
+filter in the window's `find`.
 
 Reply (one line, records concatenated, each starting at `.id=`):
 
@@ -155,6 +163,7 @@ are returned to the O/R mapper as `!re` sentences.
 | Parameter (API filter) | CLI `where` |
 |---|---|
 | `?chain=input` | `where chain=input` |
+| `?disabled=true` / `?disabled=false` | `where disabled=yes` / `where disabled=no` |
 | `?chain=!input` (negation) | `where chain!=input` |
 | `?>count=100` | `where count>100` |
 | `?<count=100` | `where count<100` |
@@ -176,8 +185,15 @@ combines them — and it nests: `?a ?b ?#| ?c ?#&` is `where ((a || b) && c)`. A
 unconsumed is `&&`-ed onto the result, which is what a query with no operators at all means. An operator
 with nothing under it is an `ArgumentException` rather than a guess.
 
+In a `where` expression a boolean field accepts only `yes`/`no`: `where disabled=false` is a syntax error and
+`where disabled="false"` silently matches nothing, so a bare `true`/`false` is spelled `yes`/`no`. The builder
+does not know the field's type, so a *string* field compared with the literal text `true` is compared with
+`yes` — the one case this translation gets wrong.
+
 Values that contain characters the CLI parser treats as operators (`/` in `192.168.1.1/24`, `:` in MACs)
-are quoted in the `where` clause (`QuoteForWhere`); name=value arguments with spaces, `;`, `#`, `"`, `$`,
+are quoted in the `where` clause (`QuoteForWhere`), and so is any value containing a `.` — RouterOS before
+7.20 parses a bare operand by the field's type, and an address:port field refuses a bare IPv4; quoted and
+bare match the same rows on every version; name=value arguments with spaces, `;`, `#`, `"`, `$`,
 `\` or a line break are quoted for add/set (`QuoteIfNeeded`). An **empty** value is written as the explicit
 `""` literal in both places — a bare `name=` is a RouterOS syntax error as soon as another argument follows
 it on the line, so clearing a field needs the quotes.
@@ -203,11 +219,17 @@ is passed through as-is (that is how a multi-line script source round-trips).
 `.id`, because RouterOS exposes those columns only under the `stats` modifier.
 
 **Flag fields before RouterOS 7.20** — RouterOS before 7.20 leaves every flag (`disabled`, `dynamic`,
-`running`, `invalid`, `active`, …) out of `print as-value`. On such a router the CLI transports read an
-entity's flags with a second `print … as-value proplist=<flags>` of the same rows and merge it by `.id`,
-so `Interface.Running` and the rest match the binary API. The router is recognised once per connection;
-on 7.20 and later nothing extra is sent. A low-level `print` you build yourself gets what the router
-prints — on a router before 7.20, no flags.
+`running`, `invalid`, `active`, …) out of `print as-value`. On such a router the CLI transports read the
+flags an entity maps separately and merge them into the rows by `.id`, so `Interface.Running` and the rest
+match the binary API:
+
+* **RouterOS 7 before 7.20** — a second `print … as-value proplist=<flags>` of the same rows.
+* **RouterOS 6**, whose `print` has no `proplist=` argument at all — one `:put [/path find (<flag>=yes)]` per
+  flag, which answers the ids the flag is set on; every row read is then given the flag explicitly, `true` or
+  `false`.
+
+The router is recognised once per connection; on 7.20 and later nothing extra is sent. A flag the menu does
+not have is left out, as the binary API leaves it out.
 
 A **singleton** menu needs none of this: its plain read carries its flags on every version. A **low-level**
 `print` you build yourself gets the flags it names in `.proplist` (`.proplist=.id,dynamic` reports `dynamic`
@@ -291,21 +313,29 @@ scalar result.
 
 ### Update / delete / reorder (`RunNonQuery`)
 
-These select the target by `.id` with a `[find …]` expression:
+These address the target row with `numbers=*N`:
 
 ```
 /ip/address/set  =.id=*1  =comment=lan
-   →  /ip address set [find .id=*1] comment=lan
+   →  /ip address set numbers=*1 comment=lan
 
 /ip/address/remove  =.id=*1
-   →  /ip address remove [find .id=*1]
+   →  /ip address remove numbers=*1
 
 /ip/firewall/filter/comment  =.id=*1  =comment=web
-   →  /ip firewall filter comment [find .id=*1] comment=web
+   →  /ip firewall filter comment numbers=*1 comment=web
 
 /ip/firewall/filter/unset  =.id=*1  =value-name=connection-mark
-   →  /ip firewall filter unset [find .id=*1] value-name=connection-mark
+   →  /ip firewall filter unset numbers=*1 value-name=connection-mark
 ```
+
+`numbers=` takes an `.id` despite being named for the ordinal, and it is what makes `Save` and `Delete` on a
+row that has gone away raise `TikNoSuchItemException` here as they do on the API and REST: a
+`[find where .id=*N]` selector removes nothing and says nothing when it matches nothing, and a CLI has no
+error channel other than the text it prints. `set`, `remove`, `enable`, `disable`, `move`, `unset` and
+`comment` use it; an action verb (`/system/script/run`, which refuses `numbers=`) and a row addressed by
+*name* rather than `.id` use `[find where …]` instead — see `Docs/terminal-cli-parsing.md` in the repository
+for the measurements.
 
 ### Reading one value (`get`)
 
@@ -353,7 +383,7 @@ differently, because `get` is a narrowing of a read rather than an operation of 
 > (`mikrotik_cli_complete "/ip firewall filter "`) before assuming a translation bug.
 
 A convenience: if you pass a **name** instead of a `*N` handle, the CLI builder widens the selector to
-`[find .id=X or name=X]`, so `set .id=ether1 …` resolves a named record (the binary API/native accept a
+`[find where .id=X or name=X]`, so `set .id=ether1 …` resolves a named record (the binary API/native accept a
 name directly; this bridges the CLI gap).
 
 ### What the transport does vs. what the core does
@@ -366,12 +396,6 @@ name directly; this bridges the CLI gap).
 * **Errors** — the reply text is scanned by `CliErrorParser`, which maps `no such item`,
   `already have such…`, `no such command`, `failure:` etc. to the **same** tik4net exception types the
   binary API raises (`TikNoSuchItemException`, `TikAlreadyHaveSuchItemException`, …).
-* **A write addresses its row with `numbers=*N`**, e.g. `/ip address remove numbers=*1`. This is what
-  makes `Save` and `Delete` on a row that has gone away raise `TikNoSuchItemException` here as they do
-  on the API and REST: a `[find where .id=*N]` selector removes nothing and says nothing when it matches
-  nothing, and a CLI has no error channel other than the text it prints. Action verbs
-  (`/system/script/run`) and a row addressed by *name* rather than `.id` still use `[find]` — see
-  `Docs/terminal-cli-parsing.md` in the repository for the measurements.
 
 ### Synchronous monitors on CLI
 
@@ -524,7 +548,10 @@ path to a URL, with `System.Text.Json` for the body (`RestRequestBuilder`):
 > the same URL, but the split is a guess about which segment names the operation — and for `/tool/wol` the
 > whole path *is* the operation.
 
-REST is stateless request/reply: it reports **`Crud` only** — no `Listen`, no `Streaming`, no Safe Mode.
+REST is stateless request/reply: it reports `Crud`, a **polled** `Listen`, `AsyncCommands` and
+`CancelInFlight` — no `Streaming`, no Safe Mode. It needs RouterOS 7.1+; on an older router every request
+lands on the web server's HTML 404 page, which is refused as `TikNoSuchCommandException` rather than read as
+"no such item" (which, for a print, would look exactly like an empty table).
 
 ---
 
@@ -544,9 +571,31 @@ REST is stateless request/reply: it reports **`Crud` only** — no `Listen`, no 
 
 ---
 
+## RouterOS versions the translation absorbs
+
+The CLI changed under the translation more than any other protocol, so most version handling lives there. None
+of it compares version numbers: each difference is either written in a form every version accepts, or
+recognised from the router's own answer once per connection.
+
+| RouterOS | What differs | What the translation does | Transports |
+|---|---|---|---|
+| 6.x | `print` has no `proplist=` | flags read as id lists (`find (<flag>=yes)`) | CLI family |
+| before 7.1 | no `/rest` — the web server answers an HTML 404 | refused as `TikNoSuchCommandException` | REST |
+| before ~7.10 | dates printed `jul/25/2026 10:24:52` | both shapes parsed; only `2026-07-25 10:24:52` written | all |
+| before 7.13 | no `:serialize` | free-text entities fall back to `as-value` (see the JSON read above) | CLI family |
+| before 7.18 | no scriptable `/safe-mode` | CLI unroll falls back to Ctrl+D; API and native Safe Mode need 7.18 | CLI, API, native |
+| 7.18+ | the binary API may send `!empty` before `!done` | skipped | API |
+| before 7.20 | no flags in `print as-value`; ids in lowercase hex; a bare `where` operand parsed by the field's type | flags read separately and merged by `.id`; ids upper-cased; dotted values quoted | CLI family |
+
+The binary API and WinBox native absorb their own differences below this layer: the login (the 6.43+ form
+and the older challenge/response on the API; EC-SRP5 or legacy MD5 on WinBox) and, for native, a field catalog
+read live from the router's own `.jg` files rather than shipped with the library.
+
+---
+
 ## Escape hatches
 
-Two features build directly on the translation model above. Both ship on the `4.x` branch.
+Two features build directly on the translation model above. Both are available since 4.0.
 
 ### Raw command pass-through (`CreateRawCommand`)
 
