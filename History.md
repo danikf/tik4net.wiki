@@ -33,6 +33,13 @@ after 4.0 are too many for a minor version, so they ship as 5.0. Fixes for 4.0 c
 - `tik4net.testing`: `TikFakeConnection.WithEntities` leaves a `null` field out of the row instead of printing
   it empty, as a router does.
 
+### The entity value model
+
+- **`TikValue<T>`** (new): a property type that says whether the router printed the field (`Absent` / `Present` /
+  `Unparsed`) and keeps a value its type cannot hold. A read never fails on a value from another RouterOS
+  version, and a save never sends a value you did not set. See
+  [Custom entities](High-level-API-custom-entities#tikvaluet-whether-the-router-printed-the-field).
+
 ### Fixes
 
 - **A row without a comment reads the same on every transport.** WinBox native, and the CLI transports on

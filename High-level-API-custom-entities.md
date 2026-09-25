@@ -358,6 +358,41 @@ Writing stays strict. A save of the entity sends the field only if it changed (o
 the router printed — never an invented one), and an `Unknown` you assign yourself, with no word read behind it,
 throws a `FormatException` on save. Every enum the built-in entities map has this member since 5.0.
 
+### `TikValue<T>`: whether the router printed the field
+
+A plain property cannot say "the router did not print this field", and cannot keep a value its type cannot hold.
+Declare the property as `TikValue<T>` — with `T` in its nullable form — and it can:
+
+```cs
+[TikEntity("/ip/upnp/interfaces")]
+public class UpnpInterface
+{
+    [TikProperty(".id", IsReadOnly = true, IsMandatory = true)]
+    public string? Id { get; private set; }
+
+    [TikProperty("interface")]
+    public TikValue<string?> Interface { get; set; }
+
+    [TikProperty("type")]
+    public TikValue<UpnpInterfaceType?> Type { get; set; }
+}
+```
+
+| `State` | Means |
+|---|---|
+| `Absent` | the row did not carry the field (another RouterOS version, another row type), or the entity was never loaded |
+| `Present` | printed and read, or assigned by you; `Value` holds it and may be `null` |
+| `Unparsed` | printed, but `T` cannot hold it — a word the enum does not know, a number in another format; `RawValue` keeps the router's word |
+
+Assign directly — `row.Type = UpnpInterfaceType.External`, `row.Interface = null` (an update then unsets it). Read
+with `.Value` or `.ValueOrDefault(fallback)`; `row.Type == UpnpInterfaceType.External` compares a present value.
+There is no implicit conversion back to `T`, so an unparsed value can never turn silently into `null`.
+
+What a save sends: an add sends what you assigned (an explicit value equal to the router's default too); an update
+sends what changed since the load, unsets a loaded value you set to `null`, and leaves an `Unparsed` value you did
+not touch as it is. `DefaultValue` on a `TikValue<T>` property documents the router's default; it is never read into
+the property. The mapper takes plain and `TikValue<T>` properties side by side.
+
 ## Creating a custom entity
 ### Conventions
 * **Class names** correspond to the API path.
