@@ -69,8 +69,8 @@ var conn = new TikFakeConnection()
 IEnumerable<IpAddress> addresses = conn.LoadAll<IpAddress>();
 
 Assert.AreEqual(2, addresses.Count());
-Assert.AreEqual("10.0.0.1/24", addresses.First().Address);
-Assert.IsFalse(addresses.First().Disabled);
+Assert.AreEqual("10.0.0.1/24", addresses.First().Address.Value);   // compare the value, not the TikValue
+Assert.IsTrue(addresses.First().Disabled == false);
 ```
 
 ---

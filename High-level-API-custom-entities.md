@@ -389,7 +389,9 @@ Assign directly — `row.Type = UpnpInterfaceType.External`, `row.Interface = nu
 - `row.Type == UpnpInterfaceType.External` compares a present value; `row.Comment == null` means **has no value**
   (absent, or present with `null`) — an unparsed value is never `null`.
 - `.Value` is the value, `null` when absent, and **throws `TikUnparsedValueException`** when unparsed rather than
-  invent one. `.TryGetValue(out v)` and `.ValueOrDefault(fallback)` are the tolerant forms; `.RawValue` is the word.
+  invent one. The tolerant forms never throw: `.TryGetValue(out v)`, `.ValueOrDefault(fallback)`, and
+  `.GetValueOrDefault()`, which reads like `Nullable<T>` — `false`/`0` for a value type, `null` for a reference type.
+  `.RawValue` is the unparsed word (`null` otherwise).
 - `<`, `>` compare like a nullable (false without a value); a list sorts absent, then unparsed, then present.
 - `ToString()` prints the router's spelling (`auto`, `true`), so it is safe for display and logs.
 - A presence flag (`IsPresenceFlag`, e.g. `/routing/table` `fib`) is `true` when the router prints it and **absent**

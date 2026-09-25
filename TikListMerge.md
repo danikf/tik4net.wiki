@@ -35,7 +35,7 @@ private void UpdateMyList()
     //setup merge object
     var merge = tikConnection.CreateMerge(inDatabaseItems, onRouterItems )
       //key fields
-      .WithKey(a => a.Address) //items are the same, if they have the same IP address
+      .WithKey(a => a.Address.ToString()) //items are the same, if they have the same IP address
 
       //defaults (these values are used just for insert, not for update or compare)
       .JustForInsertField(a => a.Address)
@@ -70,7 +70,7 @@ one in your expectation. This is the only thing that decides insert vs. update.
 
 <!-- no-compile: one link of the fluent chain, quoted on its own -->
 ```cs
-.WithKey(q => q.Name)   // a queue is identified by its name
+.WithKey(q => q.Name.ToString())   // a queue is identified by its name
 ```
 
 `WithKey` is the one call a merge cannot do without: `Save` and `Simulate` throw `InvalidOperationException`
@@ -100,7 +100,7 @@ manually disabled row stays disabled.
 <!-- no-compile: the fluent chain continues an earlier block and names the reader own entities -->
 ```cs
 var merge = tikConnection.CreateMerge(expectedQueues, onRouterQueues)
-  .WithKey(q => q.Name)
+  .WithKey(q => q.Name.ToString())
 
   // identity + defaults for newly created rows only
   .JustForInsertField(q => q.Name)
@@ -239,7 +239,7 @@ var mustExist = new List<FirewallMangle>
 };
 
 tikConnection.CreateMerge(mustExist, onRouter)
-    .WithKey(m => m.Comment)
+    .WithKey(m => m.Comment.ToString())
     .Field(m => m.Chain)
     .JustForInsertField(m => m.Action)
     .JustForInsertField(m => m.Comment)
@@ -268,7 +268,7 @@ var expected = new List<FirewallMangle>
 };
 
 await tikConnection.CreateMerge(expected, onRouter)
-    .WithKey(m => m.Comment)
+    .WithKey(m => m.Comment.ToString())
     .Field(m => m.Chain)
     .SaveAsync(cancellationToken);
 ```
@@ -293,7 +293,7 @@ private void UpdateMangles(ITikConnection tikConnection, IEnumerable<Customer> c
     // identity: what the rule DOES and to WHOM - never the values we update
     .WithKey(m =>
     {
-      switch (m.Action)
+      switch (m.Action.Value)
       {
         case FirewallMangle.ActionType.Jump:
         case FirewallMangle.ActionType.MarkPacket:
