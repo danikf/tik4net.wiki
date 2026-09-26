@@ -49,6 +49,11 @@ after 4.0 are too many for a minor version, so they ship as 5.0. Fixes for 4.0 c
 
 ### Fixes
 
+- **A value equal to a wrong `DefaultValue` was never sent.** An add leaves out a property equal to its declared
+  default, so where the declared default was not the router's, the caller's value was dropped and the router's own
+  applied: graphing `StoreOnDisk = false` (router default yes), pppoe-client `KeepaliveTimeout = 60` (10), ovpn-client
+  `UsePeerDns = false` (yes), hotspot user profile `SharedUsers = "unlimited"` (1), and others. The defaults of 20
+  nullable properties now match a freshly created row on RouterOS 7.24 and the WinBox catalog.
 - **A row without a comment reads the same on every transport.** WinBox native, and the CLI transports on
   RouterOS 6, delivered an empty `comment` where the API leaves it out; a `Comment` read `""` there and `null` over
   the API. RouterOS has no empty comment (`comment=""` clears it), so it now reads `null` everywhere.
