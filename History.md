@@ -40,6 +40,9 @@ after 4.0 are too many for a minor version, so they ship as 5.0. Fixes for 4.0 c
   version, and a save never sends a value you did not set. See
   [Custom entities](High-level-API-custom-entities#tikvaluet-whether-the-router-printed-the-field).
   `GetValueOrDefault()` reads as on `Nullable<T>`, so `bool d = addr.Disabled.GetValueOrDefault();` compiles unchanged.
+- Merge: a field may have its own rule, `Field(x => x.Foo, (expected, current) => …)`; `IfAbsent` keeps the router's
+  value where the expected row lacks the field, `IfPrintedIn` leaves rows alone where the field does not apply
+  (mangle `passthrough` on a `jump`). See [TikListMerge](TikListMerge).
 - `EnsureStrict()` / `EnsureAllStrict()` throw, naming the fields, when a load met a value it could not read (or, on
   request, a field the row lacked); `GetValueReport()` lists every field's state. `TikValue<T>` serializes with
   System.Text.Json.

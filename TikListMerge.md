@@ -136,6 +136,29 @@ connection.CreateMerge(expected, original)
 The function decides the comparison too: a row whose merged value equals its current one is not an update — nothing
 is sent, nothing logged.
 
+RouterOS also leaves a field out of rows it does not apply to — mangle `passthrough` is printed on `mark-*` rules, not on
+`jump` or `return`, and a field this RouterOS version or hardware lacks is printed nowhere. An expected row that assigns
+such a field never equals the loaded one, so **every run would update the row**. Leave those rows alone with
+`IfPrintedIn`:
+
+```cs
+var loadedRules = connection.LoadAll<FirewallMangle>();
+var expectedRules = new[]
+{
+    new FirewallMangle { Chain = "prerouting", Action = FirewallMangle.ActionType.Jump, JumpTarget = "shaper", Comment = "to-shaper" },
+};
+
+connection.CreateMerge(expectedRules, loadedRules)
+    .WithKey(r => r.Comment.ToString())
+    .Field(r => r.Action)
+    .Field(r => r.Passthrough, (wanted, current) => wanted.IfPrintedIn(current))   // not printed: does not apply
+    .Save();
+```
+
+A field that is merely unset is left out as well — `IfPrintedIn` then never writes it. Use it for fields that do not
+apply to some rows, not for optional ones. (Writing an unset field is fine without any rule: the router prints it from
+then on, and the next run is equal.)
+
 ## Looking before you leap - `Simulate` and DML limits
 
 `Simulate` runs the whole comparison and reports what `Save` *would* do, **without sending anything to the
