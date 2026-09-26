@@ -53,6 +53,9 @@ after 4.0 are too many for a minor version, so they ship as 5.0. Fixes for 4.0 c
 
 ### Fixes
 
+- **Clearing a comment works on every menu.** Setting a loaded `Comment` to `null` sent an `unset`, which menus such
+  as `/interface` do not have (`no such command (unset)`); it now sends `comment=""`, which every menu accepts and
+  which reads back as no comment.
 - **A value equal to a wrong `DefaultValue` was never sent.** An add leaves out a property equal to its declared
   default, so where the declared default was not the router's, the caller's value was dropped and the router's own
   applied: graphing `StoreOnDisk = false` (router default yes), pppoe-client `KeepaliveTimeout = 60` (10), ovpn-client
