@@ -188,13 +188,13 @@ into one value and writes the compact one, which every transport accepts:
 <!-- no-compile: a property declaration shown with the lines that read and write it -->
 ```cs
 [TikProperty("channel-time", DefaultValue = "200ms")]
-public TikDuration? ChannelTime { get; set; }
+public TikValue<TikDuration?> ChannelTime { get; set; }
 
 // reading — the same value on every transport
-TimeSpan? t = sniffer.ChannelTime?.Value;      // 200 ms
+TimeSpan? t = sniffer.ChannelTime.Value?.Value;      // 200 ms
 
-// writing
-sniffer.ChannelTime = TimeSpan.FromMilliseconds(500);   // implicit conversion
+// writing — C# applies one user-defined conversion, so name the TikDuration
+sniffer.ChannelTime = (TikDuration)TimeSpan.FromMilliseconds(500);
 ```
 
 `TimeSpan` alone is not enough for most of these fields, because RouterOS also answers with words:
@@ -221,15 +221,15 @@ the paired rate fields are typed too:
 <!-- no-compile: a property declaration shown with the lines that read and write it -->
 ```cs
 [TikProperty("max-limit")]
-public TikRatePair? MaxLimit { get; set; }
+public TikValue<TikRatePair?> MaxLimit { get; set; }
 
-queue.MaxLimit = "1M/2M";                       // still compiles — implicit from string
-long up = queue.MaxLimit.Value.Upload.Value;    // 1000000, on every transport
+queue.MaxLimit = (TikRatePair)"1M/2M";          // C# applies one user-defined conversion, so cast to the rate
+long? up = queue.MaxLimit.Value?.Upload.Value;  // 1000000, on every transport
 ```
 
 The suffixes are decimal (`500k` is 500 000, not 512 000), and a value with one side only means upload
 with download zero — `max-limit=1M` reads back as `1000000/0`. The single-valued form of the same field
-on `/queue/tree` reads the same on both transports and stays a plain `long`.
+on `/queue/tree` reads the same on both transports and stays a plain number (`TikValue<long?>`).
 
 The read-only statistics of the same menu are pairs too, and they are typed as well — but they need a
 second notation on top of the suffixes. The CLI transports spell `rate` as `0bps/0bps` where the API says
@@ -344,10 +344,12 @@ public enum ActionType
     AddDstToAddressList,
 ```
 
-**Give it an `Unknown` member.** RouterOS adds words to a field's vocabulary between versions, and an older
-router uses words a newer one dropped. Without such a member, a word the enum does not know fails the read of
-the **whole** menu — every row, every property. With one marked `[TikEnumUnknown]` (and no `[TikEnum]`), the
-property reads as that member and the router's word is kept:
+**A plain enum property needs an `Unknown` member.** RouterOS adds words to a field's vocabulary between
+versions, and an older router uses words a newer one dropped. On a plain `TheEnum` / `TheEnum?` property, a word
+the enum does not know fails the read of the **whole** menu — every row, every property — unless the enum has a
+member marked `[TikEnumUnknown]` (and no `[TikEnum]`); the property then reads as that member and the router's
+word is kept (`entity.GetUnknownWord(nameof(...))`). A `TikValue<TheEnum?>` property needs no such member — see
+the next section — and that is how every built-in entity maps its enums:
 
 <!-- no-compile: continues the enum above -->
 ```cs
@@ -357,13 +359,13 @@ property reads as that member and the router's word is kept:
 
 ```cs
 foreach (var rule in connection.LoadAll<FirewallFilter>())
-    if (rule.Action == FirewallFilter.ActionType.Unknown)
-        Console.WriteLine($"{rule.Id}: action '{rule.GetUnknownWord(nameof(FirewallFilter.Action))}' is new to this tik4net");
+    if (rule.Action.State == TikValueState.Unparsed)
+        Console.WriteLine($"{rule.Id}: action '{rule.Action.RawValue}' is new to this tik4net");
 ```
 
-Writing stays strict. A save of the entity sends the field only if it changed (or on a full update, as the word
-the router printed — never an invented one), and an `Unknown` you assign yourself, with no word read behind it,
-throws a `FormatException` on save. Every enum the built-in entities map has this member since 5.0.
+Writing stays strict either way. A save sends the field only if it changed (or on a full update, as the word the
+router printed — never an invented one), and an `Unknown` member you assign yourself on a plain property, with no
+word read behind it, throws a `FormatException` on save.
 
 ### `TikValue<T>`: whether the router printed the field
 

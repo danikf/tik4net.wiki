@@ -209,7 +209,7 @@ When you need the fake to reflect changes made by the code under test (load → 
 ```cs
 var store = new List<QueueSimple>
 {
-    new QueueSimple { Name = "Q1", MaxLimit = "10M/10M" }.WithId("*1"),
+    new QueueSimple { Name = "Q1", MaxLimit = (TikRatePair)"10M/10M" }.WithId("*1"),
 };
 
 var conn = new TikFakeConnection()
@@ -217,7 +217,7 @@ var conn = new TikFakeConnection()
     .WithScalarResponse(rows => rows.First() == "/queue/simple/add", _ =>
     {
         var newId = "*" + (store.Count + 1);
-        store.Add(new QueueSimple { Name = "Q2", MaxLimit = "5M/5M" }.WithId(newId));
+        store.Add(new QueueSimple { Name = "Q2", MaxLimit = (TikRatePair)"5M/5M" }.WithId(newId));
         return newId;
     })
     .WithNonQuery(rows => rows.First() == "/queue/simple/set");
@@ -226,7 +226,7 @@ var conn = new TikFakeConnection()
 Assert.AreEqual(1, conn.LoadAll<QueueSimple>().Count());
 
 // Add a new one
-conn.Save(new QueueSimple { Name = "Q2", MaxLimit = "5M/5M" });
+conn.Save(new QueueSimple { Name = "Q2", MaxLimit = (TikRatePair)"5M/5M" });
 
 // Second load — two queues
 Assert.AreEqual(2, conn.LoadAll<QueueSimple>().Count());

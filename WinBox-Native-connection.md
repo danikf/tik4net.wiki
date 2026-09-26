@@ -468,7 +468,7 @@ for an override.
   with its target over native like any other row:
 
   ```cs
-  conn.Save(new QueueSimple { Name = "q1", Target = "192.168.251.0/24,lo", MaxLimit = "1M/2M" });
+  conn.Save(new QueueSimple { Name = "q1", Target = "192.168.251.0/24,lo", MaxLimit = (TikRatePair)"1M/2M" });
   ```
 * **Lists of address ranges and networks** — `/ip/pool` `ranges` and the multi-value network / MAC-network
   controls. A range, a single address and a prefix are all accepted, and read back the way the API spells

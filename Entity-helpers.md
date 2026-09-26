@@ -44,8 +44,8 @@ using tik4net.Objects.Tool.Romon;
 foreach (ToolRomonDiscover neighbour in connection.RomonDiscover(3))
 {
     Console.WriteLine($"{neighbour.Address}  {neighbour.Identity}  hops={neighbour.Hops}");
-    foreach (ToolRomonPing reply in connection.RomonPing(neighbour.Address!, 2))
-        Console.WriteLine($"    {reply.Time?.ToString() ?? reply.Status}");
+    foreach (ToolRomonPing reply in connection.RomonPing(neighbour.Address.Value!, 2))
+        Console.WriteLine($"    {reply.Time.Value?.ToString() ?? reply.Status.Value}");
 }
 ```
 
@@ -79,7 +79,7 @@ InterfaceMonitorTraffic t = connection.GetInterfaceMonitorTrafficSnapshot("ether
 Console.WriteLine($"{t.RxBitsPerSecond} / {t.TxBitsPerSecond}");
 
 EthernetMonitor e = connection.GetEthernetMonitorSnapshot("ether1");
-Console.WriteLine($"{e.Status}  {e.Rate?.Value} bit/s  full-duplex={e.FullDuplex}");
+Console.WriteLine($"{e.Status}  {e.Rate.Value?.Value} bit/s  full-duplex={e.FullDuplex}");
 
 var p = connection.GetInterfacePppoeClientMonitorSnapshot("pppoe-out1");
 ```

@@ -113,10 +113,10 @@ and `burst-threshold`.
 
 ```cs
 var q = connection.LoadSingle<QueueSimple>(connection.CreateParameter("name", "customer-1"));
-TikDataRate? up   = q.MaxLimit?.Upload;      // each half is itself a rate,
-TikDataRate? down = q.MaxLimit?.Download;    // so it can hold a word too
+TikDataRate? up   = q.MaxLimit.Value?.Upload;      // each half is itself a rate,
+TikDataRate? down = q.MaxLimit.Value?.Download;    // so it can hold a word too
 
-long? bitsPerSecond = q.MaxLimit?.Upload.Value;   // ... and .Value is the number
+long? bitsPerSecond = q.MaxLimit.Value?.Upload.Value;   // ... and .Value is the number
 ```
 
 Two things worth knowing before you write one:
