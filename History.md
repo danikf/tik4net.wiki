@@ -59,6 +59,10 @@ after 4.0 are too many for a minor version, so they ship as 5.0. Fixes for 4.0 c
 - **Clearing a comment works on every menu.** Setting a loaded `Comment` to `null` sent an `unset`, which menus such
   as `/interface` do not have (`no such command (unset)`); it now sends `comment=""`, which every menu accepts and
   which reads back as no comment.
+- **WinBox native reads what the API prints in four more places.** A WireGuard interface no longer reports its
+  public key as `mac-address` (nor a GRE/IPIP tunnel `0`); a mangle rule with no `action` no longer reports
+  `passthrough`; and values keep the router's case — SNMP `MD5`/`SHA1`/`AES`/`DES`, certificate
+  `subject-alt-name` `IP:…`, traffic-flow `cache-entries` `1M` (read `md5`, `ip:…`, `1m`).
 - **A row without a comment reads the same on every transport.** WinBox native, and the CLI transports on
   RouterOS 6, delivered an empty `comment` where the API leaves it out; a `Comment` read `""` there and `null` over
   the API. RouterOS has no empty comment (`comment=""` clears it), so it now reads `null` everywhere.
