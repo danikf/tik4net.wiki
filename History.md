@@ -25,7 +25,6 @@ after 4.0 are too many for a minor version, so they ship as 5.0. Fixes for 4.0 c
   or `address`. A loaded entity saves under the name its router printed.
 - **A loaded singleton saves only what changed**, like every other entity. It sent every writable field,
   including the defaults filled in for fields the router lacks, which RouterOS 6 refused.
-- `IpsecProposal.PfsGroup` reads RouterOS 6's `ec2n155` / `ec2n185`.
 - **`OvpnServer` is a list entity** (`/interface/ovpn-server/server` holds several named servers on current
   RouterOS 7): it has `Id` and `Inactive`, and is added, saved and deleted like any list. Read it with `LoadAll`,
   not `LoadSingle`. On RouterOS 6 the menu is one unnamed server, which `LoadAll` reads as one row that cannot be
@@ -60,11 +59,6 @@ after 4.0 are too many for a minor version, so they ship as 5.0. Fixes for 4.0 c
 - **Clearing a comment works on every menu.** Setting a loaded `Comment` to `null` sent an `unset`, which menus such
   as `/interface` do not have (`no such command (unset)`); it now sends `comment=""`, which every menu accepts and
   which reads back as no comment.
-- **A value equal to a wrong `DefaultValue` was never sent.** An add leaves out a property equal to its declared
-  default, so where the declared default was not the router's, the caller's value was dropped and the router's own
-  applied: graphing `StoreOnDisk = false` (router default yes), pppoe-client `KeepaliveTimeout = 60` (10), ovpn-client
-  `UsePeerDns = false` (yes), hotspot user profile `SharedUsers = "unlimited"` (1), and others. The defaults of 20
-  nullable properties now match a freshly created row on RouterOS 7.24 and the WinBox catalog.
 - **A row without a comment reads the same on every transport.** WinBox native, and the CLI transports on
   RouterOS 6, delivered an empty `comment` where the API leaves it out; a `Comment` read `""` there and `null` over
   the API. RouterOS has no empty comment (`comment=""` clears it), so it now reads `null` everywhere.
@@ -86,6 +80,36 @@ Fixes on the 4.0 release train.
   the clock's `time` and `date`) is compared against the load rather than against a fresh read.
 - **`ToolPing` (and other one-shot monitors) work on RouterOS 6 over the CLI transports.** RouterOS 6 has no
   `as-value` on `/ping` or `/tool traceroute` and refused the read; the plain command's table is read instead.
+- **CLI transports read the flag fields on RouterOS before 7.20.** There `print as-value` leaves out every flag,
+  so `Telnet`, `Ssh`, `MacTelnet`, `WinboxCli` and `WinboxCliMac` read `Disabled`, `Running`, `Dynamic`, `Active`,
+  `Invalid`, … as `false` — an interface that was up read as not running. The mapper now names an entity's flags to
+  the CLI transports (`TikSpecialProperties.CliFlags`), which read them by name on such a router: one more print per
+  read, or on RouterOS 6, which has no `proplist=`, the ids each flag is set on. On 7.20 and later nothing extra is
+  sent. A low-level print without the marker still gets only what the router prints. Also for those versions: a
+  row id read over the CLI is spelled as the API spells it (`*5A0`, not `*5a0`), so it matches the same row read
+  over another transport, and a `where` value containing a dot is quoted (a bare IPv4 was refused on an
+  address:port field).
+- **CLI transports: a filter on a boolean works.** `?disabled=true` (and a mapper filter on a `bool` property) went
+  out as `where disabled=true`, which RouterOS refuses (`expected yes or no`) — every boolean filter failed on
+  `Telnet`, `Ssh`, `MacTelnet`, `WinboxCli` and `WinboxCliMac`. It is spelled `yes`/`no` now.
+- **A value equal to a wrong `DefaultValue` was never sent.** An add leaves out a property equal to its declared
+  default, so where the declared default was not the router's, the caller's value was dropped and the router's own
+  applied: graphing `StoreOnDisk = false` (router default yes), pppoe-client `KeepaliveTimeout = 60` (10), ovpn-client
+  `UsePeerDns = false` (yes), hotspot user profile `SharedUsers = "unlimited"` (1), and others. The defaults of 20
+  nullable properties now match a freshly created row on RouterOS 7.24 and the WinBox catalog.
+- `IpsecProposal.PfsGroup` reads RouterOS 6's `ec2n155` / `ec2n185`; a proposal using either failed every
+  `LoadAll<IpsecProposal>`.
+- **REST: a client-side marker is never sent to the router.** On monitor commands, actions, `add` and `set` the
+  CLI markers travelled as data words and the router refused the call (`unknown parameter`).
+- **REST against a router without REST** (before 7.1, where the web server answers with its HTML error page)
+  throws `TikNoSuchCommandException` saying so, instead of reading as an empty table.
+- **Polled `listen` (CLI, REST, WinBox native) reports a change made right after the call returns.** The first
+  snapshot was read after the handle was handed back, so such a change became part of the baseline.
+- **WinBox native: mangle `passthrough`** (and other fields a WinBox window shares between rule actions) is read on
+  every rule it applies to.
+- CLI transports: `/ip/settings` `icmp-rate-mask` reads as the API spells it (hex, not decimal), and hotspot user
+  profile `mac-cookie-timeout` as a duration, not a 1970 date. Tab-completion on RouterOS 7.24 no longer returns
+  the typed text as an extra token.
 
 ## 4.0.1 (2026-09-25)
 
