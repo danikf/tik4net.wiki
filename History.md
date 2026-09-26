@@ -43,6 +43,10 @@ after 4.0 are too many for a minor version, so they ship as 5.0. Fixes for 4.0 c
 - Merge: a field may have its own rule, `Field(x => x.Foo, (expected, current) => …)`; `IfAbsent` keeps the router's
   value where the expected row lacks the field, `IfPrintedIn` leaves rows alone where the field does not apply
   (mangle `passthrough` on a `jump`). See [TikListMerge](TikListMerge).
+- **`TikPropertyAttribute.WinboxLabel`** (new): a field's WinBox label, which the `WinboxNative` transport resolves in
+  the router's own catalog before its name heuristic (a label the version lacks is ignored). Sent only to connections
+  declaring the new **`FieldLabels`** capability. The entities converted to `TikValue<T>` carry labels generated from
+  the catalog. See [Custom entities](High-level-API-custom-entities).
 - `EnsureStrict()` / `EnsureAllStrict()` throw, naming the fields, when a load met a value it could not read (or, on
   request, a field the row lacked); `GetValueReport()` lists every field's state. `TikValue<T>` serializes with
   System.Text.Json.
