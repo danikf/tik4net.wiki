@@ -78,6 +78,12 @@ after 4.0 are too many for a minor version, so they ship as 5.0. Fixes for 4.0 c
 - **A row without a comment reads the same on every transport.** WinBox native, and the CLI transports on
   RouterOS 6, delivered an empty `comment` where the API leaves it out; a `Comment` read `""` there and `null` over
   the API. RouterOS has no empty comment (`comment=""` clears it), so it now reads `null` everywhere.
+- **`QueueType.Default` and `BgpInstance.Default` read over the CLI transports on RouterOS 6**, and are read-only
+  (the setter is private). They are router flags, not settings: no `set` takes them. Declared writable, they were
+  never asked for on a router whose CLI leaves flags out, so they read `null` there and `true` over the API.
+- **A route's origin flag reads the same over the CLI transports on RouterOS 6 as over the API.** The API names
+  only the origin a route has (`connect` on a connected route, `static` on a static one). The CLI transports gave
+  every route an explicit `false` for the others, and now leave them out as the API does.
 
 5.0 also carries every 4.0.x fix below.
 
