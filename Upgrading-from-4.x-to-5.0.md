@@ -189,8 +189,8 @@ the same absent / present / unparsed states as the built-in entities. When you c
   router did not print. Keep the default in `DefaultValue`.
 - An enum used only by converted properties no longer needs its `[TikEnumUnknown]` member: an unknown word reads
   `Unparsed`.
-- A custom `ITikTypeConverter` should throw `FormatException` for a word it cannot hold; the value then reads
-  `Unparsed` instead of failing the load.
+- A custom `ITikTypeConverter` that throws for a word it cannot hold makes that value `Unparsed` instead of failing
+  the load.
 - `TikValue<T>` serializes with System.Text.Json on net8.0. Newtonsoft.Json and netstandard2.0 have no converter:
   serialize `.Value`.
 
