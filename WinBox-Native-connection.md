@@ -544,8 +544,9 @@ for an override.
   They are **read-only** on every transport — the router computes them, and a write is refused rather than
   silently dropped.
 * **Standalone action commands** — paths that are an *operation* rather than a table, backed by a WinBox
-  "do it" window with no record list (e.g. `/tool/wol`). They take their arguments as ordinary parameters
-  and return no data:
+  "do it" window with no record list (e.g. `/tool/wol`, `/system/reboot`, `/system/shutdown`). Several
+  actions can share one handler — reboot and shutdown are both on the system handler — and the path's last
+  segment picks which one runs. They take their arguments as ordinary parameters and return no data:
 
   ```cs
   conn.ExecuteWol(new MacAddress("00:11:22:33:44:55"));          // any interface

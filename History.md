@@ -132,7 +132,10 @@ after 4.0 are too many for a minor version, so they ship as 5.0. Fixes for 4.0 c
 - **WinBox native reaches RouterOS 6.** It reads the 6.x catalog and finds the windows that moved or were renamed
   there (CAPsMAN, wireless, BGP, accounting, NTP, the wireless and CAP interface lists). It also reads fields under
   their older labels and the keys 6.x sends without declaring them, and uses each window's own read and write
-  commands. Some values are still spelled the 7.x way (dates, a few enum words).
+  commands. Some values are still spelled the 7.x way (dates, a few enum words). A mangle rule's `route-dst`
+  is read and written on 6.x as well, where WinBox labels it like the rule's `dst-address`.
+- **WinBox native runs `/system/reboot` and `/system/shutdown`**, the two actions of the system handler, picked
+  by the path's last segment.
 
 ### tik4net.mcp
 
