@@ -1,0 +1,187 @@
+# TikValue
+
+Every property of a built-in entity, except `.id`, is a `TikValue<T>`: a value that also says whether the router
+printed the field at all. Read this page to understand what a loaded entity holds, what a save sends, and why the
+property types look the way they do.
+
+> 🆕 **New in 5.0.** In 4.x entity properties were plain `string?`, `bool?`, `long` and enums. Moving code over is
+> covered in [Upgrading from 4.x to 5.0](Upgrading-from-4.x-to-5.0).
+
+```cs
+using System;
+using System.Linq;
+using tik4net;
+using tik4net.Objects;
+using tik4net.Objects.Ip.Firewall;
+
+using ITikConnection connection = new TikConnectionSetup("192.168.88.1", "admin", "").Create(TikConnectionType.Api);
+
+foreach (var rule in connection.LoadAll<FirewallMangle>())
+{
+    string? comment = rule.Comment.Value;                  // null when the router printed no comment
+    bool disabled = rule.Disabled.GetValueOrDefault();     // false when absent, as on Nullable<T>
+    if (rule.Action == FirewallMangle.ActionType.Jump)     // compares a value the router printed
+        Console.WriteLine($"{rule.Chain} -> {rule.JumpTarget} ({comment ?? "no comment"}, disabled: {disabled})");
+    if (rule.Action.State == TikValueState.Unparsed)       // a word this tik4net version does not know
+        Console.WriteLine($"unknown action '{rule.Action.RawValue}'");
+}
+```
+
+## Why a wrapper
+
+A RouterOS row carries only the fields the router chose to print, and that choice varies:
+
+* **by RouterOS version.** A field one version has, another does not. Some fields were renamed, and enum
+  vocabularies grow and shrink between versions.
+* **by the row itself.** A mangle `jump` rule has no `passthrough`. A static route prints no `connect` flag.
+  Many fields are printed only once they hold a value.
+* **by transport.** A terminal print leaves out some fields the binary API returns, and a `.proplist` load asks
+  for a subset.
+
+A plain property has no way to say "the router did not print this", so something else had to stand in:
+
+* a `bool` read `false`, a number `0`, an enum its first member;
+* a `string` read `null` or `""`;
+* a property with a declared `DefaultValue` read that default.
+
+Each of those looks exactly like a real value. An interface that was up could read `Running = false`, and nothing
+on the entity said it was invented.
+
+`DefaultValue` then carried three jobs at once: what a missing field read as, what an add left out when a value
+equalled it, and what change tracking compared against. A default that differed from the router's own, which
+happens between RouterOS versions, broke all three. An explicit value you assigned could be silently dropped from
+an add, because it matched the declared default, and the router then applied a different one.
+
+And a word the property type could not hold, such as a new enum member in a newer RouterOS or a number in an
+unfamiliar format, failed the load of the whole menu: every row and every property, over one field.
+
+`TikValue<T>` removes the guessing. The state travels with the value, so:
+
+* **a read never fails** because of what another RouterOS version prints;
+* **a read never invents a value.** A field the row lacks is absent, and you pick the fallback where you use it;
+* **a save sends what you assigned or changed**, and nothing else;
+* **a word the library cannot read is kept, not lost.** A save writes it back unchanged.
+
+## The three states
+
+| `State` | Meaning | `.Value` |
+|---|---|---|
+| `Absent` | the row did not carry the field, or the entity was never loaded (the default of the struct) | `null` |
+| `Present` | printed and read, or assigned by you | the value (may be `null` if you assigned `null`) |
+| `Unparsed` | printed, but `T` cannot hold the word: an enum member this version does not know, a number in another format | throws `TikUnparsedValueException`; `RawValue` holds the router's word |
+
+`T` is always the nullable form: `TikValue<string?>`, `TikValue<bool?>`, `TikValue<long?>`,
+`TikValue<FirewallMangle.ActionType?>`, `TikValue<TikDuration?>`. That is what lets `= null` compile on every
+property.
+
+## Reading
+
+| You want | Write |
+|---|---|
+| the value, `null` when absent | `rule.Comment.Value` (throws on an unparsed value rather than invent one) |
+| the value, or the type's default | `rule.Disabled.GetValueOrDefault()`: `false` / `0` for a value type, `null` for a reference type, as on `Nullable<T>`. Never throws |
+| the value, or your own fallback | `email.Port.Value ?? 25`, or `ValueOrDefault(25)` |
+| to branch on having a value | `rule.Comment.TryGetValue(out var text)` |
+| to compare | `rule.Action == FirewallMangle.ActionType.Jump`: true only for a present, equal value |
+| "has no value" | `rule.Comment == null`: absent, or an assigned `null`. An unparsed value is never `null` |
+| the router's spelling | `rule.Action.ToString()`: `jump`, not `Jump`; `""` when absent |
+| why there is no value | `rule.Action.State`, and `rule.Action.RawValue` for an unparsed word |
+
+`<`, `>`, `<=`, `>=` compare like a nullable: false without a value. A sort puts absent first, then unparsed, then
+present values in order.
+
+**Flags the router prints only when set.** A flag that is off is often simply left out: a static route has no
+`connect`, and a presence flag such as `/routing/table` `fib` exists only when it is on. Such a flag reads absent,
+not `false`, so test it with `== true` or `GetValueOrDefault()`; `== false` never matches it.
+
+**`[Flags]` enums** keep the words they have no member for outside `.Value`: `.UnknownFlagWords` holds them, and a
+save writes them back. Change the set with `.With(flags)` and `.Without(flags)`, which keep them. Assigning a new
+value means exactly that set.
+
+## Writing
+
+Assignment is implicit:
+
+```cs
+var rule = connection.LoadAll<FirewallMangle>().First();
+rule.Comment = "managed by my tool";
+rule.Disabled = true;
+rule.Comment = null;                                   // unsets the field on save
+```
+
+A literal for a duration or rate property needs its type named, because C# applies one user-defined conversion,
+not two: `dhcpServer.LeaseTime = (TikDuration)"1d"`, `queue.MaxLimit = (TikRatePair)"1M/2M"`.
+
+What a save sends:
+
+* **An add** sends every property you assigned, including a value equal to the router's default. Nothing else is
+  sent: not a "mandatory" field, not a type default. A field the router needs on add is one you assign.
+* **An update** of a loaded entity sends what changed since the load, as the router spells it. A loaded value you
+  set to `null` is unset. An `Unparsed` value you did not touch is left as it is, so a word the library cannot read
+  survives a save.
+* **A singleton saved without loading it first** sends only what you assigned.
+
+`DefaultValue` on an entity property documents the router's default. It is never read into a property and never
+decides what is sent.
+
+## Checking what a load met
+
+A load does not fail on a value it could not read. Where your code must not act on such a value, a firewall action
+or a queue kind, say so after loading:
+
+```cs
+var rules = connection.LoadAll<FirewallMangle>().EnsureAllStrict();      // throws, naming every Unparsed field
+var identity = connection.LoadSingle<tik4net.Objects.System.SystemIdentity>().EnsureStrict();
+foreach (var item in identity.GetValueReport())                            // every field: state and raw word
+    Console.WriteLine(item);
+```
+
+`TikStrictness.Absent` also refuses a field the row did not carry, except the ones you name as allowed to be
+missing; `TikStrictness.UnknownFlagWords` refuses a `[Flags]` value with words its enum does not know.
+
+## Merging and comparing lists
+
+[TikListMerge](TikListMerge) compares `TikValue<T>` fields by the form the router would be sent. "No value",
+absent or an assigned `null`, is one state there, as it is for `== null`.
+
+Two field rules cover the cases where absence means something:
+
+* `.Field(x => x.F, (expected, current) => expected.IfAbsent(current))` keeps the router's value where your expected
+  row lacks the field, instead of unsetting it.
+* `.Field(x => x.F, (expected, current) => expected.IfPrintedIn(current))` leaves a row alone where the router does
+  not print the field for that kind of row: `passthrough` on a mangle `jump`, for example. Without it, an expected
+  value the router never prints makes the rows differ on every run.
+
+## Pitfalls
+
+* **No implicit conversion back to `T`.** `Foo(rule.Comment)` where `Foo` takes a `string` does not compile; write
+  `rule.Comment.Value`.
+* **Comparisons through `object` never match.** `object.Equals(rule.Action, FirewallMangle.ActionType.Jump)`,
+  `CollectionAssert.AreEqual`, or a plain value in a `HashSet<object>` compare a wrapper with a value. Compare
+  `.Value`. MSTest's generic `Assert.AreEqual(FirewallMangle.ActionType.Jump, rule.Action)` is fine, since `T` is
+  inferred as the `TikValue`.
+* **`Assert.IsNull(entity.Prop)` checks nothing.** It takes `object`, the struct is boxed and never null. Write
+  `Assert.IsTrue(entity.Prop == null)`.
+* **`Value` throws on an unparsed value, `GetValueOrDefault()` does not.** Pick the one that fits: the throwing form
+  for a value you act on, the tolerant one for display.
+
+## JSON
+
+On .NET 8 and later a `TikValue<T>` serializes with System.Text.Json as its value: an enum as the router's word,
+`TikDuration` and the other value types as the router spells them. Absent serializes as `null`, unparsed as
+`{"$raw":"word"}`, and both read back the same way; a `null` reads back absent, so a deserialized entity never
+unsets a field. Newtonsoft.Json and the netstandard2.0 build have no converter: serialize `.Value`.
+
+## Your own entities
+
+A custom entity may use `TikValue<T>` properties, plain ones, or both. A plain property keeps the older rules: a
+missing field reads as the property's `DefaultValue` or its type's default, and an unknown enum word needs an
+`[TikEnumUnknown]` member. `IsMandatory` and `UnsetOnDefault` apply to plain properties only; both are refused on a
+`TikValue<T>` property. See [Custom entities](High-level-API-custom-entities).
+
+## See also
+
+* [Entity value types](Entity-value-types): `TikDuration`, `TikDataRate`, `TikRatePair`, the types inside the wrapper.
+* [How the mapping works](High-level-API-entities) and [Change tracking](Change-tracking).
+* [TikListMerge](TikListMerge).
+* [Upgrading from 4.x to 5.0](Upgrading-from-4.x-to-5.0).
