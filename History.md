@@ -72,6 +72,9 @@ after 4.0 are too many for a minor version, so they ship as 5.0. Fixes for 4.0 c
   case (`100M-baseT-full`, `2.5G-baseX`, read `100m-baset-full`); a remote logging action reports
   `remote-log-format=syslog`, `syslog-time-format` and `add-topics-string` (read `bsd-syslog`, `timestamp-format`,
   `add-topics`); a hotspot user profile reports `rate-limit` (read `rate-limit-(rx/tx)`).
+- **WinBox native reports an enslaved interface's `type`** (a bridge port, a bonding slave), named by its type id
+  from the other interfaces of the same type. It was missing before; a type no other interface has is still left
+  out rather than guessed.
 - **A row without a comment reads the same on every transport.** WinBox native, and the CLI transports on
   RouterOS 6, delivered an empty `comment` where the API leaves it out; a `Comment` read `""` there and `null` over
   the API. RouterOS has no empty comment (`comment=""` clears it), so it now reads `null` everywhere.
