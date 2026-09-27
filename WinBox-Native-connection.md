@@ -518,9 +518,9 @@ for an override.
   `dropped`, `rate`, `packet-rate`, `queued-bytes`, `queued-packets`):
 
   ```cs
-  var q = conn.LoadList<QueueSimple>().Single(x => x.Name == "q1");
-  q.MaxLimit.Value.Download;   // 2000000, however the transport spelled it
-  q.Rate;                      // "0/0" — the statistics arrive here too
+  var q = connection.LoadList<QueueSimple>().Single(x => x.Name == "q1");
+  var down = q.MaxLimit.Value?.Download;   // 2000000, however the transport spelled it
+  var rate = q.Rate.Value;                 // 0/0 — the statistics arrive here too
   ```
 
   Two of the menu's pairs are deliberately left as their halves rather than joined into a
@@ -538,7 +538,7 @@ for an override.
 
   ```cs
   // which ARP entries the router learned, rather than the ones you configured
-  var learned = conn.LoadList<IpArp>().Where(a => a.Dynamic);
+  var learned = connection.LoadList<IpArp>().Where(a => a.Dynamic == true);
   ```
 
   They are **read-only** on every transport — the router computes them, and a write is refused rather than
