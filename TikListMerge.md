@@ -272,7 +272,7 @@ tikConnection.CreateMerge(mustExist, onRouter)
 ```
 
 The filter can be narrower than "no deletes at all" — delete only rows your application owns, for instance:
-`operation != MergeOperation.Delete || (oldEntity.Comment ?? "").StartsWith("MYAPP-")`.
+`operation != MergeOperation.Delete || oldEntity.Comment.Value?.StartsWith("MYAPP-") == true`.
 
 ## Async, and failure part-way
 
