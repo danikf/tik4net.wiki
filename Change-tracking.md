@@ -54,7 +54,7 @@ Each `Save` call can specify a `TikSaveMode` to override the default behavior:
 | Mode | Behavior |
 |---|---|
 | `TikSaveMode.Default` | Uses `TikDefaults.SaveMode` (see below) |
-| `TikSaveMode.OnlyChanges` | Diff against snapshot; no snapshot → send all fields |
+| `TikSaveMode.OnlyChanges` | Diff against snapshot; no snapshot → send every writable field that holds a value |
 | `TikSaveMode.FullUpdate` | Round-trip `LoadById` to compute the diff; a field the router changes by itself (`ChangesOnItsOwn`, e.g. the clock's `time`) is compared against the load instead |
 
 ```cs
@@ -116,9 +116,9 @@ tracker.TakeSnapshot(clonedRule, metadata);
 
 | Scenario | Behavior |
 |---|---|
-| `new MyEntity(); Save()` | No id → `/add` insert, snapshot taken after |
-| `new MyEntity { Id = "*1" }; Save()` | No snapshot → sends all writable fields |
-| Cloned entity (`CloneEntity`) | No snapshot → sends all writable fields. Call `tracker.TakeSnapshot` to opt in. |
+| `new MyEntity(); Save()` | No id → `/add` insert of the properties you assigned, snapshot taken after |
+| `new MyEntity { Id = "*1" }; Save()` | No snapshot → sends every writable field that holds a value; an [absent](TikValue) one is never sent |
+| Cloned entity (`CloneEntity`) | No snapshot → sends every writable field that holds a value. Call `tracker.TakeSnapshot` to opt in. |
 | `Save` twice without changes | Second call is a no-op (snapshot already reset after first save) |
 | Read-only properties changed in code | Never included in diff |
 | Entity GC'd | Snapshot released automatically (`ConditionalWeakTable`) |
@@ -127,7 +127,7 @@ tracker.TakeSnapshot(clonedRule, metadata);
 | `LoadWithDuration` | No snapshot — time-windowed results are not intended for save |
 | Singleton entity (`IsSingleton = true`) | Snapshot taken; only changed fields are sent (`FullUpdate` compares against a fresh `LoadSingle`); `.id` is not required |
 | Multiple threads | `TikChangeTracker` is thread-safe |
-| **Loaded on one connection, saved on another** | **Not recommended — see below.** No snapshot on the saving connection → sends all writable fields |
+| **Loaded on one connection, saved on another** | **Not recommended — see below.** No snapshot on the saving connection → sends every writable field it loaded |
 
 ---
 
@@ -142,8 +142,8 @@ entity.Comment = "changed";
 nativeConnection.Save(entity);                                  // no snapshot here
 ```
 
-Under `TikSaveMode.OnlyChanges` (the 4.x default) "no snapshot" means **every writable field is sent**, not
-just `comment`. Each of those fields carries the value the *loading* transport produced, so anything the two
+Under `TikSaveMode.OnlyChanges` (the default) "no snapshot" means **every writable field the entity holds is
+sent**, not just `comment`. Each of those fields carries the value the *loading* transport produced, so anything the two
 transports spell differently is written back in the loading transport's spelling.
 
 `TikSaveMode.FullUpdate` does not have this problem — it computes the difference by re-reading the row over
