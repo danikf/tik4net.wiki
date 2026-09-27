@@ -78,9 +78,8 @@ after 4.0 are too many for a minor version, so they ship as 5.0. Fixes for 4.0 c
 - **A row without a comment reads the same on every transport.** WinBox native, and the CLI transports on
   RouterOS 6, delivered an empty `comment` where the API leaves it out; a `Comment` read `""` there and `null` over
   the API. RouterOS has no empty comment (`comment=""` clears it), so it now reads `null` everywhere.
-- **`QueueType.Default` and `BgpInstance.Default` read over the CLI transports on RouterOS 6**, and are read-only
-  (the setter is private). They are router flags, not settings: no `set` takes them. Declared writable, they were
-  never asked for on a router whose CLI leaves flags out, so they read `null` there and `true` over the API.
+- **`QueueType.Default` and `BgpInstance.Default` have a private setter.** They are router flags that no `set`
+  takes (see 4.0.2 for the read fix).
 - **A route's origin flag reads the same over the CLI transports on RouterOS 6 as over the API.** The API names
   only the origin a route has (`connect` on a connected route, `static` on a static one). The CLI transports gave
   every route an explicit `false` for the others, and now leave them out as the API does.
@@ -111,6 +110,10 @@ Fixes on the 4.0 release train.
   row id read over the CLI is spelled as the API spells it (`*5A0`, not `*5a0`), so it matches the same row read
   over another transport, and a `where` value containing a dot is quoted (a bare IPv4 was refused on an
   address:port field).
+- **`QueueType.Default` and `BgpInstance.Default` read over the CLI transports on RouterOS before 7.20.** They are
+  router flags, not settings (no `set` takes them), but were declared writable, so the flag read above never asked
+  for them: a factory queue type read `null` there and `true` over the API. They are declared read-only now, so a
+  save no longer sends them; the setter stays public on 4.0.
 - **CLI transports: a filter on a boolean works.** `?disabled=true` (and a mapper filter on a `bool` property) went
   out as `where disabled=true`, which RouterOS refuses (`expected yes or no`) — every boolean filter failed on
   `Telnet`, `Ssh`, `MacTelnet`, `WinboxCli` and `WinboxCliMac`. It is spelled `yes`/`no` now.
