@@ -12,10 +12,11 @@ after 4.0 are too many for a minor version, so they ship as 5.0. Fixes for 4.0 c
 
 ### Reading entities across RouterOS versions
 
-- **A word an enum does not know no longer fails the whole read.** Every enum the entities map has an
-  `Unknown` member (`[TikEnumUnknown]`); a property reads as it and the router's word is kept —
-  `entity.GetUnknownWord(nameof(...))`. A save writes that word back unchanged; an `Unknown` you assign yourself
-  throws. See [Custom entities](High-level-API-custom-entities#enums).
+- **A word an enum does not know no longer fails the whole read.** On the built-in entities the property reads
+  `Unparsed` and keeps the word (see [the entity value model](#the-entity-value-model)). A custom entity with a plain
+  enum property can mark a member `[TikEnumUnknown]` (new): the property reads as that member and the router's word
+  is kept — `entity.GetUnknownWord(nameof(...))`. A save writes that word back unchanged; an `Unknown` you assign
+  yourself throws. See [Custom entities](High-level-API-custom-entities#enums).
 - **A `string?` field the router did not print reads `null`, not `""`** — a field another RouterOS version does
   not have, or one a CLI print leaves out. A declared `DefaultValue` still fills in. Check for `null` where you
   used a string property directly (`Interface.DefaultName` is `null` on a bridge). An entity saved without being
@@ -53,6 +54,45 @@ after 4.0 are too many for a minor version, so they ship as 5.0. Fixes for 4.0 c
 - `EnsureStrict()` / `EnsureAllStrict()` throw, naming the fields, when a load met a value it could not read (or, on
   request, a field the row lacked); `GetValueReport()` lists every field's state. `TikValue<T>` serializes with
   System.Text.Json.
+- **A new entity holds no value.** Six entities (`BridgePort`, `WirelessAccessList`, `HotspotUser`, `IpAccounting`,
+  `IpDhcpClient`, `IpDhcpServer`) set some router defaults in their constructors. Those values were then sent on add
+  and read back on a loaded row the router had not printed. Constructors set nothing now; the defaults stay
+  documented in `DefaultValue`.
+
+### Reaching a router through RoMON
+
+- **Connections through a RoMON agent (new).** Set `TikConnectionSetup.RomonAgentSetup` to a
+  `TikRomonAgentSetup` and address the target with `TikRouterAddress.FromRomonId(...)`. The connection logs in to
+  the agent over `Telnet`, `Ssh` or `MacTelnet`, runs `/tool romon ssh` there, and continues on the target: reads,
+  writes, monitors, polled `listen`, Safe Mode, Tab-completion and the O/R mapper all run on the target.
+  `GetRomonConnectionInfo()` describes the route. A connection that logs in to the agent but cannot continue into
+  the target throws `TikRomonRelayException` (its `Reason` says why). A relay that ends under an open connection
+  (the target logged out, rebooted or left the overlay) throws `TikRomonRelayEndedException` and closes the
+  connection, so nothing ever runs on the agent. See [RoMON connection](RoMON-connection).
+- **RoMON discover and ping (new):** `ToolRomonDiscover` with `connection.RomonDiscover(seconds)` (each neighbour
+  once), `ToolRomonPing` with `connection.RomonPing(id, count)`, and `ToolRomon.CurrentId`, on every transport.
+
+### Ordered lists
+
+- **`TikListMerge` and `SaveListDifferences` reorder with the fewest moves.** Rows already in order stay put and
+  every other row moves once. A new row is created in its place (`place-before=`) instead of appended and moved.
+  Nothing is placed after the list's last row, so a filtered part of a table is never read in full to find what
+  follows it. Dynamic rows (the fasttrack counter rule) are never deleted, moved or used as an anchor.
+- **Async list writers (new):** `TikListMerge.SaveAsync`, and `SaveListDifferencesAsync`, `DeleteAllAsync`,
+  `MoveAsync` and `MoveToEndAsync` on the connection. There is no transaction: deletes go first, then updates,
+  then moves and creates. The token is checked between commands, the first error propagates, and a reload and
+  second run finish the job. See [TikListMerge](TikListMerge).
+
+### Behaviour changes
+
+- **A refused or unreachable port throws `SocketException`**, on `Telnet`, `Ssh`, `WinboxCli` and `WinboxNative`
+  as on the binary API, instead of `TikConnectionLoginException` ("Cannot log in"). An SSH connect timeout is
+  `SocketException` (`TimedOut`). `Rest` keeps its documented `IOException`.
+- **CLI completion: an inline completion yields no tokens.** Where RouterOS completes a unique word, or the prefix
+  every candidate shares, in place instead of listing, `CompleteCli` returns nothing and `CompleteCliRaw` returns
+  the completed line. It used to return the terminal's echo as tokens.
+- **CLI transports: a read the router refuses with a parse error throws `TikCommandTrapException`** carrying the
+  router's message. It used to be reported as an incomplete read to retry, which could never succeed.
 
 ### Fixes
 
@@ -83,6 +123,21 @@ after 4.0 are too many for a minor version, so they ship as 5.0. Fixes for 4.0 c
 - **A route's origin flag reads the same over the CLI transports on RouterOS 6 as over the API.** The API names
   only the origin a route has (`connect` on a connected route, `static` on a static one). The CLI transports gave
   every route an explicit `false` for the others, and now leave them out as the API does.
+- **A filtered read over the CLI transports is paged like any other.** A read with a filter went out as one
+  command however large its answer, which is the shape a MAC-layer transport receives short: 1623 matching mangle
+  rules were refused as 1223 read. The filter now goes into each window's `find`, so the windows cover the
+  matching rows only.
+- **WinBox native reaches RouterOS 6.** It reads the 6.x catalog and finds the windows that moved or were renamed
+  there (CAPsMAN, wireless, BGP, accounting, NTP, the wireless and CAP interface lists). It also reads fields under
+  their older labels and the keys 6.x sends without declaring them, and uses each window's own read and write
+  commands. Some values are still spelled the 7.x way (dates, a few enum words).
+
+### tik4net.mcp
+
+- `mikrotik_call` and `mikrotik_cli_complete` reach a router through a RoMON agent (`romonAgentHost`,
+  `romonAgentUsername`, `romonAgentPassword`, `romonAgentPort`); `mikrotik_romon_discover` lists the ids an agent
+  can reach.
+- `allowInvalidCertificate` accepts a router's self-signed certificate on `ApiSsl` and `RestSsl`.
 
 5.0 also carries every 4.0.x fix below.
 

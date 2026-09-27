@@ -6,6 +6,7 @@
 * [One task, every transport & level](One-task-on-every-transport-and-API-level) — 29 runnable programs
 * [CRUD examples, all levels](CRUD-examples-for-all-APIs)
 * [Upgrading from 3.x](Upgrading-from-3.x-to-4.0) · [with an AI agent](Upgrading-from-3.x-to-4.0-with-an-AI-agent)
+* [Upgrading from 4.x to 5.0](Upgrading-from-4.x-to-5.0) — unreleased
 
 **API levels**
 * [High-level — O/R mapper](High-level-API-with-O-R-mapper)
