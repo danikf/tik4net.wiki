@@ -282,9 +282,15 @@ reaching the caller as plausible-looking text.
 Two caveats worth knowing:
 
 * **RouterOS 7.13+.** `:serialize` was added in 7.13. On an older router the transports detect the
-  refusal on the first such read, log it on the `cli.json` trace channel, and fall back to `as-value` for
-  the rest of the connection — i.e. back to the corruption above. Read those entities over the binary API
-  or REST on such a router.
+  refusal on the first such read, log it on the `cli.json` trace channel, and read with `as-value` for the
+  rest of the connection. The free-text fields are then read again, row by row, with
+  `:put ([… get <id> <field>] . "
+<marker>")`, which prints the value as stored — so they survive there too,
+  one command per row and field, with one difference: a stored CRLF line ending reads as LF.
+* **Writing a line break.** A value is written with its line breaks as `
+` / `
+` escapes inside the quotes.
+  RouterOS 7 keeps a line break typed into an open quoted value, but RouterOS 6 drops it.
 * **Binary file bodies do not survive any text transport.** A `.gif` in `/file` is serialised like any
   other value, and its raw bytes cannot cross a terminal: measured on 7.23.2, two GIFs lost 75 and 19
   characters in transit while every text file round-tripped exactly. The leftovers are dropped so one
@@ -577,7 +583,7 @@ recognised from the router's own answer once per connection.
 | 6.x | `print` has no `proplist=` | flags read as id lists (`find (<flag>=yes)`) | CLI family |
 | before 7.1 | no `/rest` — the web server answers an HTML 404 | refused as `TikNoSuchCommandException` | REST |
 | before ~7.10 | dates printed `jul/25/2026 10:24:52` | both shapes parsed; only `2026-07-25 10:24:52` written | all |
-| before 7.13 | no `:serialize` | free-text entities fall back to `as-value` (see the JSON read above) | CLI family |
+| before 7.13 | no `:serialize` | free-text entities are read with `as-value`, their free-text fields again per row with `get` (see the JSON read above) | CLI family |
 | before 7.18 | no scriptable `/safe-mode` | CLI unroll falls back to Ctrl+D; API and native Safe Mode need 7.18 | CLI, API, native |
 | 7.18+ | the binary API may send `!empty` before `!done` | skipped | API |
 | before 7.20 | no flags in `print as-value`; ids in lowercase hex; a bare `where` operand parsed by the field's type | flags read separately and merged by `.id`; ids upper-cased; dotted values quoted | CLI family |

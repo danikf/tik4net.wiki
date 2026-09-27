@@ -172,6 +172,15 @@ Fixes on the 4.0 release train.
   connection that holds Safe Mode now unrolls at once: RouterOS answers `/quit` there with "Quitting will unroll
   changes. Quit? [y/N]", which went unanswered. Over WinBox CLI on RouterOS 6.49 the unanswered question left the
   router's console stuck (every terminal and the API) until a reboot.
+- **More of RouterOS 6 reads right over the CLI transports:**
+  - A script source, scheduler event or other free-text field survives a round trip. It was stored without its
+    line breaks (RouterOS 6 drops a break typed into a quoted value) and read back cut at its first `;`.
+  - A `.proplist` name the menu does not have, or a text field no row has a value in, is left out instead of
+    reading `false` on every row.
+  - A bare `?name` filter ("has a value") matches as over the API; on RouterOS 6 it matched nothing.
+  - Polled monitors (`/tool/profile`) and torch stream rows; both were refused, since RouterOS 6 has no
+    `as-value` on monitors and no `proplist=` on torch.
+  - RoMON discover reads as rows; the plain table's footer and an all-capitals row were misread.
 - **`SafeModeUnroll()` on a router without `/safe-mode/unroll` (before 7.18) closes the connection**, which
   unrolls the changes; `IsOpened` is `false` afterwards. The terminal key it sent, Ctrl+D, unrolls and ends the
   session too, so the connection only looked open and every later command waited out its receive timeout.
