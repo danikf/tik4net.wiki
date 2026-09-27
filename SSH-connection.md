@@ -171,7 +171,8 @@ string completed = ssh.CompleteCliRaw("/interface/bridge add frame-types=");    
 IReadOnlyList<string> values = ssh.CompleteCli(completed);   // admit-all, admit-only-untagged-and-priority-tagged, ...
 ```
 
-The same holds on every CLI transport.
+The same holds on every CLI transport. On RouterOS 6, write the menu path with spaces
+(`/interface bridge add frame-types=`): after the slash form that router completes nothing.
 
 `TikConnectionCapability.Streaming` (`ExecuteListWithDuration`) is **not** reported — use the API
 transport for that (a blocking read within one command exchange isn't possible over a terminal).
