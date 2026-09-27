@@ -1,0 +1,256 @@
+# Upgrading from 4.x to 5.0 with an AI agent
+
+> 🔷 **5.0 is not released yet.** This page describes `master`, and it grows as the 5.0 changes land. See
+> [History](History#500-unreleased) for the full list.
+
+If your project is worked on with an AI coding agent — Claude Code, GitHub Copilot, Cursor, Aider, and the like —
+you can hand it the 4.x → 5.0 upgrade. The prompt below turns the [upgrade guide](Upgrading-from-4.x-to-5.0) into a task list: update the package,
+fix the compile errors the new entity value model raises (each has one mechanical rewrite), then review the handful
+of places that still compile but mean something different.
+
+It was written from two real upgrades: a .NET Framework 4.7.2 Windows-service solution that merges firewall and
+queue rules onto routers with `CreateMerge` (about 30 compile errors in two rounds, all mechanical, plus one behaviour change that would
+have rewritten every rule on the first run), and a net9.0 console tool (about 20 sites in one file, two rounds). Namespaces, type names, the
+connection API and the package layout are unchanged from 4.0.
+
+## Before you run it
+
+- **Commit or stash first**, so the agent's changes land on a clean tree you can review.
+- If the project has **its own `[TikEntity]` classes**, decide whether the agent should convert them to `TikValue<T?>`
+  (recommended, step 3 of the prompt) or leave them on plain properties (they keep working as in 4.x). Say which in
+  the prompt; the default below is "convert".
+- If your code **merges or compares entity lists** (`CreateMerge`, `SaveListDifferences`, your own diffing), say so
+  in the prompt: that is where the upgrade can compile cleanly and still be wrong.
+
+## After it finishes
+
+- **Read the diff**, and above all the agent's list of behaviour-review findings (step 5 of the prompt).
+- **Run a merge in simulate mode against a real router** before the first save: `Simulate(out …)` should report
+  zero updates when nothing changed in your data. A non-zero count on an unchanged expectation is the trap in step 5.4
+  of the prompt — an expected row assigns a value the router does not print for that row.
+- **Run your tests.** A test that compares an entity property with `Assert.AreEqual(value, entity.Prop)` compiles
+  and now always fails (wrapper vs. value) — that is the good case; `object.Equals` in production code fails
+  silently.
+
+---
+
+## The prompt
+
+Copy everything in the box below.
+
+````text
+# Agent task: upgrade a .NET project from tik4net 4.x to tik4net 5.0
+
+You are upgrading a .NET codebase from **tik4net 4.0.x** to **tik4net 5.0**. Work through the steps in order.
+Do not skip the review in step 5 or the verification in step 6.
+
+Authoritative references — read them before touching code:
+
+- Upgrade guide: <https://github.com/danikf/tik4net/wiki/Upgrading-from-4.x-to-5.0>
+- Entity value model: <https://github.com/danikf/tik4net/wiki/High-level-API-custom-entities>
+- Version history: <https://github.com/danikf/tik4net/wiki/History>
+
+## What changed (the one thing)
+
+Every mapped entity property (except `.id`) is now `TikValue<T?>` instead of `T` / `T?`:
+`string?` → `TikValue<string?>`, `bool?` → `TikValue<bool?>`, an enum → `TikValue<TheEnum?>`, and so on.
+A `TikValue<T>` knows whether the router printed the field:
+
+- `State`: `Absent` (the router did not print it), `Present`, or `Unparsed` (printed, but `T` cannot hold the word —
+  e.g. an enum member this tik4net version does not know). `RawValue` holds that word.
+- `.Value` — the value; `null` when absent; **throws `TikUnparsedValueException`** when unparsed.
+- `.GetValueOrDefault()` — like `Nullable<T>`: `false`/`0` for a value type, `null` for a reference type. Never throws.
+- `.ValueOrDefault(fallback)`, `.TryGetValue(out v)` — tolerant forms.
+- `== x` compares a present value; `== null` means "has no value". `ToString()` is the router's own spelling
+  (`jump`, not `Jump`; `""` when absent).
+- Assignment is implicit: `rule.Comment = "x"`, `rule.Disabled = true`, `row.Interface = null` all compile.
+
+Other changes that follow from it:
+
+- Enums have no `Unknown` member any more (an unknown word reads `Unparsed`).
+- `DefaultValue` on an entity property is documentation only: a load no longer fills a field the router did not
+  print with it, and an add sends exactly what you assigned.
+- Custom entities (your own `[TikEntity]` classes) are **not** changed by the package: their plain `T?` properties
+  keep the 4.x behaviour. Converting them is optional and recommended — step 3.
+
+## Step 1 — update the package
+
+Change the `tik4net` package reference to 5.0.x (and `tik4net.testing` if used). Keep the reference form the
+project already uses (SDK `PackageReference`, non-SDK `<PackageReference><Version>`, or a source `ProjectReference`).
+Update every leg of a conditional reference (e.g. a `CI` PackageReference beside a local ProjectReference) to the
+same 5.0.x version; a leg left on 4.x no longer compiles. If that version cannot be restored yet, say so in the report.
+Do not add `tik4net.objects` or `tik4net.entities` references — the mapper ships inside the `tik4net` package.
+
+## Step 2 — build and fix the compile errors by pattern
+
+Build. Non-SDK (.NET Framework) projects need MSBuild, not `dotnet build`. Fix each error with the matching
+rewrite below; do not invent others. **Build again after each round**: a lambda with one binding error hides the
+next one, and a project whose dependency failed is not compiled at all, so expect a second (smaller) round.
+
+| Error | 4.x code | 5.0 code |
+|---|---|---|
+| CS9135 | `switch (rule.Action) { case ActionType.Jump: … }`, `x switch { … }` | `switch (rule.Action.Value)` (throws on an unparsed value — usually right for an action; otherwise check `State` first) |
+| CS1503, CS0029 | a property passed as / assigned to `string` (`Foo(rule.Comment)`, `string s = r.Name`) | `.Value` (may be null — keep the null handling the code already has) |
+| CS1503, CS0029 | a property passed as / assigned to a non-nullable `long`, `int`, `bool` (a 4.x non-nullable property, e.g. torch `Tx`) | `.GetValueOrDefault()` — absent reads 0/false as in 4.x; `.Value` is `long?` and fails again |
+| CS1503 | `string.Equals(r.Chain, x, …)`, `string.IsNullOrEmpty(r.Comment)`, `Regex.IsMatch(r.Comment)` | `r.Chain.Value`, … |
+| CS1929, CS1061, CS0411 | a string member on the property: `r.Comment.StartsWith(…)`, `.Replace(…)`, `.Trim()` | `r.Comment.Value?.StartsWith(…) == true`, or `(r.Comment.Value ?? "")` where 4.x relied on a non-null string |
+| CS0019 | `x.Disabled ?? false`, `r.Comment ?? ""` | `x.Disabled.GetValueOrDefault()`, `r.Comment.Value ?? ""` (`ValueOrDefault("")` returns `string?`: CS8600 in nullable-enabled code) |
+| CS0019 | `list.FirstOrDefault()?.Interface ?? throw …` | `list.FirstOrDefault()?.Interface.Value ?? throw …` |
+| CS0023 | `!a.Invalid` (4.x non-nullable `bool`) | `!a.Invalid.GetValueOrDefault()` |
+| CS0029 | `if (addr.Disabled)`, `bool b = addr.Disabled` | `addr.Disabled == true` (absent/unparsed is not true), or `.GetValueOrDefault()` |
+| CS0029, CS1662 | `.WithKey(r => r.Name)` and other `Func<T, string>` lambdas returning a property | `r => r.Name.ToString()` |
+| CS0029 | `.Select(r => r.Name).ToArray()` into `string[]` | `.Select(r => r.Name.Value)` |
+| CS0029 | `q.BurstTime = TimeSpan.Zero`, `e.Timeout = "none"` (property `TikValue<TikDuration?>`) | `q.BurstTime = (TikDuration)TimeSpan.Zero`, `(TikDuration)"none"` — C# applies only one user-defined conversion |
+| CS1061 | a member of the inner value: `q.LimitAt.Token` | `q.LimitAt.Value?.Token` |
+| CS8370 | `TikValue<string?>` in a C# 7.3 project (your own entity) | `TikValue<string>` — the `?` is only for nullable-enabled code |
+| CS0117 | `SomeEnum.Unknown` | check `prop.State == TikValueState.Unparsed` (and `prop.RawValue` for the word) |
+| CS0023 | `x.Time?.ToString()`, `x.Timeout?.Token` | `x.Time.Value?.ToString()` |
+| CS1061 | `x.Rate.HasValue`, `rule.State.HasFlag(F.X)`, `q.MaxLimit.Value.Upload` | `x.Rate.Value.HasValue`, `rule.State.GetValueOrDefault().HasFlag(F.X)`, `q.MaxLimit.Value?.Upload` |
+| CS1503 (`bool` → `IEqualityComparer`) | `Assert.AreEqual(expected, e.Name, true)` | `e.Name.Value` |
+| CS1501 (GetValueOrDefault takes 0 arguments) | `x.Rx.GetValueOrDefault()` | add `using tik4net.Objects;` — the extension lives there; the message names .NET's dictionary overload |
+| CS1503 on a conditional argument | `Foo(flag ? t.Rx : t.Tx)` | convert each branch: `flag ? t.Rx.GetValueOrDefault() : t.Tx.GetValueOrDefault()` |
+
+`x.Disabled.GetValueOrDefault()` written for 4.x `bool?` compiles unchanged and keeps its meaning.
+
+Other 5.0 changes to apply while here (search for each):
+
+- `LoadSingle<OvpnServer>()` → `LoadAll<OvpnServer>()` (a list of named servers on RouterOS 7).
+- An assignment to `QueueType.Default` / `BgpInstance.Default` (CS0272, private setter) → delete it; the router
+  never took the field.
+- `DhcpServerLease.LeaseTime` is `TikValue<TikDuration?>` (was `TimeSpan`): assign `(TikDuration)someTimeSpan`, read
+  `lease.LeaseTime.Value?.Value` for the `TimeSpan?`.
+- A `catch (TikConnectionLoginException)` around `Open` that means "the router is not there": `Telnet`, `Ssh`,
+  `WinboxCli` and `WinboxNative` now throw `SocketException` for a refused or unreachable port. Add that catch.
+- Code reading `CompleteCli` tokens after an inline completion: it now returns no tokens; the completed line is
+  `CompleteCliRaw`.
+- A retry loop around a CLI read that caught "incomplete answer": a parse error the router gives is now
+  `TikCommandTrapException`, and retrying it cannot succeed.
+
+## Step 3 — your own entities (`[TikEntity]` classes in this codebase)
+
+Find every class with `[TikEntity]` in the codebase. The library does not change them: a plain `string?` / `bool?` /
+enum property keeps the 4.x behaviour (a missing field reads as `DefaultValue`, `[TikEnumUnknown]` still works).
+Unless the user said to leave them, convert them so they behave like the library's entities. Per class:
+
+1. **Every `[TikProperty]` except `.id`** becomes `TikValue<T?>`: `string?` → `TikValue<string?>`, `bool` / `bool?` →
+   `TikValue<bool?>`, `long` → `TikValue<long?>`, `MyEnum` → `TikValue<MyEnum?>`, `TikDuration?` →
+   `TikValue<TikDuration?>`. The value type must be the nullable form — `TikValue<int>` is refused when the entity is
+   first used. Keep the property name, accessor visibility (`private set` stays) and every other attribute argument.
+   In a C# 7.3 / nullable-disabled project write `TikValue<string>` (no `?`) for reference types.
+   `.id` stays `string`.
+2. **Remove `IsMandatory = true` and `UnsetOnDefault = true`** from those properties — both are refused on a
+   `TikValue<T>` property (`ArgumentException` naming the property, at first use). What they did is now explicit:
+   an add sends exactly what was assigned (nothing needs to be "mandatory"), and assigning `null` to a property
+   unsets the field on update (replace code that relied on assigning the default to unset it).
+3. **Keep `DefaultValue`** — it documents the router's default and costs nothing; it no longer fills a read.
+   **Delete constructor assignments of mapped properties** (`public MyEntity() { Mode = "none"; }`): on a
+   `TikValue` property the value is `Present`, so it is sent on every add and — because the mapper builds every
+   loaded entity through that constructor — read back for a field the router did not print.
+4. **Enums:** remove the `[TikEnumUnknown] Unknown` member if the enum is used only by converted properties — an
+   unknown word now reads as `State == Unparsed` with the word in `RawValue`, and the member is never produced.
+   Rewrite code that tested `== MyEnum.Unknown` to test the state. `[Flags]` enums: unknown words land in
+   `UnknownFlagWords` and are written back; use `.With(flag)` / `.Without(flag)` to change a flag and keep them.
+5. **bool:** a `TikValue<bool?>` accepts only the router's words (`true`/`false`/`yes`/`no`); anything else reads as
+   `Unparsed` instead of `false`. `IsPresenceFlag` properties read `true` when printed and **absent** (not `false`)
+   when not — test them with `== true` or `.GetValueOrDefault()`.
+6. **Custom value types** (`ITikTypeConverter` registered via `TikTypeConverters.Register`): on a converted property,
+   anything the converter throws for a word (except `NotImplementedException`) makes that value `Unparsed` instead of
+   failing the load. Nothing to change in the converter.
+7. **Helper members** on the entity (computed properties, `ToString()` overrides, parsing helpers over a mapped
+   property) then fail to compile — fix them with the step-2 table. Where a helper parsed a string field, read it
+   with `.ValueOrDefault(null)` / `.Value` and keep its null handling.
+8. **Serialization:** if these entities are serialized (JSON caches, APIs), a `TikValue<T>` needs the
+   System.Text.Json converter shipped for net8.0+ (applied through the type's attribute; absent → `null`, unparsed →
+   `{"$raw": …}`). Newtonsoft.Json and netstandard2.0 consumers have no converter: serialize `.Value`, or keep that
+   entity on plain properties, and say so in the report.
+
+A partially converted class is valid (plain and `TikValue<T?>` properties can be mixed) — but do not leave one in
+that state without saying why in the report.
+
+After converting, build, then make every custom entity's metadata build once so a refused attribute surfaces now,
+not at the first load in production — e.g. a unit test calling
+`TikEntityMetadataCache.GetMetadata<MyEntity>()` for each class (it throws `ArgumentException` on a violation).
+Then apply steps 4 and 5 to the code that uses these entities, exactly as for the library's.
+
+## Step 4 — do not "fix" what already compiles
+
+These compile and are correct — leave them:
+
+- `r.Name == "x"`, `r.Disabled == true`, `r.Comment == null` (compares a present value / "has no value").
+- `Save(entity, new[] { "name", … })` field filters (still honoured; now optional, since an add sends only what was
+  assigned).
+- Assigning values or `null` to properties.
+
+## Step 5 — review what compiles but changed meaning
+
+Search the whole codebase (production code and tests) for each item below. Fix it where the answer is clear;
+otherwise list it in your final report with file:line and the reason. **Do not skip this step even if the build is
+green** — none of these produce a compiler error.
+
+1. **Equality through `object`.** `object.Equals(a, rule.X)`, `CollectionAssert.AreEqual/AreEquivalent`,
+   `Assert.AreEqual(object, object)` where the two types cannot be unified, `.Should().Be(…)`, a property put into
+   a `HashSet<object>` / dictionary key / `Contains` of plain values: a `TikValue<T>` never equals a plain `T`
+   there. Compare `.Value`. (MSTest's generic `Assert.AreEqual(ActionType.Jump, rule.Action)` is fine: `T` is
+   inferred as the `TikValue` and the expected value converts to it.)
+   **`Assert.IsNull(entity.Prop)` / `Assert.IsNotNull(entity.Prop)`** take `object`: the struct is boxed and is
+   never null, so `IsNull` always fails and — worse — `IsNotNull` always passes. Rewrite as
+   `Assert.IsTrue(entity.Prop == null)` / `!= null`.
+   Also `x.Disabled == false` (and `== false` on any flag the router prints only when set): an absent value is not
+   `false`, so the filter matches no row. Use `x.Disabled.GetValueOrDefault() == false` / `!x.Disabled.GetValueOrDefault()`.
+2. **Formatting.** `string.Format("{0}", rule.Action)`, `$"{rule.Action}"`, `"x" + rule.Comment` now print the
+   router's word (`jump`, not `Jump`) and `""` for an absent value. Harmless when both sides of a comparison are
+   formatted the same way (e.g. a merge key); report it where the text is **persisted or compared with text made
+   elsewhere** (stored keys, config files, log parsers).
+3. **Reads that relied on a default.** In 4.x a field the router did not print read as the type default or as the
+   property's `DefaultValue`; now it reads absent. Look for reads of fields that the router prints only sometimes,
+   and make the default explicit: `.ValueOrDefault(x)` / `.GetValueOrDefault()`.
+4. **Expected rows in a merge or diff (the important one).** Where the code builds entities in memory and compares
+   them with rows loaded from the router (`CreateMerge`, `SaveListDifferences`, own diffing), check every assigned
+   property: **does the router actually print that field for this kind of row?** A value the router keeps silent
+   (e.g. `Passthrough = true` on a mangle `jump`/`return`/`accept` rule — the router prints `passthrough` only for
+   `mark-*`/`change-*`-style actions) used to read back as the `DefaultValue` and compare equal. Now the loaded row
+   has it absent, never equal, and **every run updates the row**. Remove such assignments (keep a comment saying
+   why), or give the field a merge rule that leaves those rows alone:
+   `.Field(x => x.F, (expected, current) => expected.IfPrintedIn(current))` — only for fields that do not apply to
+   some rows; an optional field that is merely unset would then never be written.
+   A milder variant needs no fix: many fields are printed only once they hold a value (raw `log`, `dscp`, netwatch
+   `interval`, most firewall matchers). An expected `Log = false` against a row where the field was never set is
+   written **once** — the router then prints it and later runs are equal. Expect that one-time burst on the first
+   5.0 run (run `Simulate` first; a DML safety limit may trip once).
+   If you cannot tell from the code which fields the router prints, list every assigned field of every expected row
+   in the report and say which you could not verify.
+5. **Adds and singleton saves send only what was assigned.** A 4.x entity sent some fields unasked: an
+   `IsMandatory` field (e.g. `/interface/wifi/provisioning action`, required by the router on add) and, on a
+   never-loaded singleton, every non-nullable field (`tls=no` on `/tool/e-mail`). Find each `Save(new …)` of a
+   create or a singleton and assign what the router needs; an add that now fails with `missing …` names the field.
+6. **An expected row that leaves a field out** unsets it on the router (unchanged from 4.x). If the expected rows can
+   come from a source that simply lacks the field, keep the router's value instead:
+   `.Field(x => x.F, (expected, current) => expected.IfAbsent(current))`.
+7. **Test doubles.** A fake router / stub that prints every field (`""` for none) now loads `Present("")`, which is
+   not equal to an absent or `null` expected value. Make the fake omit fields with no value and remove unset fields —
+   as RouterOS does — and, where a test covers point 4, omit the fields the router does not print for that row.
+8. **Unparsed values.** Where the code must not act on a value it could not read (a firewall action, a queue kind),
+   call `entity.EnsureStrict()` / `list.EnsureAllStrict()` after loading, or check `State`. `.Value` throws on an
+   unparsed value; `GetValueOrDefault()` silently treats it as "none".
+9. **Project documentation and agent instructions** (README, AGENTS.md, CLAUDE.md, comments) that prescribe 4.x
+   idioms such as `x.Disabled ?? false`: update them, they no longer compile.
+
+## Step 6 — verify
+
+1. Build every project and configuration (both sides of any `ProjectReference`/`PackageReference` condition).
+2. Run the tests; list the ones that only compile (need hardware or a database).
+3. If a merge/diff exists and a router is reachable, run it in **simulate** mode against unchanged data and report
+   the insert/update/delete counts — they must be zero. Do not save without the user's approval.
+
+## Final report
+
+- Package versions changed, files touched, compile errors fixed by pattern (counts).
+- Custom entities: which were converted, which left on plain properties and why; attributes removed.
+- Every step-5 finding: file:line, what it was, what you did or why you left it.
+- Anything you could not verify.
+````
+
+---
+
+See [Upgrading from 4.x to 5.0](Upgrading-from-4.x-to-5.0) for the same material as a narrative with the
+reasoning behind each change, and [History](History#500-unreleased) for the full 5.0 changelog.
