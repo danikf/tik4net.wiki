@@ -138,6 +138,12 @@ after 4.0 are too many for a minor version, so they ship as 5.0. Fixes for 4.0 c
   queue's `0/0` limits read as RouterOS spells them.
 - **WinBox native runs `/system/reboot` and `/system/shutdown`**, the two actions of the system handler, picked
   by the path's last segment.
+- **MAC-Telnet no longer stalls on RouterOS 6.** It now logs in without console colours, as the other terminal
+  transports do. RouterOS 6 echoes every typed character by redrawing the whole line, and in colour that echo
+  overloaded the router's MAC-Telnet server until reads timed out after 30 s.
+- **Paged CLI reads of `/system/package` and `/ip/ipsec/policy` on RouterOS 6** come back with their ids. The
+  router leaves `.id` out of a paged print of these menus, so the MAC transports read the 13 packages as one
+  row; such a window is now read one id at a time.
 
 ### tik4net.mcp
 
