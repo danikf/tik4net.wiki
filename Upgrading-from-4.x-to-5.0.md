@@ -226,6 +226,11 @@ read with `LoadAll`, not `LoadSingle`.
 `QueueType.Default` and `BgpInstance.Default` have a private setter: the router reports them and no `set` takes
 them.
 
+### `DhcpServerLease.LeaseTime` is a `TikDuration`
+
+As on `IpDhcpServer.LeaseTime`. Assign `(TikDuration)TimeSpan.FromHours(1)` or `(TikDuration)"1h"`, and read the
+length of time as `lease.LeaseTime.Value?.Value`.
+
 ## New in 5.0, nothing to migrate
 
 - **RoMON:** reach a router through a neighbouring MikroTik. See [RoMON connection](RoMON-connection).

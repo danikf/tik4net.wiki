@@ -123,6 +123,8 @@ after 4.0 are too many for a minor version, so they ship as 5.0. Fixes for 4.0 c
 - **A route's origin flag reads the same over the CLI transports on RouterOS 6 as over the API.** The API names
   only the origin a route has (`connect` on a connected route, `static` on a static one). The CLI transports gave
   every route an explicit `false` for the others, and now leave them out as the API does.
+- **`DhcpServerLease.LeaseTime` is a `TikDuration`**, as the server's `LeaseTime` is (it was a `TimeSpan`). Both
+  read the API's `1d2h` and the CLI's `1d02:00:00` as one value.
 - **A filtered read over the CLI transports is paged like any other.** A read with a filter went out as one
   command however large its answer, which is the shape a MAC-layer transport receives short: 1623 matching mangle
   rules were refused as 1223 read. The filter now goes into each window's `find`, so the windows cover the
