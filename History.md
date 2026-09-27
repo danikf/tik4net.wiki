@@ -144,6 +144,8 @@ after 4.0 are too many for a minor version, so they ship as 5.0. Fixes for 4.0 c
 - **Paged CLI reads of `/system/package` and `/ip/ipsec/policy` on RouterOS 6** come back with their ids. The
   router leaves `.id` out of a paged print of these menus, so the MAC transports read the 13 packages as one
   row; such a window is now read one id at a time.
+- **`CompleteCli` lists a shared prefix on RouterOS 6.** Asked with `frame-types=admit-`, RouterOS 6 lists the
+  candidates only on a second Tab; `CompleteCli` returned nothing there and now sends that Tab.
 
 ### tik4net.mcp
 
