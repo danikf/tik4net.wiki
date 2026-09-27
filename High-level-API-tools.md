@@ -24,8 +24,8 @@ that menu accepts.
 
 The repo ships an **`entity-generator` skill** for AI coding assistants (Claude Code). It runs the whole
 workflow above against a live router through the [MCP server](MCP-server) — over *any* transport, so it
-can also read the WinBox GUI names — and applies the conventions on this wiki, including the nullable
-rules for defaults. Ask for an entity for a given path and it scaffolds the class, the extension methods
+can also read the WinBox GUI names — and applies the conventions on this wiki, including a
+[`TikValue<T?>`](TikValue) for every property except `.id`. Ask for an entity for a given path and it scaffolds the class, the extension methods
 and the two integration tests.
 
 ## Writing one yourself
@@ -39,7 +39,7 @@ check the conventions for you, so a mistake in the attributes fails the build ra
 ---
 
 > **Looking for `tik4net.entitygenerator.exe` / `tik4net.entityWikiImporter.exe`?** The two WinForms
-> helpers are not part of tik4net — they emit conventions the mapper rejects (notably a non-nullable
-> `bool`/`int` carrying the router's default). Write entities by hand against
+> helpers are not part of tik4net — they emit plain properties, including a non-nullable `bool`/`int`
+> carrying the router's default, where the library's convention is a [`TikValue<T?>`](TikValue). Write entities by hand against
 > [custom entities](High-level-API-custom-entities), or use the repository's `entity-generator` skill,
 > which scaffolds from a live router over any transport.
