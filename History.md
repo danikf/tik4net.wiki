@@ -63,6 +63,10 @@ after 4.0 are too many for a minor version, so they ship as 5.0. Fixes for 4.0 c
   public key as `mac-address` (nor a GRE/IPIP tunnel `0`); a mangle rule with no `action` no longer reports
   `passthrough`; and values keep the router's case — SNMP `MD5`/`SHA1`/`AES`/`DES`, certificate
   `subject-alt-name` `IP:…`, traffic-flow `cache-entries` `1M` (read `md5`, `ip:…`, `1m`).
+- **WinBox native leaves out the fields a row's settings switch off**, as the API does: a hotspot profile with
+  RADIUS off reports no `radius-*` field (nor `trial-*` / `mac-auth-*` without those login methods), an ethernet port
+  with auto-negotiation on no `speed`, and a remote logging action its `syslog-*` / `cef-*` fields only in that
+  `remote-log-format`.
 - **A row without a comment reads the same on every transport.** WinBox native, and the CLI transports on
   RouterOS 6, delivered an empty `comment` where the API leaves it out; a `Comment` read `""` there and `null` over
   the API. RouterOS has no empty comment (`comment=""` clears it), so it now reads `null` everywhere.
