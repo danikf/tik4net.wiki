@@ -12,7 +12,7 @@ WinBox — not `Rest`):
 ```cs
 void SafeModeTake();      // /safe-mode/take    — enter safe mode, bound to THIS connection
 void SafeModeRelease();   // /safe-mode/release — keep the changes and leave safe mode (commit)
-void SafeModeUnroll();    // /safe-mode/unroll  — discard the changes now, stay connected (rollback)
+void SafeModeUnroll();    // /safe-mode/unroll  — discard the changes now (rollback); see below for older RouterOS
 bool SafeModeGet();       // is safe mode currently held by this connection? (client-side tracked)
 ```
 
@@ -61,10 +61,10 @@ Safe mode only makes sense on a **persistent, session-oriented** channel, becaus
 | Transport | Safe mode | Mechanism |
 |-----------|:---------:|-----------|
 | `Api` / `ApiSsl` | ✅ take / release / unroll | scriptable `/safe-mode/take|release|unroll` over the binary API session (RouterOS 7.18+) |
-| `Telnet` | ✅ take / release / unroll | terminal control keys: **Ctrl+X** takes, a second **Ctrl+X** commits, **Ctrl+D** unrolls — works on **any** RouterOS |
-| `Ssh` | ✅ take / release / unroll | **Ctrl+X** takes/commits over the SSH shell; unroll uses the scriptable **`/safe-mode/unroll`** (RouterOS 7.18+) because **Ctrl+D** is the SSH EOF convention and would close the channel. Older RouterOS: unroll falls back to a disconnect-rollback |
-| `MacTelnet` | ✅ take / release / unroll | same control keys, over the MAC-layer terminal |
-| `WinboxCli` / `WinboxCliMac` | ✅ take / release / unroll | same control keys, over the encrypted WinBox terminal |
+| `Telnet` | ✅ take / release / unroll | terminal control keys: **Ctrl+X** takes, a second **Ctrl+X** commits — on **any** RouterOS. Unroll uses the scriptable **`/safe-mode/unroll`** (RouterOS 7.18+); on an older router it closes the connection, which unrolls (below) |
+| `Ssh` | ✅ take / release / unroll | the same, over the SSH shell |
+| `MacTelnet` | ✅ take / release / unroll | the same, over the MAC-layer terminal |
+| `WinboxCli` / `WinboxCliMac` | ✅ take / release / unroll | the same, over the encrypted WinBox terminal |
 | `WinboxNative` / `WinboxNativeMac` | ✅ take / release | native M2 `toggleSafeMode` commands (handler `[17]`, take `0x80003` / release `0x80005`). **No in-place unroll** — to roll back, drop the connection without releasing. RouterOS 7.18+ |
 | `Rest` / `RestSsl` | ❌ | stateless — verified: `/safe-mode/take` returns OK but the change is **never rolled back** after the HTTP request ends, so there is no protection. Throws `TikConnectionCapabilityNotSupportedException` |
 
@@ -84,12 +84,15 @@ tik4net recognises both transparently, so all your normal commands keep working 
 > including those older than 7.18 where the scriptable `/safe-mode` commands do not exist. The binary-API and
 > native-WinBox paths use the scriptable mechanism because they have no terminal to send keystrokes to.
 >
-> `SafeModeUnroll()` is the exception: it prefers the scriptable `/safe-mode/unroll` on the CLI too, and
-> falls back to Ctrl+D only on routers that lack it. RouterOS answers the Ctrl+D key with no confirmation
-> and no repainted prompt, so the client has nothing to read up to and every unroll cost a full receive
-> timeout. Over SSH the fallback additionally closes the connection, because there Ctrl+D is the SSH EOF
-> byte and the router ends the channel on it — the rollback still happens, exactly as it would on any
-> dropped safe-mode session.
+> `SafeModeUnroll()` is the exception: it uses the scriptable `/safe-mode/unroll` on the CLI too. A router
+> without it (RouterOS 6, and 7.x before 7.18) has no way to unroll in place: the terminal's discard key,
+> **Ctrl+D**, unrolls **and ends the session** (measured on 6.49.13 and 7.24.4). So there `SafeModeUnroll()`
+> closes the connection, which unrolls the changes at once; `IsOpened` is `false` afterwards, and you open a
+> new connection to continue.
+>
+> **Closing a terminal connection that holds Safe Mode unrolls at once.** Inside Safe Mode RouterOS answers
+> `/quit` with *"Quitting will unroll changes. Quit? [y/N]"* instead of quitting; the CLI transports answer
+> `y` when they close, which is the rollback a dropped session gets anyway.
 
 ## Example: commit (keep the changes)
 
@@ -163,8 +166,9 @@ using (ITikConnection check = setup.Create(TikConnectionType.Api))
 
 ## Example: explicit rollback without disconnecting
 
-`SafeModeUnroll()` reverts the changes immediately and keeps the connection usable — handy to abandon a failed
-attempt and retry on the same session (not available on native WinBox):
+`SafeModeUnroll()` reverts the changes immediately and, on RouterOS 7.18+, keeps the connection usable — handy to
+abandon a failed attempt and retry on the same session (not available on native WinBox; on an older router a
+terminal transport closes the connection to unroll):
 
 ```cs
 using ITikApiConnection conn = setup.CreateApiConnection();   // a type that HAS Safe Mode

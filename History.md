@@ -167,6 +167,14 @@ Fixes on the 4.0 release train.
   row id read over the CLI is spelled as the API spells it (`*5A0`, not `*5a0`), so it matches the same row read
   over another transport, and a `where` value containing a dot is quoted (a bare IPv4 was refused on an
   address:port field).
+- **Safe Mode over the CLI transports on RouterOS 6.** A granted take threw "already held by another session":
+  the check matched the success message `[Safe Mode taken]`, which RouterOS 6 prints. Closing a terminal
+  connection that holds Safe Mode now unrolls at once: RouterOS answers `/quit` there with "Quitting will unroll
+  changes. Quit? [y/N]", which went unanswered. Over WinBox CLI on RouterOS 6.49 the unanswered question left the
+  router's console stuck (every terminal and the API) until a reboot.
+- **`SafeModeUnroll()` on a router without `/safe-mode/unroll` (before 7.18) closes the connection**, which
+  unrolls the changes; `IsOpened` is `false` afterwards. The terminal key it sent, Ctrl+D, unrolls and ends the
+  session too, so the connection only looked open and every later command waited out its receive timeout.
 - **`QueueType.Default` and `BgpInstance.Default` read over the CLI transports on RouterOS before 7.20.** They are
   router flags, not settings (no `set` takes them), but were declared writable, so the flag read above never asked
   for them: a factory queue type read `null` there and `true` over the API. They are declared read-only now, so a
