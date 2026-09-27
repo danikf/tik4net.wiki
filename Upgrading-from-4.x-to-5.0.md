@@ -11,6 +11,12 @@ every mapped entity property: it now says whether the router printed the field. 
 and the compiler finds all of it. The part it cannot find is [code that compiles but changed
 meaning](#what-compiles-but-changed-meaning). That part matters most if you merge or diff entity lists.
 
+> **Want an AI coding agent to do the upgrade?** There is a companion page,
+> [Upgrading from 4.x to 5.0 with an AI agent](Upgrading-from-4.x-to-5.0-with-an-AI-agent), with a
+> ready-to-paste prompt that walks Claude Code / Copilot / Cursor / Aider through every step on this
+> page. Commit first, then review its diff and its list of behaviour-review findings — and run a merge in
+> simulate mode against a real router, because a changed merge result is what no agent or compiler can see.
+
 ---
 
 ## 1. Update the package
