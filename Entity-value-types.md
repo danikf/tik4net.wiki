@@ -6,8 +6,9 @@ exist is that RouterOS writes the same value differently depending on which tran
 
 > 🆕 **New in 4.0** — these types are new: the properties listed here were plain `string` in 3.x. See [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0) for what that changes in your source.
 
-All four are `readonly struct`, all convert implicitly to and from `string`, and all are declared
-nullable on entities (`TikDuration?`) because a record carries only the fields the router sent.
+All four are `readonly struct` and all convert implicitly to and from `string`. On an entity they sit inside a
+[`TikValue<T>`](TikValue), in their nullable form (`TikValue<TikDuration?>`), because a record carries only the
+fields the router sent: `.Value` is the `TikDuration?`, and `null` when the router did not print the field.
 
 ## The conversions keep the value, not the spelling
 
@@ -55,16 +56,16 @@ A length of time, **or** one of the words RouterOS uses in place of one.
 Same router, same field, same moment — the spelling depends only on who asked. A `string` property
 hands that straight to you, which is why these are typed.
 
-<!-- no-compile: elided with … - the load call is not the point here -->
 ```cs
-var lease = connection.LoadSingle<IpDhcpServer>(...);
+var server = connection.LoadAll<IpDhcpServer>().First();
+TikDuration? leaseTime = server.LeaseTime.Value;    // null when the router did not print it
 
-if (lease.LeaseTime?.Value is TimeSpan ts)      // a real duration
+if (leaseTime?.Value is TimeSpan ts)                // a real duration
     Console.WriteLine(ts.TotalSeconds);
 else
-    Console.WriteLine(lease.LeaseTime?.Token);  // "none", "auto", "disabled", …
+    Console.WriteLine(leaseTime?.Token);            // "none", "auto", "disabled", …
 
-string forTheRouter = lease.LeaseTime;          // always the compact form
+string forTheRouter = server.LeaseTime.ToString();  // always the compact form
 ```
 
 **A word is a state, not a failure.** `lease-time=none`, `keepalive-timeout=disabled`,
@@ -93,8 +94,8 @@ The `bps` unit is not even consistent within one record: measured on RouterOS 7.
 on the same row is a bare `0`.
 
 ```cs
-TikDataRate? r = someEntity.MaxLimit;
-long? bitsPerSecond = r?.Value;     // null when the router sent a word
+TikDataRate? r = connection.GetEthernetMonitorSnapshot("ether1").Rate.Value;
+long? bitsPerSecond = r?.Value;           // null when the router sent a word
 TikDataRateSpecial? state = r?.Special;   // Unlimited / Auto / None — see below
 ```
 
@@ -128,8 +129,8 @@ Two things worth knowing before you write one:
 * **There is no conversion to a single number.** A pair holds two, and picking one for you would be a
   guess. Read `Upload` or `Download`.
 
-The single-valued `max-limit` on `/queue/tree` reads the same on every transport and stays a plain
-`long` — it is the *pairing* that changes the spelling, not the magnitude.
+The single-valued `max-limit` on `/queue/tree` reads the same on every transport and stays a number
+(`TikValue<long?>`) — it is the *pairing* that changes the spelling, not the magnitude.
 
 ---
 
@@ -143,8 +144,12 @@ The single-valued `max-limit` on `/queue/tree` reads the same on every transport
 | `Special` | **a word RouterOS uses instead of a value** — a real router state | `Special` |
 | `Unknown` | text tik4net could not read and does not recognise — **a gap in the library** | `Token` |
 
+`Kind` describes the value's own content. Whether the router printed the field at all is a separate question,
+answered by the property's [`TikValue`](TikValue) state.
+
 ```cs
-TikDuration lease = entry.LeaseTime ?? default;
+var server = connection.LoadAll<IpDhcpServer>().First();
+TikDuration lease = server.LeaseTime.Value ?? default;
 
 switch (lease.Kind)
 {
@@ -163,7 +168,9 @@ switch (lease.Kind)
 Writing one is named rather than spelled, so a typo is a compile error:
 
 ```cs
-entry.LeaseTime = TikDuration.FromSpecial(TikDurationSpecial.None);        // sends "none"
+var server = connection.LoadAll<IpDhcpServer>().First();
+var queue = connection.LoadAll<QueueSimple>().First();
+server.LeaseTime = TikDuration.FromSpecial(TikDurationSpecial.None);       // sends "none"
 queue.MaxLimit  = new TikRatePair(
     TikDataRate.FromSpecial(TikDataRateSpecial.Unlimited),
     TikDataRate.FromSpecial(TikDataRateSpecial.Unlimited));                // "unlimited/unlimited"
