@@ -29,8 +29,8 @@ public class Interface
 
 Properties are `TikValue<T?>`: a RouterOS record only carries the fields the router actually sent, so a
 property says whether the router printed it (`Absent` / `Present`, or `Unparsed` when the type cannot hold the
-word) — see [Custom entities](High-level-API-custom-entities#tikvaluet-whether-the-router-printed-the-field).
-Only `.id` is a plain `string?`.
+word). Read a value with `iface.Name.Value`, or `GetValueOrDefault()` for a fallback; [TikValue](TikValue)
+explains the model and why it exists. Only `.id` is a plain `string?`.
 
 To enable O/R mapper functionality we must tell engine names of the fields corresponding to our properties. We have to tell API url as well. So - we have to decorate our entity with attributes:
 ```cs
