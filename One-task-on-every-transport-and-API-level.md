@@ -2204,8 +2204,8 @@ class Program
                 return;
             }
 
-            // Properties are nullable since 4.0: a field the router did not send is null,
-            // not "" or 0.
+            // Properties are TikValue<T?>: a field the router did not send is absent, not a made-up
+            // "" or 0 (concatenated, it prints as ""; .Value reads it as null).
             Console.WriteLine("found .id=" + iface.Id + " name=" + iface.Name
                               + " mtu=" + iface.Mtu);
 
@@ -2307,8 +2307,8 @@ class Program
                 return;
             }
 
-            // Properties are nullable since 4.0: a field the router did not send is null,
-            // not "" or 0.
+            // Properties are TikValue<T?>: a field the router did not send is absent, not a made-up
+            // "" or 0 (concatenated, it prints as ""; .Value reads it as null).
             Console.WriteLine("found .id=" + iface.Id + " name=" + iface.Name
                               + " mtu=" + iface.Mtu);
 
@@ -2403,8 +2403,8 @@ class Program
                 return;
             }
 
-            // Properties are nullable since 4.0: a field the router did not send is null,
-            // not "" or 0.
+            // Properties are TikValue<T?>: a field the router did not send is absent, not a made-up
+            // "" or 0 (concatenated, it prints as ""; .Value reads it as null).
             Console.WriteLine("found .id=" + iface.Id + " name=" + iface.Name
                               + " mtu=" + iface.Mtu);
 
@@ -2503,8 +2503,8 @@ class Program
                 return;
             }
 
-            // Properties are nullable since 4.0: a field the router did not send is null,
-            // not "" or 0.
+            // Properties are TikValue<T?>: a field the router did not send is absent, not a made-up
+            // "" or 0 (concatenated, it prints as ""; .Value reads it as null).
             Console.WriteLine("found .id=" + iface.Id + " name=" + iface.Name
                               + " mtu=" + iface.Mtu);
 
@@ -2598,8 +2598,8 @@ class Program
                 return;
             }
 
-            // Properties are nullable since 4.0: a field the router did not send is null,
-            // not "" or 0.
+            // Properties are TikValue<T?>: a field the router did not send is absent, not a made-up
+            // "" or 0 (concatenated, it prints as ""; .Value reads it as null).
             Console.WriteLine("found .id=" + iface.Id + " name=" + iface.Name
                               + " mtu=" + iface.Mtu);
 
@@ -2696,8 +2696,8 @@ class Program
                 return;
             }
 
-            // Properties are nullable since 4.0: a field the router did not send is null,
-            // not "" or 0.
+            // Properties are TikValue<T?>: a field the router did not send is absent, not a made-up
+            // "" or 0 (concatenated, it prints as ""; .Value reads it as null).
             Console.WriteLine("found .id=" + iface.Id + " name=" + iface.Name
                               + " mtu=" + iface.Mtu);
 
@@ -2804,8 +2804,8 @@ class Program
                 return;
             }
 
-            // Properties are nullable since 4.0: a field the router did not send is null,
-            // not "" or 0.
+            // Properties are TikValue<T?>: a field the router did not send is absent, not a made-up
+            // "" or 0 (concatenated, it prints as ""; .Value reads it as null).
             Console.WriteLine("found .id=" + iface.Id + " name=" + iface.Name
                               + " mtu=" + iface.Mtu);
 
@@ -2898,8 +2898,8 @@ class Program
                 return;
             }
 
-            // Properties are nullable since 4.0: a field the router did not send is null,
-            // not "" or 0.
+            // Properties are TikValue<T?>: a field the router did not send is absent, not a made-up
+            // "" or 0 (concatenated, it prints as ""; .Value reads it as null).
             Console.WriteLine("found .id=" + iface.Id + " name=" + iface.Name
                               + " mtu=" + iface.Mtu);
 
@@ -2998,8 +2998,8 @@ class Program
                 return;
             }
 
-            // Properties are nullable since 4.0: a field the router did not send is null,
-            // not "" or 0.
+            // Properties are TikValue<T?>: a field the router did not send is absent, not a made-up
+            // "" or 0 (concatenated, it prints as ""; .Value reads it as null).
             Console.WriteLine("found .id=" + iface.Id + " name=" + iface.Name
                               + " mtu=" + iface.Mtu);
 
@@ -3095,8 +3095,8 @@ class Program
                 return;
             }
 
-            // Properties are nullable since 4.0: a field the router did not send is null,
-            // not "" or 0.
+            // Properties are TikValue<T?>: a field the router did not send is absent, not a made-up
+            // "" or 0 (concatenated, it prints as ""; .Value reads it as null).
             Console.WriteLine("found .id=" + iface.Id + " name=" + iface.Name
                               + " mtu=" + iface.Mtu);
 
@@ -3196,8 +3196,8 @@ class Program
                 return;
             }
 
-            // Properties are nullable since 4.0: a field the router did not send is null,
-            // not "" or 0.
+            // Properties are TikValue<T?>: a field the router did not send is absent, not a made-up
+            // "" or 0 (concatenated, it prints as ""; .Value reads it as null).
             Console.WriteLine("found .id=" + iface.Id + " name=" + iface.Name
                               + " mtu=" + iface.Mtu);
 
