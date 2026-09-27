@@ -16,7 +16,10 @@ meaning](#what-compiles-but-changed-meaning). That part matters most if you merg
 ## 1. Update the package
 
 Change the `tik4net` reference to 5.0 (and `tik4net.testing` if you use it). Nothing else in the package layout
-changed: the O/R mapper still ships inside `tik4net`.
+changed: the O/R mapper still ships inside `tik4net`. Update every leg of a conditional reference too (a `CI`
+package reference beside a local project reference, say): a leg left on 4.x no longer compiles against 5.0 code.
+Documentation and agent instructions in your project that prescribe 4.x idioms (`x.Disabled ?? false`) need the
+same update.
 
 ## 2. The entity value model
 
@@ -34,7 +37,7 @@ var rule = connection.LoadAll<FirewallMangle>().First();
 
 string? comment = rule.Comment.Value;                // null when the router printed no comment
 bool disabled = rule.Disabled.GetValueOrDefault();   // like Nullable<T>: false when absent or unparsed
-string chain = rule.Chain.ValueOrDefault("");        // your own fallback
+string chain = rule.Chain.Value ?? "";              // your own fallback
 bool isJump = rule.Action == FirewallMangle.ActionType.Jump;   // compares a present value
 bool noComment = rule.Comment == null;               // "has no value": absent, or null
 
@@ -56,15 +59,17 @@ Two consequences reach beyond the property type:
 ## 3. Fix the compile errors
 
 Each error has one mechanical rewrite. **Build again after each round**: a lambda with a binding error hides the
-errors behind it, so a second, smaller round is normal.
+errors behind it, and a project whose dependency failed is not compiled at all, so a second, smaller round is
+normal.
 
 | Error | 4.x code | 5.0 code |
 |---|---|---|
-| CS9135 | `switch (rule.Action) { case ActionType.Jump: … }`, `x switch { … }` | `switch (rule.Action.Value)` |
-| CS1503, CS0029 | a property passed as or assigned to `string`, `bool`, `long` (`Foo(rule.Comment)`, `string s = r.Name`) | `.Value` (may be `null`; keep the null handling the code already has) |
+| CS9135 | `switch (rule.Action) { case ActionType.Jump: … }`, `x switch { … }` | `switch (rule.Action.Value)`: throws on an unparsed value, usually right for an action; otherwise check `State` first |
+| CS1503, CS0029 | a property passed as or assigned to `string` (`Foo(rule.Comment)`, `string s = r.Name`) | `.Value` (may be `null`; keep the null handling the code already has) |
+| CS1503, CS0029 | a property passed as or assigned to a non-nullable `long`, `int`, `bool` (a 4.x non-nullable property such as torch `Tx`) | `.GetValueOrDefault()`: absent reads `0`/`false`, as in 4.x. `.Value` is `long?` and fails again |
 | CS1503 | `string.Equals(r.Chain, x, …)`, `string.IsNullOrEmpty(r.Comment)` | `r.Chain.Value`, `r.Comment.Value` |
-| CS1929, CS1061 | a string member on the property: `r.Comment.StartsWith(…)`, `.Replace(…)`, `.Trim()` | `r.Comment.Value?.StartsWith(…) == true`, or `r.Comment.ValueOrDefault("")` where 4.x relied on a non-null string |
-| CS0019 | `x.Disabled ?? false`, `r.Comment ?? ""` | `x.Disabled.GetValueOrDefault()`, `r.Comment.ValueOrDefault("")` |
+| CS1929, CS1061, CS0411 | a string member on the property: `r.Comment.StartsWith(…)`, `.Replace(…)`, `.Trim()` | `r.Comment.Value?.StartsWith(…) == true`, or `(r.Comment.Value ?? "")` where 4.x relied on a non-null string |
+| CS0019 | `x.Disabled ?? false`, `r.Comment ?? ""` | `x.Disabled.GetValueOrDefault()`, `r.Comment.Value ?? ""` (`ValueOrDefault("")` returns `string?`, a nullable warning in nullable-enabled code) |
 | CS0019 | `list.FirstOrDefault()?.Interface ?? throw …` | `list.FirstOrDefault()?.Interface.Value ?? throw …` |
 | CS0023 | `!a.Invalid` (a 4.x non-nullable `bool`) | `!a.Invalid.GetValueOrDefault()` |
 | CS0029 | `if (addr.Disabled)` | `addr.Disabled == true` (absent and unparsed are not true) |
