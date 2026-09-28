@@ -251,6 +251,24 @@ RouterOS 7 has no `/ip/accounting`, so they work on RouterOS 6 only, as `BgpPeer
 RouterOS 6 keeps them and suppresses the warning (`#pragma warning disable CS0618`); a build that treats warnings
 as errors fails until it does.
 
+### Connection timeouts are a `TimeSpan`
+
+`ITikConnection.ConnectTimeout`, `ReceiveTimeout` and `SendTimeout` were `int` milliseconds; they are `TimeSpan`, as on
+`TikConnectionSetup`. `connection.ReceiveTimeout = 5000` becomes `connection.ReceiveTimeout = TimeSpan.FromSeconds(5)`.
+`TimeSpan.Zero` still means no bound where it did before.
+
+### One snapshot method per monitor
+
+The static `InterfaceMonitorTraffic.GetSnapshot(connection, name)`, `EthernetMonitor.GetSnapshot(…)` and
+`InterfacePppoeClientMonitor.GetSnapshot(…)` are gone. Call the extension instead:
+`connection.GetInterfaceMonitorTrafficSnapshot(name)`, `GetEthernetMonitorSnapshot`,
+`GetInterfacePppoeClientMonitorSnapshot`. Same read, same result.
+
+### `Guard` and `LinqEx` are internal
+
+The argument checks (`Guard.ArgumentNotNull`, …) and `ToDictionaryEx` were public helpers in the `tik4net` namespace,
+not part of the router API. Use your own checks and `Enumerable.ToDictionary`.
+
 ## New in 5.0, nothing to migrate
 
 - **RoMON:** reach a router through a neighbouring MikroTik. See [RoMON connection](RoMON-connection).
