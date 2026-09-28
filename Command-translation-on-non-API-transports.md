@@ -158,6 +158,19 @@ Reply (one line, records concatenated, each starting at `.id=`):
 `CliOutputParser.ParseAsValue` splits this back into `TikRecordSentence` objects (one per `.id=`), which
 are returned to the O/R mapper as `!re` sentences.
 
+as-value separates fields with `;` and writes every value raw, so a comment `a; b` or `a;b=c` would read as a
+list or as an extra field. Where the router can serialize (RouterOS 7), each row is therefore written on its
+own with `:serialize to=dsv delimiter="~^~" options=dsv.remap` — the row's field names on one line, its values
+on the next — and a value keeps its `;`, quotes and line breaks. The separator is
+`TikConnectionSetup.CliFieldSeparator` (1–3 printable characters; `null` reads as-value only). RouterOS 6 has
+no `:serialize`: the connection asks once, with a short probe before its first read, and reads as-value on such a
+router, where a value holding `;` is not read intact.
+
+```
+.id~^~comment~^~name
+*1~^~a; b~^~one
+```
+
 **Where-clause translation** (Filter parameters → RouterOS `where`):
 
 | Parameter (API filter) | CLI `where` |
