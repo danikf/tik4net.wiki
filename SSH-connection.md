@@ -177,7 +177,7 @@ The same holds on every CLI transport. On RouterOS 6, write the menu path with s
 `TikConnectionCapability.Streaming` (`ExecuteListWithDuration`) is **not** reported — use the API
 transport for that (a blocking read within one command exchange isn't possible over a terminal).
 That is only about `ExecuteListWithDuration`: a **one-shot** monitor read — `ToolPing.Execute`,
-`ToolTraceroute.Execute`, `InterfaceMonitorTraffic.GetSnapshot` — is an ordinary bounded `LoadList`
+`ToolTraceroute.Execute`, `GetInterfaceMonitorTrafficSnapshot` — is an ordinary bounded `LoadList`
 and works here, so don't gate on `Streaming` for those. The async monitor pattern
 (`LoadWithCallback`/`ExecuteWithCallback`, `Listen`) does cover **`/tool/torch`**, though: its
 usual `once`/`as-value` snapshot form prints nothing, so it's driven by a dedicated
