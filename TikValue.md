@@ -139,6 +139,27 @@ foreach (var item in identity.GetValueReport())                            // ev
 `TikStrictness.Absent` also refuses a field the row did not carry, except the ones you name as allowed to be
 missing; `TikStrictness.UnknownFlagWords` refuses a `[Flags]` value with words its enum does not know.
 
+### Every read, without asking
+
+To see drift wherever it happens, not only where you check, attach a sink to the connection. It gets a
+`TikEntityReadReport` for every entity read that found something, and nothing for a clean one:
+
+```cs
+connection.SetEntityDiagnostics(report => Console.WriteLine(report));
+// IpRoute (/ip/route/print, 12 rows): absent from every row: routing-table; unmapped: routing-vrf
+```
+
+* `UnparsedFields`: values the property's type could not hold, with the router's word and how many rows had one.
+* `FieldsAbsentFromEveryRow`: mapped fields no row carried. A field this version does not have, or has renamed, or
+  prints only for some rows and none of these. Fields your own `.proplist` did not ask for are left out.
+* `UnmappedFields`: fields the router sent that no property maps. A renamed field appears here under its new name,
+  next to the old one in `FieldsAbsentFromEveryRow`. Empty on WinBox native, whose windows carry fields the API never
+  prints.
+
+A row delivered by a callback or a listen is reported on its own (`IsComplete` is `false`), so it has no
+"absent from every row". The sink runs on the loading thread before the load returns; an exception it throws is
+ignored. One sink per connection; `ClearEntityDiagnostics()` removes it.
+
 ## Merging and comparing lists
 
 [TikListMerge](TikListMerge) compares `TikValue<T>` fields by the form the router would be sent. "No value",
