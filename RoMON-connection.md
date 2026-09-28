@@ -124,8 +124,8 @@ session in the target's own records. The info never carries a password.
 
 A failed login **to the agent** is a `TikConnectionLoginException` whose message starts with
 `RoMON agent <address> refused the login`. An agent that is not reached at all — its port refuses the
-connection, or the connect times out — is the `SocketException` itself, as on a direct connection. Anything after that is a `TikRomonRelayException` (also a
-`TikConnectionLoginException`, so existing `catch` blocks keep working) with a `Reason`:
+connection, or the connect times out — is the `SocketException` itself, as on a direct connection. Anything after that is a `TikRomonRelayException` with a `Reason`.
+It is not a `TikConnectionLoginException`: an unreachable target is not a wrong password, so catch it separately.
 
 | `Reason` | Meaning |
 |---|---|
