@@ -249,21 +249,22 @@ comes from a config file and there is no static type to hand back. See
 | `AsyncCommands` | The Task-based command surface — `ExecuteListAsync` / `ExecuteScalarAsync` / `ExecuteNonQueryAsync` / … , each taking a `CancellationToken`, as extension methods on `ITikCommand`. Declared only where a command waiting for the router occupies no thread while it waits; tik4net never wraps a blocking call in `Task.Run` to claim it. The API, REST, Telnet and SSH await the socket itself; the terminal transports over WinBox and the MAC layer await a readiness signal instead, because a deadline firing part-way through a frame would desynchronize their stream. See [ADO.NET-like API](ADO.NET-like-API#task-based-commands-executeasync). |
 | `CancelInFlight` | A token cancelled **after** the command was dispatched really stops the wait *and leaves the connection usable*. Without it the token still works before dispatch and between monitor rows, but a mid-command cancel is deferred to the next safe point — the library never abandons a read it cannot resynchronize. |
 | `FieldLabels` | The transport resolves entity fields through their WinBox labels (`TikPropertyAttribute.WinboxLabel`), and the O/R mapper sends it the labels of the entity it reads or writes. WinBox native only: its fields are numbered, and a label in the router's own catalog names one where an API name has to be matched by heuristic. |
+| `MenuSchema` | [`DescribeMenu`](RouterOS-versions#asking-the-router-what-a-menu-takes) asks the router which arguments and words a menu takes: `/console/inspect` on RouterOS 7, Tab completion on a RouterOS 6 CLI, the `.jg` catalog on WinBox native. Declared by every transport; RouterOS 6 over the API and REST still refuses the question. |
 | `RawCommand` | The transport has a **command language a caller can write**, so a command can be sent in it unchanged, bypassing the structured builder and the O/R mapper. One flag, two entry points: `CreateRawCommand` at the `ITikCommand` level, and `ITikRawSentenceConnection.CallCommandSync` one level down, which answers with `!re`/`!done` sentences directly. The language is the transport's own — API sentence words on `Api`/`ApiSsl`, a verbatim CLI line on the five CLI transports (`:put [/interface print as-value]`) — and nothing is translated on the way out, which is what makes the level able to reach scripting, `/export` and menus tik4net has no entity for. Both entry points raise a `TikCommandTrapException` when the router reports an error instead of returning the error text as a value. REST and WinBox native do not report it: an HTTP request shape and numeric M2 handler/field keys are not a language. |
 
 ## Capability matrix
 
-| Transport | Crud | Listen | Streaming | Tagging | SafeMode | RawCommand | AsyncCommands | CancelInFlight | FieldLabels |
-|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| [`Api`](How-to-use-tik4net-library) / [`ApiSsl`](SSL-connection) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅⁵ | ✅⁵ | — |
-| [`Rest`](REST-connection) / `RestSsl` | ✅ | ✅¹ | — | — | — | — | ✅³ | ✅³ | — |
-| [`Telnet`](Telnet-connection) | ✅ | ✅ | — | — | ✅ | ✅⁶ | ✅⁴ | —⁴ | — |
-| [`Ssh`](SSH-connection) | ✅ | ✅ | — | — | ✅ | ✅⁶ | ✅⁴ | —⁴ | — |
-| [`MacTelnet`](MAC-Telnet-connection) | ✅ | ✅ | — | — | ✅ | ✅⁶ | ✅⁴ | —⁴ | — |
-| [`WinboxCli`](WinBox-CLI-connection) | ✅ | ✅ | — | — | ✅ | ✅⁶ | ✅⁴ | —⁴ | — |
-| [`WinboxCliMac`](WinBox-CLI-MAC-connection) | ✅ | ✅ | — | — | ✅ | ✅⁶ | ✅⁴ | —⁴ | — |
-| [`WinboxNative`](WinBox-Native-connection) | ✅ | ✅ | — | — | ✅ | — | ✅² | ✅² | ✅ |
-| [`WinboxNativeMac`](WinBox-Native-MAC-connection) | ✅ | ✅ | — | — | ✅ | — | ✅² | ✅² | ✅ |
+| Transport | Crud | Listen | Streaming | Tagging | SafeMode | RawCommand | AsyncCommands | CancelInFlight | FieldLabels | MenuSchema |
+|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| [`Api`](How-to-use-tik4net-library) / [`ApiSsl`](SSL-connection) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅⁵ | ✅⁵ | — | ✅ |
+| [`Rest`](REST-connection) / `RestSsl` | ✅ | ✅¹ | — | — | — | — | ✅³ | ✅³ | — | ✅ |
+| [`Telnet`](Telnet-connection) | ✅ | ✅ | — | — | ✅ | ✅⁶ | ✅⁴ | —⁴ | — | ✅ |
+| [`Ssh`](SSH-connection) | ✅ | ✅ | — | — | ✅ | ✅⁶ | ✅⁴ | —⁴ | — | ✅ |
+| [`MacTelnet`](MAC-Telnet-connection) | ✅ | ✅ | — | — | ✅ | ✅⁶ | ✅⁴ | —⁴ | — | ✅ |
+| [`WinboxCli`](WinBox-CLI-connection) | ✅ | ✅ | — | — | ✅ | ✅⁶ | ✅⁴ | —⁴ | — | ✅ |
+| [`WinboxCliMac`](WinBox-CLI-MAC-connection) | ✅ | ✅ | — | — | ✅ | ✅⁶ | ✅⁴ | —⁴ | — | ✅ |
+| [`WinboxNative`](WinBox-Native-connection) | ✅ | ✅ | — | — | ✅ | — | ✅² | ✅² | ✅ | ✅ |
+| [`WinboxNativeMac`](WinBox-Native-MAC-connection) | ✅ | ✅ | — | — | ✅ | — | ✅² | ✅² | ✅ | ✅ |
 
 ¹ Polled, like every non-API transport — but with one extra caveat that is REST's alone: **the rows of an
 async monitor arrive when the command ends, not as the router produces them.** RouterOS buffers the whole HTTP
