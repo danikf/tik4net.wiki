@@ -119,13 +119,14 @@ using (var conn = setup.CreateWinboxNativeMacConnection("AA:BB:CC:DD:EE:FF"))
 must be set **before** the connection opens (which is exactly when the callback runs):
 
 ```cs
+using System;
 using tik4net;
 
 var setup = new TikConnectionSetup("192.168.88.1", "admin", "");
 
 using (var conn = setup.CreateWinboxNativeMacConnection("AA:BB:CC:DD:EE:FF", c =>
 {
-    c.ConnectTimeout   = 15000;
+    c.ConnectTimeout   = TimeSpan.FromSeconds(15);
     c.CatalogCachePath = @"C:\ProgramData\myapp\winbox-cache";
     // WinBox menu:  PPP ▸ Secrets ▸ (window) PPP Secret     API path: /ppp/secret
     c.PathAlias("/ppp/secret", "/ppp/secrets/ppp-secret");
