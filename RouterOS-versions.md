@@ -84,8 +84,7 @@ string table = route.ReadableFields.Contains("routing-table") ? "routing-table" 
 var main = connection.LoadList<IpRoute>(connection.CreateParameter(table, "main", TikCommandParameterFormat.Filter));
 ```
 
-`ReadableFields` is not complete ([below](#asking-the-router-what-a-menu-takes)): a name it lists is one the router has,
-a name it omits may still exist.
+A name `ReadableFields` lists is one the router has ([below](#asking-the-router-what-a-menu-takes)).
 
 ### Fields a version does not have
 
@@ -159,8 +158,8 @@ the transport and the version (`Source`):
 | WinBox native | the `.jg` catalog | the `.jg` catalog |
 
 * **The argument lists are what the router parses.** A name missing there is a name the router refuses.
-* **`ReadableFields` is not complete.** RouterOS 7.24 prints `gateway-status` in `/ip/route` and does not list it, so a
-  missing field there is not evidence that the router lacks it.
+* **`ReadableFields`** is the names the router's `get value-name=` takes. It matched every field the API printed in
+  the menus measured; that it holds for every menu is not proven.
 * **WinBox native** gives the API names tik4net maps its window's fields to, not the router's own words; a name
   missing there can be a gap in that mapping. Prefer `DescribeMenu<TEntity>()` there: the entity's WinBox labels name
   the fields as the API does (`/system/identity` → `name`), where a path alone gives the window's own (`identity`).
