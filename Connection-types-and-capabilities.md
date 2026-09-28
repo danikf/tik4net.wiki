@@ -129,6 +129,7 @@ set here and silently dropped.
 | `CancellationMode` | `ITikCancellationModeConnection` | `Cooperative` | `Telnet`, `Ssh`, `MacTelnet`, `WinboxCli`, `WinboxCliMac` |
 | `SendTagWithSyncCommand` | `ITikTaggedConnection.SendTagWithSyncCommand` | `true` since 4.0 | `Api`/`ApiSsl` only |
 | `CliReadPageSize` | `ITikCliPagedReadConnection` | 100 on `MacTelnet` / `WinboxCliMac`, 0 (off) elsewhere | `Telnet`, `Ssh`, `MacTelnet`, `WinboxCli`, `WinboxCliMac` |
+| `CliFieldSeparator` | `ITikCliFieldSeparatorConnection` | `"~^~"`; `null` reads as-value only | `Telnet`, `Ssh`, `MacTelnet`, `WinboxCli`, `WinboxCliMac` |
 | `RomonAgentSetup` | RoMON relay (internal) | `null` = direct | `Telnet`, `Ssh`, `MacTelnet`; **refused** by every other transport — see [RoMON connection](RoMON-connection) |
 
 ### Two options that not every transport can act on
@@ -214,6 +215,7 @@ above meaningful:
 | `ITikMacLayerConnection` | `RouterMac` — reaching a router with no IP address |
 | `ITikCancellationModeConnection` | `CancellationMode` — what a mid-command cancel costs on a terminal |
 | `ITikCliPagedReadConnection` | `CliReadPageSize` — reading a table in slices instead of one command |
+| `ITikCliFieldSeparatorConnection` | `CliFieldSeparator` — the separator a read on RouterOS 7 writes between fields, so a value keeps its `;` |
 
 **Only the first three have a capability flag, and that is the rule rather than an accident.** A facet
 covering a *feature* a transport cannot perform gets a flag as well — `RawCommand`, `SafeMode`, `Tagging` —
