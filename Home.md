@@ -172,6 +172,8 @@ using (ITikConnection connection = setup.Create(TikConnectionType.Api))
   7.24.4, 7.21.5 and 6.49.13 ([RouterOS versions](RouterOS-versions))
 * **[TikValue](TikValue)** — a property knows whether the router printed the field; it never invents a default, and a
   value from a newer RouterOS does not break the read
+* **[Ask the router what a menu takes](RouterOS-versions#asking-the-router-what-a-menu-takes)** — `DescribeMenu` lists a
+  menu's commands, the arguments `add` and `set` take and the words an argument accepts, from the router's own grammar
 * **Connection string** *(planned)* — choose the transport in config, not in code
 * **Negation and sets** *(planned)* — typed `!10.0.0.0/8` and `established,related` instead of strings
 * **[List sync with the fewest moves](TikListMerge)** — merge and `SaveListDifferences` reorder firewall rules with
@@ -194,6 +196,8 @@ using (ITikConnection connection = setup.Create(TikConnectionType.Api))
 * **[Streaming and async](High-level-API-advanced#asynchronous-loading)** — `IAsyncEnumerable` reads and parallel
   commands such as torch, with in-flight cancellation
 * **`TikConnectionSetup`, one entry point** — for `netstandard2.0` and `net8.0`, with nullable annotations
+* **[Upgrade with an AI agent](Upgrading-from-3.x-to-4.0-with-an-AI-agent)** — a ready-to-paste prompt that does the
+  3.x → 4.0 migration
 
 Every change, version by version: [History](History).
 
