@@ -56,8 +56,36 @@ Two consequences:
 * **Load before saving to an older router** — or set `TikConnectionSetup.ValidateWrites`. An entity that was never
   loaded has no name to go back to, so it saves under the first name, and the other version refuses that name. With
   `ValidateWrites` the name is taken from what the router says it accepts (below), on every transport that can ask.
-* **A filter uses one name.** A filter on a name the router's version does not have matches nothing, and no error
-  says so.
+* **A filter uses one name** — see [Filters](#filters) below.
+
+### Filters
+
+A filter is sent under the name you write. `AlternateNames` apply to reading and saving an entity, not to a filter, so a
+filter on a renamed field names one version's spelling:
+
+```cs
+// RouterOS 7 names it routing-table, RouterOS 6 routing-mark
+var main = connection.LoadList<IpRoute>(connection.CreateParameter("routing-table", "main", TikCommandParameterFormat.Filter));
+```
+
+What a filter on a name the router's version does not have returns depends on the transport:
+
+* **API, REST, WinBox native** — no rows, and no error says so. An empty result can mean "nothing matches" or "no such
+  field".
+* **Telnet, SSH, MAC-Telnet, WinBox CLI** — possibly **every row**. The CLI evaluates a filter as a script expression, and
+  an unknown name is not an error there: `where routing-mark=main` on RouterOS 7, and `where routing-table=main` on
+  RouterOS 6, match the whole table. Do not follow such a read with deletes. This is a known issue.
+
+To filter portably, filter on a field both versions have, or pick the name the router has:
+
+```cs
+var route = connection.DescribeMenu<IpRoute>();
+string table = route.ReadableFields.Contains("routing-table") ? "routing-table" : "routing-mark";
+var main = connection.LoadList<IpRoute>(connection.CreateParameter(table, "main", TikCommandParameterFormat.Filter));
+```
+
+`ReadableFields` is not complete ([below](#asking-the-router-what-a-menu-takes)): a name it lists is one the router has,
+a name it omits may still exist.
 
 ### Fields a version does not have
 
