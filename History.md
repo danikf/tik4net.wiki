@@ -147,8 +147,9 @@ after 4.0 are too many for a minor version, so they ship as 5.0. Fixes for 4.0 c
 - **`CompleteCli` lists a shared prefix on RouterOS 6.** Asked with `frame-types=admit-`, RouterOS 6 lists the
   candidates only on a second Tab; `CompleteCli` returned nothing there and now sends that Tab.
 - **`/routing/bgp/advertisements` reads over the CLI transports on RouterOS 6.** Its `print` there takes no
-  `as-value`, and the read failed as "incomplete"; it now reads the router's table, and a refusal of this kind is
-  reported in the router's own words.
+  `as-value`, and the read failed as "incomplete"; it now reads the router's table, with each row's `.id`, and a
+  refusal of this kind is reported in the router's own words. The table cuts a long peer name (`lab-b...`); such a
+  cut value reads as absent rather than as the name, in every table the CLI transports read.
 
 ### tik4net.mcp
 
