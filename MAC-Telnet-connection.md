@@ -226,7 +226,7 @@ response has been drained; to trade the connection for a prompt return instead, 
 `TikConnectionCapability.Streaming` (`ExecuteListWithDuration`) is **not** reported — use the API transport
 for that (a blocking read within one command exchange isn't possible over a terminal). That is only
 about `ExecuteListWithDuration`: a **one-shot** monitor read — `ToolPing.Execute`,
-`ToolTraceroute.Execute`, `InterfaceMonitorTraffic.GetSnapshot` — is an ordinary bounded `LoadList`
+`ToolTraceroute.Execute`, `GetInterfaceMonitorTrafficSnapshot` — is an ordinary bounded `LoadList`
 and works here, so don't gate on `Streaming` for those. The async monitor
 pattern (`Listen`) does cover **`/tool/torch`**, though, via a dedicated `freeze-frame-interval`+`proplist`
 builder (its usual `once`/`as-value` snapshot form prints nothing) — see
