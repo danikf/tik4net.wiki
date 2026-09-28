@@ -244,6 +244,13 @@ prints them in hex (`0x8000`) and the CLI before RouterOS 7.24 in decimal (`3276
 and it is written in hex, because RouterOS 7.24 refuses a decimal port priority. Assign `new TikHexNumber(0x80)`,
 and read the number as `port.Priority.Value?.Value`. See [Entity value types](Entity-value-types#tikhexnumber).
 
+### The `/ip/accounting` entities are `[Obsolete]`
+
+`IpAccounting`, `AccountingSnapshot`, `AccountingUncounted` and `AccountingWebAccess` compile with warning CS0618:
+RouterOS 7 has no `/ip/accounting`, so they work on RouterOS 6 only, as `BgpPeer` does. Code that talks to
+RouterOS 6 keeps them and suppresses the warning (`#pragma warning disable CS0618`); a build that treats warnings
+as errors fails until it does.
+
 ## New in 5.0, nothing to migrate
 
 - **RoMON:** reach a router through a neighbouring MikroTik. See [RoMON connection](RoMON-connection).
