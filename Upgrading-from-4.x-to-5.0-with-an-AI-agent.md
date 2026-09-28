@@ -124,6 +124,13 @@ Other 5.0 changes to apply while here (search for each):
 - CS0618 on `IpAccounting`, `AccountingSnapshot`, `AccountingUncounted` or `AccountingWebAccess`: RouterOS 7 has no
   `/ip/accounting`. Ask the user whether the code targets RouterOS 6; if it does, suppress the warning around the use
   (`#pragma warning disable CS0618`), otherwise the code never worked on RouterOS 7 and they decide what replaces it.
+- CS0029 on `ConnectTimeout`, `ReceiveTimeout` or `SendTimeout` of a connection (`int` → `TimeSpan`): the number was
+  milliseconds, so `= 5000` becomes `= TimeSpan.FromMilliseconds(5000)`, and a read of it in milliseconds is
+  `.TotalMilliseconds`. Keep the value; do not round it to seconds.
+- `InterfaceMonitorTraffic.GetSnapshot(conn, name)` (and the same on `EthernetMonitor`, `InterfacePppoeClientMonitor`)
+  → `conn.GetInterfaceMonitorTrafficSnapshot(name)` / `GetEthernetMonitorSnapshot` / `GetInterfacePppoeClientMonitorSnapshot`.
+- `Guard.ArgumentNotNull(…)` / `Guard.…` or `ToDictionaryEx(…)` from `tik4net` (CS0122, inaccessible): replace with a
+  plain null check (`?? throw new ArgumentNullException(nameof(x))`) and `ToDictionary`.
 - A `catch (TikConnectionLoginException)` around `Open` that means "the router is not there": `Telnet`, `Ssh`,
   `WinboxCli` and `WinboxNative` now throw `SocketException` for a refused or unreachable port. Add that catch.
 - Code reading `CompleteCli` tokens after an inline completion: it now returns no tokens; the completed line is
