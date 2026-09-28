@@ -163,6 +163,40 @@ using (ITikConnection connection = setup.Create(TikConnectionType.Api))
 * [Unit testing without a router](Unit-testing-without-a-router) — `TikFakeConnection`, tests with no hardware.
 * [Communication debugging](Communication-debugging) — protocol words and raw wire bytes.
 
+## What's new
+
+**5.0** — in development, not released yet ([Upgrading from 4.x](Upgrading-from-4.x-to-5.0)):
+* **[RoMON](RoMON-connection)** — reach a router you have no IP route to, through a neighbouring router, over Telnet,
+  SSH or MAC-Telnet; RoMON discover and ping included
+* **One codebase from RouterOS 6.49 to 7.24** — the same entities read and write correctly on each version, tested on
+  7.24.4, 7.21.5 and 6.49.13 ([RouterOS versions](RouterOS-versions))
+* **[TikValue](TikValue)** — a property knows whether the router printed the field; it never invents a default, and a
+  value from a newer RouterOS does not break the read
+* **Connection string** *(planned)* — choose the transport in config, not in code
+* **Negation and sets** *(planned)* — typed `!10.0.0.0/8` and `established,related` instead of strings
+* **[List sync with the fewest moves](TikListMerge)** — merge and `SaveListDifferences` reorder firewall rules with
+  minimal moves, sync and async
+* **[Filtered CLI reads run on the router](Command-translation-on-non-API-transports#read-runprint)** — the filter goes
+  into the command instead of the whole table coming back
+* **[Upgrade with an AI agent](Upgrading-from-4.x-to-5.0-with-an-AI-agent)** — a ready-to-paste prompt that does the
+  4.x → 5.0 migration
+
+**4.0** — the current release ([Upgrading from 3.x](Upgrading-from-3.x-to-4.0)):
+* **[Eleven ways into the router, one contract](Connection-types-and-capabilities)** — API and API-SSL, REST, Telnet,
+  SSH, MAC-Telnet and WinBox (terminal or native); switching transport is one enum value
+* **Manage a router that has no IP address** — MAC-Telnet and WinBox over the MAC layer, found by [MNDP](MNDP)
+  discovery; the only .NET library that speaks MAC-Telnet and the WinBox protocols
+* **[Safe Mode](Safe-Mode)** — take, release, unroll, and automatic rollback when the connection drops
+* **[MCP server](MCP-server)** — an AI assistant drives a router over any transport, with a raw protocol trace
+* **[Change tracking](Change-tracking)** — `Save` sends only the fields you changed; a save with no changes sends nothing
+* **[Fail-closed capabilities and typed per-transport interfaces](Connection-types-and-capabilities)** — a transport's
+  limits are compile errors or clear refusals, never quiet wrong behaviour
+* **[Streaming and async](High-level-API-advanced#asynchronous-loading)** — `IAsyncEnumerable` reads and parallel
+  commands such as torch, with in-flight cancellation
+* **`TikConnectionSetup`, one entry point** — for `netstandard2.0` and `net8.0`, with nullable annotations
+
+Every change, version by version: [History](History).
+
 ## Features
 
 * Easy to [use](How-to-use-tik4net-library) — a few lines of code
@@ -176,9 +210,9 @@ using (ITikConnection connection = setup.Create(TikConnectionType.Api))
   2. Support for [ordering lists](High-level-API-CRUD#move) of entities on the router
   3. Support for [merging collections](TikListMerge) with the state on the router (prepare the expected state, only the necessary operations are performed)
 * [Unit-testing support](Unit-testing-without-a-router) via `tik4net.testing` — `TikFakeConnection` tests all API levels without a live router
-* 🆕 4.0 [Change tracking](Change-tracking) — `Save` diffs against the load-time snapshot and sends only changed fields; no-op saves skip the API call entirely
-* 🆕 4.0 [Safe Mode](Safe-Mode) — `SafeModeTake()` / `SafeModeRelease()` / `SafeModeUnroll()` with automatic rollback-on-disconnect (lockout protection)
-* 🆕 4.0 [MCP server](MCP-server) — run any command over any transport from an AI assistant (Claude Code/Desktop), with per-transport RAW protocol trace
+* [Change tracking](Change-tracking) — `Save` diffs against the load-time snapshot and sends only changed fields; no-op saves skip the API call entirely
+* [Safe Mode](Safe-Mode) — `SafeModeTake()` / `SafeModeRelease()` / `SafeModeUnroll()` with automatic rollback-on-disconnect (lockout protection)
+* [MCP server](MCP-server) — run any command over any transport from an AI assistant (Claude Code/Desktop), with per-transport RAW protocol trace
 * **[tik4mcp](https://github.com/danikf/tik4mcp)** — standalone admin-grade MikroTik MCP server built on tik4net; multi-router inventory, RBAC, guardrails, and a production-oriented toolset for AI-assisted network management
 * Clean design, clear, well-documented code
 
