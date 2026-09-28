@@ -410,7 +410,7 @@ name directly; this bridges the CLI gap).
 ### Synchronous monitors on CLI
 
 A monitor is not only an async thing. `ToolPing.Execute(connection, host, 4)`, `ToolTraceroute.Execute`
-and `InterfaceMonitorTraffic.GetSnapshot` are plain **synchronous reads** — they ask for a bounded
+and `GetInterfaceMonitorTrafficSnapshot` are plain **synchronous reads** — they ask for a bounded
 reading and return the rows. On CLI they are built as a **monitor snapshot**, not as a print:
 
 ```
