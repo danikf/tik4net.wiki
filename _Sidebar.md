@@ -49,5 +49,6 @@
   * [high](Testing-high-level-API) · [mid](Testing-mid-level-API) · [low](Testing-low-level-API) level
 
 **Project**
+* [RouterOS versions](RouterOS-versions) — what is tested, and how versions differ
 * [MCP server](MCP-server)
 * [History / changelog](History)
