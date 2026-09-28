@@ -53,8 +53,9 @@ A few fields have a different name on RouterOS 6 and 7 — `/ip/service` `addres
 back under the name it was read under. The list is on [Entity reference](Entity-reference).
 
 Two consequences:
-* **Load before saving to an older router.** An entity that was never loaded has no name to go back to, so it saves
-  under the first name, and the other version refuses that name.
+* **Load before saving to an older router** — or set `TikConnectionSetup.ValidateWrites`. An entity that was never
+  loaded has no name to go back to, so it saves under the first name, and the other version refuses that name. With
+  `ValidateWrites` the name is taken from what the router says it accepts (below), on every transport that can ask.
 * **A filter uses one name.** A filter on a name the router's version does not have matches nothing, and no error
   says so.
 
@@ -135,6 +136,11 @@ the transport and the version (`Source`):
 * **WinBox native** gives the API names tik4net maps its window's fields to, not the router's own words; a name
   missing there can be a gap in that mapping. Prefer `DescribeMenu<TEntity>()` there: the entity's WinBox labels name
   the fields as the API does (`/system/identity` → `name`), where a path alone gives the window's own (`identity`).
+* **`TikConnectionSetup.ValidateWrites`** checks every entity write against these lists before it is sent. A renamed
+  field goes out under the name the router takes; a field it takes under no name throws `TikUnknownArgumentException`
+  naming each one, and nothing is sent. `SaveListDifferences` checks the whole list before its first write, so a list
+  is never left half-applied by a field the router lacks. Off by default: the first write to each menu costs one extra
+  request.
 * A menu the router does not have throws `TikNoSuchCommandException`. A transport without the `MenuSchema`
   capability throws `TikConnectionCapabilityNotSupportedException`.
 
