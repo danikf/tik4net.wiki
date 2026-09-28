@@ -237,6 +237,13 @@ them.
 As on `IpDhcpServer.LeaseTime`. Assign `(TikDuration)TimeSpan.FromHours(1)` or `(TikDuration)"1h"`, and read the
 length of time as `lease.LeaseTime.Value?.Value`.
 
+### The bridge priorities are a `TikHexNumber`
+
+`InterfaceBridge.Priority` (was `string`) and `BridgePort.Priority` (was `int`) are `TikValue<TikHexNumber?>`. The API
+prints them in hex (`0x8000`) and the CLI before RouterOS 7.24 in decimal (`32768`); both read to the same number,
+and it is written in hex, because RouterOS 7.24 refuses a decimal port priority. Assign `new TikHexNumber(0x80)`,
+and read the number as `port.Priority.Value?.Value`. See [Entity value types](Entity-value-types#tikhexnumber).
+
 ## New in 5.0, nothing to migrate
 
 - **RoMON:** reach a router through a neighbouring MikroTik. See [RoMON connection](RoMON-connection).
