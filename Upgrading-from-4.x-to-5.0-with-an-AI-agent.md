@@ -121,6 +121,9 @@ Other 5.0 changes to apply while here (search for each):
   `lease.LeaseTime.Value?.Value` for the `TimeSpan?`.
 - `InterfaceBridge.Priority` (was `string?`) and `BridgePort.Priority` (was `int?`) are `TikValue<TikHexNumber?>`:
   assign `new TikHexNumber(0x80)`, read `port.Priority.Value?.Value` for the `long?`.
+- CS0618 on `IpAccounting`, `AccountingSnapshot`, `AccountingUncounted` or `AccountingWebAccess`: RouterOS 7 has no
+  `/ip/accounting`. Ask the user whether the code targets RouterOS 6; if it does, suppress the warning around the use
+  (`#pragma warning disable CS0618`), otherwise the code never worked on RouterOS 7 and they decide what replaces it.
 - A `catch (TikConnectionLoginException)` around `Open` that means "the router is not there": `Telnet`, `Ssh`,
   `WinboxCli` and `WinboxNative` now throw `SocketException` for a refused or unreachable port. Add that catch.
 - Code reading `CompleteCli` tokens after an inline completion: it now returns no tokens; the completed line is
