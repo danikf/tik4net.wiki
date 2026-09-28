@@ -6,7 +6,7 @@ exist is that RouterOS writes the same value differently depending on which tran
 
 > 🆕 **New in 4.0** — these types are new: the properties listed here were plain `string` in 3.x. See [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0) for what that changes in your source.
 
-All four are `readonly struct` and all convert implicitly to and from `string`. On an entity they sit inside a
+All of them are `readonly struct` and all convert implicitly to and from `string`. On an entity they sit inside a
 [`TikValue<T>`](TikValue), in their nullable form (`TikValue<TikDuration?>`), because a record carries only the
 fields the router sent: `.Value` is the `TikDuration?`, and `null` when the router did not print the field.
 
@@ -36,6 +36,7 @@ value, not the text). The same holds for rates: `"1M"` comes back as `"1000000"`
 | [`TikDuration`](#tikduration) | time spans and the words used in place of one | `5s` (API) vs `00:00:05` (CLI) |
 | [`TikDataRate`](#tikdatarate) | rates and sizes in bits per second | `1000000` (API) vs `1M` (CLI), plus `1Gbps` |
 | [`TikRatePair`](#tikratepair) | the `upload/download` pairs on `/queue/simple` | `1000000/2000000` vs `1M/2M` |
+| [`TikHexNumber`](#tikhexnumber) | the bridge and bridge-port STP `priority` | `0x8000` (API) vs `32768` (CLI before 7.24) |
 | [`TikRouterAddress`](#tikrouteraddress) | where the router is: host, MAC, or both | not a transport divergence — see below |
 
 ---
@@ -131,6 +132,30 @@ Two things worth knowing before you write one:
 
 The single-valued `max-limit` on `/queue/tree` reads the same on every transport and stays a number
 (`TikValue<long?>`) — it is the *pairing* that changes the spelling, not the magnitude.
+
+## TikHexNumber
+
+A whole number RouterOS writes in base 16: the spanning-tree `priority` of `/interface/bridge` and
+`/interface/bridge/port`.
+
+| | API, REST, WinBox native | CLI before RouterOS 7.24 | CLI from 7.24 |
+|---|---|---|---|
+| bridge `priority` | `0x8000` | `32768` | `0x8000` |
+| port `priority` | `0x80` | `128` | `0x80` |
+
+It reads either spelling and always writes the hex one, which every RouterOS version accepts. RouterOS 7.24
+refuses a decimal port priority, so a plain `int` could not be written back.
+
+```cs
+using tik4net;
+using tik4net.Objects.Interface.Bridge;
+
+var port = connection.LoadAll<BridgePort>().First();
+long? priority = port.Priority.Value?.Value;      // 128, whichever transport read it
+
+port.Priority = new TikHexNumber(0x60);           // sends priority=0x60
+connection.Save(port);
+```
 
 ---
 
