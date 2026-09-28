@@ -119,6 +119,8 @@ Other 5.0 changes to apply while here (search for each):
   never took the field.
 - `DhcpServerLease.LeaseTime` is `TikValue<TikDuration?>` (was `TimeSpan`): assign `(TikDuration)someTimeSpan`, read
   `lease.LeaseTime.Value?.Value` for the `TimeSpan?`.
+- `InterfaceBridge.Priority` (was `string?`) and `BridgePort.Priority` (was `int?`) are `TikValue<TikHexNumber?>`:
+  assign `new TikHexNumber(0x80)`, read `port.Priority.Value?.Value` for the `long?`.
 - A `catch (TikConnectionLoginException)` around `Open` that means "the router is not there": `Telnet`, `Ssh`,
   `WinboxCli` and `WinboxNative` now throw `SocketException` for a refused or unreachable port. Add that catch.
 - Code reading `CompleteCli` tokens after an inline completion: it now returns no tokens; the completed line is
