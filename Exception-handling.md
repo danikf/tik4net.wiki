@@ -56,7 +56,8 @@ System.Exception
         ├── TikCommandUnexpectedResponseException   response shape/framing was not what the command expected
         │   └── TikAddIdNotReadException            an add reached the router but its new .id was not read back
         ├── TikCommandEmptyResponseException        a value was asked of a command that returns nothing
-        └── TikCommandAmbiguousResultException      exactly one item expected but more than one was returned
+        ├── TikCommandAmbiguousResultException      exactly one item expected but more than one was returned
+        └── TikUnknownFieldException                a filter or a checked write named a field the menu does not have
 ```
 
 ### Nothing answered: `SocketException`
@@ -112,6 +113,7 @@ has to ask whether the credentials or the network were at fault.
 | **`TikAddIdNotReadException`** | An `add` reached the router but no `.id` came back. **The row has very likely been created** — the router did not refuse anything, it answered and the answer had no id in it. See [below](#an-add-whose-id-was-lost). |
 | **`TikCommandEmptyResponseException`** | `ExecuteScalar()` was called on a command that **succeeded and has no return value** — see [below](#empty-response-vs-no-such-item). Not a router error: the command applied. Use `ExecuteNonQuery()`, or `ExecuteScalarOrDefault()` when the output is optional. |
 | **`TikCommandAmbiguousResultException`** | A single-result API (`LoadSingle`, `ExecuteSingleRow`, …) matched more than one item. The count is included in the message. |
+| **`TikUnknownFieldException`** | A read's filter named a field the menu does not have (`Use` = `Filter`), or a write with [`ValidateWrites`](RouterOS-versions#asking-the-router-what-a-menu-takes) on named one the router takes under none of its names (`Use` = `Write`). `Fields` lists them. **Nothing was sent.** The library asks the router which fields a menu has before the first filtered read of it; where the router cannot say (RouterOS 6 over the API, a menu without `get`) the filter is sent unchecked. |
 
 ### An `add` whose id was lost
 
