@@ -124,6 +124,31 @@ What a save sends:
 `DefaultValue` on an entity property documents the router's default. It is never read into a property and never
 decides what is sent.
 
+## Negated matchers
+
+A firewall-style matcher can be negated: `src-address=!10.0.0.0/8` matches every address outside that network, and
+`connection-state=!established,related` every state but those two. The `!` is not part of the value. It reads as
+`IsNegated`, the value itself parses as usual, and `TikValue<T>.Not(value)` writes one:
+
+```cs
+var rule = connection.LoadAll<FirewallFilter>().First(r => r.SrcAddress.IsNegated);
+Console.WriteLine(rule.SrcAddress.Value);                     // 10.0.0.0/8
+Console.WriteLine(rule.SrcAddress);                           // !10.0.0.0/8
+
+rule.SrcAddress = TikValue<string?>.Not("192.168.0.0/16");    // saved as src-address=!192.168.0.0/16
+rule.DstPort = rule.DstPort.WithoutNegation();                // the matcher without its '!'
+```
+
+* **A negated value is never equal to the plain one.** `rule.SrcAddress == "10.0.0.0/8"` is false for
+  `!10.0.0.0/8`, and `<`, `>` are false for a negated number. Compare with `TikValue<string?>.Not("10.0.0.0/8")`, or
+  test `IsNegated` and `.Value`.
+* **The `!` negates the whole value**, a list included: `dst-port=!22,8291` is "neither 22 nor 8291". A field whose
+  members are negated one by one, such as `tcp-flags=syn,!ack`, keeps its `!`s in the value.
+* **Only the matchers RouterOS negates read this way.** They are marked `Negatable` in the shipped entities: the
+  firewall filter, NAT, mangle and raw rules, bridge filter and NAT rules, hotspot walled-garden entries and web-proxy
+  access rules. Anywhere else a leading `!` is text: a comment may start with one. Writing a negated value to a
+  property that is not negatable throws rather than drop the `!`.
+
 ## Checking what a load met
 
 A load does not fail on a value it could not read. Where your code must not act on such a value, a firewall action
@@ -190,7 +215,7 @@ Two field rules cover the cases where absence means something:
 
 On .NET 8 and later a `TikValue<T>` serializes with System.Text.Json as its value: an enum as the router's word,
 `TikDuration` and the other value types as the router spells them. Absent serializes as `null`, unparsed as
-`{"$raw":"word"}`, and both read back the same way; a `null` reads back absent, so a deserialized entity never
+`{"$raw":"word"}`, a negated value as `{"$not":value}`, and all three read back the same way; a `null` reads back absent, so a deserialized entity never
 unsets a field. Newtonsoft.Json and the netstandard2.0 build have no converter: serialize `.Value`.
 
 ## Your own entities
@@ -198,6 +223,7 @@ unsets a field. Newtonsoft.Json and the netstandard2.0 build have no converter: 
 A custom entity may use `TikValue<T>` properties, plain ones, or both. A plain property keeps the older rules: a
 missing field reads as the property's `DefaultValue` or its type's default, and an unknown enum word needs an
 `[TikEnumUnknown]` member. `IsMandatory` and `UnsetOnDefault` apply to plain properties only; both are refused on a
+`TikValue<T>` property. `Negatable = true` on `[TikProperty]` marks a matcher RouterOS negates with a `!`; it needs a
 `TikValue<T>` property. See [Custom entities](High-level-API-custom-entities).
 
 ## See also
