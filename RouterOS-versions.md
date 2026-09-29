@@ -143,13 +143,17 @@ or create them without ids.
 
 ## Asking the router what a menu takes
 
-`DescribeMenu` answers from the router's own grammar, not from tik4net's entity classes: which commands a menu has,
-which arguments `add` and `set` take, which fields it reads, and which words an argument takes.
+`DescribeMenu` answers from the router's own grammar, not from tik4net's entity classes: which sub-menus and commands
+a menu has, which arguments each command takes, which fields it reads and which it can clear, and which words an
+argument takes.
 
 ```cs
 var route = connection.DescribeMenu("/ip/route");            // or connection.DescribeMenu<IpRoute>()
 bool isV7Name = route.SetArguments?.Contains("routing-table") == true;
-var actions = connection.DescribeMenu("/ip/firewall/filter").ValuesOf("action", "add");   // accept, drop, jump, …
+var filter = connection.DescribeMenu("/ip/firewall/filter");
+var actions = filter.ValuesOf("action", "add");               // accept, drop, jump, …
+bool ordered = filter.IsOrdered == true;                      // the menu has 'move': rule order is configuration
+var pingArguments = connection.DescribeMenu("/tool").Arguments("ping");   // address, count, interface, …
 ```
 
 Each menu is asked once and remembered until the connection is opened again. Where the answer comes from depends on
@@ -162,15 +166,24 @@ the transport and the version (`Source`):
 | WinBox native | the `.jg` catalog | the `.jg` catalog |
 
 * **The argument lists are what the router parses.** A name missing there is a name the router refuses.
+  `Arguments(verb)` answers for any command the menu has (`null` for one it does not); `AddArguments` and
+  `SetArguments` are its two common cases.
+* **`Commands` and `Submenus`** are apart: on RouterOS 7 `/console/inspect` says which is which; on a RouterOS 6 CLI the
+  colour of the Tab listing does (WinBox CLI, MAC-Telnet), and over Telnet and SSH, which have no colour, the first read
+  asks one Tab per word. **`IsOrdered`** is whether the menu has `move`.
+* **`UnsetFields`** is the names the router's `unset value-name=` takes — the fields that can be cleared, such as a
+  firewall rule's matchers but not its `chain` or `action` — or `null` when the menu has no `unset`.
 * **`ReadableFields`** is the names the router's `get value-name=` takes — the fields a filter can use — or `null` when
   the menu has no `get`. Checked against every menu the entities map on RouterOS 7.24.4 and 7.21.5: it lists every field
   the API prints, except second spellings such as `dynamic2` beside `dynamic`, which the API prints but cannot filter on.
 * **WinBox native** gives the API names tik4net maps its window's fields to, not the router's own words; a name
-  missing there can be a gap in that mapping. Prefer `DescribeMenu<TEntity>()` there: the entity's WinBox labels name
+  missing there can be a gap in that mapping. It knows a window's fields, not the menu tree: `Commands` is empty, and
+  `Submenus`, `IsOrdered` and `UnsetFields` are `null`. Prefer `DescribeMenu<TEntity>()` there: the entity's WinBox labels name
   the fields as the API does (`/system/identity` → `name`), where a path alone gives the window's own (`identity`).
 * **`TikConnectionSetup.ValidateWrites`** checks every entity write against these lists before it is sent. A renamed
   field goes out under the name the router takes; a field it takes under no name throws `TikUnknownFieldException`
-  naming each one, and nothing is sent. `SaveListDifferences` checks the whole list before its first write, so a list
+  naming each one, and nothing is sent. Clearing a field the router can set but not unset throws the same exception
+  with `Use = Unset`. `SaveListDifferences` checks the whole list before its first write, so a list
   is never left half-applied by a field the router lacks. Off by default: the first write to each menu costs one extra
   request.
 * A menu the router does not have throws `TikNoSuchCommandException`. A transport without the `MenuSchema`
