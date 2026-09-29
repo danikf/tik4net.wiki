@@ -344,7 +344,7 @@ row that has gone away raise `TikNoSuchItemException` here as they do on the API
 `[find where .id=*N]` selector removes nothing and says nothing when it matches nothing, and a CLI has no
 error channel other than the text it prints. `set`, `remove`, `enable`, `disable`, `move`, `unset` and
 `comment` use it; an action verb (`/system/script/run`, which refuses `numbers=`) and a row addressed by
-*name* rather than `.id` use `[find where …]` instead — see `Docs/terminal-cli-parsing.md` in the repository
+*name* rather than `.id` use `[find where …]` instead — see `Docs/findings-cli.md` §8 in the repository
 for the measurements.
 
 ### Reading one value (`get`)
