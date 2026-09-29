@@ -80,6 +80,31 @@ var setup = new TikConnectionSetup(host, user, pass)
 using var conn = setup.Create(TikConnectionType.ApiSsl);
 ```
 
+### From a connection string
+
+The whole setup, the transport included, can come from configuration, so that switching from `Api` to `Ssh` or
+`MacTelnet` is a config change:
+
+```cs
+// appsettings.json: "MikroTik": "transport=ApiSsl;host=192.168.88.1;user=admin;password=secret;allowInvalidCertificate=true"
+var setup = TikConnectionSetup.FromConnectionString("transport=ApiSsl;host=192.168.88.1;user=admin;password=secret");
+using var conn = setup.Create();              // the transport the string named
+```
+
+The syntax is ADO.NET's: `key=value;…`, keys case-insensitive, and a value holding `;` or `=` quoted with `"`. The
+keys are the options in the table below, camel-cased: `transport` (or `connectionType`), `host` (`server`,
+`address`), `routerMac` (`mac`), `user` (`username`, `uid`), `password` (`pwd`), `port`, `connectTimeout`,
+`receiveTimeout`, `sendTimeout` (seconds, or `00:00:15`), `encoding` (`utf-8`, `us-ascii`, …),
+`allowInvalidCertificate`, `cancellationMode`, `cliReadPageSize`, `cliFieldSeparator`, `validateWrites`,
+`sendTagWithSyncCommand` and `debug`; a router behind a RoMON agent adds `romon.host`, `romon.user`,
+`romon.password` and `romon.port`, and `host` is then its RoMON id.
+
+* An unknown key, a key given twice or a value of the wrong kind throws, rather than open a connection with a
+  default the configuration did not ask for.
+* `Create(TikConnectionType)` still works on such a setup, and the transport named there wins.
+* `CertificateValidationCallback` is code: set it on the returned setup.
+* `setup.ToString()` writes the setup back as a connection string with the passwords as `***`, safe to log.
+
 ### Where the router is: `TikRouterAddress`
 
 The first constructor argument is a `TikRouterAddress` — a host name / IP address, a MAC address, or
