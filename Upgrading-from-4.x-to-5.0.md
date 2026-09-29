@@ -251,6 +251,14 @@ RouterOS 7 has no `/ip/accounting`, so they work on RouterOS 6 only, as `BgpPeer
 RouterOS 6 keeps them and suppresses the warning (`#pragma warning disable CS0618`); a build that treats warnings
 as errors fails until it does.
 
+### A filter on a field the menu does not have throws
+
+`TikUnknownFieldException` (`Use` = `Filter`, the names in `Fields`) replaces the transport's own answer, which was no
+rows on the API and REST and every row on the CLI transports. A filter that relied on "no rows" for a field another
+RouterOS version lacks now has to pick the field the router has — see
+[RouterOS versions](RouterOS-versions#filters). The check is skipped where the router cannot describe the menu
+(RouterOS 6 over the API, a menu without `get`).
+
 ### Connection timeouts are a `TimeSpan`
 
 `ITikConnection.ConnectTimeout`, `ReceiveTimeout` and `SendTimeout` were `int` milliseconds; they are `TimeSpan`, as on
