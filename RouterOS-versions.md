@@ -68,19 +68,23 @@ filter on a renamed field names one version's spelling:
 var main = connection.LoadList<IpRoute>(connection.CreateParameter("routing-table", "main", TikCommandParameterFormat.Filter));
 ```
 
-What a filter on a name the router's version does not have returns depends on the transport:
+**A filter on a field the menu does not have throws `TikUnknownFieldException`**, naming the fields, and the read is not
+sent. Before a menu's first filtered read on a connection, the library asks the router which fields the menu has
+(see [Asking the router what a menu takes](#asking-the-router-what-a-menu-takes)) and remembers the answer. Left to the
+router, the same filter would come back as no rows on the API and REST, which looks like a real answer, and as **every
+row** on the CLI transports, which evaluate `where routing-mark=main` as true for each row when the field does not exist.
 
-* **API, REST, WinBox native** — no rows, and no error says so. An empty result can mean "nothing matches" or "no such
-  field".
-* **Telnet, SSH, MAC-Telnet, WinBox CLI** — possibly **every row**. The CLI evaluates a filter as a script expression, and
-  an unknown name is not an error there: `where routing-mark=main` on RouterOS 7, and `where routing-table=main` on
-  RouterOS 6, match the whole table. Do not follow such a read with deletes. This is a known issue.
+Where the router cannot say, the filter is sent unchecked and the transport's own answer stands:
+
+* **RouterOS 6 over the API** has no `/console/inspect` to ask: no rows.
+* **A menu without `get`** has no field list to ask for.
+* **RouterOS 6 over a CLI transport** is asked by Tab completion, which takes a few seconds per menu the first time.
 
 To filter portably, filter on a field both versions have, or pick the name the router has:
 
 ```cs
 var route = connection.DescribeMenu<IpRoute>();
-string table = route.ReadableFields.Contains("routing-table") ? "routing-table" : "routing-mark";
+string table = route.ReadableFields?.Contains("routing-table") == true ? "routing-table" : "routing-mark";
 var main = connection.LoadList<IpRoute>(connection.CreateParameter(table, "main", TikCommandParameterFormat.Filter));
 ```
 
@@ -158,13 +162,14 @@ the transport and the version (`Source`):
 | WinBox native | the `.jg` catalog | the `.jg` catalog |
 
 * **The argument lists are what the router parses.** A name missing there is a name the router refuses.
-* **`ReadableFields`** is the names the router's `get value-name=` takes. It matched every field the API printed in
-  the menus measured; that it holds for every menu is not proven.
+* **`ReadableFields`** is the names the router's `get value-name=` takes — the fields a filter can use — or `null` when
+  the menu has no `get`. Checked against every menu the entities map on RouterOS 7.24.4 and 7.21.5: it lists every field
+  the API prints, except second spellings such as `dynamic2` beside `dynamic`, which the API prints but cannot filter on.
 * **WinBox native** gives the API names tik4net maps its window's fields to, not the router's own words; a name
   missing there can be a gap in that mapping. Prefer `DescribeMenu<TEntity>()` there: the entity's WinBox labels name
   the fields as the API does (`/system/identity` → `name`), where a path alone gives the window's own (`identity`).
 * **`TikConnectionSetup.ValidateWrites`** checks every entity write against these lists before it is sent. A renamed
-  field goes out under the name the router takes; a field it takes under no name throws `TikUnknownArgumentException`
+  field goes out under the name the router takes; a field it takes under no name throws `TikUnknownFieldException`
   naming each one, and nothing is sent. `SaveListDifferences` checks the whole list before its first write, so a list
   is never left half-applied by a field the router lacks. Off by default: the first write to each menu costs one extra
   request.
