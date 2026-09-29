@@ -173,7 +173,8 @@ using (ITikConnection connection = setup.Create(TikConnectionType.Api))
 * **[TikValue](TikValue)** — a property knows whether the router printed the field; it never invents a default, and a
   value from a newer RouterOS does not break the read
 * **[Ask the router what a menu takes](RouterOS-versions#asking-the-router-what-a-menu-takes)** — `DescribeMenu` lists a
-  menu's commands, the arguments `add` and `set` take and the words an argument accepts, from the router's own grammar
+  menu's sub-menus and commands, the arguments each command takes, the fields it reads and can clear, and the words an
+  argument accepts, from the router's own grammar
 * **Connection string** *(planned)* — choose the transport in config, not in code
 * **Negation and sets** *(planned)* — typed `!10.0.0.0/8` and `established,related` instead of strings
 * **[List sync with the fewest moves](TikListMerge)** — merge and `SaveListDifferences` reorder firewall rules with
