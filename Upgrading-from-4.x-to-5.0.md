@@ -267,6 +267,23 @@ RouterOS version lacks now has to pick the field the router has — see
 `TikConnectionSetup`. `connection.ReceiveTimeout = 5000` becomes `connection.ReceiveTimeout = TimeSpan.FromSeconds(5)`.
 `TimeSpan.Zero` still means no bound where it did before.
 
+### Command durations and timeouts are a `TimeSpan`
+
+The rest of the surface took time as `int` seconds or milliseconds; it takes a `TimeSpan` too.
+
+| 4.x | 5.0 |
+|---|---|
+| `cmd.CancelAndJoin(2000)` (ms) | `cmd.CancelAndJoin(TimeSpan.FromSeconds(2))` |
+| `cmd.ExecuteListWithDuration(30)` (s), and the `out` overload | `cmd.ExecuteListWithDuration(TimeSpan.FromSeconds(30))` |
+| `cmd.ExecuteListUntilDone(timeoutSec: 30)` | `cmd.ExecuteListUntilDone(TimeSpan.FromSeconds(30))` |
+| `ExecuteListWithDurationAsync(10, ct)`, `ExecuteListUntilDoneAsync(20, ct)` (s) | `TimeSpan.FromSeconds(10)`, `TimeSpan.FromSeconds(20)` |
+| `connection.LoadWithDuration<T>(3, …)` (s) | `connection.LoadWithDuration<T>(TimeSpan.FromSeconds(3), …)` |
+| `connection.RomonDiscover(3)` (s) | `connection.RomonDiscover(TimeSpan.FromSeconds(3))`, or `RomonDiscover()` |
+| `TikConnectionReceiveTimeoutException.TimeoutMilliseconds` | `.Timeout`; `.Timeout.TotalMilliseconds` for the number |
+
+`CancelAndJoin` takes a positive budget or `Timeout.InfiniteTimeSpan`; zero or another negative span throws
+`ArgumentOutOfRangeException`. A negative duration reads as zero, as a negative number of seconds did.
+
 ### One snapshot method per monitor
 
 The static `InterfaceMonitorTraffic.GetSnapshot(connection, name)`, `EthernetMonitor.GetSnapshot(…)` and
