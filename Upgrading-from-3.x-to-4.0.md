@@ -524,6 +524,7 @@ where net8.0's shared framework already carries it).
 conditions, but rows reach the caller **as the router sends them** instead of being collected into a list
 that is handed over once the read ends:
 
+<!-- no-compile: the 4.0 signature (int seconds); 5.0 takes a TimeSpan, see Upgrading-from-4.x-to-5.0 -->
 ```cs
 using tik4net;   // TikCommandStreamingExtensions
 
