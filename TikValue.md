@@ -205,7 +205,9 @@ Two field rules cover the cases where absence means something:
 * **Comparisons through `object` never match.** `object.Equals(rule.Action, FirewallMangle.ActionType.Jump)`,
   `CollectionAssert.AreEqual`, or a plain value in a `HashSet<object>` compare a wrapper with a value. Compare
   `.Value`. MSTest's generic `Assert.AreEqual(FirewallMangle.ActionType.Jump, rule.Action)` is fine, since `T` is
-  inferred as the `TikValue`.
+  inferred as the `TikValue`. The compiler warns about the direct forms — `object.Equals`, `Assert.AreEqual(object,
+  object)`, a plain value's `Equals(object)` — as **TIK001**, an analyzer in the tik4net package, with a fix to
+  `.Value`. A collection or a FluentAssertions chain it cannot see.
 * **`Assert.IsNull(entity.Prop)` checks nothing.** It takes `object`, the struct is boxed and never null. Write
   `Assert.IsTrue(entity.Prop == null)`.
 * **`Value` throws on an unparsed value, `GetValueOrDefault()` does not.** Pick the one that fits: the throwing form
