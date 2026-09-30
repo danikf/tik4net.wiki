@@ -71,7 +71,7 @@ foreach (Log log in logs)
 }
 ```
 ### LoadWithDuration
-Calls command and reads all returned rows for given durationSec period.
+Calls command and reads all returned rows for the given `TimeSpan` duration.
 After this period calls cancel on the MikroTik router and returns all loaded rows.
 Throws exception if any 'trap' row occurs.
 ### LoadWithCallback
