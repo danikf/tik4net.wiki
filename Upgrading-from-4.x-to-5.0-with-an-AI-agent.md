@@ -130,6 +130,12 @@ Other 5.0 changes to apply while here (search for each):
 - CS0029 on `ConnectTimeout`, `ReceiveTimeout` or `SendTimeout` of a connection (`int` → `TimeSpan`): the number was
   milliseconds, so `= 5000` becomes `= TimeSpan.FromMilliseconds(5000)`, and a read of it in milliseconds is
   `.TotalMilliseconds`. Keep the value; do not round it to seconds.
+- CS1503 on `CancelAndJoin(n)` (milliseconds), `ExecuteListWithDuration(n)` / `ExecuteListWithDurationAsync(n)` /
+  `LoadWithDuration<T>(n)` / `RomonDiscover(n)` (seconds), CS1739 on `ExecuteListUntilDone(timeoutSec: n)` /
+  `ExecuteListUntilDoneAsync(timeoutSec: n)` (seconds): pass `TimeSpan.FromMilliseconds(n)` or
+  `TimeSpan.FromSeconds(n)` by the unit the number had. CS1061 on `TimeoutMilliseconds` of
+  `TikConnectionReceiveTimeoutException` → `.Timeout` (a `TimeSpan`). `CancelAndJoin(0)` meant "no bound" on the API:
+  write `CancelAndJoin()`.
 - `InterfaceMonitorTraffic.GetSnapshot(conn, name)` (and the same on `EthernetMonitor`, `InterfacePppoeClientMonitor`)
   → `conn.GetInterfaceMonitorTrafficSnapshot(name)` / `GetEthernetMonitorSnapshot` / `GetInterfacePppoeClientMonitorSnapshot`.
 - `Guard.ArgumentNotNull(…)` / `Guard.…` or `ToDictionaryEx(…)` from `tik4net` (CS0122, inaccessible): replace with a
