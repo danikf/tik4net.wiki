@@ -86,7 +86,7 @@ using tik4net.Objects.Tool.Romon;
 
 using (ITikConnection agent = new TikConnectionSetup(HOST, USER, PASS).Create(TikConnectionType.Api))
 {
-    foreach (ToolRomonDiscover neighbour in agent.RomonDiscover(3))
+    foreach (ToolRomonDiscover neighbour in agent.RomonDiscover(TimeSpan.FromSeconds(3)))
         Console.WriteLine($"{neighbour.Address}  {neighbour.Identity}  hops={neighbour.Hops}");
 }
 ```
