@@ -100,6 +100,8 @@ None of these produce a compiler error. Search for each one, in production code 
 A `TikValue<T>` never equals a plain `T` through `object`: `object.Equals`, `CollectionAssert.AreEqual` /
 `AreEquivalent`, a `HashSet<object>`, FluentAssertions' `.Should().Be(…)`. Compare `.Value`. MSTest's generic
 `Assert.AreEqual(FirewallMangle.ActionType.Jump, rule.Action)` stays correct (`T` is inferred as the `TikValue`).
+The direct calls — `object.Equals`, `Assert.AreEqual(object, object)`, a plain value's `Equals(object)` — are the one
+exception to "no compiler error": the package's analyzer reports them as warning **TIK001**, with a fix to `.Value`.
 
 **`Assert.IsNull(entity.Prop)` and `Assert.IsNotNull(entity.Prop)` take `object`**: the struct is boxed and never
 null, so `IsNull` always fails and `IsNotNull` always passes, checking nothing. Write
