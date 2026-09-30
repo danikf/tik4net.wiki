@@ -206,7 +206,9 @@ green** — none of these produce a compiler error.
    `Assert.AreEqual(object, object)` where the two types cannot be unified, `.Should().Be(…)`, a property put into
    a `HashSet<object>` / dictionary key / `Contains` of plain values: a `TikValue<T>` never equals a plain `T`
    there. Compare `.Value`. (MSTest's generic `Assert.AreEqual(ActionType.Jump, rule.Action)` is fine: `T` is
-   inferred as the `TikValue` and the expected value converts to it.)
+   inferred as the `TikValue` and the expected value converts to it.) Build warning **TIK001** marks the direct
+   calls (`object.Equals`, `Assert.AreEqual(object, object)`, `x.Equals(rule.X)`) and its code fix adds `.Value`;
+   the collection, `HashSet` and `.Should()` forms it does not see, so search for those.
    **`Assert.IsNull(entity.Prop)` / `Assert.IsNotNull(entity.Prop)`** take `object`: the struct is boxed and is
    never null, so `IsNull` always fails and — worse — `IsNotNull` always passes. Rewrite as
    `Assert.IsTrue(entity.Prop == null)` / `!= null`.
