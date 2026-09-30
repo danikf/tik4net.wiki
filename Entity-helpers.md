@@ -30,7 +30,7 @@ foreach (ToolPing reply in connection.Ping("10.0.0.1", 4))
 
 | WinBox | tik4net |
 |---|---|
-| Tools → RoMON → Discovery | `connection.RomonDiscover(3)` → `IEnumerable<ToolRomonDiscover>` |
+| Tools → RoMON → Discovery | `connection.RomonDiscover(TimeSpan.FromSeconds(3))` → `IEnumerable<ToolRomonDiscover>` |
 | Tools → RoMON → Ping | `connection.RomonPing("AA:BB:CC:DD:EE:FF", 4)` → `IEnumerable<ToolRomonPing>` |
 
 Both run on the router you are connected to and need RoMON enabled there (`ToolRomon.Enabled`);
@@ -41,7 +41,7 @@ interface's MAC — take it from a neighbour's `Address`, or from the target's o
 using tik4net.Objects;
 using tik4net.Objects.Tool.Romon;
 
-foreach (ToolRomonDiscover neighbour in connection.RomonDiscover(3))
+foreach (ToolRomonDiscover neighbour in connection.RomonDiscover(TimeSpan.FromSeconds(3)))
 {
     Console.WriteLine($"{neighbour.Address}  {neighbour.Identity}  hops={neighbour.Hops}");
     foreach (ToolRomonPing reply in connection.RomonPing(neighbour.Address.Value!, 2))
