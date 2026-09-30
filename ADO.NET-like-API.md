@@ -81,7 +81,7 @@ Sometimes you need to perform a command for a longer time and read response mess
 Async command support methods:
 * command.**ExecuteWithCallback**
 * command.**Cancel**
-* command.**CancelAndJoin** — the `CancelAndJoin(milisecondsTimeout)` overload bounds the **whole** cancel:
+* command.**CancelAndJoin** — the `CancelAndJoin(TimeSpan timeout)` overload bounds the **whole** cancel:
   the `/cancel` round trip to the router and the join on the reading thread share that one budget. It returns
   `false` when the command was cancelled but the reading thread had not finished in time, and throws
   `TikConnectionReceiveTimeoutException` when the router never answered the cancel at all — those are
@@ -118,7 +118,7 @@ the time the traceroute took, not in 30 s.
 ```cs
 bool wasAborted;
 string abortReason;
-var rows = cmd.ExecuteListWithDuration(30, out wasAborted, out abortReason);
+var rows = cmd.ExecuteListWithDuration(TimeSpan.FromSeconds(30), out wasAborted, out abortReason);
 if (wasAborted)
     Console.WriteLine("stopped early: " + abortReason);
 ```
@@ -143,7 +143,7 @@ var torch = connection.CreateCommand("/tool/torch",
     connection.CreateParameter("interface", "ether1"),
     connection.CreateParameter("duration", "10"));
 
-await foreach (var row in torch.ExecuteListWithDurationAsync(10, cancellationToken))
+await foreach (var row in torch.ExecuteListWithDurationAsync(TimeSpan.FromSeconds(10), cancellationToken))
 {
     Console.WriteLine(row.GetResponseField("tx"));
 }
