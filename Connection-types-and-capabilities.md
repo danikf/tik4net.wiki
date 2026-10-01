@@ -95,7 +95,7 @@ The syntax is ADO.NET's: `key=value;…`, keys case-insensitive, and a value hol
 keys are the options in the table below, camel-cased: `transport` (or `connectionType`), `host` (`server`,
 `address`), `routerMac` (`mac`), `user` (`username`, `uid`), `password` (`pwd`), `port`, `connectTimeout`,
 `receiveTimeout`, `sendTimeout` (seconds, or `00:00:15`), `encoding` (`utf-8`, `us-ascii`, …),
-`allowInvalidCertificate`, `cancellationMode`, `cliReadPageSize`, `cliFieldSeparator`, `validateWrites`,
+`allowInvalidCertificate`, `cancellationMode`, `cliReadPageSize`, `cliFieldSeparator`, `catalogCachePath`, `validateWrites`,
 `sendTagWithSyncCommand` and `debug`; a router behind a RoMON agent adds `romon.host`, `romon.user`,
 `romon.password` and `romon.port`, and `host` is then its RoMON id.
 
@@ -155,6 +155,7 @@ set here and silently dropped.
 | `SendTagWithSyncCommand` | `ITikTaggedConnection.SendTagWithSyncCommand` | `true` since 4.0 | `Api`/`ApiSsl` only |
 | `CliReadPageSize` | `ITikCliPagedReadConnection` | 100 on `MacTelnet` / `WinboxCliMac`, 0 (off) elsewhere | `Telnet`, `Ssh`, `MacTelnet`, `WinboxCli`, `WinboxCliMac` |
 | `CliFieldSeparator` | `ITikCliFieldSeparatorConnection` | `"~^~"`; `null` reads as-value only | `Telnet`, `Ssh`, `MacTelnet`, `WinboxCli`, `WinboxCliMac` |
+| `CatalogCachePath` | `ITikCatalogCacheConnection` | `%TEMP%	ik4net`; `null` keeps nothing on disk | `Telnet`, `Ssh`, `MacTelnet`, `WinboxCli`, `WinboxCliMac` (the [menu grammar](RouterOS-versions#asking-the-router-what-a-menu-takes)), `WinboxNative`, `WinboxNativeMac` (the [`.jg` catalog](WinBox-Native-connection)) |
 | `ValidateWrites` | — | `false` | every transport with `MenuSchema`; skipped on WinBox native and where the router cannot describe the menu (RouterOS 6 over the API). See [RouterOS versions](RouterOS-versions#asking-the-router-what-a-menu-takes) |
 | `RomonAgentSetup` | RoMON relay (internal) | `null` = direct | `Telnet`, `Ssh`, `MacTelnet`; **refused** by every other transport — see [RoMON connection](RoMON-connection) |
 
@@ -242,6 +243,7 @@ above meaningful:
 | `ITikCancellationModeConnection` | `CancellationMode` — what a mid-command cancel costs on a terminal |
 | `ITikCliPagedReadConnection` | `CliReadPageSize` — reading a table in slices instead of one command |
 | `ITikCliFieldSeparatorConnection` | `CliFieldSeparator` — the separator a read on RouterOS 7 writes between fields, so a value keeps its `;` |
+| `ITikCatalogCacheConnection` | `CatalogCachePath` — where what a connection learns about the router's menus is kept for the next one |
 
 **Only the first three have a capability flag, and that is the rule rather than an accident.** A facet
 covering a *feature* a transport cannot perform gets a flag as well — `RawCommand`, `SafeMode`, `Tagging` —

@@ -156,8 +156,14 @@ bool ordered = filter.IsOrdered == true;                      // the menu has 'm
 var pingArguments = connection.DescribeMenu("/tool").Arguments("ping");   // address, count, interface, …
 ```
 
-Each menu is asked once and remembered until the connection is opened again. Where the answer comes from depends on
-the transport and the version (`Source`):
+Each menu is asked once and remembered until the connection is opened again — and on the terminal transports (Telnet,
+SSH, MAC-Telnet, WinBox CLI) also on disk, for the next connection to the same RouterOS build: the grammar is kept
+under `TikConnectionSetup.CatalogCachePath` (default `%TEMP%	ik4net`, beside WinBox native's `.jg` catalog), per
+version and installed packages, and shared by every terminal transport and process. A connection asks the build once
+(one command) the first time it describes a menu. A RouterOS 6 menu read by Tab costs seconds, a cached one nothing.
+Only the grammar is kept: `ValuesOf` (an interface name, a list) is always asked live, and before a field is refused
+on a cached list the router is asked again. `CatalogCachePath = null` keeps nothing on disk. Where the answer comes
+from depends on the transport and the version (`Source`):
 
 | Transport | RouterOS 7 | RouterOS 6 |
 |---|---|---|

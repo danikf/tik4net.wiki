@@ -105,9 +105,10 @@ exists:
 | `bool UseGuiNames { get; set; }` | accept WinBox GUI labels as well as API names — [details](#addressing-entirely-by-gui-labels) |
 | `int CatalogHandlerCount { get; }` | how many handlers the live `.jg` catalog produced; **`0` means it did not load** — [details](#checking-the-catalog-actually-loaded) |
 
-The rest of the native surface — `PathAlias`, `FieldOverride`, `PathOverride`, `CatalogCachePath` — has to
-be in place **before** `Open`, so it is reached through the `configure` callback of
-`CreateWinboxNativeConnection`, which hands you the concrete `WinboxNativeConnection`. That is the whole
+The rest of the native surface — `PathAlias`, `FieldOverride`, `PathOverride` — has to be in place **before**
+`Open`, so it is reached through the `configure` callback of `CreateWinboxNativeConnection`, which hands you the
+concrete `WinboxNativeConnection`. (`CatalogCachePath` is an option of `TikConnectionSetup` as well, shared with the
+terminal transports' menu-grammar cache; the callback can still set it.) That is the whole
 rule: **what you set before opening comes from the callback, what you use afterwards is on the interface.**
 
 ## Why a native mode at all?
@@ -351,9 +352,11 @@ Three things to keep in mind:
 The fetched `.jg` set is cached so it isn't downloaded on every connect:
 
 ```cs
-var setup = new TikConnectionSetup("192.168.88.1", "admin", "");
-using var conn = setup.CreateWinboxNativeConnection(c =>
-    c.CatalogCachePath = @"C:\ProgramData\myapp\winbox-cache");  // default: %TEMP%\tik4net
+var setup = new TikConnectionSetup("192.168.88.1", "admin", "")
+{
+    CatalogCachePath = @"C:\ProgramData\myapp\winbox-cache",  // default: %TEMP%\tik4net; null = nothing on disk
+};
+using var conn = setup.CreateWinboxNativeConnection();
 ```
 
 **Which plugins exist is asked of the router on every connect**, not assumed — it depends on the RouterOS
