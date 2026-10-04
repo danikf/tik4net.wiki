@@ -148,6 +148,34 @@ var rule = new FirewallMangle { Action = newer };                    // reads ba
 | `IsNegated`, `WithoutNegation()` | the `!`, and the value without it |
 | `Not(value)`, `FromWire(word)` | a negated value; the router's own word, sent as written |
 
+## Value lists: `TikValueList<T>`
+
+A field that holds several values — ports, connection states, address types, DNS servers — is a
+`TikField<TikValueList<T>?>`. The list is immutable: `With` and `Without` return a new one, so assign the result
+back. Each item is a `TikValue<T>`, so an item can be a word `T` lacks without the rest of the list losing its type.
+
+```cs
+TikField<TikValueList<TikPortRange>?> dstPort = new TikValueList<TikPortRange>(22, 8291, new TikPortRange(1000, 2000));
+dstPort = dstPort.Value!.With(443);                          // assign the new list back
+Console.WriteLine(dstPort);                                  // 22,8291,1000-2000,443
+
+TikField<TikValueList<TikPortRange>?> notThese =
+    TikValue<TikValueList<TikPortRange>?>.Not(new TikValueList<TikPortRange>(22, 8291));
+Console.WriteLine(notThese);                                 // !22,8291 — the whole list negated
+
+var topics = new TikValueList<string>("info", TikValue<string>.Not("debug"));
+Console.WriteLine(topics);                                   // info,!debug — one member negated
+```
+
+* **Two lists are equal when they hold the same items the same number of times, in any order.** The router prints
+  some lists in an order of its own (`ack,!syn,fin` reads back `fin,ack,!syn`), and that must not look like a change.
+  A save sends the items in the list's order, and a port list keeps it on the router.
+* **Which `!` a field takes is declared on the entity:** `Negatable` for the whole list, `NegatableMembers` for each
+  member. A `!` the field does not take is refused before anything is sent, and so is a negated empty list.
+* **`tcp-flags` over the API, REST and the CLI:** a text `set` replaces only the half it names, plain or negated
+  members. An update whose new value lacks a half the row holds is refused before sending, with the reason; name at
+  least one member of each kind, or write over WinBox native (`StructuredWrites`), which writes both halves exactly.
+
 ## Negated matchers
 
 A firewall-style matcher can be negated: `src-address=!10.0.0.0/8` matches every address outside that network, and

@@ -102,6 +102,20 @@ Attribute to mark object property as readable/writable from/to mikrotik router. 
   kind or tab: `"memory: Stop on Full"`. Only transports declaring the `FieldLabels` capability receive labels; the
   library's own entities carry them where they have been generated from the catalog.
 * **IsSensitive**: The field is a secret — a password, a pre-shared key, a RADIUS or IPsec secret. RouterOS 7 leaves such values out of a terminal `print` unless it is given `show-sensitive`, while the binary API and REST return them, so an entity with a sensitive property is read with `show-sensitive` on the CLI transports (`Telnet`/`Ssh`/`MacTelnet`/`WinboxCli`/`WinboxCliMac`). RouterOS 6 has no such word and prints secrets anyway; a menu that refuses it is read without it. Other transports are unaffected.
+* **Negatable**: The field is a matcher RouterOS negates with a leading `!` — `src-address=!10.0.0.0/8`,
+  `dst-port=!22,8291`. The `!` then reads as the value's `IsNegated` rather than as part of the value, and a negated
+  `TikValue<T>` writes one. On a list it negates the whole list. Without the marker a leading `!` is text (a comment may
+  start with one), and writing a negated value throws rather than drop the `!`.
+* **NegatableMembers**: The field is a [`TikValueList<T>`](TikField#value-lists-tikvaluelistt) whose members RouterOS
+  negates one by one — `hotspot=!from-client,http`, logging `topics=info,!debug`. Each member's `!` is that item's
+  `IsNegated`. Without the marker a negated item is refused before sending: the router refuses it
+  (`connection-state=established,!related`) or reads the `!` as part of a word. A field taking both kinds (`tcp-flags`)
+  declares both flags; the router spells its whole-list `!` as a bare leading element, `!,syn,!ack`.
+* **SetKeepsUnnamedHalf**: On a `NegatableMembers` list, RouterOS's text `set` replaces only the half it names — the
+  plain members when the value names a plain one, the negated ones when it names a negated one (`tcp-flags`:
+  `!,syn,!ack` + `set rst` → `rst,!ack`). An update that would leave a half behind is refused before sending, unless the
+  transport declares `StructuredWrites` (WinBox native). `unset` hides such a field but keeps both halves, so the next
+  one-kind `set` brings the old half back.
 * **IsFreeText**: The field holds free-form text that may contain `;`, `=` or newlines — a file body, a script source. Those are exactly the separators of the CLI's unescaped `as-value` output, which cannot represent such a value at all, so marking the property makes the O/R mapper read the whole entity through `:serialize to=json` on CLI transports (`Telnet`/`Ssh`/`MacTelnet`/`WinboxCli`/`WinboxCliMac`). Other transports frame their values themselves and are unaffected. Before RouterOS 7.13 the field is read per row with `get` instead, which is exact but for CRLF reading as LF; see [Command translation on non-API transports](Command-translation-on-non-API-transports), also for why a binary file body is lossy on every transport.
 > **It costs something, so mark only what needs it.** `:serialize to=json` fixes the framing but renders values differently: a duration comes back as a date counted from the Unix epoch (`ttl=1d` arrives as `1970-01-02 00:00:00`, `52w1d` as `1971-01-01 00:00:00`), and **sub-second precision is truncated** — `arp-interval=100ms` reads as `00:00:00`. The library converts the dates back for the duration fields it knows, but the lost milliseconds cannot be recovered. That is why `comment` is *not* marked automatically even though a comment containing a `;` does shred: it would put every entity on the lossy path to fix a rare case.
 

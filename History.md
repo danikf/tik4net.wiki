@@ -40,6 +40,10 @@ after 4.0 are too many for a minor version, so they ship as 5.0. Fixes for 4.0 c
   version, and a save never sends a value you did not set. See
   [Custom entities](High-level-API-custom-entities#tikfieldt-whether-the-router-printed-the-field).
   `GetValueOrDefault()` reads as on `Nullable<T>`, so `bool d = addr.Disabled.GetValueOrDefault();` compiles unchanged.
+- **`TikValueList<T>`** (new): an immutable list of `TikValue<T>` for a field that holds several values, compared
+  without regard to order; `TikPortRange` is a port-list item. `NegatableMembers` marks a list whose members carry
+  their own `!`; `SetKeepsUnnamedHalf` and the `StructuredWrites` capability guard the one text write RouterOS merges
+  (`tcp-flags`). See [TikField](TikField#value-lists-tikvaluelistt).
 - **`TikValue<T>`** (new): one value as the router spells it, the value or the router's word, with its own `!`. A
   `TikField<T>` holds one; `TikValue<T>.Not(value)` and `TikValue<T>.FromWire(word)` write a negated value and a word
   the type lacks. See [TikField](TikField#a-value-on-its-own-tikvaluet).
