@@ -33,6 +33,9 @@ after 4.0 are too many for a minor version, so they ship as 5.0. Fixes for 4.0 c
 - **`FirewallMangle` maps every matcher** the filter and raw rules have (ports, connection state, TCP flags, address
   types, interface lists, …) and the action fields (`NewConnectionMark`, `NewRoutingMark`, `NewDscp`, `NewMss`,
   `NewTtl`, `SniffTarget`, …), plus `Realm` and `ConnectionNatState`; WinBox native reads and writes them all.
+- **`FirewallFilter` maps every matcher the router takes**: `ConnectionNatState`, `Realm`, `InInterfaceList`,
+  `OutInterfaceList`, `InBridgePortList`, `OutBridgePortList`, `Priority`, `Tos`, `TlsHost`, `IpsecPolicy` and `Log`.
+  `FirewallRaw`'s bridge ports, bridge-port lists, `Limit` and `PacketMark` take a `!` (`TikValue<string>.Not(…)`).
 - `tik4net.testing`: `TikFakeConnection.WithEntities` leaves a `null` field out of the row instead of printing
   it empty, as a router does.
 
@@ -114,6 +117,12 @@ after 4.0 are too many for a minor version, so they ship as 5.0. Fixes for 4.0 c
   public key as `mac-address` (nor a GRE/IPIP tunnel `0`); a mangle rule with no `action` no longer reports
   `passthrough`; and values keep the router's case — SNMP `MD5`/`SHA1`/`AES`/`DES`, certificate
   `subject-alt-name` `IP:…`, traffic-flow `cache-entries` `1M` (read `md5`, `ip:…`, `1m`).
+- **Firewall `limit`, `dst-limit`, `tos` and `ipsec-policy` read and write on WinBox native as the API prints
+  them.** Native read each WinBox box as a field of its own (`limit=20/min`, `burst=7`, `mode=bit`; `tos=0xbc`,
+  `tos-mask=0xf0`; `ipsec-policy=out:none`), lost a negated limit's `!`, and refused to write any of the four; it now
+  reports `limit=!20/1m,7:bit`, `dst-limit=30,5,dst-address/1m`, `tos=0xBC/0xF0` and `ipsec-policy=out,none` on
+  filter, raw and mangle. The CLI transports spell out the rate the terminal abbreviates (`limit=1M,5:bit` reads
+  `1000000,5:bit`).
 - **WinBox native leaves out the fields a row's settings switch off**, as the API does: a hotspot profile with
   RADIUS off reports no `radius-*` field (nor `trial-*` / `mac-auth-*` without those login methods), an ethernet port
   with auto-negotiation on no `speed`, and a remote logging action its `syslog-*` / `cef-*` fields only in that
