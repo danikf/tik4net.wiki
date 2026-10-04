@@ -64,6 +64,13 @@ A `TikField<T>` knows whether the router printed the field:
 - `== x` compares a present value; `== null` means "has no value". `ToString()` is the router's own spelling
   (`jump`, not `Jump`; `""` when absent).
 - Assignment is implicit: `rule.Comment = "x"`, `rule.Disabled = true`, `row.Interface = null` all compile.
+- A field that holds **several values** is `TikField<TikValueList<T>?>`: an immutable list, compared without regard to
+  order. Firewall ports are `TikValueList<TikPortRange>`, `connection-state` `TikValueList<FirewallConnectionState>`,
+  most other lists (DNS servers, queue targets, VLAN members, address lists, logging topics) `TikValueList<string>`.
+  Build one with `new TikValueList<string>("a", "b")`; change one with `.With(x)` / `.Without(x)` and assign the
+  result back. Each item is a `TikValue<T>`: a value, or a word `T` lacks (`IsWord`, `RawValue`), with its own `!`.
+- A negated matcher (`src-address=!10.0.0.0/8`) is written `TikValue<string?>.Not("10.0.0.0/8")`; a negated list
+  `TikValue<TikValueList<TikPortRange>?>.Not(list)`; a negated member `TikValue<FirewallTcpFlag>.Not(FirewallTcpFlag.Ack)`.
 
 Other changes that follow from it:
 
@@ -105,7 +112,17 @@ next one, and a project whose dependency failed is not compiled at all, so expec
 | CS8370 | `TikField<string?>` in a C# 7.3 project (your own entity) | `TikField<string>` — the `?` is only for nullable-enabled code |
 | CS0117 | `SomeEnum.Unknown` | check `prop.State == TikFieldState.Unparsed` (and `prop.RawValue` for the word) |
 | CS0023 | `x.Time?.ToString()`, `x.Timeout?.Token` | `x.Time.Value?.ToString()` |
-| CS1061 | `x.Rate.HasValue`, `rule.State.HasFlag(F.X)`, `q.MaxLimit.Value.Upload` | `x.Rate.Value.HasValue`, `rule.State.GetValueOrDefault().HasFlag(F.X)`, `q.MaxLimit.Value?.Upload` |
+| CS1061 | `x.Rate.HasValue`, `q.MaxLimit.Value.Upload` | `x.Rate.Value.HasValue`, `q.MaxLimit.Value?.Upload` |
+| CS0029 | a string assigned to a list property: `rule.DstPort = "22,8291"`, `queue.Target = "10.0.0.0/24"`, `dns.Servers = "1.1.1.1,8.8.8.8"` | `new TikValueList<TikPortRange>(22, 8291)`, `new TikValueList<string>("10.0.0.0/24")`, `new TikValueList<string>("1.1.1.1", "8.8.8.8")` — one item per comma-separated element |
+| CS0019, CS1503 | a list property compared with / passed as a string: `rule.DstPort == "22"`, `Foo(queue.Target)` | `rule.DstPort.ToString() == "22"` (the router's spelling), or work with the items: `queue.Target.Value?.Select(t => t.Value)` |
+| CS1061 | `.Split(',')` on a list property's value | the list is already split: `.Value?.Select(i => i.Value)` |
+| CS0117 | `FirewallFilter.ConnectionStateType.Established` | `FirewallConnectionState.Established` |
+| CS0019, CS0029 | `ConnectionState = A \| B` (a `[Flags]` value) | `ConnectionState = new TikValueList<FirewallConnectionState>(A, B)` |
+| CS1061 | `rule.ConnectionState.GetValueOrDefault().HasFlag(F.X)` | `rule.ConnectionState.Value?.Contains(F.X) == true` |
+| CS1061 | `.UnknownFlagWords`, `.With(flag)` / `.Without(flag)` on a property | on the list: `rule.X = rule.X.Value.With(item)`; words the enum lacks are items with `IsWord` |
+| CS0117 | `TikStrictness.UnknownFlagWords`, report item `.UnknownFlagWords` | `TikStrictness.UnknownListItems`, `.UnknownItems` |
+| CS0117 | `TikField<T>.Not(x)`, `TikField<T>.FromWire(w)` | `TikValue<T>.Not(x)`, `TikValue<T>.FromWire(w)` |
+| CS0117 | `FirewallNat.DstPortStr` / `SrcPortStr`, or the `long` `DstPort` / `SrcPort` | `DstPort` / `SrcPort` as `TikValueList<TikPortRange>`: `new TikValueList<TikPortRange>(8080)` |
 | CS1503 (`bool` → `IEqualityComparer`) | `Assert.AreEqual(expected, e.Name, true)` | `e.Name.Value` |
 | CS1501 (GetValueOrDefault takes 0 arguments) | `x.Rx.GetValueOrDefault()` | add `using tik4net.Objects;` — the extension lives there; the message names .NET's dictionary overload |
 | CS1503 on a conditional argument | `Foo(flag ? t.Rx : t.Tx)` | convert each branch: `flag ? t.Rx.GetValueOrDefault() : t.Tx.GetValueOrDefault()` |
@@ -259,6 +276,12 @@ green** — none of these produce a compiler error.
    unparsed value; `GetValueOrDefault()` silently treats it as "none".
 9. **Project documentation and agent instructions** (README, AGENTS.md, CLAUDE.md, comments) that prescribe 4.x
    idioms such as `x.Disabled ?? false`: update them, they no longer compile.
+
+10. **Lists.** Two lists are equal when they hold the same items in any order — the router reorders some (`tcp-flags`).
+    Where code compared the 4.x string, it now compares items: an assertion on the exact string should use
+    `.ToString()`, which is the router's spelling. Over the API, REST and the CLI, a `tcp-flags` update that would leave
+    the plain or the negated members of the old value on the router is refused (`InvalidOperationException`); name at
+    least one member of each kind, or write over WinBox native.
 
 ## Step 6 — verify
 

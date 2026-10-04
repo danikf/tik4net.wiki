@@ -250,6 +250,7 @@ certificate was created with `md5` / 1024 where the router would have chosen `sh
 
 Both are now nullable, and the declared default stays the *router's*:
 
+<!-- no-compile: the 4.0 API this page upgrades to; since 5.0 IpProxy.Port is a TikValueList<TikPortRange> -->
 ```cs
 var proxy = new IpProxy { Enabled = true };
 // Port not assigned → not sent → the router applies 8080

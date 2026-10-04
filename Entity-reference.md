@@ -64,7 +64,7 @@ whichever name the router prints and saved under the name it was read under, so 
 
 ```cs
 var ftp = connection.LoadAll<IpService>().Single(s => s.Name == "ftp");
-ftp.Address = "192.168.88.0/24";      // available-from on RouterOS 7, address on 6
+ftp.Address = new TikValueList<string>("192.168.88.0/24");   // available-from on RouterOS 7, address on 6
 connection.Save(ftp);
 ```
 

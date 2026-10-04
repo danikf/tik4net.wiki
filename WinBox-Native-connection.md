@@ -449,7 +449,8 @@ for an override.
   rules a single value would be, so names resolve to the referenced records:
 
   ```cs
-  conn.Save(new BridgeVlan { Bridge = "bridge1", VlanIds = "3999", Tagged = "ether1,ether2" });
+  conn.Save(new BridgeVlan { Bridge = "bridge1", VlanIds = new TikValueList<string>("3999"),
+      Tagged = new TikValueList<string>("ether1", "ether2") });
   ```
 
   An element that names nothing real raises a `WinboxFieldValueException` — a dropped element would send a
@@ -471,7 +472,8 @@ for an override.
   with its target over native like any other row:
 
   ```cs
-  conn.Save(new QueueSimple { Name = "q1", Target = "192.168.251.0/24,lo", MaxLimit = (TikRatePair)"1M/2M" });
+  conn.Save(new QueueSimple { Name = "q1", Target = new TikValueList<string>("192.168.251.0/24", "lo"),
+      MaxLimit = (TikRatePair)"1M/2M" });
   ```
 * **Lists of address ranges and networks** — `/ip/pool` `ranges` and the multi-value network / MAC-network
   controls. A range, a single address and a prefix are all accepted, and read back the way the API spells

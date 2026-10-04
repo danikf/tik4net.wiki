@@ -231,6 +231,15 @@ var rule = new FirewallFilter
 };
 ```
 
+The same holds for every other field the router keeps as a list, across 39 entities: `TikValueList<string>`, except
+`IpProxy.Port` and `FirewalServicePort.Ports` (`TikPortRange`), `HotspotUserProfile.AdvertiseInterval` (`TikDuration`)
+and `IpSsh.Ciphers` (`SshCiphers`). Among them `IpDns.Servers`, `IpService.Address`, `QueueSimple.Target`,
+`QueueTree.PacketMark`, `BridgeVlan.Tagged`/`Untagged`/`VlanIds`, `InterfaceList.Include`/`Exclude`,
+`InterfaceBonding.Slaves`, the DHCP network's `DnsServer`/`Gateway`/`NtpServer`, `PppProfile.DnsServer`,
+`IpPool.Ranges`, `WireguardPeer.AllowedAddress` and `SystemLogging.Topics`, whose members take a `!` each
+(`info,!debug`). Where 4.x code assigned `"a,b"`, write `new TikValueList<string>("a", "b")`; where it compared a
+string, compare `.ToString()` or the items.
+
 `TikStrictness.UnknownFlagWords` is `UnknownListItems`, and a report item's `UnknownFlagWords` is `UnknownItems`. Over the
 API, REST and the CLI, a `tcp-flags` update that would leave one half (plain or negated members) on the router is
 refused before sending — see [TikField](TikField#value-lists-tikvaluelistt).
