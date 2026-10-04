@@ -69,12 +69,12 @@ var conn = new TikFakeConnection()
 IEnumerable<IpAddress> addresses = conn.LoadAll<IpAddress>();
 
 Assert.AreEqual(2, addresses.Count());
-Assert.AreEqual("10.0.0.1/24", addresses.First().Address.Value);   // compare the value, not the TikValue
+Assert.AreEqual("10.0.0.1/24", addresses.First().Address.Value);   // compare the value, not the TikField
 Assert.IsTrue(addresses.First().Disabled == false);
 ```
 
 A property you did not assign is left out of the row, as a router leaves out a field it does not print, so it
-reads back [absent](TikValue): `addresses.First().Comment == null` is true above.
+reads back [absent](TikField): `addresses.First().Comment == null` is true above.
 
 ---
 

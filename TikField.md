@@ -1,6 +1,6 @@
-# TikValue
+# TikField
 
-Every property of a built-in entity, except `.id`, is a `TikValue<T>`: a value that also says whether the router
+Every property of a built-in entity, except `.id`, is a `TikField<T>`: a value that also says whether the router
 printed the field at all. Read this page to understand what a loaded entity holds, what a save sends, and why the
 property types look the way they do.
 
@@ -22,7 +22,7 @@ foreach (var rule in connection.LoadAll<FirewallMangle>())
     bool disabled = rule.Disabled.GetValueOrDefault();     // false when absent, as on Nullable<T>
     if (rule.Action == FirewallMangle.ActionType.Jump)     // compares a value the router printed
         Console.WriteLine($"{rule.Chain} -> {rule.JumpTarget} ({comment ?? "no comment"}, disabled: {disabled})");
-    if (rule.Action.State == TikValueState.Unparsed)       // a word this tik4net version does not know
+    if (rule.Action.State == TikFieldState.Unparsed)       // a word this tik4net version does not know
         Console.WriteLine($"unknown action '{rule.Action.RawValue}'");
 }
 ```
@@ -55,7 +55,7 @@ an add, because it matched the declared default, and the router then applied a d
 And a word the property type could not hold, such as a new enum member in a newer RouterOS or a number in an
 unfamiliar format, failed the load of the whole menu: every row and every property, over one field.
 
-`TikValue<T>` removes the guessing. The state travels with the value, so:
+`TikField<T>` removes the guessing. The state travels with the value, so:
 
 * **a read never fails** because of what another RouterOS version prints;
 * **a read never invents a value.** A field the row lacks is absent, and you pick the fallback where you use it;
@@ -70,8 +70,8 @@ unfamiliar format, failed the load of the whole menu: every row and every proper
 | `Present` | printed and read, or assigned by you | the value (may be `null` if you assigned `null`) |
 | `Unparsed` | printed, but `T` cannot hold the word: an enum member this version does not know, a number in another format | throws `TikUnparsedValueException`; `RawValue` holds the router's word |
 
-`T` is always the nullable form: `TikValue<string?>`, `TikValue<bool?>`, `TikValue<long?>`,
-`TikValue<FirewallMangle.ActionType?>`, `TikValue<TikDuration?>`. That is what lets `= null` compile on every
+`T` is always the nullable form: `TikField<string?>`, `TikField<bool?>`, `TikField<long?>`,
+`TikField<FirewallMangle.ActionType?>`, `TikField<TikDuration?>`. That is what lets `= null` compile on every
 property.
 
 ## Reading
@@ -128,19 +128,19 @@ decides what is sent.
 
 A firewall-style matcher can be negated: `src-address=!10.0.0.0/8` matches every address outside that network, and
 `connection-state=!established,related` every state but those two. The `!` is not part of the value. It reads as
-`IsNegated`, the value itself parses as usual, and `TikValue<T>.Not(value)` writes one:
+`IsNegated`, the value itself parses as usual, and `TikField<T>.Not(value)` writes one:
 
 ```cs
 var rule = connection.LoadAll<FirewallFilter>().First(r => r.SrcAddress.IsNegated);
 Console.WriteLine(rule.SrcAddress.Value);                     // 10.0.0.0/8
 Console.WriteLine(rule.SrcAddress);                           // !10.0.0.0/8
 
-rule.SrcAddress = TikValue<string?>.Not("192.168.0.0/16");    // saved as src-address=!192.168.0.0/16
+rule.SrcAddress = TikField<string?>.Not("192.168.0.0/16");    // saved as src-address=!192.168.0.0/16
 rule.DstPort = rule.DstPort.WithoutNegation();                // the matcher without its '!'
 ```
 
 * **A negated value is never equal to the plain one.** `rule.SrcAddress == "10.0.0.0/8"` is false for
-  `!10.0.0.0/8`, and `<`, `>` are false for a negated number. Compare with `TikValue<string?>.Not("10.0.0.0/8")`, or
+  `!10.0.0.0/8`, and `<`, `>` are false for a negated number. Compare with `TikField<string?>.Not("10.0.0.0/8")`, or
   test `IsNegated` and `.Value`.
 * **The `!` negates the whole value**, a list included: `dst-port=!22,8291` is "neither 22 nor 8291". A field whose
   members are negated one by one, such as `tcp-flags=syn,!ack`, keeps its `!`s in the value.
@@ -187,7 +187,7 @@ ignored. One sink per connection; `ClearEntityDiagnostics()` removes it.
 
 ## Merging and comparing lists
 
-[TikListMerge](TikListMerge) compares `TikValue<T>` fields by the form the router would be sent. "No value",
+[TikListMerge](TikListMerge) compares `TikField<T>` fields by the form the router would be sent. "No value",
 absent or an assigned `null`, is one state there, as it is for `== null`.
 
 Two field rules cover the cases where absence means something:
@@ -205,7 +205,7 @@ Two field rules cover the cases where absence means something:
 * **Comparisons through `object` never match.** `object.Equals(rule.Action, FirewallMangle.ActionType.Jump)`,
   `CollectionAssert.AreEqual`, or a plain value in a `HashSet<object>` compare a wrapper with a value. Compare
   `.Value`. MSTest's generic `Assert.AreEqual(FirewallMangle.ActionType.Jump, rule.Action)` is fine, since `T` is
-  inferred as the `TikValue`. The compiler warns about the direct forms — `object.Equals`, `Assert.AreEqual(object,
+  inferred as the `TikField`. The compiler warns about the direct forms — `object.Equals`, `Assert.AreEqual(object,
   object)`, a plain value's `Equals(object)` — as **TIK001**, an analyzer in the tik4net package, with a fix to
   `.Value`. A collection or a FluentAssertions chain it cannot see.
 * **`Assert.IsNull(entity.Prop)` checks nothing.** It takes `object`, the struct is boxed and never null. Write
@@ -215,18 +215,18 @@ Two field rules cover the cases where absence means something:
 
 ## JSON
 
-On .NET 8 and later a `TikValue<T>` serializes with System.Text.Json as its value: an enum as the router's word,
+On .NET 8 and later a `TikField<T>` serializes with System.Text.Json as its value: an enum as the router's word,
 `TikDuration` and the other value types as the router spells them. Absent serializes as `null`, unparsed as
 `{"$raw":"word"}`, a negated value as `{"$not":value}`, and all three read back the same way; a `null` reads back absent, so a deserialized entity never
 unsets a field. Newtonsoft.Json and the netstandard2.0 build have no converter: serialize `.Value`.
 
 ## Your own entities
 
-A custom entity may use `TikValue<T>` properties, plain ones, or both. A plain property keeps the older rules: a
+A custom entity may use `TikField<T>` properties, plain ones, or both. A plain property keeps the older rules: a
 missing field reads as the property's `DefaultValue` or its type's default, and an unknown enum word needs an
 `[TikEnumUnknown]` member. `IsMandatory` and `UnsetOnDefault` apply to plain properties only; both are refused on a
-`TikValue<T>` property. `Negatable = true` on `[TikProperty]` marks a matcher RouterOS negates with a `!`; it needs a
-`TikValue<T>` property. See [Custom entities](High-level-API-custom-entities).
+`TikField<T>` property. `Negatable = true` on `[TikProperty]` marks a matcher RouterOS negates with a `!`; it needs a
+`TikField<T>` property. See [Custom entities](High-level-API-custom-entities).
 
 ## See also
 

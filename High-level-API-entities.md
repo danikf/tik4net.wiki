@@ -21,15 +21,15 @@ C# entity: **tik4net.Objects.Interface.Interface**
 public class Interface
 {
   public string? Id { get; private set; }
-  public TikValue<string?> Name { get; set; }
-  public TikValue<string?> Type { get; private set; }     // the router refuses /interface set type=…
-  public TikValue<string?> Mtu { get; set; }
+  public TikField<string?> Name { get; set; }
+  public TikField<string?> Type { get; private set; }     // the router refuses /interface set type=…
+  public TikField<string?> Mtu { get; set; }
 }
 ```
 
-Properties are `TikValue<T?>`: a RouterOS record only carries the fields the router actually sent, so a
+Properties are `TikField<T?>`: a RouterOS record only carries the fields the router actually sent, so a
 property says whether the router printed it (`Absent` / `Present`, or `Unparsed` when the type cannot hold the
-word). Read a value with `iface.Name.Value`, or `GetValueOrDefault()` for a fallback; [TikValue](TikValue)
+word). Read a value with `iface.Name.Value`, or `GetValueOrDefault()` for a fallback; [TikField](TikField)
 explains the model and why it exists. Only `.id` is a plain `string?`.
 
 To enable O/R mapper functionality we must tell engine names of the fields corresponding to our properties. We have to tell API url as well. So - we have to decorate our entity with attributes:
@@ -41,7 +41,7 @@ public class Interface
     public string? Id { get; private set; }
 
     [TikProperty("name")]
-    public TikValue<string?> Name { get; set; }
+    public TikField<string?> Name { get; set; }
  
    // ...
 }

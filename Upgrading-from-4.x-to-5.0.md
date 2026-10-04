@@ -3,7 +3,7 @@
 > 🔷 **5.0 is not released yet.** This page describes `master`, and it grows as the 5.0 changes land. See
 > [History](History#500-unreleased) for the full list.
 
-The short version: **every entity property is now a `TikValue<T?>`. Fix the compile errors that raises, then review
+The short version: **every entity property is now a `TikField<T?>`. Fix the compile errors that raises, then review
 the places that still compile but mean something different.**
 
 Package IDs, namespaces, class names and the connection API are all the same as in 4.0. What changed is the type of
@@ -29,8 +29,8 @@ same update.
 
 ## 2. The entity value model
 
-Every property of a built-in entity except `.id` is a `TikValue<T?>`: `string?` became `TikValue<string?>`, `bool?`
-became `TikValue<bool?>`, an enum `TikValue<TheEnum?>`, and so on. A `TikValue<T>` knows what the router sent:
+Every property of a built-in entity except `.id` is a `TikField<T?>`: `string?` became `TikField<string?>`, `bool?`
+became `TikField<bool?>`, an enum `TikField<TheEnum?>`, and so on. A `TikField<T>` knows what the router sent:
 
 | `State` | Meaning | `.Value` |
 |---|---|---|
@@ -85,7 +85,7 @@ normal.
 | CS1061 | a member of the inner value: `q.LimitAt.Token`, `x.Rate.HasValue` | `q.LimitAt.Value?.Token`, `x.Rate.Value.HasValue` |
 | CS1061 | `rule.ConnectionState.HasFlag(F.Established)` | `rule.ConnectionState.GetValueOrDefault().HasFlag(…)` |
 | CS0023 | `x.Time?.ToString()` | `x.Time.Value?.ToString()` |
-| CS0117 | `SomeEnum.Unknown` | `prop.State == TikValueState.Unparsed`, and `prop.RawValue` for the word |
+| CS0117 | `SomeEnum.Unknown` | `prop.State == TikFieldState.Unparsed`, and `prop.RawValue` for the word |
 | CS1501 on `GetValueOrDefault()` | `x.Rx.GetValueOrDefault()` in a file without `using tik4net.Objects;` | add the `using`. The message names .NET's dictionary overload, the only one in scope |
 | CS1503 on a conditional argument | `Foo(flag ? t.Rx : t.Tx)` | `flag ? t.Rx.GetValueOrDefault() : t.Tx.GetValueOrDefault()` |
 
@@ -97,9 +97,9 @@ None of these produce a compiler error. Search for each one, in production code 
 
 ### Equality through `object`
 
-A `TikValue<T>` never equals a plain `T` through `object`: `object.Equals`, `CollectionAssert.AreEqual` /
+A `TikField<T>` never equals a plain `T` through `object`: `object.Equals`, `CollectionAssert.AreEqual` /
 `AreEquivalent`, a `HashSet<object>`, FluentAssertions' `.Should().Be(…)`. Compare `.Value`. MSTest's generic
-`Assert.AreEqual(FirewallMangle.ActionType.Jump, rule.Action)` stays correct (`T` is inferred as the `TikValue`).
+`Assert.AreEqual(FirewallMangle.ActionType.Jump, rule.Action)` stays correct (`T` is inferred as the `TikField`).
 The direct calls — `object.Equals`, `Assert.AreEqual(object, object)`, a plain value's `Equals(object)` — are the one
 exception to "no compiler error": the package's analyzer reports them as warning **TIK001**, with a fix to `.Value`.
 
@@ -185,24 +185,24 @@ var rules = connection.LoadAll<FirewallMangle>().EnsureAllStrict();
 ## Your own entities
 
 The package does not touch your `[TikEntity]` classes. A plain `string?` / `bool?` / enum property keeps the 4.x
-behaviour: a missing field reads as its `DefaultValue`. Converting them to `TikValue<T?>` is optional; it gives them
+behaviour: a missing field reads as its `DefaultValue`. Converting them to `TikField<T?>` is optional; it gives them
 the same absent / present / unparsed states as the built-in entities. When you convert one:
 
-- Every `[TikProperty]` except `.id` becomes `TikValue<T?>`, in the nullable form (`TikValue<int>` is refused when
-  the entity is first used). In a project without nullable reference types write `TikValue<string>`.
-- Remove `IsMandatory` and `UnsetOnDefault` from those properties: both are refused on a `TikValue<T>` property,
+- Every `[TikProperty]` except `.id` becomes `TikField<T?>`, in the nullable form (`TikField<int>` is refused when
+  the entity is first used). In a project without nullable reference types write `TikField<string>`.
+- Remove `IsMandatory` and `UnsetOnDefault` from those properties: both are refused on a `TikField<T>` property,
   and what they did is now the default behaviour.
-- **Delete constructor assignments of mapped properties.** On a `TikValue` property such a value is `Present`: it
+- **Delete constructor assignments of mapped properties.** On a `TikField` property such a value is `Present`: it
   is sent on every add, and every loaded entity, built through the same constructor, reads it for a field the
   router did not print. Keep the default in `DefaultValue`.
 - An enum used only by converted properties no longer needs its `[TikEnumUnknown]` member: an unknown word reads
   `Unparsed`.
 - A custom `ITikTypeConverter` that throws for a word it cannot hold makes that value `Unparsed` instead of failing
   the load.
-- `TikValue<T>` serializes with System.Text.Json on net8.0. Newtonsoft.Json and netstandard2.0 have no converter:
+- `TikField<T>` serializes with System.Text.Json on net8.0. Newtonsoft.Json and netstandard2.0 have no converter:
   serialize `.Value`.
 
-A class may mix plain and `TikValue<T?>` properties. See [Custom entities](High-level-API-custom-entities).
+A class may mix plain and `TikField<T?>` properties. See [Custom entities](High-level-API-custom-entities).
 
 ## Other breaking changes
 
@@ -241,7 +241,7 @@ length of time as `lease.LeaseTime.Value?.Value`.
 
 ### The bridge priorities are a `TikHexNumber`
 
-`InterfaceBridge.Priority` (was `string`) and `BridgePort.Priority` (was `int`) are `TikValue<TikHexNumber?>`. The API
+`InterfaceBridge.Priority` (was `string`) and `BridgePort.Priority` (was `int`) are `TikField<TikHexNumber?>`. The API
 prints them in hex (`0x8000`) and the CLI before RouterOS 7.24 in decimal (`32768`); both read to the same number,
 and it is written in hex, because RouterOS 7.24 refuses a decimal port priority. Assign `new TikHexNumber(0x80)`,
 and read the number as `port.Priority.Value?.Value`. See [Entity value types](Entity-value-types#tikhexnumber).

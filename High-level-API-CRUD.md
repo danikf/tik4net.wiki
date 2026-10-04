@@ -20,7 +20,7 @@ All data-modify methods are extension methods on **ITikConnection** and **ITikCo
 Saves entity to the MikroTik router. Does insert (**/add**) when the entity has an empty id, and update (**/set** + **/unset**) when an id is present.
 
 An insert sends exactly the properties you assigned, nothing else; a property you set to `null` on a loaded entity
-is unset on update. See [TikValue](TikValue) for what a property holds.
+is unset on update. See [TikField](TikField) for what a property holds.
 
 When the entity was loaded via any `Load*` method, `Save` automatically diffs against the snapshot taken at load time and sends only the changed fields. If nothing changed, the API call is skipped entirely. See [Change tracking](Change-tracking) for details.
 

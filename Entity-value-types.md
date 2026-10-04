@@ -7,7 +7,7 @@ exist is that RouterOS writes the same value differently depending on which tran
 > 🆕 **New in 4.0** — these types are new: the properties listed here were plain `string` in 3.x. See [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0) for what that changes in your source.
 
 All of them are `readonly struct` and all convert implicitly to and from `string`. On an entity they sit inside a
-[`TikValue<T>`](TikValue), in their nullable form (`TikValue<TikDuration?>`), because a record carries only the
+[`TikField<T>`](TikField), in their nullable form (`TikField<TikDuration?>`), because a record carries only the
 fields the router sent: `.Value` is the `TikDuration?`, and `null` when the router did not print the field.
 
 ## The conversions keep the value, not the spelling
@@ -131,7 +131,7 @@ Two things worth knowing before you write one:
   guess. Read `Upload` or `Download`.
 
 The single-valued `max-limit` on `/queue/tree` reads the same on every transport and stays a number
-(`TikValue<long?>`) — it is the *pairing* that changes the spelling, not the magnitude.
+(`TikField<long?>`) — it is the *pairing* that changes the spelling, not the magnitude.
 
 ## TikHexNumber
 
@@ -170,7 +170,7 @@ connection.Save(port);
 | `Unknown` | text tik4net could not read and does not recognise — **a gap in the library** | `Token` |
 
 `Kind` describes the value's own content. Whether the router printed the field at all is a separate question,
-answered by the property's [`TikValue`](TikValue) state.
+answered by the property's [`TikField`](TikField) state.
 
 ```cs
 var server = connection.LoadAll<IpDhcpServer>().First();

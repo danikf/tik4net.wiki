@@ -92,16 +92,16 @@ A name `ReadableFields` lists is one the router has ([below](#asking-the-router-
 
 ### Fields a version does not have
 
-A field the router did not print reads **absent** ([TikValue](TikValue)), never as an invented default. A loaded
+A field the router did not print reads **absent** ([TikField](TikField)), never as an invented default. A loaded
 entity saves only what changed. So reading a RouterOS 7 entity from a RouterOS 6 router and saving it back never
 writes a 7.x-only field. An entity saved *without* loading sends every field it holds. If one of them is a 7.x-only
 field, RouterOS 6 refuses the command (`unknown parameter`), and nothing is guessed. Where your code relies on a
 field being there, check after the load: `EnsureStrict(TikStrictness.Absent)` refuses a field the row did not carry
-([TikValue](TikValue#checking-what-a-load-met)).
+([TikField](TikField#checking-what-a-load-met)).
 
 ### Enum values a version does not know
 
-A value the enum has no member for is kept as the router's word ([TikValue](TikValue): unparsed), not coerced or
+A value the enum has no member for is kept as the router's word ([TikField](TikField): unparsed), not coerced or
 lost. So a newer router's new value never breaks a read, and a save leaves an unparsed value you did not touch as it
 is. A value you assign is always one of the enum's own members.
 
@@ -198,6 +198,6 @@ from depends on the transport and the version (`Source`):
 ## See also
 
 * [Entity reference](Entity-reference) — the renamed fields, per entity
-* [TikValue](TikValue) — absent, unparsed and present values
+* [TikField](TikField) — absent, unparsed and present values
 * [Connection types and capabilities](Connection-types-and-capabilities) — what each transport can do
 * [History](History) — when each of these arrived

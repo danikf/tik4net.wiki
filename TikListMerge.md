@@ -118,7 +118,7 @@ var merge = tikConnection.CreateMerge(expectedQueues, onRouterQueues)
 ### A field's own merge rule - `Field(x => x.Foo, (expected, current) => ...)`
 
 By default a `Field` takes the expected row's value, so an expected row that does not carry the field
-(a `TikValue<T>` in state `Absent`) **unsets** it on the router. That is right when your expected rows are complete
+(a `TikField<T>` in state `Absent`) **unsets** it on the router. That is right when your expected rows are complete
 (an absent `comment` means "no comment"). When they come from somewhere that may simply lack a field — another
 RouterOS version, a partial source — give the field its own rule:
 

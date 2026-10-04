@@ -35,12 +35,12 @@ after 4.0 are too many for a minor version, so they ship as 5.0. Fixes for 4.0 c
 
 ### The entity value model
 
-- **`TikValue<T>`** (new): a property type that says whether the router printed the field (`Absent` / `Present` /
+- **`TikField<T>`** (new): a property type that says whether the router printed the field (`Absent` / `Present` /
   `Unparsed`) and keeps a value its type cannot hold. A read never fails on a value from another RouterOS
   version, and a save never sends a value you did not set. See
   [Custom entities](High-level-API-custom-entities#tikvaluet-whether-the-router-printed-the-field).
   `GetValueOrDefault()` reads as on `Nullable<T>`, so `bool d = addr.Disabled.GetValueOrDefault();` compiles unchanged.
-- **Breaking: every built-in entity property except `.id` is a `TikValue<T?>`.** Reading a value takes `.Value` (or
+- **Breaking: every built-in entity property except `.id` is a `TikField<T?>`.** Reading a value takes `.Value` (or
   `GetValueOrDefault()` / `ValueOrDefault(x)`); a literal assigned to a duration or rate property needs a cast
   (`(TikDuration)"1m"`). Enums have no `Unknown` member any more — an unknown word reads `Unparsed`. `DefaultValue` on
   the built-in entities documents the router's default (corrected against the router) and no longer fills a read or
@@ -52,7 +52,7 @@ after 4.0 are too many for a minor version, so they ship as 5.0. Fixes for 4.0 c
   the router's own catalog before its name heuristic (a label the version lacks is ignored). Sent only to connections
   declaring the new **`FieldLabels`** capability. The built-in entities carry labels generated from the catalog. See [Custom entities](High-level-API-custom-entities).
 - `EnsureStrict()` / `EnsureAllStrict()` throw, naming the fields, when a load met a value it could not read (or, on
-  request, a field the row lacked); `GetValueReport()` lists every field's state. `TikValue<T>` serializes with
+  request, a field the row lacked); `GetValueReport()` lists every field's state. `TikField<T>` serializes with
   System.Text.Json.
 - **A new entity holds no value.** Six entities (`BridgePort`, `WirelessAccessList`, `HotspotUser`, `IpAccounting`,
   `IpDhcpClient`, `IpDhcpServer`) set some router defaults in their constructors. Those values were then sent on add

@@ -62,25 +62,25 @@ public class Log
 Attribute to mark object property as readable/writable from/to mikrotik router. Every entity property have to be decorated by this attribute to enable O/R mapper logic. 
 * **FieldName**: Gets the name of the property (on mikrotik).
 * **IsMandatory**: The field must be present in every loaded row; a row without it fails the load. For `.id`, and for
-  plain properties only: a [`TikValue<T>`](TikValue) property reads a missing field as absent instead, and refuses this
+  plain properties only: a [`TikField<T>`](TikField) property reads a missing field as absent instead, and refuses this
   flag.
 * **IsReadOnly**: If the property is R/O (should not be updated during save modified entity).
 * **DefaultValue**: The router's default for the field, written **the way the router spells it** — `"no"`/`"yes"`
   for a `bool`, the `[TikEnum]` value for an enum, never a C# literal like `"False"`. On a
-  [`TikValue<T>`](TikValue) property, the form every built-in entity uses, it is documentation only: it never fills
+  [`TikField<T>`](TikField) property, the form every built-in entity uses, it is documentation only: it never fills
   a read and never decides what is sent.
 
   On a **plain** property it still has two jobs. A field the row does not carry reads as it (with none declared, a
   nullable property reads `null` and a non-nullable one its type's default: `0`, the enum's first member). And an
   add leaves out a value equal to it, letting the router choose; so a default that is not the router's drops a
-  value you assigned. That overlap is the reason [`TikValue<T>`](TikValue) exists.
+  value you assigned. That overlap is the reason [`TikField<T>`](TikField) exists.
 
-> **Declare every property except `.id` as `TikValue<T?>`**, `T` in its nullable form: `TikValue<bool?>`,
-> `TikValue<int?>`, `TikValue<MyEnum?>`, `TikValue<string?>`. A flag has three states on the router (`yes`, `no`,
+> **Declare every property except `.id` as `TikField<T?>`**, `T` in its nullable form: `TikField<bool?>`,
+> `TikField<int?>`, `TikField<MyEnum?>`, `TikField<string?>`. A flag has three states on the router (`yes`, `no`,
 > "not printed") and a number or enum field can be unset, which a plain `bool`, `int` or enum cannot express.
 > Unit tests enforce this over every built-in entity.
 >
-> **Do not assign mapped properties in a constructor.** An assigned `TikValue` is present: it is sent on every add,
+> **Do not assign mapped properties in a constructor.** An assigned `TikField` is present: it is sent on every add,
 > and every loaded entity, built through the same constructor, reads that value for a field the router did not
 > print. Keep the router's default in `DefaultValue`.
 * **AlternateNames**: Other names the router prints the same field under — for a field a RouterOS version
@@ -90,7 +90,7 @@ Attribute to mark object property as readable/writable from/to mikrotik router. 
   saved without loading) is sent under the declared name, so declare the name both versions accept where there
   is one. Map one property, not one per name: a write must use the name this router accepts, which only the name
   read can tell.
-* **UnsetOnDefault**: Plain properties only (refused on a `TikValue<T>` property, where assigning `null` unsets): an
+* **UnsetOnDefault**: Plain properties only (refused on a `TikField<T>` property, where assigning `null` unsets): an
   update sends `unset` when the property holds its `DefaultValue` or `null`, instead of setting the value.
 * **IsPresenceFlag**: The field is a `bool` the router stores as a valueless **presence flag** — the binary API and REST report it as `fib=` (the word present, the value empty) when it is set and omit the word when it is not. Parsed as an ordinary bool that empty value is `false`, so such a field read back as `false` whatever the router said; marking the property makes an empty value mean `true`. Absence leaves the property absent — the router reported nothing, and the mapper does not invent a `false`. The CLI transports and `WinboxNative` report the same field as `true` outright, so the marker makes every transport agree rather than changing one of them; writes are unaffected (`=fib=yes` is what the router accepts). `/routing/table`'s `fib` is the field this exists for.
 * **ChangesOnItsOwn**: The field is writable, but the router changes its value by itself between two reads — `/system/clock`'s `time` and `date`. A `TikSaveMode.FullUpdate` save re-reads the entity and sends whatever differs from that read; such a field always differs, so without the marker the save writes back the value it was loaded with (the clock set back by however long the entity was held). With it, the field is sent only when the caller changed it since the load, or when the entity was never loaded. `OnlyChanges` (the default) compares against the load anyway and is unaffected.
@@ -114,10 +114,10 @@ Attribute to mark object property as readable/writable from/to mikrotik router. 
         public string? Id { get; private set; }
 
         [TikProperty("message", IsReadOnly = true)]
-        public TikValue<string?> Message { get; private set; }
+        public TikField<string?> Message { get; private set; }
 
         [TikProperty("time", IsReadOnly = true)]
-        public TikValue<string?> Time { get; private set; }
+        public TikField<string?> Time { get; private set; }
        
         // ...
 ```
@@ -152,7 +152,7 @@ transport asked.
 * **DateTime** — see below
 * **MacAddress** — validates the `00:00:00:00:00:00` form on assignment
 
-Declare them inside `TikValue<T>` in their **nullable** form (`TikValue<int?>`, `TikValue<DateTime?>`, …), as the
+Declare them inside `TikField<T>` in their **nullable** form (`TikField<int?>`, `TikField<DateTime?>`, …), as the
 rules above say. A plain property may use either form.
 
 **Numbers convert under the invariant culture, never the thread's.** RouterOS's wire form is invariant, and
@@ -180,7 +180,7 @@ into one value and writes the compact one, which every transport accepts:
 <!-- no-compile: a property declaration shown with the lines that read and write it -->
 ```cs
 [TikProperty("channel-time", DefaultValue = "200ms")]
-public TikValue<TikDuration?> ChannelTime { get; set; }
+public TikField<TikDuration?> ChannelTime { get; set; }
 
 // reading — the same value on every transport
 TimeSpan? t = sniffer.ChannelTime.Value?.Value;      // 200 ms
@@ -214,7 +214,7 @@ the paired rate fields are typed too:
 <!-- no-compile: a property declaration shown with the lines that read and write it -->
 ```cs
 [TikProperty("max-limit")]
-public TikValue<TikRatePair?> MaxLimit { get; set; }
+public TikField<TikRatePair?> MaxLimit { get; set; }
 
 queue.MaxLimit = (TikRatePair)"1M/2M";          // C# applies one user-defined conversion, so cast to the rate
 long? up = queue.MaxLimit.Value?.Upload.Value;  // 1000000, on every transport
@@ -222,7 +222,7 @@ long? up = queue.MaxLimit.Value?.Upload.Value;  // 1000000, on every transport
 
 The suffixes are decimal (`500k` is 500 000, not 512 000), and a value with one side only means upload
 with download zero — `max-limit=1M` reads back as `1000000/0`. The single-valued form of the same field
-on `/queue/tree` reads the same on both transports and stays a plain number (`TikValue<long?>`).
+on `/queue/tree` reads the same on both transports and stays a plain number (`TikField<long?>`).
 
 The read-only statistics of the same menu are pairs too, and they are typed as well — but they need a
 second notation on top of the suffixes. The CLI transports spell `rate` as `0bps/0bps` where the API says
@@ -261,14 +261,14 @@ typing it** — the `0bps/0bps` above is exactly the kind of thing only a measur
 ### The value types convert implicitly
 
 `TikDuration`, `TikDataRate` and `TikRatePair` all convert implicitly from `string`, and `TikDataRate` from a
-number. On a `TikValue<T>` property that is a second user-defined conversion, which C# does not chain, so name the
+number. On a `TikField<T>` property that is a second user-defined conversion, which C# does not chain, so name the
 type there:
 
 ```cs
 TikDuration channelTime = "200ms";                      // and "00:00:00.500", and "none"
 TikDataRate rate = 1000000;
 var queue = new tik4net.Objects.Queue.QueueSimple();
-queue.MaxLimit = (TikRatePair)"1M/2M";                  // the property is TikValue<TikRatePair?>
+queue.MaxLimit = (TikRatePair)"1M/2M";                  // the property is TikField<TikRatePair?>
 ```
 
 They convert back to `string` as well. None of the three converts *implicitly* to a number, and
@@ -279,7 +279,7 @@ picking one would be a guess. `TikDataRate` offers an **explicit** `long?`, whic
 **A plain `string` property is declared `string?`.** The library builds with nullable reference types enabled,
 and a reference-typed field is genuinely optional: a partial `.proplist` load, an entity built through its
 parameterless constructor, or a field the router simply didn't send all leave the property unset. On a
-`TikValue<T>` property the same applies to `T`: `TikValue<string?>`.
+`TikField<T>` property the same applies to `T`: `TikField<string?>`.
 
 ### DateTime
 
@@ -315,7 +315,7 @@ Then `public IPAddress Endpoint { get; set; }` works on any entity like a built-
 A converter is asked about the **underlying** type of a nullable property and never sees `null` — the
 mapper decides "the field was absent" and "the property was never assigned" before conversion. Exceptions
 it throws are wrapped in a `FormatException` naming the property and field, so there is no need to name
-them again. On a `TikValue<T>` property that exception does not fail the load: the value reads `Unparsed`.
+them again. On a `TikField<T>` property that exception does not fail the load: the value reads `Unparsed`.
 
 > **A converter cannot override a built-in type.** The built-ins listed above are tried first and a
 > converter is consulted only for a type none of them claims. A converter that answered `CanConvert` for
@@ -343,7 +343,7 @@ public enum ActionType
 versions, and an older router uses words a newer one dropped. On a plain `TheEnum` / `TheEnum?` property, a word
 the enum does not know fails the read of the **whole** menu — every row, every property — unless the enum has a
 member marked `[TikEnumUnknown]` (and no `[TikEnum]`); the property then reads as that member and the router's
-word is kept (`entity.GetUnknownWord(nameof(...))`). A `TikValue<TheEnum?>` property needs no such member — see
+word is kept (`entity.GetUnknownWord(nameof(...))`). A `TikField<TheEnum?>` property needs no such member — see
 the next section — and that is how every built-in entity maps its enums:
 
 <!-- no-compile: continues the enum above -->
@@ -354,7 +354,7 @@ the next section — and that is how every built-in entity maps its enums:
 
 ```cs
 foreach (var rule in connection.LoadAll<FirewallFilter>())
-    if (rule.Action.State == TikValueState.Unparsed)
+    if (rule.Action.State == TikFieldState.Unparsed)
         Console.WriteLine($"{rule.Id}: action '{rule.Action.RawValue}' is new to this tik4net");
 ```
 
@@ -362,10 +362,10 @@ Writing stays strict either way. A save sends the field only if it changed (or o
 router printed — never an invented one), and an `Unknown` member you assign yourself on a plain property, with no
 word read behind it, throws a `FormatException` on save.
 
-### `TikValue<T>`: whether the router printed the field
+### `TikField<T>`: whether the router printed the field
 
 A plain property cannot say "the router did not print this field", and cannot keep a value its type cannot hold.
-A `TikValue<T>` property can, which is why every built-in entity uses it. [TikValue](TikValue) explains the model:
+A `TikField<T>` property can, which is why every built-in entity uses it. [TikField](TikField) explains the model:
 the three states, reading, what a save sends, strictness and JSON. For an entity author:
 
 ```cs
@@ -376,21 +376,21 @@ public class UpnpInterface
     public string? Id { get; private set; }
 
     [TikProperty("interface")]
-    public TikValue<string?> Interface { get; set; }
+    public TikField<string?> Interface { get; set; }
 
     [TikProperty("type")]
-    public TikValue<UpnpInterfaceType?> Type { get; set; }
+    public TikField<UpnpInterfaceType?> Type { get; set; }
 }
 ```
 
-* `T` is the nullable form. `TikValue<int>` is refused when the entity is first used.
+* `T` is the nullable form. `TikField<int>` is refused when the entity is first used.
 * `.id` stays a plain `string?`, read-only and mandatory.
-* `IsMandatory` and `UnsetOnDefault` are refused on a `TikValue<T>` property (the metadata build throws): a row that
+* `IsMandatory` and `UnsetOnDefault` are refused on a `TikField<T>` property (the metadata build throws): a row that
   lacks a field reads absent instead of failing the load, and an update unsets a field you set to `null`.
-* An enum inside `TikValue<T>` needs no `[TikEnumUnknown]` member: an unknown word reads `Unparsed` and is kept.
+* An enum inside `TikField<T>` needs no `[TikEnumUnknown]` member: an unknown word reads `Unparsed` and is kept.
 * A custom `ITikTypeConverter` that throws for a word it cannot hold makes the value `Unparsed` instead of failing
   the load.
-* Plain and `TikValue<T>` properties can be mixed on one entity.
+* Plain and `TikField<T>` properties can be mixed on one entity.
 
 ## Creating a custom entity
 ### Conventions

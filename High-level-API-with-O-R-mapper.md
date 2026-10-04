@@ -29,7 +29,7 @@ header, or none of them will appear in IntelliSense.
 ## Using High-level API
 * **[Entity reference](Entity-reference)** — which of the 169 RouterOS menus are covered, and what each class is called
 * [Data entities](High-level-API-entities)
-* [TikValue](TikValue) — what an entity property holds: a value, or "the router did not print this"
+* [TikField](TikField) — what an entity property holds: a value, or "the router did not print this"
 * [Reading data entities](High-level-API-reading-data)
 * [Create, update, delete entities](High-level-API-CRUD)
 * [Async CRUD (`LoadAllAsync` / `SaveAsync` / `DeleteAsync`)](High-level-API-async-CRUD)

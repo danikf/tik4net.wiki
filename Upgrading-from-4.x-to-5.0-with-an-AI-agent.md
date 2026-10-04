@@ -16,7 +16,7 @@ connection API and the package layout are unchanged from 4.0.
 ## Before you run it
 
 - **Commit or stash first**, so the agent's changes land on a clean tree you can review.
-- If the project has **its own `[TikEntity]` classes**, decide whether the agent should convert them to `TikValue<T?>`
+- If the project has **its own `[TikEntity]` classes**, decide whether the agent should convert them to `TikField<T?>`
   (recommended, step 3 of the prompt) or leave them on plain properties (they keep working as in 4.x). Say which in
   the prompt; the default below is "convert".
 - If your code **merges or compares entity lists** (`CreateMerge`, `SaveListDifferences`, your own diffing), say so
@@ -52,9 +52,9 @@ Authoritative references — read them before touching code:
 
 ## What changed (the one thing)
 
-Every mapped entity property (except `.id`) is now `TikValue<T?>` instead of `T` / `T?`:
-`string?` → `TikValue<string?>`, `bool?` → `TikValue<bool?>`, an enum → `TikValue<TheEnum?>`, and so on.
-A `TikValue<T>` knows whether the router printed the field:
+Every mapped entity property (except `.id`) is now `TikField<T?>` instead of `T` / `T?`:
+`string?` → `TikField<string?>`, `bool?` → `TikField<bool?>`, an enum → `TikField<TheEnum?>`, and so on.
+A `TikField<T>` knows whether the router printed the field:
 
 - `State`: `Absent` (the router did not print it), `Present`, or `Unparsed` (printed, but `T` cannot hold the word —
   e.g. an enum member this tik4net version does not know). `RawValue` holds that word.
@@ -100,10 +100,10 @@ next one, and a project whose dependency failed is not compiled at all, so expec
 | CS0029 | `if (addr.Disabled)`, `bool b = addr.Disabled` | `addr.Disabled == true` (absent/unparsed is not true), or `.GetValueOrDefault()` |
 | CS0029, CS1662 | `.WithKey(r => r.Name)` and other `Func<T, string>` lambdas returning a property | `r => r.Name.ToString()` |
 | CS0029 | `.Select(r => r.Name).ToArray()` into `string[]` | `.Select(r => r.Name.Value)` |
-| CS0029 | `q.BurstTime = TimeSpan.Zero`, `e.Timeout = "none"` (property `TikValue<TikDuration?>`) | `q.BurstTime = (TikDuration)TimeSpan.Zero`, `(TikDuration)"none"` — C# applies only one user-defined conversion |
+| CS0029 | `q.BurstTime = TimeSpan.Zero`, `e.Timeout = "none"` (property `TikField<TikDuration?>`) | `q.BurstTime = (TikDuration)TimeSpan.Zero`, `(TikDuration)"none"` — C# applies only one user-defined conversion |
 | CS1061 | a member of the inner value: `q.LimitAt.Token` | `q.LimitAt.Value?.Token` |
-| CS8370 | `TikValue<string?>` in a C# 7.3 project (your own entity) | `TikValue<string>` — the `?` is only for nullable-enabled code |
-| CS0117 | `SomeEnum.Unknown` | check `prop.State == TikValueState.Unparsed` (and `prop.RawValue` for the word) |
+| CS8370 | `TikField<string?>` in a C# 7.3 project (your own entity) | `TikField<string>` — the `?` is only for nullable-enabled code |
+| CS0117 | `SomeEnum.Unknown` | check `prop.State == TikFieldState.Unparsed` (and `prop.RawValue` for the word) |
 | CS0023 | `x.Time?.ToString()`, `x.Timeout?.Token` | `x.Time.Value?.ToString()` |
 | CS1061 | `x.Rate.HasValue`, `rule.State.HasFlag(F.X)`, `q.MaxLimit.Value.Upload` | `x.Rate.Value.HasValue`, `rule.State.GetValueOrDefault().HasFlag(F.X)`, `q.MaxLimit.Value?.Upload` |
 | CS1503 (`bool` → `IEqualityComparer`) | `Assert.AreEqual(expected, e.Name, true)` | `e.Name.Value` |
@@ -117,9 +117,9 @@ Other 5.0 changes to apply while here (search for each):
 - `LoadSingle<OvpnServer>()` → `LoadAll<OvpnServer>()` (a list of named servers on RouterOS 7).
 - An assignment to `QueueType.Default` / `BgpInstance.Default` (CS0272, private setter) → delete it; the router
   never took the field.
-- `DhcpServerLease.LeaseTime` is `TikValue<TikDuration?>` (was `TimeSpan`): assign `(TikDuration)someTimeSpan`, read
+- `DhcpServerLease.LeaseTime` is `TikField<TikDuration?>` (was `TimeSpan`): assign `(TikDuration)someTimeSpan`, read
   `lease.LeaseTime.Value?.Value` for the `TimeSpan?`.
-- `InterfaceBridge.Priority` (was `string?`) and `BridgePort.Priority` (was `int?`) are `TikValue<TikHexNumber?>`:
+- `InterfaceBridge.Priority` (was `string?`) and `BridgePort.Priority` (was `int?`) are `TikField<TikHexNumber?>`:
   assign `new TikHexNumber(0x80)`, read `port.Priority.Value?.Value` for the `long?`.
 - CS0618 on `IpAccounting`, `AccountingSnapshot`, `AccountingUncounted` or `AccountingWebAccess`: RouterOS 7 has no
   `/ip/accounting`. Ask the user whether the code targets RouterOS 6; if it does, suppress the warning around the use
@@ -153,25 +153,25 @@ Find every class with `[TikEntity]` in the codebase. The library does not change
 enum property keeps the 4.x behaviour (a missing field reads as `DefaultValue`, `[TikEnumUnknown]` still works).
 Unless the user said to leave them, convert them so they behave like the library's entities. Per class:
 
-1. **Every `[TikProperty]` except `.id`** becomes `TikValue<T?>`: `string?` → `TikValue<string?>`, `bool` / `bool?` →
-   `TikValue<bool?>`, `long` → `TikValue<long?>`, `MyEnum` → `TikValue<MyEnum?>`, `TikDuration?` →
-   `TikValue<TikDuration?>`. The value type must be the nullable form — `TikValue<int>` is refused when the entity is
+1. **Every `[TikProperty]` except `.id`** becomes `TikField<T?>`: `string?` → `TikField<string?>`, `bool` / `bool?` →
+   `TikField<bool?>`, `long` → `TikField<long?>`, `MyEnum` → `TikField<MyEnum?>`, `TikDuration?` →
+   `TikField<TikDuration?>`. The value type must be the nullable form — `TikField<int>` is refused when the entity is
    first used. Keep the property name, accessor visibility (`private set` stays) and every other attribute argument.
-   In a C# 7.3 / nullable-disabled project write `TikValue<string>` (no `?`) for reference types.
+   In a C# 7.3 / nullable-disabled project write `TikField<string>` (no `?`) for reference types.
    `.id` stays `string`.
 2. **Remove `IsMandatory = true` and `UnsetOnDefault = true`** from those properties — both are refused on a
-   `TikValue<T>` property (`ArgumentException` naming the property, at first use). What they did is now explicit:
+   `TikField<T>` property (`ArgumentException` naming the property, at first use). What they did is now explicit:
    an add sends exactly what was assigned (nothing needs to be "mandatory"), and assigning `null` to a property
    unsets the field on update (replace code that relied on assigning the default to unset it).
 3. **Keep `DefaultValue`** — it documents the router's default and costs nothing; it no longer fills a read.
    **Delete constructor assignments of mapped properties** (`public MyEntity() { Mode = "none"; }`): on a
-   `TikValue` property the value is `Present`, so it is sent on every add and — because the mapper builds every
+   `TikField` property the value is `Present`, so it is sent on every add and — because the mapper builds every
    loaded entity through that constructor — read back for a field the router did not print.
 4. **Enums:** remove the `[TikEnumUnknown] Unknown` member if the enum is used only by converted properties — an
    unknown word now reads as `State == Unparsed` with the word in `RawValue`, and the member is never produced.
    Rewrite code that tested `== MyEnum.Unknown` to test the state. `[Flags]` enums: unknown words land in
    `UnknownFlagWords` and are written back; use `.With(flag)` / `.Without(flag)` to change a flag and keep them.
-5. **bool:** a `TikValue<bool?>` accepts only the router's words (`true`/`false`/`yes`/`no`); anything else reads as
+5. **bool:** a `TikField<bool?>` accepts only the router's words (`true`/`false`/`yes`/`no`); anything else reads as
    `Unparsed` instead of `false`. `IsPresenceFlag` properties read `true` when printed and **absent** (not `false`)
    when not — test them with `== true` or `.GetValueOrDefault()`.
 6. **Custom value types** (`ITikTypeConverter` registered via `TikTypeConverters.Register`): on a converted property,
@@ -180,12 +180,12 @@ Unless the user said to leave them, convert them so they behave like the library
 7. **Helper members** on the entity (computed properties, `ToString()` overrides, parsing helpers over a mapped
    property) then fail to compile — fix them with the step-2 table. Where a helper parsed a string field, read it
    with `.ValueOrDefault(null)` / `.Value` and keep its null handling.
-8. **Serialization:** if these entities are serialized (JSON caches, APIs), a `TikValue<T>` needs the
+8. **Serialization:** if these entities are serialized (JSON caches, APIs), a `TikField<T>` needs the
    System.Text.Json converter shipped for net8.0+ (applied through the type's attribute; absent → `null`, unparsed →
    `{"$raw": …}`). Newtonsoft.Json and netstandard2.0 consumers have no converter: serialize `.Value`, or keep that
    entity on plain properties, and say so in the report.
 
-A partially converted class is valid (plain and `TikValue<T?>` properties can be mixed) — but do not leave one in
+A partially converted class is valid (plain and `TikField<T?>` properties can be mixed) — but do not leave one in
 that state without saying why in the report.
 
 After converting, build, then make every custom entity's metadata build once so a refused attribute surfaces now,
@@ -210,9 +210,9 @@ green** — none of these produce a compiler error.
 
 1. **Equality through `object`.** `object.Equals(a, rule.X)`, `CollectionAssert.AreEqual/AreEquivalent`,
    `Assert.AreEqual(object, object)` where the two types cannot be unified, `.Should().Be(…)`, a property put into
-   a `HashSet<object>` / dictionary key / `Contains` of plain values: a `TikValue<T>` never equals a plain `T`
+   a `HashSet<object>` / dictionary key / `Contains` of plain values: a `TikField<T>` never equals a plain `T`
    there. Compare `.Value`. (MSTest's generic `Assert.AreEqual(ActionType.Jump, rule.Action)` is fine: `T` is
-   inferred as the `TikValue` and the expected value converts to it.) Build warning **TIK001** marks the direct
+   inferred as the `TikField` and the expected value converts to it.) Build warning **TIK001** marks the direct
    calls (`object.Equals`, `Assert.AreEqual(object, object)`, `x.Equals(rule.X)`) and its code fix adds `.Value`;
    the collection, `HashSet` and `.Should()` forms it does not see, so search for those.
    **`Assert.IsNull(entity.Prop)` / `Assert.IsNotNull(entity.Prop)`** take `object`: the struct is boxed and is

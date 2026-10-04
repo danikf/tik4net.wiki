@@ -22,7 +22,7 @@
 **Entities**
 * [Entity reference](Entity-reference) — all 171 menus
 * [How the mapping works](High-level-API-entities)
-* [TikValue](TikValue) — what a loaded property holds, and why
+* [TikField](TikField) — what a loaded property holds, and why
 * [Custom entities](High-level-API-custom-entities)
 * [Value types](Entity-value-types) · [helpers](Entity-helpers)
 * [Scaffolding tools](High-level-API-tools)

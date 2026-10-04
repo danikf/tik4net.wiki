@@ -117,7 +117,7 @@ tracker.TakeSnapshot(clonedRule, metadata);
 | Scenario | Behavior |
 |---|---|
 | `new MyEntity(); Save()` | No id → `/add` insert of the properties you assigned, snapshot taken after |
-| `new MyEntity { Id = "*1" }; Save()` | No snapshot → sends every writable field that holds a value; an [absent](TikValue) one is never sent |
+| `new MyEntity { Id = "*1" }; Save()` | No snapshot → sends every writable field that holds a value; an [absent](TikField) one is never sent |
 | Cloned entity (`CloneEntity`) | No snapshot → sends every writable field that holds a value. Call `tracker.TakeSnapshot` to opt in. |
 | `Save` twice without changes | Second call is a no-op (snapshot already reset after first save) |
 | Read-only properties changed in code | Never included in diff |
