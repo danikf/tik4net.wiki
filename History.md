@@ -42,7 +42,7 @@ after 4.0 are too many for a minor version, so they ship as 5.0. Fixes for 4.0 c
   `GetValueOrDefault()` reads as on `Nullable<T>`, so `bool d = addr.Disabled.GetValueOrDefault();` compiles unchanged.
 - **`TikValueList<T>`** (new): an immutable list of `TikValue<T>` for a field that holds several values, compared
   without regard to order; `TikValueList<T>.Parse("syn,!ack")` reads the router's spelling; `TikPortRange` is a
-  port-list item. `NegatableMembers` marks a list whose members carry
+  port-list item and `TikNumberRange` a number-list item (`vlan-ids`, netwatch `http-codes`). `NegatableMembers` marks a list whose members carry
   their own `!`; `SetKeepsUnnamedHalf` and the `StructuredWrites` capability guard the one text write RouterOS merges
   (`tcp-flags`). See [TikField](TikField#value-lists-tikvaluelistt).
 - **`TikValue<T>`** (new): one value as the router spells it, the value or the router's word, with its own `!`. A

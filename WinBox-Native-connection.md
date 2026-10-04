@@ -449,7 +449,7 @@ for an override.
   rules a single value would be, so names resolve to the referenced records:
 
   ```cs
-  conn.Save(new BridgeVlan { Bridge = "bridge1", VlanIds = new TikValueList<string>("3999"),
+  conn.Save(new BridgeVlan { Bridge = "bridge1", VlanIds = new TikValueList<TikNumberRange>(3999),
       Tagged = new TikValueList<string>("ether1", "ether2") });
   ```
 

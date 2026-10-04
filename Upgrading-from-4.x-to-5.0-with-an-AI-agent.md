@@ -65,7 +65,8 @@ A `TikField<T>` knows whether the router printed the field:
   (`jump`, not `Jump`; `""` when absent).
 - Assignment is implicit: `rule.Comment = "x"`, `rule.Disabled = true`, `row.Interface = null` all compile.
 - A field that holds **several values** is `TikField<TikValueList<T>?>`: an immutable list, compared without regard to
-  order. Firewall ports are `TikValueList<TikPortRange>`, `connection-state` `TikValueList<FirewallConnectionState>`,
+  order. Firewall ports are `TikValueList<TikPortRange>`, bridge `VlanIds` and netwatch `HttpCodes`
+  `TikValueList<TikNumberRange>`, `connection-state` `TikValueList<FirewallConnectionState>`,
   most other lists (DNS servers, queue targets, VLAN members, address lists, logging topics) `TikValueList<string>`.
   Build one with `new TikValueList<string>("a", "b")`, or from the router's spelling with
   `TikValueList<FirewallTcpFlag>.Parse("syn,!ack")` (there is no implicit string → list conversion); change one with `.With(x)` /
@@ -124,6 +125,7 @@ next one, and a project whose dependency failed is not compiled at all, so expec
 | CS0117 | `TikStrictness.UnknownFlagWords`, report item `.UnknownFlagWords` | `TikStrictness.UnknownListItems`, `.UnknownItems` |
 | CS0117 | `TikField<T>.Not(x)`, `TikField<T>.FromWire(w)` | `TikValue<T>.Not(x)`, `TikValue<T>.FromWire(w)` |
 | CS0117 | `FirewallNat.DstPortStr` / `SrcPortStr`, or the `long` `DstPort` / `SrcPort` | `DstPort` / `SrcPort` as `TikValueList<TikPortRange>`: `new TikValueList<TikPortRange>(8080)` |
+| CS0029 | a number assigned to `FirewallNat.ToPorts`: `nat.ToPorts = 8080` | `nat.ToPorts = new TikPortRange(8080)`; a range `new TikPortRange(8000, 8010)` |
 | CS1503 (`bool` → `IEqualityComparer`) | `Assert.AreEqual(expected, e.Name, true)` | `e.Name.Value` |
 | CS1501 (GetValueOrDefault takes 0 arguments) | `x.Rx.GetValueOrDefault()` | add `using tik4net.Objects;` — the extension lives there; the message names .NET's dictionary overload |
 | CS1503 on a conditional argument | `Foo(flag ? t.Rx : t.Tx)` | convert each branch: `flag ? t.Rx.GetValueOrDefault() : t.Tx.GetValueOrDefault()` |

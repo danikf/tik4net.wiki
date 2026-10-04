@@ -216,6 +216,7 @@ order, each item a `TikValue<T>` with its own `!` where the router takes one. On
 | filter `ConnectionState` | `FirewallFilter.ConnectionStateType` (`[Flags]`) | `TikValueList<FirewallConnectionState>` |
 | filter/raw `SrcAddressType`, `DstAddressType` | `string` | `TikValueList<FirewallAddressType>`, negatable |
 | filter/raw/NAT `DstPort`, `SrcPort`, filter/raw `Port`; walled garden and proxy access `DstPort` | `string` | `TikValueList<TikPortRange>` |
+| NAT `ToPorts` | `long` | `TikPortRange?` — one port or one range: `new TikPortRange(8000, 8010)` |
 | NAT `DstPortStr`, `SrcPortStr` (and the `long` `DstPort`/`SrcPort` that parsed them) | `string` / `long` | `DstPort`, `SrcPort` as above |
 | filter/raw `Hotspot` | `string` | `TikValueList<FirewallHotspotMatch>`, a `!` per member |
 | filter/raw `TcpFlags` | `string` | `TikValueList<FirewallTcpFlag>`, a `!` per member and on the whole list |
@@ -232,9 +233,10 @@ var rule = new FirewallFilter
 ```
 
 The same holds for every other field the router keeps as a list, across 39 entities: `TikValueList<string>`, except
-`IpProxy.Port` and `FirewalServicePort.Ports` (`TikPortRange`), `HotspotUserProfile.AdvertiseInterval` (`TikDuration`)
-and `IpSsh.Ciphers` (`SshCiphers`). Among them `IpDns.Servers`, `IpService.Address`, `QueueSimple.Target`,
-`QueueTree.PacketMark`, `BridgeVlan.Tagged`/`Untagged`/`VlanIds`, `InterfaceList.Include`/`Exclude`,
+`IpProxy.Port` and `FirewalServicePort.Ports` (`TikPortRange`), `BridgeVlan.VlanIds` and `ToolNetwatch.HttpCodes`
+(`TikNumberRange`: `10`, `20-30`), `HotspotUserProfile.AdvertiseInterval` (`TikDuration`) and `IpSsh.Ciphers`
+(`SshCiphers`). Among them `IpDns.Servers`, `IpService.Address`, `QueueSimple.Target`,
+`QueueTree.PacketMark`, `BridgeVlan.Tagged`/`Untagged`, `InterfaceList.Include`/`Exclude`,
 `InterfaceBonding.Slaves`, the DHCP network's `DnsServer`/`Gateway`/`NtpServer`, `PppProfile.DnsServer`,
 `IpPool.Ranges`, `WireguardPeer.AllowedAddress` and `SystemLogging.Topics`, whose members take a `!` each
 (`info,!debug`). Where 4.x code assigned `"a,b"`, write `new TikValueList<string>("a", "b")`; where it compared a

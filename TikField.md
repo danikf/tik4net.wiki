@@ -152,7 +152,9 @@ var rule = new FirewallMangle { Action = newer };                    // reads ba
 
 A field that holds several values — ports, connection states, address types, DNS servers — is a
 `TikField<TikValueList<T>?>`. The list is immutable: `With` and `Without` return a new one, so assign the result
-back. Each item is a `TikValue<T>`, so an item can be a word `T` lacks without the rest of the list losing its type.
+back. Each item is a `TikValue<T>`, so an item can be a word `T` lacks without the rest of the list losing its type. A port
+list holds `TikPortRange` items and a number list (`vlan-ids`, netwatch `http-codes`) `TikNumberRange` items, each a
+single value (`22`, an `int` converts) or a range (`new TikPortRange(1000, 2000)`, read and written `1000-2000`).
 
 ```cs
 TikField<TikValueList<TikPortRange>?> dstPort = new TikValueList<TikPortRange>(22, 8291, new TikPortRange(1000, 2000));
