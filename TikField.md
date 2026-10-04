@@ -94,9 +94,9 @@ present values in order.
 `connect`, and a presence flag such as `/routing/table` `fib` exists only when it is on. Such a flag reads absent,
 not `false`, so test it with `== true` or `GetValueOrDefault()`; `== false` never matches it.
 
-**`[Flags]` enums** keep the words they have no member for outside `.Value`: `.UnknownFlagWords` holds them, and a
-save writes them back. Change the set with `.With(flags)` and `.Without(flags)`, which keep them. Assigning a new
-value means exactly that set.
+**A set of words is a list**, not a `[Flags]` enum: `connection-state` is a `TikField<TikValueList<FirewallConnectionState>?>`
+(see [Value lists](#value-lists-tikvaluelistt)). A word the enum has no member for is an item of its own, and a
+`[Flags]` enum as a `TikField`'s value is refused when the entity is first used.
 
 ## Writing
 
@@ -214,7 +214,7 @@ foreach (var item in identity.GetValueReport())                            // ev
 ```
 
 `TikStrictness.Absent` also refuses a field the row did not carry, except the ones you name as allowed to be
-missing; `TikStrictness.UnknownFlagWords` refuses a `[Flags]` value with words its enum does not know.
+missing; `TikStrictness.UnknownListItems` refuses a list holding an item its type cannot hold.
 
 ### Every read, without asking
 

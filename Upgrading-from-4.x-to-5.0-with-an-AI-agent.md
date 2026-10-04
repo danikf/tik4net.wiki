@@ -169,8 +169,10 @@ Unless the user said to leave them, convert them so they behave like the library
    loaded entity through that constructor — read back for a field the router did not print.
 4. **Enums:** remove the `[TikEnumUnknown] Unknown` member if the enum is used only by converted properties — an
    unknown word now reads as `State == Unparsed` with the word in `RawValue`, and the member is never produced.
-   Rewrite code that tested `== MyEnum.Unknown` to test the state. `[Flags]` enums: unknown words land in
-   `UnknownFlagWords` and are written back; use `.With(flag)` / `.Without(flag)` to change a flag and keep them.
+   Rewrite code that tested `== MyEnum.Unknown` to test the state. A `[Flags]` enum property becomes
+   `TikField<TikValueList<MyEnum>?>` over a plain enum (remove `[Flags]` and the bit values): a `[Flags]` enum as a
+   `TikField`'s value is refused. Unknown words are items of the list (`IsWord`) and are written back; change the list
+   with `.With(item)` / `.Without(item)` and assign the result back.
 5. **bool:** a `TikField<bool?>` accepts only the router's words (`true`/`false`/`yes`/`no`); anything else reads as
    `Unparsed` instead of `false`. `IsPresenceFlag` properties read `true` when printed and **absent** (not `false`)
    when not — test them with `== true` or `.GetValueOrDefault()`.

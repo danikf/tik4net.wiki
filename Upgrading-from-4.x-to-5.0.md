@@ -52,7 +52,7 @@ rule.Comment = null;                                 // clears the field on save
 ```
 
 `ToString()` is the router's own spelling (`jump`, not `Jump`), and `""` when absent. The full model, including
-`TryGetValue`, `[Flags]` values and strictness, is in
+`TryGetValue`, value lists and strictness, is in
 [Custom entities](High-level-API-custom-entities#tikfieldt-whether-the-router-printed-the-field).
 
 Two consequences reach beyond the property type:
@@ -205,6 +205,35 @@ the same absent / present / unparsed states as the built-in entities. When you c
 A class may mix plain and `TikField<T?>` properties. See [Custom entities](High-level-API-custom-entities).
 
 ## Other breaking changes
+
+### Multi-value fields are `TikValueList<T>`
+
+A field that holds several values is a `TikField<TikValueList<T>?>` — an immutable list compared without regard to
+order, each item a `TikValue<T>` with its own `!` where the router takes one. On the firewall rules:
+
+| Property | 4.x | 5.0 |
+|---|---|---|
+| filter `ConnectionState` | `FirewallFilter.ConnectionStateType` (`[Flags]`) | `TikValueList<FirewallConnectionState>` |
+| filter/raw `SrcAddressType`, `DstAddressType` | `string` | `TikValueList<FirewallAddressType>`, negatable |
+| filter/raw/NAT `DstPort`, `SrcPort`, filter/raw `Port`; walled garden and proxy access `DstPort` | `string` | `TikValueList<TikPortRange>` |
+| NAT `DstPortStr`, `SrcPortStr` (and the `long` `DstPort`/`SrcPort` that parsed them) | `string` / `long` | `DstPort`, `SrcPort` as above |
+| filter/raw `Hotspot` | `string` | `TikValueList<FirewallHotspotMatch>`, a `!` per member |
+| filter/raw `TcpFlags` | `string` | `TikValueList<FirewallTcpFlag>`, a `!` per member and on the whole list |
+
+```cs
+var rule = new FirewallFilter
+{
+    Chain = "input",
+    Action = FirewallFilter.ActionType.Accept,
+    Protocol = "tcp",
+    DstPort = new TikValueList<TikPortRange>(22, 8291),
+    ConnectionState = new TikValueList<FirewallConnectionState>(FirewallConnectionState.Established, FirewallConnectionState.Related),
+};
+```
+
+`TikStrictness.UnknownFlagWords` is `UnknownListItems`, and a report item's `UnknownFlagWords` is `UnknownItems`. Over the
+API, REST and the CLI, a `tcp-flags` update that would leave one half (plain or negated members) on the router is
+refused before sending — see [TikField](TikField#value-lists-tikvaluelistt).
 
 ### A refused or unreachable port throws `SocketException`
 
