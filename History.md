@@ -30,6 +30,9 @@ after 4.0 are too many for a minor version, so they ship as 5.0. Fixes for 4.0 c
   RouterOS 7): it has `Id` and `Inactive`, and is added, saved and deleted like any list. Read it with `LoadAll`,
   not `LoadSingle`. On RouterOS 6 the menu is one unnamed server, which `LoadAll` reads as one row that cannot be
   saved through this entity.
+- **`FirewallMangle` maps every matcher** the filter and raw rules have (ports, connection state, TCP flags, address
+  types, interface lists, …) and the action fields (`NewConnectionMark`, `NewRoutingMark`, `NewDscp`, `NewMss`,
+  `NewTtl`, `SniffTarget`, …), plus `Realm` and `ConnectionNatState`; WinBox native reads and writes them all.
 - `tik4net.testing`: `TikFakeConnection.WithEntities` leaves a `null` field out of the row instead of printing
   it empty, as a router does.
 
