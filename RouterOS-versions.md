@@ -15,9 +15,9 @@ The lab runs three virtual routers (CHR). Each version below is tested against a
 
 | RouterOS | Router | What runs there |
 |---|---|---|
-| **7.24.4** (stable) | the main lab router | the full integration suite (~650 tests) on **all 11 transports**, for every non-trivial change |
+| **7.24.5** (stable) | the main lab router | the full integration suite (~650 tests) on **all 11 transports**, for every non-trivial change |
 | **7.21.5** (long-term) | second RouterOS 7 | the version-sensitive tests on every transport: flag fields against the binary API, and the transport-by-transport audit of every mapped path against the binary API |
-| **6.49.13** (long-term) | the RouterOS 6 router | the smoke subset and the same version-sensitive tests on the 9 transports RouterOS 6 has (no REST); the audit of every mapped path; [RoMON](RoMON-connection) relaying to it; copying lists to it from 7.24.4 |
+| **6.49.13** (long-term) | the RouterOS 6 router | the smoke subset and the same version-sensitive tests on the 9 transports RouterOS 6 has (no REST); the audit of every mapped path; [RoMON](RoMON-connection) relaying to it; copying lists to it from 7.24 |
 
 Anything else — 6.x before 6.49, and 7.x other than these — is **not tested**. It is expected to work where it
 answers like its neighbours, and the rules below are what makes that likely. It is not promised.

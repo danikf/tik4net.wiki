@@ -2,7 +2,7 @@
 
 **tik4net** is a .NET library for talking to MikroTik RouterOS devices. It scales from raw API access up
 to a fully typed O/R mapper, all behind one `ITikConnection` interface. Tested and debugged against
-**RouterOS 7.24.4** — every transport is verified against a live router on that version — and also tested on
+**RouterOS 7.24.5** — every transport is verified against a live router on that version — and also tested on
 RouterOS 7.21.5 and 6.49.13 ([RouterOS versions](RouterOS-versions)).
 
 **Three lines get you connected** ([quick start](#quick-start--read-the-router-identity)), and the same
@@ -169,7 +169,7 @@ using (ITikConnection connection = setup.Create(TikConnectionType.Api))
 * **[RoMON](RoMON-connection)** — reach a router you have no IP route to, through a neighbouring router, over Telnet,
   SSH or MAC-Telnet; RoMON discover and ping included
 * **One codebase from RouterOS 6.49 to 7.24** — the same entities read and write correctly on each version, tested on
-  7.24.4, 7.21.5 and 6.49.13 ([RouterOS versions](RouterOS-versions))
+  7.24.5, 7.21.5 and 6.49.13 ([RouterOS versions](RouterOS-versions))
 * **[TikValue](TikValue)** — a property knows whether the router printed the field; it never invents a default, and a
   value from a newer RouterOS does not break the read
 * **[Ask the router what a menu takes](RouterOS-versions#asking-the-router-what-a-menu-takes)** — `DescribeMenu` lists a
