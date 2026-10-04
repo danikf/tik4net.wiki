@@ -119,6 +119,13 @@ after 4.0 are too many for a minor version, so they ship as 5.0. Fixes for 4.0 c
 
 ### Fixes
 
+- WinBox native on RouterOS 6: `/ip/route` reads `gateway-status`, `/routing/ospf/instance` reads `state`,
+  `/system/package` reads `bundle` as the package's name, and an IPv6-only `/ip/neighbor` reads its `address`, as
+  the API prints them. A route's `scope`, `target-scope`, `routing-mark` and `vrf-interface` stay absent there: 6.x
+  sends them only on a per-row read, which native does not make.
+- WinBox native: a disabled `/routing/ospf/instance` on RouterOS 7 read as `invalid`; it reads `inactive`, as the API
+  prints it.
+
 - WinBox native: a date write (scheduler `start-date`, clock `date`) went out as text, which the router answered OK to
   and ignored; it is sent as the epoch seconds the router stores. On RouterOS 6.x, certificate, file, log and netwatch
   timestamps read as raw second counts; they read as dates.
