@@ -165,7 +165,15 @@ Console.WriteLine(notThese);                                 // !22,8291 — the
 
 var topics = new TikValueList<string>("info", TikValue<string>.Not("debug"));
 Console.WriteLine(topics);                                   // info,!debug — one member negated
+
+var flags = TikValueList<FirewallTcpFlag>.Parse("syn,!ack");  // the router's spelling
 ```
+
+`Parse` reads a list the way the router writes it — items separated by `,`, a `!` in front of an item negating that
+item — and refuses an item that is not a `T`; a word from another RouterOS version goes in as `TikValue<T>.FromWire`.
+A string does not convert to a list implicitly: C# applies one user-defined conversion per assignment, and the
+property's is the one from the list. A `!` on the whole list is not part of the list, so `Parse` refuses `!,syn`;
+write it as `TikValue<TikValueList<T>?>.Not(list)`.
 
 * **Two lists are equal when they hold the same items the same number of times, in any order.** The router prints
   some lists in an order of its own (`ack,!syn,fin` reads back `fin,ack,!syn`), and that must not look like a change.

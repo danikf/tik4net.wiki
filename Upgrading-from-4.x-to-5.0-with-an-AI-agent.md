@@ -67,8 +67,9 @@ A `TikField<T>` knows whether the router printed the field:
 - A field that holds **several values** is `TikField<TikValueList<T>?>`: an immutable list, compared without regard to
   order. Firewall ports are `TikValueList<TikPortRange>`, `connection-state` `TikValueList<FirewallConnectionState>`,
   most other lists (DNS servers, queue targets, VLAN members, address lists, logging topics) `TikValueList<string>`.
-  Build one with `new TikValueList<string>("a", "b")`; change one with `.With(x)` / `.Without(x)` and assign the
-  result back. Each item is a `TikValue<T>`: a value, or a word `T` lacks (`IsWord`, `RawValue`), with its own `!`.
+  Build one with `new TikValueList<string>("a", "b")`, or from the router's spelling with
+  `TikValueList<FirewallTcpFlag>.Parse("syn,!ack")` (there is no implicit string → list conversion); change one with `.With(x)` /
+  `.Without(x)` and assign the result back. Each item is a `TikValue<T>`: a value, or a word `T` lacks (`IsWord`, `RawValue`), with its own `!`.
 - A negated matcher (`src-address=!10.0.0.0/8`) is written `TikValue<string?>.Not("10.0.0.0/8")`; a negated list
   `TikValue<TikValueList<TikPortRange>?>.Not(list)`; a negated member `TikValue<FirewallTcpFlag>.Not(FirewallTcpFlag.Ack)`.
 
@@ -113,7 +114,7 @@ next one, and a project whose dependency failed is not compiled at all, so expec
 | CS0117 | `SomeEnum.Unknown` | check `prop.State == TikFieldState.Unparsed` (and `prop.RawValue` for the word) |
 | CS0023 | `x.Time?.ToString()`, `x.Timeout?.Token` | `x.Time.Value?.ToString()` |
 | CS1061 | `x.Rate.HasValue`, `q.MaxLimit.Value.Upload` | `x.Rate.Value.HasValue`, `q.MaxLimit.Value?.Upload` |
-| CS0029 | a string assigned to a list property: `rule.DstPort = "22,8291"`, `queue.Target = "10.0.0.0/24"`, `dns.Servers = "1.1.1.1,8.8.8.8"` | `new TikValueList<TikPortRange>(22, 8291)`, `new TikValueList<string>("10.0.0.0/24")`, `new TikValueList<string>("1.1.1.1", "8.8.8.8")` — one item per comma-separated element |
+| CS0029 | a string assigned to a list property: `rule.DstPort = "22,8291"`, `queue.Target = "10.0.0.0/24"`, `dns.Servers = "1.1.1.1,8.8.8.8"` | `new TikValueList<TikPortRange>(22, 8291)`, `new TikValueList<string>("10.0.0.0/24")`, `new TikValueList<string>("1.1.1.1", "8.8.8.8")` — one item per comma-separated element; or `TikValueList<TikPortRange>.Parse("22,8291")` when the text is already in the router's spelling |
 | CS0019, CS1503 | a list property compared with / passed as a string: `rule.DstPort == "22"`, `Foo(queue.Target)` | `rule.DstPort.ToString() == "22"` (the router's spelling), or work with the items: `queue.Target.Value?.Select(t => t.Value)` |
 | CS1061 | `.Split(',')` on a list property's value | the list is already split: `.Value?.Select(i => i.Value)` |
 | CS0117 | `FirewallFilter.ConnectionStateType.Established` | `FirewallConnectionState.Established` |
