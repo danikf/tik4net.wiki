@@ -6,7 +6,7 @@ exist is that RouterOS writes the same value differently depending on which tran
 
 > 🆕 **New in 4.0** — these types are new: the properties listed here were plain `string` in 3.x. See [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0) for what that changes in your source.
 
-All of them are `readonly struct` and all convert implicitly to and from `string`. On an entity they sit inside a
+All of them are `readonly struct`, and all but the two range items convert implicitly to and from `string`. On an entity they sit inside a
 [`TikField<T>`](TikField), in their nullable form (`TikField<TikDuration?>`), because a record carries only the
 fields the router sent: `.Value` is the `TikDuration?`, and `null` when the router did not print the field.
 
@@ -247,6 +247,23 @@ and the MAC identifies the router, which saves up to 5 s of MNDP discovery per o
 `Parse` (and the implicit conversion from `string`) tells the two apart by shape — six hex pairs
 separated by `:` or `-` is a MAC and cannot be a host name or an IPv6 address, which needs eight groups
 or a `::`.
+
+## TikPortRange and TikNumberRange
+
+One item of a port list (`dst-port=22,8291,1000-2000`) and of a number list (`vlan-ids=10,20-30`, netwatch
+`http-codes=200,300-399`): a single value or an inclusive range, which RouterOS spells `22` or `1000-2000` on every
+transport. They are the items of a [`TikValueList<T>`](TikField#value-lists-tikvaluelistt), and an `int` converts
+to either, so a list reads as it is written:
+
+```cs
+var ports = new TikValueList<TikPortRange>(22, 8291, new TikPortRange(1000, 2000));
+var vlans = new TikValueList<TikNumberRange>(10, new TikNumberRange(20, 30));
+TikPortRange natTarget = new TikPortRange(8000, 8010);    // FirewallNat.ToPorts: one port or one range
+```
+
+Unlike the types above they do not convert from `string` — `Parse` / `TryParse` read `22` or `1000-2000`, and
+`TikValueList<T>.Parse("22,8291")` reads a whole list. A port is 0–65535; a number in a number list is not
+negative, and the field's own limits (a VLAN id is 1–4094) are the router's to enforce.
 
 ---
 

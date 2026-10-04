@@ -165,6 +165,10 @@ transport asked.
 * **TikRatePair** — the `upload/download` pair RouterOS uses for the `/queue/simple` rate fields
 * **DateTime** — see below
 * **MacAddress** — validates the `00:00:00:00:00:00` form on assignment
+* **TikValueList&lt;T&gt;** — a field of several values (`dst-port=22,8291`, DNS servers, `connection-state`): declare
+  `TikField<TikValueList<T>?>`, never a comma-joined `string` or a `[Flags]` enum. The item `T` is an enum,
+  `string`, **TikPortRange** (ports) or **TikNumberRange** (`vlan-ids`). See
+  [TikField](TikField#value-lists-tikvaluelistt) and the `Negatable` / `NegatableMembers` attributes above
 
 Declare them inside `TikField<T>` in their **nullable** form (`TikField<int?>`, `TikField<DateTime?>`, …), as the
 rules above say. A plain property may use either form.
