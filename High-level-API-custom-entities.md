@@ -301,10 +301,14 @@ parameterless constructor, or a field the router simply didn't send all leave th
 
 ### DateTime
 
-RouterOS 7.10 and later print and accept `yyyy-MM-dd HH:mm:ss` (a date alone as `yyyy-MM-dd`); older
-versions printed `jul/25/2026 10:24:52`. The mapper **reads both** and **writes only the modern one**,
-because a current router does not accept the legacy shape and does not say so — a query filtered on a
-legacy-formatted date comes back with the wrong rows rather than an error.
+RouterOS 7.10 and later print `yyyy-MM-dd HH:mm:ss` (a date alone as `yyyy-MM-dd`); RouterOS 6.x prints
+`jul/25/2026 10:24:52`. The mapper **reads both**, and **writes the month form** (`nov/21/2026`, with ` HH:mm:ss`
+when the time of day is not midnight), because that is the one spelling every version takes as a value: 6.49
+refuses `2026-11-21` with `invalid date`, and 7.24 stores `nov/21/2026` as `2026-11-21`.
+
+A query filter is different: it compares the text the router prints, so a filter you build yourself on 7.x takes
+`TikDateTimeHelper.ToTikDateTime` / `ToTikDate` (a filter on `jan/01/2020` comes back with the wrong rows rather
+than an error).
 
 **The value carries no time zone, and the mapper does not invent one**: parsing yields
 `DateTimeKind.Unspecified`. What the string means is per field, not per format — `/system/clock` is the

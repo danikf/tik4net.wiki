@@ -68,6 +68,10 @@ after 4.0 are too many for a minor version, so they ship as 5.0. Fixes for 4.0 c
 - `EnsureStrict()` / `EnsureAllStrict()` throw, naming the fields, when a load met a value it could not read (or, on
   request, a field the row lacked); `GetValueReport()` lists every field's state. `TikField<T>` serializes with
   System.Text.Json.
+- **Breaking: dates are `TikField<DateTime?>`** — the scheduler's start date, the clock's date, and the certificate,
+  file, build, user login, script, netwatch and log timestamps (were `string`, spelled per RouterOS version). They read
+  both spellings, and a date is written `nov/21/2026`, the one spelling 6.x and 7.x both accept. `TikDateTimeHelper.ToTikValue`
+  (new) gives that spelling. See [Upgrading from 4.x to 5.0](Upgrading-from-4.x-to-5.0#dates-are-a-datetime).
 - **A new entity holds no value.** Six entities (`BridgePort`, `WirelessAccessList`, `HotspotUser`, `IpAccounting`,
   `IpDhcpClient`, `IpDhcpServer`) set some router defaults in their constructors. Those values were then sent on add
   and read back on a loaded row the router had not printed. Constructors set nothing now; the defaults stay
@@ -109,6 +113,10 @@ after 4.0 are too many for a minor version, so they ship as 5.0. Fixes for 4.0 c
   router's message. It used to be reported as an incomplete read to retry, which could never succeed.
 
 ### Fixes
+
+- WinBox native: a date write (scheduler `start-date`, clock `date`) went out as text, which the router answered OK to
+  and ignored; it is sent as the epoch seconds the router stores. On RouterOS 6.x, certificate, file, log and netwatch
+  timestamps read as raw second counts; they read as dates.
 
 - **Clearing a comment works on every menu.** Setting a loaded `Comment` to `null` sent an `unset`, which menus such
   as `/interface` do not have (`no such command (unset)`); it now sends `comment=""`, which every menu accepts and

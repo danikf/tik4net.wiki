@@ -141,6 +141,11 @@ Other 5.0 changes to apply while here (search for each):
   `lease.LeaseTime.Value?.Value` for the `TimeSpan?`.
 - `InterfaceBridge.Priority` (was `string?`) and `BridgePort.Priority` (was `int?`) are `TikField<TikHexNumber?>`:
   assign `new TikHexNumber(0x80)`, read `port.Priority.Value?.Value` for the `long?`.
+- The dates are `TikField<DateTime?>` (were `string`): `SystemScheduler.StartDate`, `SystemClock.Date`,
+  `Certificate.InvalidBefore`/`InvalidAfter`, `File.CreationTime`/`LastModified`, `SystemResource.BuildTime`,
+  `SystemPackage.BuildTime`, `User.LastLoggedIn`, `SystemScript.LastStarted`, `ToolNetwatch.Since`, `Log.Time`. Assign a
+  `DateTime`; replace string parsing of these values with `.Value` (a `DateTime?`). Code that formatted a date for one
+  of them assigns the `DateTime` instead — the mapper picks the spelling every RouterOS version accepts.
 - CS0618 on `IpAccounting`, `AccountingSnapshot`, `AccountingUncounted` or `AccountingWebAccess`: RouterOS 7 has no
   `/ip/accounting`. Ask the user whether the code targets RouterOS 6; if it does, suppress the warning around the use
   (`#pragma warning disable CS0618`), otherwise the code never worked on RouterOS 7 and they decide what replaces it.

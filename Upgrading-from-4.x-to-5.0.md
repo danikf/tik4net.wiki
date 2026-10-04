@@ -286,6 +286,17 @@ prints them in hex (`0x8000`) and the CLI before RouterOS 7.24 in decimal (`3276
 and it is written in hex, because RouterOS 7.24 refuses a decimal port priority. Assign `new TikHexNumber(0x80)`,
 and read the number as `port.Priority.Value?.Value`. See [Entity value types](Entity-value-types#tikhexnumber).
 
+### Dates are a `DateTime`
+
+`SystemScheduler.StartDate`, `SystemClock.Date`, `Certificate.InvalidBefore`/`InvalidAfter`, `File.CreationTime`/
+`LastModified`, `SystemResource.BuildTime`, `SystemPackage.BuildTime`, `User.LastLoggedIn`, `SystemScript.LastStarted`,
+`ToolNetwatch.Since` and `Log.Time` are `TikField<DateTime?>` (were `string`). They read the same on every RouterOS
+version (7.x `2026-11-21`, 6.x `nov/21/2026`), with `DateTimeKind.Unspecified`, and a date is written as `nov/21/2026`,
+which every version accepts. Assign `new DateTime(2026, 11, 21)`, read `scheduler.StartDate.Value`. A 6.x log entry
+from today prints only its time (`18:51:48`) and reads `Unparsed`, the text kept in `RawValue`. A
+`DateTime` property of your own entity is written the same way (it was written `2026-11-21` before). See
+[Custom entities](High-level-API-custom-entities#datetime).
+
 ### The `/ip/accounting` entities are `[Obsolete]`
 
 `IpAccounting`, `AccountingSnapshot`, `AccountingUncounted` and `AccountingWebAccess` compile with warning CS0618:
