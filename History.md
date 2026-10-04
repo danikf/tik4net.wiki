@@ -101,6 +101,11 @@ after 4.0 are too many for a minor version, so they ship as 5.0. Fixes for 4.0 c
   then moves and creates. The token is checked between commands, the first error propagates, and a reload and
   second run finish the job. See [TikListMerge](TikListMerge).
 
+### New entities
+
+- `RadiusIncoming` (`/radius/incoming`): the singleton that accepts RADIUS Disconnect and CoA requests (`accept`,
+  `port`, and `vrf` on 7.x).
+
 ### Behaviour changes
 
 - **A refused or unreachable port throws `SocketException`**, on `Telnet`, `Ssh`, `WinboxCli` and `WinboxNative`
