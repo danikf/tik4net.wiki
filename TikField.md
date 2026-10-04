@@ -124,23 +124,47 @@ What a save sends:
 `DefaultValue` on an entity property documents the router's default. It is never read into a property and never
 decides what is sent.
 
+## A value on its own: `TikValue<T>`
+
+A `TikField<T>` says whether the router printed the field, and holds one `TikValue<T>`: the value, or the router's
+word when `T` cannot hold it, with its own `!`. You meet `TikValue<T>` when you write something more than a plain
+value. Both forms convert to the property's `TikField<T>`:
+
+```cs
+TikValue<string?> outside = TikValue<string?>.Not("10.0.0.0/8");    // the router's !10.0.0.0/8
+Console.WriteLine(outside.IsNegated);                                // True
+Console.WriteLine(outside);                                          // !10.0.0.0/8
+
+var newer = TikValue<FirewallMangle.ActionType?>.FromWire("some-new-action");   // a word this version's enum lacks
+Console.WriteLine(newer.IsWord);                                     // True; .Value would throw, .RawValue has the word
+
+var rule = new FirewallMangle { Action = newer };                    // reads back as Unparsed, saved as written
+```
+
+| Member | Meaning |
+|---|---|
+| `Value` | the value; throws `TikUnparsedValueException` when this is the router's word |
+| `IsWord`, `RawValue` | the router's word that `T` cannot hold, and the word itself |
+| `IsNegated`, `WithoutNegation()` | the `!`, and the value without it |
+| `Not(value)`, `FromWire(word)` | a negated value; the router's own word, sent as written |
+
 ## Negated matchers
 
 A firewall-style matcher can be negated: `src-address=!10.0.0.0/8` matches every address outside that network, and
 `connection-state=!established,related` every state but those two. The `!` is not part of the value. It reads as
-`IsNegated`, the value itself parses as usual, and `TikField<T>.Not(value)` writes one:
+`IsNegated`, the value itself parses as usual, and `TikValue<T>.Not(value)` writes one:
 
 ```cs
 var rule = connection.LoadAll<FirewallFilter>().First(r => r.SrcAddress.IsNegated);
 Console.WriteLine(rule.SrcAddress.Value);                     // 10.0.0.0/8
 Console.WriteLine(rule.SrcAddress);                           // !10.0.0.0/8
 
-rule.SrcAddress = TikField<string?>.Not("192.168.0.0/16");    // saved as src-address=!192.168.0.0/16
+rule.SrcAddress = TikValue<string?>.Not("192.168.0.0/16");    // saved as src-address=!192.168.0.0/16
 rule.DstPort = rule.DstPort.WithoutNegation();                // the matcher without its '!'
 ```
 
 * **A negated value is never equal to the plain one.** `rule.SrcAddress == "10.0.0.0/8"` is false for
-  `!10.0.0.0/8`, and `<`, `>` are false for a negated number. Compare with `TikField<string?>.Not("10.0.0.0/8")`, or
+  `!10.0.0.0/8`, and `<`, `>` are false for a negated number. Compare with `TikValue<string?>.Not("10.0.0.0/8")`, or
   test `IsNegated` and `.Value`.
 * **The `!` negates the whole value**, a list included: `dst-port=!22,8291` is "neither 22 nor 8291". A field whose
   members are negated one by one, such as `tcp-flags=syn,!ack`, keeps its `!`s in the value.
@@ -203,7 +227,7 @@ Two field rules cover the cases where absence means something:
 * **No implicit conversion back to `T`.** `Foo(rule.Comment)` where `Foo` takes a `string` does not compile; write
   `rule.Comment.Value`.
 * **Comparisons through `object` never match.** `object.Equals(rule.Action, FirewallMangle.ActionType.Jump)`,
-  `CollectionAssert.AreEqual`, or a plain value in a `HashSet<object>` compare a wrapper with a value. Compare
+  `CollectionAssert.AreEqual`, or a plain value in a `HashSet<object>` compare a wrapper (a `TikField` or a `TikValue`) with a value. Compare
   `.Value`. MSTest's generic `Assert.AreEqual(FirewallMangle.ActionType.Jump, rule.Action)` is fine, since `T` is
   inferred as the `TikField`. The compiler warns about the direct forms — `object.Equals`, `Assert.AreEqual(object,
   object)`, a plain value's `Equals(object)` — as **TIK001**, an analyzer in the tik4net package, with a fix to

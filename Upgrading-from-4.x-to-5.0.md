@@ -53,7 +53,7 @@ rule.Comment = null;                                 // clears the field on save
 
 `ToString()` is the router's own spelling (`jump`, not `Jump`), and `""` when absent. The full model, including
 `TryGetValue`, `[Flags]` values and strictness, is in
-[Custom entities](High-level-API-custom-entities#tikvaluet-whether-the-router-printed-the-field).
+[Custom entities](High-level-API-custom-entities#tikfieldt-whether-the-router-printed-the-field).
 
 Two consequences reach beyond the property type:
 
