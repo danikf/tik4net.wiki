@@ -200,7 +200,7 @@ after 4.0 are too many for a minor version, so they ship as 5.0. Fixes for 4.0 c
 
 5.0 also carries every 4.0.x fix below.
 
-## 4.0.2 (unreleased)
+## 4.0.2 (2026-10-05)
 
 Fixes on the 4.0 release train.
 
@@ -269,6 +269,28 @@ Fixes on the 4.0 release train.
 - CLI transports: `/ip/settings` `icmp-rate-mask` reads as the API spells it (hex, not decimal), and hotspot user
   profile `mac-cookie-timeout` as a duration, not a 1970 date. Tab-completion on RouterOS 7.24 no longer returns
   the typed text as an extra token.
+- **A receive timeout on a CLI transport no longer closes the connection.** The session is brought back in step
+  (Ctrl-C, then a unique marker read to its prompt) and stays open; only when the marker never comes back is the
+  connection closed. A cancel under `AbandonAndClose` still closes it.
+- **CLI reads are faster and no longer come back empty under load.** A read ends on the count line the router
+  writes last instead of waiting out the settle window (18–28 % less time per command over Telnet, SSH and the MAC
+  transports). A prompt the router repaints after writing a console log line into the session no longer ends a
+  read before its answer, and such a log line after the answer no longer leaves prompts in the data.
+- **A `/file` read over `MacTelnet` or `WinboxCliMac` no longer pulls every file's contents.** A paged read printed
+  the contents of every file it named (hundreds of KB with User Manager's files) and died; it now reads the same
+  rows and contents (up to 4095 bytes) as the API.
+- **`OvpnServer` is a list entity** (`/interface/ovpn-server/server` holds several named servers on current
+  RouterOS 7): it has `Id` and `Inactive` and is read with `LoadAll`, not `LoadSingle`. On RouterOS 6 the menu is
+  one unnamed server, which `LoadAll` reads as one row without an `Id`.
+- `IpAccounting`, `AccountingSnapshot`, `AccountingUncounted` and `AccountingWebAccess` are `[Obsolete]`:
+  RouterOS 7 removed `/ip/accounting`.
+- WinBox: a receive-timeout message no longer claims "not one byte has arrived" when part of the reply did.
+- **`FirewallFilter.ConnectionLimit`, `ConnectionRate` and `ConnectionBytes` are `string?`**, in the API's spelling
+  (`10,32`, `0-100000`, `2000000-0`, a `!` included). They were `int` / `long`, which no value the router prints
+  fits, so `LoadAll<FirewallFilter>` threw on any router with a rule using one of them. Code that assigned a number
+  needs the router's form now: `ConnectionLimit = "10,32"`.
+- **WinBox native `/ip/route` leaves out a route a routing filter rejected**, as the API does (it is listed under
+  `/routing/route` with `filtered=true`).
 
 ## 4.0.1 (2026-09-25)
 
