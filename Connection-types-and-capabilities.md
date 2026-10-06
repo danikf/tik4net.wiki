@@ -155,7 +155,7 @@ set here and silently dropped.
 | `SendTagWithSyncCommand` | `ITikTaggedConnection.SendTagWithSyncCommand` | `true` since 4.0 | `Api`/`ApiSsl` only |
 | `CliReadPageSize` | `ITikCliPagedReadConnection` | 100 on `MacTelnet` / `WinboxCliMac`, 0 (off) elsewhere | `Telnet`, `Ssh`, `MacTelnet`, `WinboxCli`, `WinboxCliMac` |
 | `CliFieldSeparator` | `ITikCliFieldSeparatorConnection` | `"~^~"`; `null` reads as-value only | `Telnet`, `Ssh`, `MacTelnet`, `WinboxCli`, `WinboxCliMac` |
-| `CatalogCachePath` | `ITikCatalogCacheConnection` | `%TEMP%	ik4net`; `null` keeps nothing on disk | `Telnet`, `Ssh`, `MacTelnet`, `WinboxCli`, `WinboxCliMac` (the [menu grammar](RouterOS-versions#asking-the-router-what-a-menu-takes)), `WinboxNative`, `WinboxNativeMac` (the [`.jg` catalog](WinBox-Native-connection)) |
+| `CatalogCachePath` | `ITikCatalogCacheConnection` | `%TEMP%\tik4net`; `null` keeps nothing on disk | `Telnet`, `Ssh`, `MacTelnet`, `WinboxCli`, `WinboxCliMac` (the [menu grammar](RouterOS-versions#asking-the-router-what-a-menu-takes)), `WinboxNative`, `WinboxNativeMac` (the [`.jg` catalog](WinBox-Native-connection)) |
 | `ValidateWrites` | — | `false` | every transport with `MenuSchema`; skipped on WinBox native and where the router cannot describe the menu (RouterOS 6 over the API). See [RouterOS versions](RouterOS-versions#asking-the-router-what-a-menu-takes) |
 | `RomonAgentSetup` | RoMON relay (internal) | `null` = direct | `Telnet`, `Ssh`, `MacTelnet`; **refused** by every other transport — see [RoMON connection](RoMON-connection) |
 
