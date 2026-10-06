@@ -200,6 +200,9 @@ after 4.0 are too many for a minor version, so they ship as 5.0. Fixes for 4.0 c
   `romonAgentUsername`, `romonAgentPassword`, `romonAgentPort`); `mikrotik_romon_discover` lists the ids an agent
   can reach.
 - `allowInvalidCertificate` accepts a router's self-signed certificate on `ApiSsl` and `RestSsl`.
+- `connectionString` names the whole connection as one `TikConnectionSetup.FromConnectionString` string — transport,
+  router, credentials and a RoMON agent — on `mikrotik_call`, `mikrotik_cli_complete` and `mikrotik_romon_discover`;
+  `host`, `username` and `password` are optional when it is given.
 
 5.0 also carries every 4.0.x fix below.
 

@@ -26,28 +26,36 @@ transport, runs the command as an [`ITikCommand`](ADO.NET-like-API) — the leve
 transports — and formats the `!re` sentences as a JSON array.
 
 ```
-mikrotik_call(host, username, password, command,
-              transport = "Api", port = 0, routerMac = null,
+mikrotik_call(command, connectionString = null,
+              host = null, username = null, password = null,
+              transport = "Api", port = 0, routerMac = null, allowInvalidCertificate = false,
               includeRawTrace = false, traceLevel = "off", traceChannels = null,
               includeRouterLog = false, routerLogTail = 200,
-              executeMode = "auto", parameters = null)
+              executeMode = "auto",
+              romonAgentHost = null, romonAgentUsername = null, romonAgentPassword = null, romonAgentPort = 0,
+              parameters = null)
 ```
 
 | Parameter         | Type     | Description |
 |-------------------|----------|-------------|
-| `host`            | string   | Router IP or hostname |
-| `username`        | string   | Login user |
-| `password`        | string   | Login password (may be empty) |
 | `command`         | string   | API command path, e.g. `/ip/address/print`, `/system/resource/print`, `/ip/address/add` |
+| `connectionString` | string | The whole connection as one [connection string](Connection-types-and-capabilities#from-a-connection-string) (`TikConnectionSetup.FromConnectionString`), in place of the connection parameters below: `transport=Ssh;host=192.168.88.1;user=admin;password=secret`. Without `transport` the tool's default is used; an unknown key is refused, and so is a connection parameter given beside it |
+| `host`            | string   | Router IP or hostname (required without `connectionString`) |
+| `username`        | string   | Login user (required without `connectionString`) |
+| `password`        | string   | Login password (may be empty) |
 | `transport`       | string   | Transport name (case-insensitive), default `Api` — see table below |
 | `port`            | int      | TCP/UDP port; `0` = transport default |
 | `routerMac`       | string   | Router MAC `AA:BB:CC:DD:EE:FF` — **only** the MAC-layer transports `MacTelnet` / `WinboxCliMac` / `WinboxNativeMac`; omitted → MNDP discovery (~5 s) |
+| `allowInvalidCertificate` | bool | `ApiSsl` / `RestSsl`: accept a self-signed or invalid router certificate, default `false` |
 | `traceLevel`      | string   | `off` (default), `words` (raw words/CLI lines), or `bytes` (words **plus** a byte/frame-level wire trace) — see [RAW trace](#raw-trace--debugging-the-protocol) below |
 | `traceChannels`   | string[] | `bytes` only: keep just these emit-site channels (`wbxcli.mepty`, `wbxtcp.frame`, `wbxtcp.sock`, `telnet.sock`, `mactelnet.udp`, `api.word`); omit = all |
 | `includeRawTrace` | bool     | Back-compat alias for `traceLevel='words'`, default `false` |
 | `includeRouterLog`| bool     | Also append the router's own `/log` lines emitted during the command (`--- ROUTER LOG ---`) — see [Router-log correlation](#router-log-correlation-includerouterlog) below, default `false` |
 | `routerLogTail`   | int      | `includeRouterLog` only: cap on kept log lines, default `200` |
 | `executeMode`     | string   | `auto` (default; dispatch by verb) or `nonquery` (force `ExecuteNonQuery()` — for action verbs like `/system/script/run` that yield no rows) |
+| `romonAgentHost`  | string   | [RoMON](RoMON-connection): the agent to go through — IP/hostname, or on `MacTelnet` its MAC. When set, `host` is the **target's RoMON id** and `username`/`password` are the **target's**. `Telnet`, `Ssh`, `MacTelnet` only; `includeRouterLog` is refused |
+| `romonAgentUsername` / `romonAgentPassword` | string | RoMON: the login on the agent (the user is required with `romonAgentHost`) |
+| `romonAgentPort`  | int      | RoMON: the agent's port; `0` = transport default (`port` and `routerMac` are refused through RoMON) |
 | `parameters`      | string[] | Extra API words — filter `?name=value`, name-value `=name=value` |
 
 ### Parameters format
@@ -271,16 +279,18 @@ it — including a router with **no IP address at all**, and one on a segment th
 `mikrotik_discover` is the other half: MNDP, this machine's own segment, no credentials.
 
 ```
-mikrotik_romon_discover(host, username, password, transport = "Api", durationSeconds = 3,
-                        port = 0, routerMac = null)
+mikrotik_romon_discover(connectionString = null, host = null, username = null, password = null,
+                        transport = "Api", durationSeconds = 3, port = 0,
+                        allowInvalidCertificate = false, routerMac = null)
 ```
 
 | Parameter | Description |
 |---|---|
+| `connectionString` | the whole connection as one string, in place of the parameters below — as for `mikrotik_call`. |
 | `host`, `username`, `password` | the router to scan **from** — the one that would relay. On the MAC-layer transports `host` may be its MAC. |
 | `transport` | any tik4net transport; default `Api`. |
 | `durationSeconds` | how long to scan; default `3`, clamped to 2–30. Below 2 the CLI transports report nothing. |
-| `port`, `routerMac` | as elsewhere: `0` = transport default; `routerMac` only for the MAC-layer transports. |
+| `port`, `routerMac`, `allowInvalidCertificate` | as for `mikrotik_call`: `0` = transport default; `routerMac` only for the MAC-layer transports. |
 
 Returns `{ serverBuild, host, transport, durationSeconds, romonEnabled, currentId, count, neighbours[] }`.
 `currentId` is the scanned router's own RoMON id; each neighbour carries `address` (its RoMON id),
