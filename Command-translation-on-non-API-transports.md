@@ -61,7 +61,8 @@ This page explains **what gets translated, into what, and in which layer**.
 
 The **transport-neutral** half (top two boxes) is identical for everyone: command parsing, verb
 detection, parameter normalization, the `Run*` contract, diagnostics (`OnReadRow`/`OnWriteRow`) and Safe
-Mode plumbing all live in `TikGenericCommand` + `TikCommandConnectionBase`. Only the **bottom** box —
+Mode plumbing all live in `TikGenericCommand` + `TikCommandConnectionBase` (whose open state, timeouts and
+row trace come from `TikConnectionBase`, the ancestor the binary API shares). Only the **bottom** box —
 build + parse — is transport-specific.
 
 ---

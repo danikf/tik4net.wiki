@@ -14,7 +14,9 @@ you do not need this page — use `TikFakeConnection` from `tik4net.testing`, se
 
 Derive from `TikCommandConnectionBase` (namespace `tik4net.Connection`). It implements the whole
 `ITikConnection` surface — command factory, timeouts, diagnostics events — and hands the real work to hooks
-you override:
+you override. The plumbing it inherits — the open state, timeouts, encoding, row trace and safe-mode flag —
+comes from `TikConnectionBase`, which the binary API shares; that class cannot be derived from directly, since
+it has no command model of its own.
 
 | You implement | Called for |
 |---|---|
