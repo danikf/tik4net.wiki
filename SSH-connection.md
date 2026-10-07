@@ -195,9 +195,37 @@ still discarded, but the connection is closed).
 
 ## Authentication
 
-Username + password authentication is wired today. The connection appends the RouterOS terminal flag
-`+c` (disable colour) to the login name for cleaner output, falling back to the plain name if the router
-rejects it. Private-key authentication is not yet exposed.
+A connection logs in with the password, or with a **private key**: set `SshPrivateKey` to the text of the key
+file (OpenSSH or PEM) and, for an encrypted key, `SshPrivateKeyPassphrase`. The key is tried first, and the
+password second when one is given.
+
+```cs
+using tik4net;
+using tik4net.Ssh;
+
+var setup = new TikConnectionSetup("192.168.88.1", "backup", "")
+{
+    SshPrivateKey = System.IO.File.ReadAllText("backup_ed25519"),
+};
+using (var conn = setup.CreateSshConnection())
+{
+    // ...
+}
+```
+
+On the router the user's **public** key goes under `/user/ssh-keys`: `add user=backup key="ssh-ed25519 AAAA…"` on
+RouterOS 7, `import public-key-file=… user=backup` (after uploading the file) on RouterOS 6. RouterOS takes
+`ssh-rsa` and `ssh-ed25519` keys. A user that has a key cannot log in with a password unless
+`/ip/ssh set always-allow-password-login=yes`.
+
+A key that cannot be read — a wrong passphrase, an unknown format — fails `Open` with an `ArgumentException`
+naming `SshPrivateKey`, before anything connects; a key the router does not know for the user is a
+`TikConnectionLoginException`. The key is SSH's alone: a setup with `SshPrivateKey` is refused by every other
+transport, and through a [RoMON agent](RoMON-connection), where the SSH login is the agent's. It has no
+connection-string key — a private key is not configuration text.
+
+The connection appends the RouterOS terminal flag `+c` (disable colour) to the login name for cleaner output,
+falling back to the plain name if the router rejects it.
 
 ## Notes
 

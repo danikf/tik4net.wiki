@@ -179,6 +179,7 @@ using (ITikConnection connection = setup.Create(TikConnectionType.Api))
   credentials and the transport come from config, not code
 * **[Negated matchers](TikField#negated-matchers)** — `src-address=!10.0.0.0/8` reads as a negated `10.0.0.0/8`,
   not as a string starting with `!`
+* **[SSH private-key login](SSH-connection#authentication)** — `SshPrivateKey` logs in with a key instead of a password
 * **[List sync with the fewest moves](TikListMerge)** — merge and `SaveListDifferences` reorder firewall rules with
   minimal moves, sync and async
 * **[Filtered CLI reads run on the router](Command-translation-on-non-API-transports#read-runprint)** — the filter goes

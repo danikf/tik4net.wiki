@@ -157,6 +157,7 @@ set here and silently dropped.
 | `CliFieldSeparator` | `ITikCliFieldSeparatorConnection` | `"~^~"`; `null` reads as-value only | `Telnet`, `Ssh`, `MacTelnet`, `WinboxCli`, `WinboxCliMac` |
 | `CatalogCachePath` | `ITikCatalogCacheConnection` | `%TEMP%\tik4net`; `null` keeps nothing on disk | `Telnet`, `Ssh`, `MacTelnet`, `WinboxCli`, `WinboxCliMac` (the [menu grammar](RouterOS-versions#asking-the-router-what-a-menu-takes)), `WinboxNative`, `WinboxNativeMac` (the [`.jg` catalog](WinBox-Native-connection)) |
 | `ValidateWrites` | — | `false` | every transport with `MenuSchema`; skipped on WinBox native and where the router cannot describe the menu (RouterOS 6 over the API). See [RouterOS versions](RouterOS-versions#asking-the-router-what-a-menu-takes) |
+| `SshPrivateKey`, `SshPrivateKeyPassphrase` | `ITikSshKeyConnection` | `null` = password only | `Ssh`; **refused** by every other transport and together with `RomonAgentSetup` — see [SSH connection](SSH-connection#authentication) |
 | `RomonAgentSetup` | RoMON relay (internal) | `null` = direct | `Telnet`, `Ssh`, `MacTelnet`; **refused** by every other transport — see [RoMON connection](RoMON-connection) |
 
 ### Two options that not every transport can act on
@@ -243,6 +244,7 @@ above meaningful:
 | `ITikCancellationModeConnection` | `CancellationMode` — what a mid-command cancel costs on a terminal |
 | `ITikCliPagedReadConnection` | `CliReadPageSize` — reading a table in slices instead of one command |
 | `ITikCliFieldSeparatorConnection` | `CliFieldSeparator` — the separator a read on RouterOS 7 writes between fields, so a value keeps its `;` |
+| `ITikSshKeyConnection` | `SshPrivateKey` — logging in to SSH with a private key |
 | `ITikCatalogCacheConnection` | `CatalogCachePath` — where what a connection learns about the router's menus is kept for the next one |
 
 **Only the first three have a capability flag, and that is the rule rather than an accident.** A facet
