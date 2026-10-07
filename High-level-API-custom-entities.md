@@ -46,6 +46,10 @@ Attribute that is used to decorate tik entity class. Every entity class have to 
   property. Set this whenever the menu holds one object — without it `Save` demands an `.id` and throws.
   A singleton menu returns **no `.id` word at all**, so if you do declare an `Id` on one, leave
   `IsMandatory` off — otherwise every load throws on the missing field.
+* **MinRouterOs / MaxRouterOs**: The releases the menu is in, as measured: `"7"` for a menu RouterOS 6.49 does not
+  have, `MaxRouterOs = "6"` for one RouterOS 7 removed. Documentation and test gating only — the mapper does not act
+  on them. The same pair on `[TikProperty]` bounds a field; `TikRouterOsRange.Has<TEntity>(version, nameof(Property))`
+  asks either. See [RouterOS versions](RouterOS-versions#which-releases-have-a-menu-or-field).
 
 > The `.id` property of a **list** entity is always
 > `[TikProperty(".id", IsReadOnly = true, IsMandatory = true)]`. Read-only because otherwise the mapper

@@ -99,6 +99,25 @@ field, RouterOS 6 refuses the command (`unknown parameter`), and nothing is gues
 field being there, check after the load: `EnsureStrict(TikStrictness.Absent)` refuses a field the row did not carry
 ([TikField](TikField#checking-what-a-load-met)).
 
+### Which releases have a menu or field
+
+A mapped menu or field that is not in every tested release carries the releases it is in, as the lab measured them
+on 7.24.5, 7.21.5 and 6.49.13: `MinRouterOs` / `MaxRouterOs` on `[TikEntity]` and `[TikProperty]`. They are bounds,
+not the release that introduced or dropped the thing: `"7"` is "in 7.x, not in 6.49", `"7.22"` "not in 7.21.5, in
+7.24.5", `MaxRouterOs = "6"` "in 6.49, gone in 7". The [entity reference](Entity-reference) shows a menu's bounds.
+
+```cs
+using tik4net.Objects;
+using tik4net.Objects.Ip.Firewall;
+
+var version = new Version(6, 49, 13);
+bool realm = TikRouterOsRange.Has<FirewallFilter>(version, nameof(FirewallFilter.Realm));   // false: 7.x only
+```
+
+The mapper does not act on them — a load on an older router reads the field absent, and a write of one is refused by
+the router as before. They are for documentation, and for gating tests: tik4net's own integration tests skip a test
+of a menu or field the router under test does not have.
+
 ### Enum values a version does not know
 
 A value the enum has no member for is kept as the router's word ([TikField](TikField): unparsed), not coerced or
