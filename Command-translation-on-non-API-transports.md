@@ -177,16 +177,20 @@ router, where a value holding `;` is not read intact.
 |---|---|
 | `?chain=input` | `where chain=input` |
 | `?disabled=true` / `?disabled=false` | `where disabled=yes` / `where disabled=no` |
-| `?chain=!input` (negation) | `where chain!=input` |
+| `?src-address=!10.0.0.0/8` | `where src-address="!10.0.0.0/8"` — the value is literal |
 | `?>count=100` | `where count>100` |
 | `?<count=100` | `where count<100` |
-| `?~comment=eth` (regex) | `where comment~eth` |
-| `?comment` (no value — "is set") | `where comment` |
+| `?comment` (no value — "is set") | `where comment~"."` |
 | `?comment=` (empty value — "equals empty") | `where comment=""` |
 | several filters, no operator | joined with `&&` |
 | `?a ?b ?#\|` | `where (a \|\| b)` |
 | `?a ?b ?#&` | `where (a && b)` |
-| `?a ?#!` | `where !(a)` |
+| `?a ?#!` | `where !(a)` — this is "not equal" |
+
+A filter value is **literal**, as it is over the API, REST and WinBox native: `?src-address=!10.0.0.0/8` matches
+the rule whose src-address is the negated `!10.0.0.0/8`, and a value starting with `>`, `<` or `~` is a value too.
+"Not equal" is `?src-address=10.0.0.0/8 ?#!` on every transport — and it also matches a row that has no
+src-address at all. A comparison is named by the filter (`?>count=100`), never by the value.
 
 Note `?comment` and `?comment=`: they are **different queries**, exactly as they are over the binary API.
 A filter parameter whose value is `null` asks whether the property is set; one whose value is the empty
