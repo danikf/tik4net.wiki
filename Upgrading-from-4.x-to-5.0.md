@@ -105,7 +105,8 @@ exception to "no compiler error": the package's analyzer reports them as warning
 
 **`Assert.IsNull(entity.Prop)` and `Assert.IsNotNull(entity.Prop)` take `object`**: the struct is boxed and never
 null, so `IsNull` always fails and `IsNotNull` always passes, checking nothing. Write
-`Assert.IsTrue(entity.Prop == null)`.
+`Assert.IsNull(entity.Prop.Value)` or `Assert.IsTrue(entity.Prop == null)`. The analyzer reports these calls (and
+xUnit's `Null`/`NotNull`) as warning **TIK002**, with a fix to `.Value`.
 
 A flag the router prints only when it is set reads absent otherwise, and absent is not `false`: `x.Dynamic == false`
 matches no such row. Write `!x.Dynamic.GetValueOrDefault()`.

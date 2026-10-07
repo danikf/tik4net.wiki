@@ -244,7 +244,9 @@ green** — none of these produce a compiler error.
    the collection, `HashSet` and `.Should()` forms it does not see, so search for those.
    **`Assert.IsNull(entity.Prop)` / `Assert.IsNotNull(entity.Prop)`** take `object`: the struct is boxed and is
    never null, so `IsNull` always fails and — worse — `IsNotNull` always passes. Rewrite as
-   `Assert.IsTrue(entity.Prop == null)` / `!= null`.
+   `Assert.IsNull(entity.Prop.Value)` / `Assert.IsNotNull(entity.Prop.Value)`, or `Assert.IsTrue(entity.Prop == null)` /
+   `!= null`. Build warning **TIK002** marks these calls (and xUnit's `Null`/`NotNull`) and its code fix adds `.Value`;
+   NUnit's `Assert.That(x, Is.Null)` and FluentAssertions' `.Should().BeNull()` it does not see, so search for those.
    Also `x.Disabled == false` (and `== false` on any flag the router prints only when set): an absent value is not
    `false`, so the filter matches no row. Use `x.Disabled.GetValueOrDefault() == false` / `!x.Disabled.GetValueOrDefault()`.
 2. **Formatting.** `string.Format("{0}", rule.Action)`, `$"{rule.Action}"`, `"x" + rule.Comment` now print the
