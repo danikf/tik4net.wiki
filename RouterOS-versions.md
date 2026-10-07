@@ -144,8 +144,8 @@ or create them without ids.
 ## Asking the router what a menu takes
 
 `DescribeMenu` answers from the router's own grammar, not from tik4net's entity classes: which sub-menus and commands
-a menu has, which arguments each command takes, which fields it reads and which it can clear, and which words an
-argument takes.
+a menu has, which arguments each command takes, which fields it reads and which it can clear, which words an
+argument takes, and the router's own description of each word and grammar of each value.
 
 ```cs
 var route = connection.DescribeMenu("/ip/route");            // or connection.DescribeMenu<IpRoute>()
@@ -154,6 +154,8 @@ var filter = connection.DescribeMenu("/ip/firewall/filter");
 var actions = filter.ValuesOf("action", "add");               // accept, drop, jump, …
 bool ordered = filter.IsOrdered == true;                      // the menu has 'move': rule order is configuration
 var pingArguments = connection.DescribeMenu("/tool").Arguments("ping");   // address, count, interface, …
+string? text = route.Description("distance", "add");          // "Administrative distance of the route"
+var grammar = route.ValueGrammar("distance", "add");           // "Distance ::= Num", "Num ::= 1..255    (integer number)"
 ```
 
 Each menu is asked once and remembered until the connection is opened again — and on the terminal transports (Telnet,
@@ -185,6 +187,14 @@ from depends on the transport and the version (`Source`):
 * **`ReadableFields`** is the names the router's `get value-name=` takes — the fields a filter can use — or `null` when
   the menu has no `get`. Checked against every menu the entities map on RouterOS 7.24.4 and 7.21.5: it lists every field
   the API prints, except second spellings such as `dynamic2` beside `dynamic`, which the API prints but cannot filter on.
+* **`Description(word, verb)`** is the router's text for a sub-menu or command of the menu (`verb` `null`), or for
+  an argument of `verb`; `null` where the router has none, which is many words. **`ValueGrammar(argument, verb)`** is the
+  value's definition as the router writes it, one line each (`Distance ::= Num`, `Num ::= 1..255    (integer number)`),
+  in RouterOS's own notation, not parsed; RouterOS 7 gives an enum none (its words are `ValuesOf`), RouterOS 6 writes it
+  out (`Chain ::= input | forward | output`, a long one cut with `...`). Both come from `/console/inspect
+  request=syntax` on RouterOS 7 and from the help key (F1) on a RouterOS 6 terminal, one round trip per menu, command
+  or argument; they are remembered for the connection but not kept on disk. WinBox native has neither, and RouterOS 6
+  over the API refuses `DescribeMenu` as above.
 * **WinBox native** gives the API names tik4net maps its window's fields to, not the router's own words; a name
   missing there can be a gap in that mapping. It knows a window's fields, not the menu tree: `Commands` is empty, and
   `Submenus`, `IsOrdered` and `UnsetFields` are `null`. Prefer `DescribeMenu<TEntity>()` there: the entity's WinBox labels name
