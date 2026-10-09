@@ -414,19 +414,21 @@ for an override.
 * **Paths** across the common menus (`/interface`, `/ip`, `/ipv6`, `/routing`, `/system`, `/tool`, `/ppp`,
   bridge, CAPsMAN/WiFi, …). Handlers come live from the `.jg`; irregular GUI labels are bridged by the
   built-in alias dictionary. Coverage is checked against the binary API rather than assumed: the diagnostic
-  `WinboxNativePathMapAuditTest` reads every O/R-mapper entity path over both transports and compares row
-  counts, field names **and values**, and on RouterOS 7.24 the native transport agrees with the API on **every
-  path it reaches** — no mismatch, no value difference, nothing unmapped.
+  `TransportPathMapAuditTest` reads every O/R-mapper entity path over both transports and compares row
+  counts, field names **and values**, and on RouterOS 7.24 and 6.49 alike the native transport agrees with the API
+  on **every path it reaches** — no mismatch, no value difference, nothing unmapped.
 
-  Agreeing on every value is not the same as reporting every field, and the run says so separately: **96 of
-  1342 API field names (7%)** still have no counterpart on native, spread over two dozen paths. A field
-  missing there reads as absent, never as wrong. Where the two differ only in SPELLING — the API's
+  Agreeing on every value is not the same as reporting every field, and the run says so separately: **20 of
+  1409 API field names** on 7.24 and **23 of 1250** on 6.49 (under 2% each) still have no counterpart on native. A
+  field missing there reads as absent, never as wrong. Where the two differ only in SPELLING — the API's
   `address` for the window's 'IP Address', its `loop-protect-send-interval` for the Loop Protect tab's
   'Send Interval' — the row comes back under the **API's** name, so the same code reads it on any
   transport.
   The single path it cannot reach is `/routing/bgp/advertisements`: WinBox offers only the BGP session
   window's *Dump Adv.* action, which writes a **file** rather than listing anything, so there is no window
-  to read — the transport raises an error saying exactly that rather than inviting an alias.
+  to read — the transport raises an error saying exactly that rather than inviting an alias. RouterOS 6 adds
+  one more, `/ip/accounting/uncounted`: its IP Accounting window shows the settings and the snapshot, not the
+  uncounted counters.
 * **Interface subtypes** — `/interface/eoip`, `/interface/vlan`, `/interface/l2tp-client`,
   `/interface/wireless`, `/interface/wifi`, … None of these is a handler of its own: they are the generic
   interface table read with the numeric `type` filter the `.jg` declares per window, including the ones
