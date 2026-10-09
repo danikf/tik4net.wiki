@@ -53,7 +53,7 @@ mikrotik_call(command, connectionString = null,
 | `includeRouterLog`| bool     | Also append the router's own `/log` lines emitted during the command (`--- ROUTER LOG ---`) — see [Router-log correlation](#router-log-correlation-includerouterlog) below, default `false` |
 | `routerLogTail`   | int      | `includeRouterLog` only: cap on kept log lines, default `200` |
 | `executeMode`     | string   | `auto` (default; dispatch by verb) or `nonquery` (force `ExecuteNonQuery()` — for action verbs like `/system/script/run` that yield no rows) |
-| `romonAgentHost`  | string   | [RoMON](RoMON-connection): the agent to go through — IP/hostname, or on `MacTelnet` its MAC. When set, `host` is the **target's RoMON id** and `username`/`password` are the **target's**. `Telnet`, `Ssh`, `MacTelnet` only; `includeRouterLog` is refused |
+| `romonAgentHost`  | string   | [RoMON](RoMON-connection): the agent to go through — IP/hostname, or on the MAC-layer transports its MAC. When set, `host` is the **target's RoMON id** and `username`/`password` are the **target's**. `Telnet`, `Ssh`, `MacTelnet` and the four `Winbox*` transports; `includeRouterLog` is refused |
 | `romonAgentUsername` / `romonAgentPassword` | string | RoMON: the login on the agent (the user is required with `romonAgentHost`) |
 | `romonAgentPort`  | int      | RoMON: the agent's port; `0` = transport default (`port` and `routerMac` are refused through RoMON) |
 | `parameters`      | string[] | Extra API words — filter `?name=value`, name-value `=name=value` |
@@ -312,8 +312,8 @@ than once during the scan appears once, with its last report.
 > **RoMON is off by default, on both ends.** `romonEnabled=false` with an empty list is the usual reason
 > for finding nothing, and a neighbour that has not enabled it stays invisible however long you scan
 > (`/tool/romon/set enabled=yes`). This is a live scan, not a stored table. To then *connect* through the
-> router, see [RoMON connection](RoMON-connection) — relaying needs `Telnet`, `Ssh` or `MacTelnet`, and a
-> user on the target whose group carries the `ssh` policy.
+> router, see [RoMON connection](RoMON-connection) — relaying needs `Telnet`, `Ssh`, `MacTelnet` or a `Winbox*` transport, and a
+> user on the target whose group carries the `ssh` policy (`winbox` for the WinBox transports).
 
 ## See also
 

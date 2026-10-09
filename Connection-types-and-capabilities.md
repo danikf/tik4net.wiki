@@ -132,7 +132,7 @@ A MAC-only setup handed to an IP transport throws at `Create` with a message nam
 coordinate. A MAC-only setup on a MAC transport is the router-with-no-IP case — see
 [MAC-Telnet connection](MAC-Telnet-connection#connecting-to-a-router-that-has-no-ip-address).
 
-A router behind a **RoMON agent** has a third kind of coordinate, its RoMON id — `TikRouterAddress.FromRomonId("AA:BB:CC:DD:EE:FF")` together with `RomonAgentSetup`; Telnet, SSH and MAC-Telnet carry it, every other transport refuses it. See [RoMON connection](RoMON-connection).
+A router behind a **RoMON agent** has a third kind of coordinate, its RoMON id — `TikRouterAddress.FromRomonId("AA:BB:CC:DD:EE:FF")` together with `RomonAgentSetup`; Telnet, SSH, MAC-Telnet and the four WinBox transports carry it, the API and REST transports refuse it. See [RoMON connection](RoMON-connection).
 
 Some options are universal — every transport has somewhere to put them, so they live directly on
 [`ITikConnection`](ADO.NET-like-API). Others only mean something to a subset of transports, and each of
@@ -158,7 +158,7 @@ set here and silently dropped.
 | `CatalogCachePath` | `ITikCatalogCacheConnection` | `%TEMP%\tik4net`; `null` keeps nothing on disk | `Telnet`, `Ssh`, `MacTelnet`, `WinboxCli`, `WinboxCliMac` (the [menu grammar](RouterOS-versions#asking-the-router-what-a-menu-takes)), `WinboxNative`, `WinboxNativeMac` (the [`.jg` catalog](WinBox-Native-connection)) |
 | `ValidateWrites` | — | `false` | every transport with `MenuSchema`; skipped on WinBox native and where the router cannot describe the menu (RouterOS 6 over the API). See [RouterOS versions](RouterOS-versions#asking-the-router-what-a-menu-takes) |
 | `SshPrivateKey`, `SshPrivateKeyPassphrase` | `ITikSshKeyConnection` | `null` = password only | `Ssh`; **refused** by every other transport and together with `RomonAgentSetup` — see [SSH connection](SSH-connection#authentication) |
-| `RomonAgentSetup` | RoMON relay (internal) | `null` = direct | `Telnet`, `Ssh`, `MacTelnet`; **refused** by every other transport — see [RoMON connection](RoMON-connection) |
+| `RomonAgentSetup` | RoMON relay (internal) | `null` = direct | `Telnet`, `Ssh`, `MacTelnet`, `WinboxCli`, `WinboxCliMac`, `WinboxNative`, `WinboxNativeMac`; **refused** by the API and REST transports — see [RoMON connection](RoMON-connection) |
 
 ### Two options that not every transport can act on
 

@@ -267,4 +267,5 @@ framing / EC-SRP5-over-MAC work behind the [MAC-Telnet](MAC-Telnet-connection) a
   [troubleshooting section](MAC-Telnet-connection#troubleshooting-mac-layer-transports-time-out-while-every-ip-transport-works)
   for MAC-layer login timeouts — it applies to this transport too (shared MAC layer)
 * [Safe-Mode](Safe-Mode) — rollback protection (supported on this transport)
+* [RoMON connection](RoMON-connection) — WinBox native MAC to a RoMON agent, and on to routers beyond it
 * [MNDP](MNDP) — router discovery without a connection

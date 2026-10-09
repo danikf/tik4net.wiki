@@ -167,7 +167,7 @@ using (ITikConnection connection = setup.Create(TikConnectionType.Api))
 
 **5.0** — in development, not released yet ([Upgrading from 4.x](Upgrading-from-4.x-to-5.0)):
 * **[RoMON](RoMON-connection)** — reach a router you have no IP route to, through a neighbouring router, over Telnet,
-  SSH or MAC-Telnet; RoMON discover and ping included
+  SSH, MAC-Telnet or any WinBox transport; RoMON discover and ping included
 * **One codebase from RouterOS 6.49 to 7.24** — the same entities read and write correctly on each version, tested on
   7.24.5, 7.21.5 and 6.49.13 ([RouterOS versions](RouterOS-versions))
 * **[TikField](TikField)** — a property knows whether the router printed the field; it never invents a default, and a

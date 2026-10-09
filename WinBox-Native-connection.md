@@ -793,5 +793,6 @@ referenced on [WinBox-CLI-connection](WinBox-CLI-connection).
 * [WinBox-CLI-connection](WinBox-CLI-connection) — terminal-driven WinBox CRUD (the fallback)
 * [WinBox-Native-MAC-connection](WinBox-Native-MAC-connection) — the same structured M2 CRUD over the MAC layer (no IP route needed)
 * [WinBox-CLI-MAC-connection](WinBox-CLI-MAC-connection) — WinBox CLI over the MAC layer
+* [RoMON connection](RoMON-connection) — WinBox native to a RoMON agent, and on to routers beyond it
 * [SSL-connection](SSL-connection) — encrypted binary API connection
 * [MCP server](MCP-server) — run M2 commands and see the raw M2 trace (`includeRawTrace`) from an MCP client

@@ -259,4 +259,5 @@ transport.
   [troubleshooting section](MAC-Telnet-connection#troubleshooting-mac-layer-transports-time-out-while-every-ip-transport-works)
   for MAC-layer login timeouts — it applies to this transport too (shared MAC layer; here the symptom is
   usually `MAC-WinBox: bad challenge (none)`)
+* [RoMON connection](RoMON-connection) — WinBox CLI MAC to a RoMON agent, and on to routers beyond it
 * [MNDP](MNDP) — router discovery without a connection

@@ -8,9 +8,10 @@ forwards for its neighbours, so a router stays reachable over several hops as lo
 MikroTiks connects it — whatever its IP configuration. No PC speaks RoMON, WinBox included; you log in to a
 RoMON-enabled router you *can* reach — the **agent** — and let it relay to the one you want — the **target**.
 
-tik4net does it the same way. The connection logs in to the agent, then runs `/tool romon ssh` on the agent's
-shell and continues inside it. From then on, every command — reads, CRUD, monitors, the O/R mapper — runs on the
-target, unchanged.
+tik4net does it the same way. The connection logs in to the agent and continues through it: the terminal
+transports run `/tool romon ssh` in the agent's shell, the WinBox transports ask the agent's WinBox relay for a
+link to the target, as WinBox itself does. From then on, every command — reads, CRUD, monitors, the O/R mapper —
+runs on the target, unchanged.
 
 ## Connecting
 
@@ -26,7 +27,7 @@ var targetSetup = new TikConnectionSetup(TikRouterAddress.FromRomonId("AA:BB:CC:
     RomonAgentSetup = agentSetup,
 };
 
-using ITikConnection connection = targetSetup.Create(TikConnectionType.Ssh);   // or Telnet, MacTelnet
+using ITikConnection connection = targetSetup.Create(TikConnectionType.Ssh);   // or Telnet, MacTelnet, Winbox*
 
 Console.WriteLine(connection.LoadSingle<SystemIdentity>().Name);               // the target's identity
 ```
@@ -39,14 +40,19 @@ Console.WriteLine(connection.LoadSingle<SystemIdentity>().Name);               /
 
 ### Which transports
 
-Telnet, SSH and MAC-Telnet to the agent. `TikConnectionSetup.SupportsRomon(type)` tells you at runtime. Every
-other transport is **refused** when the connection is created — it throws before anything connects, rather than
-quietly running your commands on the agent.
+| Transport to the agent | How it continues to the target | `GetRomonConnectionInfo().Relay` |
+|---|---|---|
+| Telnet, SSH, MAC-Telnet | `/tool romon ssh` in the agent's shell | `TikRomonRelay.Ssh` |
+| WinBox CLI, WinBox CLI MAC, WinBox native, WinBox native MAC | the agent's WinBox relay | `TikRomonRelay.Winbox` |
 
-### No IP at all: MAC-Telnet to the agent
+`TikConnectionSetup.SupportsRomon(type)` tells you at runtime. The API and REST transports are **refused** when
+the connection is created — they throw before anything connects, rather than quietly running your commands on
+the agent.
 
-Over MAC-Telnet the agent needs no IP address, and neither does the target — the MAC layer reaches the agent,
-RoMON reaches everything beyond it:
+### No IP at all: a MAC-layer transport to the agent
+
+Over MAC-Telnet, WinBox CLI MAC or WinBox native MAC the agent needs no IP address, and neither does the target —
+the MAC layer reaches the agent, RoMON reaches everything beyond it:
 
 ```cs
 using tik4net;
@@ -62,7 +68,7 @@ using ITikConnection connection = targetSetup.Create(TikConnectionType.MacTelnet
 ```
 
 The agent's MAC belongs in the agent setup; `RouterMac` on the target setup is refused, like `Port`. Given a host
-instead of a MAC, MAC-Telnet looks the agent's MAC up by MNDP, as it does for a direct connection.
+instead of a MAC, the transport looks the agent's MAC up by MNDP, as it does for a direct connection.
 
 ### Safe Mode, listen, monitors and Tab-completion
 
@@ -70,9 +76,15 @@ instead of a MAC, MAC-Telnet looks the agent's MAC up by MNDP, as it does for a 
 and `SafeModeUnroll` act on the target, never on the agent, and closing the connection while Safe Mode is held
 rolls the change back on the target.
 
+> ⚠️ **WinBox native through RoMON:** closing the connection does not end its session on the target — the agent
+> keeps that session for minutes — so a change made under Safe Mode is **not** rolled back on close, and the target
+> keeps Safe Mode held for that time. Call `SafeModeRelease` (or use another transport) when you take Safe Mode
+> through the relay. WinBox native has no `SafeModeUnroll` on any connection.
+
 Listen (`LoadListenWithCallback`) and monitors (`LoadWithCallback`, or a bounded monitor such as `ping count=2`
-read with `LoadList`) work as on a direct CLI connection: they are polled, and every poll goes to the target.
-Tab-completion (`ITikCliCompletion`) lists the target's menus, and leaves the relay on the target.
+read with `LoadList`) work as on a direct connection of the same transport, and every poll goes to the target.
+Tab-completion (`ITikCliCompletion`, on the terminal and WinBox CLI transports) lists the target's menus, and
+leaves the relay on the target.
 
 ## Finding the target's RoMON id
 
@@ -98,10 +110,10 @@ a RoMON id (it would be a MAC); `TikRouterAddress.FromRomonId` is the only way t
 
 | Router | Needs |
 |---|---|
-| Agent | RoMON enabled (`/tool romon set enabled=yes`); the transport you use to reach it (Telnet, SSH, or MAC-Telnet through `/tool mac-server`) |
-| Target | RoMON enabled and reachable from the agent; a user whose group has the **`ssh` policy** |
+| Agent | RoMON enabled (`/tool romon set enabled=yes`); the service you use to reach it (Telnet, SSH or WinBox, or the MAC layer through `/tool mac-server`) |
+| Target | RoMON enabled and reachable from the agent; a user whose group has the **`ssh` policy** (terminal transports) or the **`winbox` policy** (WinBox transports) |
 
-The target's IP `ssh` service is **not** used — it can be disabled. The `ssh` policy of the user is.
+The target's IP services are **not** used — they can be disabled. The user's policy is.
 
 A target user with an empty password works too: RouterOS then asks for no password and shows its
 change-password prompt instead, which tik4net declines — the account's password is never changed.
@@ -131,23 +143,26 @@ It is not a `TikConnectionLoginException`: an unreachable target is not a wrong 
 |---|---|
 | `TargetUnreachable` | The agent cannot reach that RoMON id — check `RomonDiscover` on the agent |
 | `RomonNotEnabledOnAgent` | RoMON is off on the agent |
-| `TargetRefusedLogin` | Wrong password, **or** the user's group lacks the `ssh` policy — the router answers both the same way |
-| `TargetDidNotRespond` | The target never reached its shell prompt |
-| `NotTheTarget` | A prompt came back but it is not the target's (for example the relay fell back to the agent) |
+| `TargetRefusedLogin` | Wrong user or password, **or** the user's group lacks the policy the relay needs — the router answers both the same way |
+| `TargetDidNotRespond` | The target never reached its shell prompt, or the agent did not open the WinBox link |
+| `NotTheTarget` | A prompt came back but it is not the target's (for example the relay fell back to the agent; terminal transports) |
 | `TransportFailed` | The connection to the agent broke while relaying — see `InnerException` |
 
-tik4net confirms it reached the right router: once the target's prompt is up, the target must report the RoMON
-id you asked for. Two factory-default routers show the same prompt (`[admin@MikroTik] >`), so a prompt alone
-proves nothing.
+Over the terminal transports tik4net confirms it reached the right router: once the target's prompt is up, the
+target must report the RoMON id you asked for. Two factory-default routers show the same prompt
+(`[admin@MikroTik] >`), so a prompt alone proves nothing. The WinBox relay needs no such check: every message is
+addressed to the link the agent opened to that RoMON id, so nothing can be answered by the agent instead.
 
 On a refused login tik4net sends the target exactly one password and then backs out — every further attempt
 would be another failed-login entry in the target's log.
 
 ### When the relay ends while the connection is open
 
-If the target logs the session out, reboots, or drops out of the RoMON overlay, the relay ends — and the agent
-would hand its own prompt back. tik4net never lets a command run there: the agent's session is ended with the
-relay, and the command raises `TikRomonRelayEndedException`. The connection is closed; open a new one to go on.
+If the target logs the session out, reboots, or drops out of the RoMON overlay, the relay ends. On the terminal
+transports the agent would hand its own prompt back; tik4net never lets a command run there: the agent's session
+is ended with the relay. On the WinBox transports the agent logs the link out a few seconds after the target
+went quiet. Either way the command raises `TikRomonRelayEndedException`, within seconds rather than a whole
+receive timeout. The connection is closed; open a new one to go on.
 
 `CommandMayHaveRun` tells the two cases apart. `true`: the relay ended while the command was running, so it may
 have taken effect on the target (a `/system reboot` ends the relay exactly so). `false`: it had already ended and
@@ -159,9 +174,10 @@ MAC-Telnet connection, and relays to the target again before it resends the comm
 ## Security
 
 - **RoMON itself is not encrypted** — its secrets authenticate messages, they do not hide them. The overlay hop
-  here is SSH, so it is encrypted.
-- **The agent sees everything.** It runs the SSH client, so the whole session — and the target's password — is
-  in clear on the agent. Use an agent you trust as much as the target.
+  here is SSH or an encrypted WinBox session, so it is encrypted.
+- **The agent sees everything.** It logs in to the target itself (as the SSH client, or as the WinBox client) and
+  re-encrypts for you, so the whole session — and the target's password — is in clear on the agent. Use an agent
+  you trust as much as the target.
 - **The leg to the agent is as private as the transport you choose.** Over Telnet and MAC-Telnet, the target's
   password crosses the network in cleartext. Prefer SSH to the agent where there is IP.
 - **A user's IP `address` restriction does not limit RoMON logins.** The target sees the agent's RoMON id as the
@@ -172,4 +188,5 @@ MAC-Telnet connection, and relays to the target again before it resends the comm
 
 - [Connection types & capabilities](Connection-types-and-capabilities)
 - [SSH connection](SSH-connection) · [Telnet connection](Telnet-connection) · [MAC-Telnet connection](MAC-Telnet-connection)
+- [WinBox CLI connection](WinBox-CLI-connection) · [WinBox native connection](WinBox-Native-connection)
 - [Entity helpers — RoMON](Entity-helpers#romon)
