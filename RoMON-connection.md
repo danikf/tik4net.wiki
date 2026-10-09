@@ -76,10 +76,11 @@ instead of a MAC, the transport looks the agent's MAC up by MNDP, as it does for
 and `SafeModeUnroll` act on the target, never on the agent, and closing the connection while Safe Mode is held
 rolls the change back on the target.
 
-> ⚠️ **WinBox native through RoMON:** closing the connection does not end its session on the target — the agent
-> keeps that session for minutes — so a change made under Safe Mode is **not** rolled back on close, and the target
-> keeps Safe Mode held for that time. Call `SafeModeRelease` (or use another transport) when you take Safe Mode
-> through the relay. WinBox native has no `SafeModeUnroll` on any connection.
+> ⚠️ **WinBox native through RoMON:** the agent does not end the session on the target when the connection closes —
+> it clears dead WinBox links on its own schedule, 2–3 minutes later in our measurements (WinBox itself has the same
+> behaviour). Until then the target keeps Safe Mode held, and the change made under it is rolled back only then.
+> Call `SafeModeRelease` before closing when you take Safe Mode through the relay. WinBox native has no
+> `SafeModeUnroll` on any connection.
 
 Listen (`LoadListenWithCallback`) and monitors (`LoadWithCallback`, or a bounded monitor such as `ping count=2`
 read with `LoadList`) work as on a direct connection of the same transport, and every poll goes to the target.
