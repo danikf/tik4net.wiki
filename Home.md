@@ -187,9 +187,10 @@ using (ITikConnection connection = setup.Create(TikConnectionType.Api))
 * **[Value lists](TikField#value-lists-tikvaluelistt)** — a field of several values (`dst-port=22,8291`,
   `connection-state`, `tcp-flags=syn,!ack`, DNS servers) is a typed, immutable list, each item with its own `!` where
   the router takes one
-* **[Compile-time checks for `TikField` comparisons](TikField#pitfalls)** — warning TIK001 flags
-  `object.Equals("x", rule.Comment)` and its kin, which are never equal, and TIK002 `Assert.IsNull(rule.Comment)`,
-  which is never null; both with a fix to `.Value`
+* **[Compile-time checks for `TikField` and lists](TikField#pitfalls)** — warning TIK001 flags
+  `object.Equals("x", rule.Comment)` and its kin, which are never equal, TIK002 `Assert.IsNull(rule.Comment)`,
+  which is never null, both with a fix to `.Value`, and TIK003 a list item containing `,`
+  (`new TikValueList<string>("a,b")`), with a fix to one argument per item
 * **[SSH private-key login](SSH-connection#authentication)** — `SshPrivateKey` logs in with a key instead of a password
 * **[List sync with the fewest moves](TikListMerge)** — merge and `SaveListDifferences` reorder firewall rules with
   minimal moves, sync and async

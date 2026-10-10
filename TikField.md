@@ -177,9 +177,10 @@ A string does not convert to a list implicitly: C# applies one user-defined conv
 property's is the one from the list. A `!` on the whole list is not part of the list, so `Parse` refuses `!,syn`;
 write it as `TikValue<TikValueList<T>?>.Not(list)`.
 
-The constructor takes **items**, never text: `new TikValueList<string>("a,b")` is one item `a,b`. It prints exactly
-like the two-item list `Parse("a,b")` returns, but it never equals it — nor what a load returns — so a merge would
-update the row on every run. Text that may hold several values goes through `Parse`.
+The constructor takes **items**, never text: an item containing `,` — `new TikValueList<string>("a,b")` — is refused
+with an `ArgumentException`, by the constructors and by `With` alike, because the router would read it as two items.
+Text that may hold several values goes through `Parse`; the compiler warns about a constant item containing `,` as
+**TIK003**, with a fix that passes one argument per item.
 
 * **Two lists are equal when they hold the same items the same number of times, in any order.** The router prints
   some lists in an order of its own (`ack,!syn,fin` reads back `fin,ack,!syn`), and that must not look like a change.
@@ -278,6 +279,9 @@ Two field rules cover the cases where absence means something:
   always fails and `IsNotNull` always passes. Write `Assert.IsNull(entity.Prop.Value)` or
   `Assert.IsTrue(entity.Prop == null)`. The compiler warns about `IsNull`, `IsNotNull` and xUnit's `Null`/`NotNull` as
   **TIK002**, with a fix to `.Value`; NUnit's `Assert.That(x, Is.Null)` it cannot see.
+* **A list item never contains `,`.** `new TikValueList<string>("1.1.1.1,8.8.8.8")` throws `ArgumentException`: pass
+  one argument per item, or `TikValueList<string>.Parse(text)`. The compiler warns about a constant such item as
+  **TIK003**, with a fix to one argument per item; a string known only at run time is the constructor's to refuse.
 * **`Value` throws on an unparsed value, `GetValueOrDefault()` does not.** Pick the one that fits: the throwing form
   for a value you act on, the tolerant one for display.
 

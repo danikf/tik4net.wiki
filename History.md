@@ -5,6 +5,17 @@
 > Coming from 3.x? Start at
 > [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0).
 
+## Unreleased (after 5.0.0-alpha)
+
+- **A `TikValueList<T>` item containing `,` is refused** — `new TikValueList<string>("a,b")`, `With("c,d")` and an item
+  built with `TikValue<T>.Not` / `FromWire` throw `ArgumentException`. The router separates items with `,`, so such an
+  item was sent as two and never equalled the list a load returns: a merge updated the row on every run. Text that
+  holds several values goes through `TikValueList<T>.Parse`.
+- **Analyzer TIK003** (new) warns about a constant list item containing `,`, with a fix that passes one argument per
+  item.
+- **RoMON over WinBox-MAC:** a relay open the agent did not answer in time reported "RoMON is not enabled on the agent";
+  it is now a `TikConnectionReceiveTimeoutException` naming the step.
+
 ## 5.0.0-alpha (2026-10)
 
 The first 5.0 prerelease. There is no 4.1: the changes planned
