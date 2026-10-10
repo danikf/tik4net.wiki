@@ -35,6 +35,11 @@ var items = MndpHelper.Discover(
     stopWhenFirstFound: true);
 ```
 
+`Discover` asks once a second and listens on the calling thread for the whole timeout, or until the first router
+answers when `stopWhenFirstFound` is set. It needs no thread-pool thread, so it works the same in an app whose pool is
+busy. Several discoveries can run at once, in one process or several: the port is shared, and every one of them hears
+the routers' answers. A packet on port 5678 that is not a router announcement is skipped.
+
 ## Look up a router's MAC address by IP
 
 `FindMacByHost` is a convenience helper used internally by `MacTelnetConnection` to resolve the router MAC needed for Layer-2 transport. It returns the MAC as `AA:BB:CC:DD:EE:FF` — the same spelling `RouterMac` and `TikRouterAddress.FromMac` take, so the result can be handed straight to them — or `null` if the router is not found within the timeout (default 5 s).

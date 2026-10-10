@@ -15,6 +15,17 @@
   item.
 - **RoMON over WinBox-MAC:** a relay open the agent did not answer in time reported "RoMON is not enabled on the agent";
   it is now a `TikConnectionReceiveTimeoutException` naming the step.
+- **MNDP discovery:** two `MndpHelper.Discover` calls at once no longer fail (the second threw
+  `AddressAlreadyInUse`); a discovery no longer depends on the thread pool (with the pool busy it found nothing or never
+  returned); a packet on port 5678 that is not a whole announcement is skipped instead of ending the discovery; and
+  `stopWhenFirstFound` returns at the first answer rather than at the next one-second step. See [MNDP](MNDP).
+- **Safe Mode over a terminal transport:** a take refused because another session holds Safe Mode now reports at once
+  (it waited 30 s, long enough for RouterOS to log an idle MAC-Telnet console out). The RouterOS 6 wording of that
+  question is recognised and declined. A `Close()` in Safe Mode over Telnet, MAC-Telnet or WinBox CLI waits for the
+  router to end the session (up to 3 s): closing at once could leave a RouterOS 6.49 console unable to serve new logins
+  until a reboot. See [Safe Mode](Safe-Mode).
+- **WinBox terminal open:** a burst of logout pushes (RouterOS sends three to every WinBox session whenever a RoMON relay
+  ends) no longer makes the terminal open fail.
 
 ## 5.0.0-alpha (2026-10)
 
