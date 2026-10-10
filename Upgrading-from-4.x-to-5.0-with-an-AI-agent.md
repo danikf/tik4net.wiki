@@ -104,20 +104,20 @@ next one, and a project whose dependency failed is not compiled at all, so expec
 | CS1503 | `string.Equals(r.Chain, x, …)`, `string.IsNullOrEmpty(r.Comment)`, `Regex.IsMatch(r.Comment)` | `r.Chain.Value`, … |
 | CS1929, CS1061, CS0411 | a string member on the property: `r.Comment.StartsWith(…)`, `.Replace(…)`, `.Trim()` | `r.Comment.Value?.StartsWith(…) == true`, or `(r.Comment.Value ?? "")` where 4.x relied on a non-null string |
 | CS0019 | `x.Disabled ?? false`, `r.Comment ?? ""` | `x.Disabled.GetValueOrDefault()`, `r.Comment.Value ?? ""` (`ValueOrDefault("")` returns `string?`: CS8600 in nullable-enabled code) |
-| CS0019 | `list.FirstOrDefault()?.Interface ?? throw …` | `list.FirstOrDefault()?.Interface.Value ?? throw …` |
+| CS0029 | `list.FirstOrDefault()?.Interface ?? throw …` | `list.FirstOrDefault()?.Interface.Value ?? throw …` |
 | CS0023 | `!a.Invalid` (4.x non-nullable `bool`) | `!a.Invalid.GetValueOrDefault()` |
 | CS0029 | `if (addr.Disabled)`, `bool b = addr.Disabled` | `addr.Disabled == true` (absent/unparsed is not true), or `.GetValueOrDefault()` |
 | CS0029, CS1662 | `.WithKey(r => r.Name)` and other `Func<T, string>` lambdas returning a property | `r => r.Name.ToString()` |
 | CS0029 | `.Select(r => r.Name).ToArray()` into `string[]` | `.Select(r => r.Name.Value)` |
-| CS0029 | `q.BurstTime = TimeSpan.Zero`, `e.Timeout = "none"` (property `TikField<TikDuration?>`) | `q.BurstTime = (TikDuration)TimeSpan.Zero`, `(TikDuration)"none"` — C# applies only one user-defined conversion |
-| CS1061 | a member of the inner value: `q.LimitAt.Token` | `q.LimitAt.Value?.Token` |
+| CS0029 | `tree.BurstTime = TimeSpan.Zero` (a `QueueTree`), `e.Timeout = "none"` (property `TikField<TikDuration?>`) | `tree.BurstTime = (TikDuration)TimeSpan.Zero`, `(TikDuration)"none"` — C# applies only one user-defined conversion |
+| CS1061 | a member of the inner value: `monitor.Rate.Token` (`TikDataRate`), `e.Timeout.Token` (`TikDuration`) | `monitor.Rate.Value?.Token`, `e.Timeout.Value?.Token` |
 | CS8370 | `TikField<string?>` in a C# 7.3 project (your own entity) | `TikField<string>` — the `?` is only for nullable-enabled code |
 | CS0117 | `SomeEnum.Unknown` | check `prop.State == TikFieldState.Unparsed` (and `prop.RawValue` for the word) |
 | CS0023 | `x.Time?.ToString()`, `x.Timeout?.Token` | `x.Time.Value?.ToString()` |
 | CS1061 | `x.Rate.HasValue`, `q.MaxLimit.Value.Upload` | `x.Rate.Value.HasValue`, `q.MaxLimit.Value?.Upload` |
 | CS0029 | a string assigned to a list property: `rule.DstPort = "22,8291"`, `queue.Target = "10.0.0.0/24"`, `dns.Servers = "1.1.1.1,8.8.8.8"` | `new TikValueList<TikPortRange>(22, 8291)`, `new TikValueList<string>("10.0.0.0/24")`, `new TikValueList<string>("1.1.1.1", "8.8.8.8")` — one item per comma-separated element; or `TikValueList<TikPortRange>.Parse("22,8291")` when the text is already in the router's spelling |
 | CS0019, CS1503 | a list property compared with / passed as a string: `rule.DstPort == "22"`, `Foo(queue.Target)` | `rule.DstPort.ToString() == "22"` (the router's spelling), or work with the items: `queue.Target.Value?.Select(t => t.Value)` |
-| CS1061 | `.Split(',')` on a list property's value | the list is already split: `.Value?.Select(i => i.Value)` |
+| CS1061, CS1501 | `.Split(',')` on a list property | the list is already split: `.Value?.Select(i => i.Value)` |
 | CS0117 | `FirewallFilter.ConnectionStateType.Established` | `FirewallConnectionState.Established` |
 | CS0019, CS0029 | `ConnectionState = A \| B` (a `[Flags]` value) | `ConnectionState = new TikValueList<FirewallConnectionState>(A, B)` |
 | CS1061 | `rule.ConnectionState.GetValueOrDefault().HasFlag(F.X)` | `rule.ConnectionState.Value?.Contains(F.X) == true` |
@@ -135,7 +135,7 @@ next one, and a project whose dependency failed is not compiled at all, so expec
 Other 5.0 changes to apply while here (search for each):
 
 - `LoadSingle<OvpnServer>()` → `LoadAll<OvpnServer>()` (a list of named servers on RouterOS 7).
-- An assignment to `QueueType.Default` / `BgpInstance.Default` (CS0272, private setter) → delete it; the router
+- An assignment to `QueueType.Default` / `BgpInstance.Default` (CS0200 or CS0272: the setter is private) → delete it; the router
   never took the field.
 - `DhcpServerLease.LeaseTime` is `TikField<TikDuration?>` (was `TimeSpan`): assign `(TikDuration)someTimeSpan`, read
   `lease.LeaseTime.Value?.Value` for the `TimeSpan?`.
@@ -155,7 +155,7 @@ Other 5.0 changes to apply while here (search for each):
 - CS0029 on `ConnectTimeout`, `ReceiveTimeout` or `SendTimeout` of a connection (`int` → `TimeSpan`): the number was
   milliseconds, so `= 5000` becomes `= TimeSpan.FromMilliseconds(5000)`, and a read of it in milliseconds is
   `.TotalMilliseconds`. Keep the value; do not round it to seconds.
-- CS1503 on `CancelAndJoin(n)` (milliseconds), `ExecuteListWithDuration(n)` / `ExecuteListWithDurationAsync(n)` /
+- CS1503 (CS1929 for `connection.LoadWithDuration<T>(n)`) on `CancelAndJoin(n)` (milliseconds), `ExecuteListWithDuration(n)` / `ExecuteListWithDurationAsync(n)` /
   `LoadWithDuration<T>(n)` / `RomonDiscover(n)` (seconds), CS1739 on `ExecuteListUntilDone(timeoutSec: n)` /
   `ExecuteListUntilDoneAsync(timeoutSec: n)` (seconds): pass `TimeSpan.FromMilliseconds(n)` or
   `TimeSpan.FromSeconds(n)` by the unit the number had. CS1061 on `TimeoutMilliseconds` of

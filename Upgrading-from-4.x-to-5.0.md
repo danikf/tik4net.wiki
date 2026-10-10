@@ -76,13 +76,13 @@ normal.
 | CS1503 | `string.Equals(r.Chain, x, …)`, `string.IsNullOrEmpty(r.Comment)` | `r.Chain.Value`, `r.Comment.Value` |
 | CS1929, CS1061, CS0411 | a string member on the property: `r.Comment.StartsWith(…)`, `.Replace(…)`, `.Trim()` | `r.Comment.Value?.StartsWith(…) == true`, or `(r.Comment.Value ?? "")` where 4.x relied on a non-null string |
 | CS0019 | `x.Disabled ?? false`, `r.Comment ?? ""` | `x.Disabled.GetValueOrDefault()`, `r.Comment.Value ?? ""` (`ValueOrDefault("")` returns `string?`, a nullable warning in nullable-enabled code) |
-| CS0019 | `list.FirstOrDefault()?.Interface ?? throw …` | `list.FirstOrDefault()?.Interface.Value ?? throw …` |
+| CS0029 | `list.FirstOrDefault()?.Interface ?? throw …` | `list.FirstOrDefault()?.Interface.Value ?? throw …` |
 | CS0023 | `!a.Invalid` (a 4.x non-nullable `bool`) | `!a.Invalid.GetValueOrDefault()` |
 | CS0029 | `if (addr.Disabled)` | `addr.Disabled == true` (absent and unparsed are not true) |
 | CS0029, CS1662 | `.WithKey(r => r.Name)` and other `Func<T, string>` lambdas | `r => r.Name.ToString()` |
 | CS0029 | `.Select(r => r.Name).ToArray()` into `string[]` | `.Select(r => r.Name.Value)` |
 | CS0029 | a literal assigned to a rate or duration: `MaxLimit = "1M/2M"`, `e.Timeout = "none"` | `(TikRatePair)"1M/2M"`, `(TikDuration)"none"`: C# applies only one user-defined conversion |
-| CS1061 | a member of the inner value: `q.LimitAt.Token`, `x.Rate.HasValue` | `q.LimitAt.Value?.Token`, `x.Rate.Value.HasValue` |
+| CS1061 | a member of the inner value: `monitor.Rate.Token`, `x.Rate.HasValue` | `monitor.Rate.Value?.Token`, `x.Rate.Value.HasValue` |
 | CS1061 | `rule.ConnectionState.HasFlag(F.Established)` | `rule.ConnectionState.GetValueOrDefault().HasFlag(…)` |
 | CS0023 | `x.Time?.ToString()` | `x.Time.Value?.ToString()` |
 | CS0117 | `SomeEnum.Unknown` | `prop.State == TikFieldState.Unparsed`, and `prop.RawValue` for the word |
