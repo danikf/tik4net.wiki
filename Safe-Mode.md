@@ -196,6 +196,10 @@ Understanding the router-side model explains the edge cases you will meet:
 * **Owned by one session at a time.** Safe mode has a single owner (`/safe-mode/print` shows `owner` =
   `api`/`console`/`winbox`, the `user`, and `enabled`/`current`). A second `SafeModeTake()` from anyone else is
   refused — tik4net surfaces it as a `TikCommandException` ("Safe mode is already held by another session").
+  Over a terminal transport RouterOS asks a question at that point (unroll / release / abort); tik4net declines it,
+  so the other session's safe mode is left as it was and the terminal is back at its prompt. A session left inside
+  that question takes its next command as the answer, and on RouterOS 6 one that ends there stops the router's
+  console from serving new logins until a reboot.
 * **Rollback is triggered by the owner session ending — but it is not immediate.** Even on a clean
   `Close()` it lands **~2–3 seconds later** (measured on RouterOS 7.23.2: 2136 / 2141 / 2150 / 2142 /
   3198 ms across five runs), because RouterOS keeps the owner alive until a connection-tracking timeout
