@@ -84,10 +84,21 @@ Other changes that follow from it:
 
 ## Step 1 — update the package
 
-Change the `tik4net` package reference to 5.0.x (and `tik4net.testing` if used). Keep the reference form the
+First look up the newest published 5.x version, prereleases included, at
+<https://api.nuget.org/v3-flatcontainer/tik4net/index.json> (the last `5.` entry), and use that **exact** version
+string (e.g. `5.0.0-alpha`): a wildcard like `5.0.x` is not a version NuGet accepts, and a floating range skips
+prereleases. A local build of tik4net master can differ from what is published; upgrade against the published package
+unless the user says otherwise.
+Change the `tik4net` package reference to that version (and `tik4net.testing` if used). Keep the reference form the
 project already uses (SDK `PackageReference`, non-SDK `<PackageReference><Version>`, or a source `ProjectReference`).
 Update every leg of a conditional reference (e.g. a `CI` PackageReference beside a local ProjectReference) to the
-same 5.0.x version; a leg left on 4.x no longer compiles. If that version cannot be restored yet, say so in the report.
+same version, and build each leg; a leg left on 4.x no longer compiles. If that version cannot be restored, say so in
+the report.
+
+**Already converted against an earlier 5.0 build?** Before 2026-10-04 the property type was called `TikValue<T>`; it is
+now `TikField<T>`, and `TikValue<T>` is the type of one **list item** (and of `TikValue<T>.Not(…)`). Code that only
+reads `.Value` / `.GetValueOrDefault()` keeps compiling. Rename an explicit `TikValue<T>` used as a *property* type
+(your own entities, helper signatures) to `TikField<T>`; leave the item and `Not(…)` uses alone.
 Do not add `tik4net.objects` or `tik4net.entities` references — the mapper ships inside the `tik4net` package.
 
 ## Step 2 — build and fix the compile errors by pattern
@@ -115,7 +126,7 @@ next one, and a project whose dependency failed is not compiled at all, so expec
 | CS0117 | `SomeEnum.Unknown` | check `prop.State == TikFieldState.Unparsed` (and `prop.RawValue` for the word) |
 | CS0023 | `x.Time?.ToString()`, `x.Timeout?.Token` | `x.Time.Value?.ToString()` |
 | CS1061 | `x.Rate.HasValue`, `q.MaxLimit.Value.Upload` | `x.Rate.Value.HasValue`, `q.MaxLimit.Value?.Upload` |
-| CS0029 | a string assigned to a list property: `rule.DstPort = "22,8291"`, `queue.Target = "10.0.0.0/24"`, `dns.Servers = "1.1.1.1,8.8.8.8"` | `new TikValueList<TikPortRange>(22, 8291)`, `new TikValueList<string>("10.0.0.0/24")`, `new TikValueList<string>("1.1.1.1", "8.8.8.8")` — one item per comma-separated element; or `TikValueList<TikPortRange>.Parse("22,8291")` when the text is already in the router's spelling |
+| CS0029 | a string assigned to a list property: `rule.DstPort = "22,8291"`, `queue.Target = "10.0.0.0/24"`, `tree.PacketMark = marks`, `dns.Servers = "1.1.1.1,8.8.8.8"` | `new TikValueList<TikPortRange>(22, 8291)`, `new TikValueList<string>("10.0.0.0/24")`, `new TikValueList<string>("1.1.1.1", "8.8.8.8")` — one argument per element; for text in the router's spelling, or a variable that may hold several comma-separated values, `TikValueList<string>.Parse(marks)`. **Never `new TikValueList<string>(s)` with a comma-separated `s`**: that is one item `"a,b"`; it prints the same as the two-item list but never equals what a load returns, so a merge updates the row on every run |
 | CS0019, CS1503 | a list property compared with / passed as a string: `rule.DstPort == "22"`, `Foo(queue.Target)` | `rule.DstPort.ToString() == "22"` (the router's spelling), or work with the items: `queue.Target.Value?.Select(t => t.Value)` |
 | CS1061, CS1501 | `.Split(',')` on a list property | the list is already split: `.Value?.Select(i => i.Value)` |
 | CS0117 | `FirewallFilter.ConnectionStateType.Established` | `FirewallConnectionState.Established` |
@@ -163,8 +174,9 @@ Other 5.0 changes to apply while here (search for each):
   write `CancelAndJoin()`.
 - `InterfaceMonitorTraffic.GetSnapshot(conn, name)` (and the same on `EthernetMonitor`, `InterfacePppoeClientMonitor`)
   → `conn.GetInterfaceMonitorTrafficSnapshot(name)` / `GetEthernetMonitorSnapshot` / `GetInterfacePppoeClientMonitorSnapshot`.
-- `Guard.ArgumentNotNull(…)` / `Guard.…` or `ToDictionaryEx(…)` from `tik4net` (CS0122, inaccessible): replace with a
-  plain null check (`?? throw new ArgumentNullException(nameof(x))`) and `ToDictionary`.
+- `Guard.ArgumentNotNull(…)` / `Guard.…` or `ToDictionaryEx(…)` from `tik4net`: the error is CS0122 ("inaccessible
+  due to its protection level"), not "not found" — both are internal now. If the project has a guard helper of its
+  own, use it; otherwise a plain null check (`?? throw new ArgumentNullException(nameof(x))`) and `ToDictionary`.
 - A `catch (TikConnectionLoginException)` around `Open` that means "the router is not there": `Telnet`, `Ssh`,
   `WinboxCli` and `WinboxNative` now throw `SocketException` for a refused or unreachable port. Add that catch.
 - Code reading `CompleteCli` tokens after an inline completion: it now returns no tokens; the completed line is
@@ -299,6 +311,10 @@ green** — none of these produce a compiler error.
 2. Run the tests; list the ones that only compile (need hardware or a database).
 3. If a merge/diff exists and a router is reachable, run it in **simulate** mode against unchanged data and report
    the insert/update/delete counts — they must be zero. Do not save without the user's approval.
+4. **No router, or tests that need production:** building every variant plus the step-5 review is all an agent can
+   verify. Put the simulate run (point 3) in the report as an explicit step for the user.
+5. **A read-only application** (no merges, no saves — a monitor or a report tool): point 3 does not apply. Building
+   every variant plus a short run against a router (yours or the user's) is enough.
 
 ## Final report
 

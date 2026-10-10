@@ -21,7 +21,7 @@ meaning](#what-compiles-but-changed-meaning). That part matters most if you merg
 
 ## 1. Update the package
 
-Change the `tik4net` reference to 5.0 (and `tik4net.testing` if you use it). Nothing else in the package layout
+Change the `tik4net` reference to the newest 5.0 version on nuget.org (and `tik4net.testing` if you use it). While 5.0 is a prerelease, name the version exactly (`5.0.0-alpha`): a floating version skips prereleases. Nothing else in the package layout
 changed: the O/R mapper still ships inside `tik4net`. Update every leg of a conditional reference too (a `CI`
 package reference beside a local project reference, say): a leg left on 4.x no longer compiles against 5.0 code.
 Documentation and agent instructions in your project that prescribe 4.x idioms (`x.Disabled ?? false`) need the

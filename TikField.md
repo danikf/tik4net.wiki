@@ -177,6 +177,10 @@ A string does not convert to a list implicitly: C# applies one user-defined conv
 property's is the one from the list. A `!` on the whole list is not part of the list, so `Parse` refuses `!,syn`;
 write it as `TikValue<TikValueList<T>?>.Not(list)`.
 
+The constructor takes **items**, never text: `new TikValueList<string>("a,b")` is one item `a,b`. It prints exactly
+like the two-item list `Parse("a,b")` returns, but it never equals it — nor what a load returns — so a merge would
+update the row on every run. Text that may hold several values goes through `Parse`.
+
 * **Two lists are equal when they hold the same items the same number of times, in any order.** The router prints
   some lists in an order of its own (`ack,!syn,fin` reads back `fin,ack,!syn`), and that must not look like a change.
   A save sends the items in the list's order, and a port list keeps it on the router.
