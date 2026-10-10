@@ -1,6 +1,6 @@
 <!-- sample-connection: ITikWinboxNativeConnection -->
-<!-- Measured 2026-10-10, RouterOS 7.24.5: the 'what resolves' table and the program's steps 1-2. Step 3 (write by caption)
-     did not run: the lab router has no rule commented managed-by-tik4net. -->
+<!-- Measured 2026-10-10, RouterOS 7.24.5: the 'what resolves' table and all three steps of the program (step 3 against
+     a temporary disabled rule, removed afterwards). -->
 # WinBox native — GUI-like syntax
 
 > **Experimental.** WinBox native is the experimental transport of 4.0, and addressing it by GUI names is
