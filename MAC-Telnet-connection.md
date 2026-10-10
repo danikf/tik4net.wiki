@@ -163,6 +163,9 @@ to the terminal and tear the session down. It logs a matching `login failure …
 on 7.23.2; replaying the identical login immediately afterwards is accepted, so it is the router's own
 doing and not a malformed request.
 
+The refusal is a single datagram that the router never resends, so when it is lost the session simply ends with
+nothing on screen. That case is retried the same way.
+
 `Open()` therefore retries **3 times, 100 ms apart**, opening a fresh session each time. What this means
 for you:
 

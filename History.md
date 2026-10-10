@@ -24,6 +24,9 @@
   question is recognised and declined. A `Close()` in Safe Mode over Telnet, MAC-Telnet or WinBox CLI waits for the
   router to end the session (up to 3 s): closing at once could leave a RouterOS 6.49 console unable to serve new logins
   until a reboot. See [Safe Mode](Safe-Mode).
+- **MAC-Telnet login:** a login the router ended with nothing on screen ("the router closed the session during
+  login.") is retried like a refusal. It is one: RouterOS sends its refusal as a single datagram it never resends,
+  and ends the session 1–4 ms later, so a lost refusal looked like an unexplained closure and failed the open.
 - **WinBox terminal open:** a burst of logout pushes (RouterOS sends three to every WinBox session whenever a RoMON relay
   ends) no longer makes the terminal open fail.
 
