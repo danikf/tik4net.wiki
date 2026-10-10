@@ -190,7 +190,7 @@ Full measurement and the diagnostic trace channel:
 
 CRUD, **Listen** and **Safe Mode** — MAC-Telnet reports `Crud | Listen | SafeMode | RawCommand`, like all CLI
 transports, so the callback-based async APIs work in addition to synchronous CRUD, and
-[Safe Mode](Safe-Mode) / [raw CLI pass-through](Command-translation-on-non-API-transports#raw-command-pass-through-createrawcommand)
+[Safe Mode](Safe-Mode) / [raw CLI commands](CLI-raw-commands)
 are available. A terminal has no server push, so the async commands are
 run on a background worker — a continuous monitor by
 **polling** a one-shot snapshot, a finite one by streaming the bare command as the router prints it:

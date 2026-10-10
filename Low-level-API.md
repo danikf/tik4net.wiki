@@ -40,6 +40,7 @@ tik4net has no entity for.
   text**: `connection.CallCommandSync(":put [/interface print as-value]")`. Several rows are joined with a
   space. Note that RouterOS prints nothing for a bare `print as-value` at a terminal, so wrap a read in
   `:put [ … ]` yourself; output with no record structure comes back as the `ret` word of one `!done`.
+  A complete program and the pitfalls are on [CLI raw commands](CLI-raw-commands).
 * **`Rest` / `RestSsl`, `WinboxNative` / `WinboxNativeMac`** — not available. Neither has a command
   language a caller could write, so they do not declare `RawCommand`. The two entry points fail
   differently: `CallCommandSync` is not on `ITikRestConnection` / `ITikWinboxNativeConnection` at all,

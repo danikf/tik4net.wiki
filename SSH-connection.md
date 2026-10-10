@@ -42,6 +42,8 @@ using ITikCliConnection connection = new TikConnectionSetup(HOST, USER, PASS).Cr
 
 It is composed of `ITikConnection`, `ITikConnectionCapabilities`, `ITikRawSentenceConnection`, `ITikSafeModeConnection`, `ITikCancellationModeConnection` and `ITikCliCompletion`. The same type as Telnet and the WinBox CLI — they are one CLI family, differing only in carrier.
 
+Commands can be written in the API dialect, which tik4net translates into a command line, or in native RouterOS CLI syntax, sent unchanged — see [CLI raw commands](CLI-raw-commands).
+
 ## Basic usage
 
 ```cs

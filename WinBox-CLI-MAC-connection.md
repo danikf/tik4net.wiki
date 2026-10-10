@@ -144,7 +144,7 @@ router's log. Full measurement and the diagnostic trace channel:
 CRUD, **Listen** and **Safe Mode** — like all CLI transports, WinBox-CLI-MAC reports
 `Crud | Listen | SafeMode | RawCommand`, so the callback-based async APIs work in addition to synchronous
 CRUD, and [Safe Mode](Safe-Mode) /
-[raw CLI pass-through](Command-translation-on-non-API-transports#raw-command-pass-through-createrawcommand)
+[raw CLI commands](CLI-raw-commands)
 are available. A terminal has no server push, so a continuous async monitor is emulated by **polling** a one-shot
 snapshot on a background worker:
 

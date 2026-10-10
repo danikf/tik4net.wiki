@@ -268,79 +268,18 @@ canonical API names regardless of how you addressed the request.
 
 ### Addressing entirely by GUI labels
 
-With `UseGuiNames = true` you can drive the connection **without knowing a single RouterOS API identifier** —
-type the path the way the WinBox menu spells it and the field the way its caption reads:
+With `UseGuiNames = true` the path and the field names may be written the way the WinBox screen shows them;
+rows still come back with API field names:
 
 ```cs
-using System;
-using System.Linq;
-using tik4net;
+using var conn = setup.CreateWinboxNativeConnection(c => c.UseGuiNames = true);
 
-var setup = new TikConnectionSetup("192.168.88.1", "admin", "");
-using var conn = setup.CreateWinboxNativeConnection(c => c.UseGuiNames = true);   // set BEFORE Open
-
-// Path spelled as the menu tree shows it: "/IP/Firewall/Filter" → /ip/firewall/filter
-var rules = conn.CreateCommand("/IP/Firewall/Filter/print").ExecuteList();
-
-foreach (var row in rules)
-    Console.WriteLine(row.GetResponseFieldOrDefault("src-address", "(any)"));   // ← canonical API names on output
-
-// Field names spelled as the window captions read.
-var id = rules.First().GetResponseField(".id");
-conn.CreateCommandAndParameters("/IP/Firewall/Filter/set",
-        ".id", id,
-        "Src._Address", "10.0.0.0/24",      // "Src._Address", "Src. Address" and "src-address" all fold the same
-        "Dst. Address", "192.168.88.0/24")
-    .ExecuteNonQuery();
+foreach (var rule in conn.CreateCommand("/IP/Firewall/Firewall Rule/print").ExecuteList())
+    Console.WriteLine(rule.GetResponseFieldOrDefault("src-address", "(any)"));
 ```
 
-#### Turning it on and off per command
-
-`UseGuiNames` is **not** a connect-time setting — the path and field resolvers are built per operation and
-read the flag at that moment, so you can scope it to a single call and keep the rest of the session strict:
-
-```cs
-var setup = new TikConnectionSetup("192.168.88.1", "admin", "");
-using var conn = setup.CreateWinboxNativeConnection();          // strict by default
-
-conn.CreateCommand("/ip/firewall/filter/print").ExecuteList();   // strict API names
-
-conn.UseGuiNames = true;                          // ← labels accepted from here on
-conn.CreateCommandAndParameters("/IP/Firewall/Filter/set", ".id", id, "Src. Address", "10.0.0.0/24")
-    .ExecuteNonQuery();
-conn.UseGuiNames = false;                         // ← back to strict
-```
-
-What decides is the flag's value at **execute** time, not when the command object was created — so this
-also works:
-
-```cs
-var cmd = conn.CreateCommand("/IP/Firewall/Filter/print");
-conn.UseGuiNames = true;
-var rows = cmd.ExecuteList();                     // resolved with GUI names
-```
-
-> Because this is mutable connection state, don't toggle it while the same connection is in use from
-> another thread — in that case set it once before first use.
-
-Three things to keep in mind:
-
-* **It is input-only.** Decoded rows always come back with canonical API field names (`src-address`), never
-  the GUI caption — so the O/R mapper and any existing parsing code keep working unchanged.
-* **Verbatim wins.** A name that resolves as-is is never re-normalized, so turning the flag on cannot change
-  the meaning of code that already used API names.
-* **It is a convenience, not a second addressing scheme.** The normalizer only folds separators (space / `_`
-  → `-`, abbreviation `.` dropped, case). A label that does not reduce to the API name that way — e.g.
-  *"Tx"* → `tx-byte` — needs the built-in alias, a `FieldOverride`, or a `PathAlias` for a whole path.
-
-> **Note — this is not `CreateRawCommand`.** Raw pass-through is a *CLI* feature: it hands your text to the
-> router's command line, so it exists on the API and CLI transports (including
-> [WinBox CLI](WinBox-CLI-connection)) and its payload is RouterOS CLI syntax, never WinBox labels.
-> WinBox **Native** speaks binary M2 key–value messages, which have no textual raw form at all — it reports
-> `Crud | Listen | SafeMode` and no `RawCommand`, so `CreateRawCommand` on it throws
-> `TikConnectionCapabilityNotSupportedException` (fail-closed). Label addressing, as above, is the native
-> equivalent: it skips the *API-name* step, not the mapping. If you need a command the native mapping doesn't
-> cover at all, switch to [WinBox CLI](WinBox-CLI-connection) and send CLI text.
+Why the names look the way they do (the WinBox window tree), which paths resolve, switching the flag per
+command and the limits are on [WinBox native — GUI-like syntax](WinBox-Native-GUI-syntax).
 
 > **Tip — finding the numbers.** Needed only for the numeric escape hatches. The `.jg` catalogs WinBox caches under
 > `%APPDATA%\MikroTik\WinBox\<version>\*.jg` (and the copy tik4net caches under `CatalogCachePath`) are plain

@@ -17,6 +17,7 @@
   * [List merging](TikListMerge)
 * [ADO.NET-like](ADO.NET-like-API) — commands, parameters
 * [Low-level](Low-level-API) — raw sentences
+  * [CLI raw commands](CLI-raw-commands) — native CLI syntax · [tips & tricks](CLI-tips-and-tricks)
 * [VB.NET example](VB-trivial-example)
 
 **Entities**
@@ -36,7 +37,7 @@
 * [MAC-Telnet](MAC-Telnet-connection)
 * [RoMON](RoMON-connection) — through a neighbouring router
 * [WinBox CLI](WinBox-CLI-connection) · [over MAC](WinBox-CLI-MAC-connection)
-* [WinBox native](WinBox-Native-connection) · [over MAC](WinBox-Native-MAC-connection)
+* [WinBox native](WinBox-Native-connection) · [over MAC](WinBox-Native-MAC-connection) · [GUI-like syntax](WinBox-Native-GUI-syntax)
 * [Command translation](Command-translation-on-non-API-transports)
 * [MNDP discovery](MNDP)
 * [Writing your own transport](Writing-your-own-transport)

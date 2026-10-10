@@ -125,7 +125,7 @@ propagate on the first attempt. To see the retries when diagnosing, install a
 CRUD, **Listen** and **Safe Mode** — WinBox CLI reports `Crud | Listen | SafeMode | RawCommand`, like all CLI
 transports (Telnet, MAC-Telnet, WinBox-CLI-MAC), so the callback-based async APIs work in addition to
 synchronous CRUD, and [Safe Mode](Safe-Mode) /
-[raw CLI pass-through](Command-translation-on-non-API-transports#raw-command-pass-through-createrawcommand)
+[raw CLI commands](CLI-raw-commands)
 are available. A terminal has no server push, so a continuous async monitor is emulated by **polling** a one-shot
 snapshot on a background worker:
 

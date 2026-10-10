@@ -83,6 +83,11 @@ to get right up front — you can drop a level for a single call and carry on.
 * **[Low-level API](Low-level-API)** — write the command in the transport's own language and read the
   raw response sentences, the way simpler MikroTik libraries work.
 
+A CLI connection takes commands in either dialect: the API one, translated for you, or the router's own
+**[native CLI syntax](CLI-raw-commands)**, sent unchanged — scripting, `/export` and anything you would type at
+the terminal. WinBox native can likewise be addressed by
+**[the names the WinBox screen shows](WinBox-Native-GUI-syntax)** (experimental).
+
 [How to use tik4net](How-to-use-tik4net-library) walks through the choice in more detail;
 [CRUD examples for all APIs](CRUD-examples-for-all-APIs) writes the same four operations at all three.
 

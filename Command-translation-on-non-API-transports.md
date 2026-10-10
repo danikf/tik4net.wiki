@@ -618,6 +618,10 @@ Two features build directly on the translation model above. Both are available s
 
 ### Raw command pass-through (`CreateRawCommand`)
 
+> The practical side — a complete program over all five CLI transports, and what the router does not tell
+> you — is on [CLI raw commands](CLI-raw-commands); the line-writing rules are in
+> [CLI tips and tricks](CLI-tips-and-tricks).
+
 For commands the structured mapping doesn't cover (or one-offs you'd rather type verbatim), the
 capability-gated factory `CreateRawCommand(raw)` sends a **raw payload in the transport's own native
 dialect** — bypassing the builder/mapper — while keeping the normal `ITikCommand` / `ITikReSentence` model.

@@ -35,6 +35,8 @@ using ITikCliConnection connection = new TikConnectionSetup(HOST, USER, PASS).Cr
 
 It is composed of `ITikConnection`, `ITikConnectionCapabilities`, `ITikRawSentenceConnection`, `ITikSafeModeConnection`, `ITikCancellationModeConnection` and `ITikCliCompletion`. The last two are what a terminal has and the other transports do not: the router's own Tab-completion (`CompleteCli`), and a say in what a mid-command cancel costs.
 
+Commands can be written in the API dialect, which tik4net translates into a command line, or in native RouterOS CLI syntax, sent unchanged — see [CLI raw commands](CLI-raw-commands).
+
 ## Basic usage
 
 ```cs
