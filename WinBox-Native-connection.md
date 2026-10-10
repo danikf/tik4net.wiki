@@ -46,8 +46,8 @@ var setup = new TikConnectionSetup("192.168.88.1", "admin", "");
 
 using (var conn = setup.CreateWinboxNativeConnection(c =>
 {
-    // WinBox menu:  PPP ▸ Secrets ▸ (window) PPP Secret     API path: /ppp/secret
-    c.PathAlias("/ppp/secret", "/ppp/secrets/ppp-secret");
+    // WinBox menu:  PPP ▸ (window) PPP Secret, opened from the Secrets tab     API path: /ppp/secret
+    c.PathAlias("/ppp/secret", "/ppp/ppp-secret");
     c.CatalogCachePath = @"C:\ProgramData\myapp\winbox-cache";
 }))
 {
@@ -163,7 +163,7 @@ dashes. This is the spelling `PathAlias` (below) expects:
 | What WinBox shows | Menu-label path | API path |
 |---|---|---|
 | IP ▸ DNS ▸ Static → window *DNS Static Entry* | `/ip/dns/dns-static-entry` | `/ip/dns/static` |
-| PPP ▸ Secrets → window *PPP Secret* | `/ppp/secrets/ppp-secret` | `/ppp/secret` |
+| PPP ▸ Secrets → window *PPP Secret* | `/ppp/ppp-secret` | `/ppp/secret` |
 | System ▸ Resources → window *Resources* | `/system/resources/resources` | `/system/resource` |
 | IP ▸ Firewall ▸ Connections → window *Connection* | `/ip/firewall/connection` | `/ip/firewall/connection` — identical, the clean case |
 | Wireless ▸ CAPsMAN → window *CAPs Channel* | `/wireless/capsman/caps-channel` | `/caps-man/channel` |
@@ -230,8 +230,8 @@ var setup = new TikConnectionSetup("192.168.88.1", "admin", "");
 using (var conn = setup.CreateWinboxNativeConnection(c =>
 {
     // 1) PREFERRED — teach it a path by the labels WinBox shows you.
-    //    WinBox menu:  PPP ▸ Secrets ▸ (window) PPP Secret
-    c.PathAlias("/ppp/secret", "/ppp/secrets/ppp-secret");
+    //    WinBox menu:  PPP ▸ (window) PPP Secret, opened from the Secrets tab
+    c.PathAlias("/ppp/secret", "/ppp/ppp-secret");
 
     // 2) Accept GUI spelling for paths and field names ("MAC Address" → mac-address,
     //    "Dst. Address" → dst-address, "/IP/Firewall/Filter"). Off by default.

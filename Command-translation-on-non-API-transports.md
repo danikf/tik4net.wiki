@@ -684,10 +684,12 @@ conn.CreateCommandAndParameters("/IP/Firewall/Filter/set",
 The input name is matched verbatim first; only if that misses is the existing label normalizer applied
 (so spaces, underscores, abbreviation dots and case all fold to the API form). It is **opt-in per
 connection** so it never clashes with strict resolution; session `FieldOverride`/`PathOverride` are checked
-first and always win; and decoded output always uses canonical API names regardless of the flag.
+first and always win; and decoded output always uses canonical API names regardless of the flag. A read's
+filter takes a caption too (`"Chain", "forward"` on `/IP/Firewall/Filter/print`), and a read under a GUI path
+answers exactly as under its API path.
 
 To map a whole *path* by its GUI labels — rather than just tolerate GUI spelling of one the library already
-knows — use `PathAlias("/ppp/secret", "/ppp/secrets/ppp-secret")`; see
+knows — use `PathAlias("/ppp/secret", "/ppp/ppp-secret")`; see
 [Session mappings](WinBox-Native-connection#session-mappings).
 Because the resolver dictionaries are already case-insensitive, what `UseGuiNames` really adds is folding
 the WinBox **separators** (space / `_` → `-`, `.` dropped) on the input side.

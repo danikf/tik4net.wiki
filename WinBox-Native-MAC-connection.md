@@ -128,8 +128,8 @@ using (var conn = setup.CreateWinboxNativeMacConnection("AA:BB:CC:DD:EE:FF", c =
 {
     c.ConnectTimeout   = TimeSpan.FromSeconds(15);
     c.CatalogCachePath = @"C:\ProgramData\myapp\winbox-cache";
-    // WinBox menu:  PPP ▸ Secrets ▸ (window) PPP Secret     API path: /ppp/secret
-    c.PathAlias("/ppp/secret", "/ppp/secrets/ppp-secret");
+    // WinBox menu:  PPP ▸ (window) PPP Secret, opened from the Secrets tab     API path: /ppp/secret
+    c.PathAlias("/ppp/secret", "/ppp/ppp-secret");
 }))
 {
     // ...

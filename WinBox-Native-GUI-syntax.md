@@ -183,7 +183,10 @@ class Program
 
 ## Limits
 
-* **Names in, API names out.** GUI names are accepted on input only.
+* **Names in, API names out.** GUI names are accepted on input only — the path, a written field and a read's
+  filter (`CreateCommandAndParameters("/IP/Firewall/Filter/print", "Chain", "forward")`). A read under a GUI
+  path answers exactly as under its API path: `/Interfaces/Interface/print` gives `type=ether` and `type-id=1`,
+  as `/interface/print` does.
 * **A caption is folded, not looked up.** The flag only folds separators and case, so a caption that does
   not reduce to its API name that way — *Tx* for `tx-byte` — needs a built-in alias or a `FieldOverride`.
 * **Not a raw level.** `CreateRawCommand` and `CallCommandSync` do not exist on WinBox native (it does not
