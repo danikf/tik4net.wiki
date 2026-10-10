@@ -206,7 +206,7 @@ Understanding the router-side model explains the edge cases you will meet:
   rather than reverting on the socket closing. On a hard network loss the same mechanism takes far
   longer — a few minutes. So a `Close()` followed immediately by a read on another connection can still
   see the un-rolled-back state; poll for the change to disappear rather than assuming it is gone.
-* **A terminal `Close()` in safe mode can take up to 3 seconds.** Over Telnet and WinBox CLI, `/quit` in safe mode
+* **A terminal `Close()` in safe mode can take up to 3 seconds.** Over Telnet, MAC-Telnet and WinBox CLI, `/quit` in safe mode
   makes RouterOS ask whether to unroll; tik4net answers yes and keeps the connection open until the router has
   ended the session (well under a second as a rule, 3 s at most). Closing at once raced the router reading that
   answer, and on RouterOS 6 a session that ends inside the question stops the console from serving new logins
