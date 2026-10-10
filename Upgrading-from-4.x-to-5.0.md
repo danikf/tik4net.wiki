@@ -1,7 +1,7 @@
 # Upgrading from 4.x to 5.0
 
-> 🔷 **5.0 is not released yet.** This page describes `master`, and it grows as the 5.0 changes land. See
-> [History](History#500-unreleased) for the full list.
+> 🔷 **5.0 is in prerelease** (`5.0.0-alpha`); 4.0 is the current stable release. See
+> [History](History#500-alpha-2026-10) for the full list.
 
 The short version: **every entity property is now a `TikField<T?>`. Fix the compile errors that raises, then review
 the places that still compile but mean something different.**

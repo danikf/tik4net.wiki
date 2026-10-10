@@ -170,7 +170,7 @@ using (ITikConnection connection = setup.Create(TikConnectionType.Api))
 
 ## What's new
 
-**5.0** — in development, not released yet ([Upgrading from 4.x](Upgrading-from-4.x-to-5.0)):
+**5.0** — prerelease, `5.0.0-alpha` on NuGet ([Upgrading from 4.x](Upgrading-from-4.x-to-5.0)):
 * **[RoMON](RoMON-connection)** — reach a router you have no IP route to, through a neighbouring router, over Telnet,
   SSH, MAC-Telnet or any WinBox transport; RoMON discover and ping included
 * **One codebase from RouterOS 6.49 to 7.24** — the same entities read and write correctly on each version, tested on
@@ -184,6 +184,12 @@ using (ITikConnection connection = setup.Create(TikConnectionType.Api))
   credentials and the transport come from config, not code
 * **[Negated matchers](TikField#negated-matchers)** — `src-address=!10.0.0.0/8` reads as a negated `10.0.0.0/8`,
   not as a string starting with `!`
+* **[Value lists](TikField#value-lists-tikvaluelistt)** — a field of several values (`dst-port=22,8291`,
+  `connection-state`, `tcp-flags=syn,!ack`, DNS servers) is a typed, immutable list, each item with its own `!` where
+  the router takes one
+* **[Compile-time checks for `TikField` comparisons](TikField#pitfalls)** — warning TIK001 flags
+  `object.Equals("x", rule.Comment)` and its kin, which are never equal, and TIK002 `Assert.IsNull(rule.Comment)`,
+  which is never null; both with a fix to `.Value`
 * **[SSH private-key login](SSH-connection#authentication)** — `SshPrivateKey` logs in with a key instead of a password
 * **[List sync with the fewest moves](TikListMerge)** — merge and `SaveListDifferences` reorder firewall rules with
   minimal moves, sync and async

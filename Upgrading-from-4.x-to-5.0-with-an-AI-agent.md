@@ -1,7 +1,7 @@
 # Upgrading from 4.x to 5.0 with an AI agent
 
-> 🔷 **5.0 is not released yet.** This page describes `master`, and it grows as the 5.0 changes land. See
-> [History](History#500-unreleased) for the full list.
+> 🔷 **5.0 is in prerelease** (`5.0.0-alpha`); 4.0 is the current stable release. See
+> [History](History#500-alpha-2026-10) for the full list.
 
 If your project is worked on with an AI coding agent — Claude Code, GitHub Copilot, Cursor, Aider, and the like —
 you can hand it the 4.x → 5.0 upgrade. The prompt below turns the [upgrade guide](Upgrading-from-4.x-to-5.0) into a task list: update the package,
@@ -311,4 +311,4 @@ green** — none of these produce a compiler error.
 ---
 
 See [Upgrading from 4.x to 5.0](Upgrading-from-4.x-to-5.0) for the same material as a narrative with the
-reasoning behind each change, and [History](History#500-unreleased) for the full 5.0 changelog.
+reasoning behind each change, and [History](History#500-alpha-2026-10) for the full 5.0 changelog.

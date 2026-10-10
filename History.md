@@ -5,9 +5,9 @@
 > Coming from 3.x? Start at
 > [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0).
 
-## 5.0.0 (unreleased)
+## 5.0.0-alpha (2026-10)
 
-*Collected as the changes land — not yet the complete list for 5.0.* There is no 4.1: the changes planned
+The first 5.0 prerelease. There is no 4.1: the changes planned
 after 4.0 are too many for a minor version, so they ship as 5.0. Fixes for 4.0 continue as 4.0.x.
 
 ### Reading entities across RouterOS versions
