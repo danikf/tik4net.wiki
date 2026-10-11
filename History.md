@@ -28,7 +28,8 @@
   login.") is retried like a refusal. It is one: RouterOS sends its refusal as a single datagram it never resends,
   and ends the session 1–4 ms later, so a lost refusal looked like an unexplained closure and failed the open.
 - **WinBox over TCP:** a connection the router closes or resets before sending anything — how RouterOS refuses one
-  over its limit of 100 WinBox/Dude sessions — now says so, instead of "Connection closed unexpectedly". See
+  over its limit of 100 WinBox/Dude sessions — is retried twice (after 1 s and 2 s) and, if the router still
+  refuses, says so, instead of "Connection closed unexpectedly". See
   [WinBox native connection](WinBox-Native-connection#a-connection-closed-before-the-router-says-anything).
 - **WinBox terminal open:** a burst of logout pushes (RouterOS sends three to every WinBox session whenever a RoMON relay
   ends) no longer makes the terminal open fail.
