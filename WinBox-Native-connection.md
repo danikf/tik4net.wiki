@@ -583,9 +583,12 @@ RouterOS holds at most 100 WinBox/Dude sessions (RouterOS 7.24). It refuses the 
 it and closing it at once, and its log says `too many winbox/dude sessions, drop connect from <client>`. The limit is
 fixed: `/ip service winbox max-sessions` does not change it. `Open()` then throws `TikConnectionLoginException`
 saying the router closed the connection before sending anything, and pointing at that limit. It is not retried: the
-refusal lasts until sessions end. On a RoMON agent every relayed session to a target, WinBox or `/tool romon ssh`,
-takes one of those slots until the agent reaps it, so many relays opened back to back through one agent reach the
-limit, although the client holds only one connection at a time. The same applies to the WinBox CLI transport.
+refusal lasts until sessions end. On a RoMON agent every WinBox relay to a target (this transport or the WinBox CLI)
+keeps one of those slots after it is closed, until the agent reaps it — about 150 s later, or when the slots are full.
+More than about 100 relayed opens within 150 s through one agent therefore reach the limit, although the client holds
+only one connection at a time: the agent then reaps without a refusal, except while a `/tool romon ssh` relay (Telnet,
+SSH or MAC-Telnet through RoMON) runs on it, when it refuses for a moment first. Reusing one relayed connection per
+target keeps clear of it. The same applies to the WinBox CLI transport.
 
 ## Capability
 
