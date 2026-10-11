@@ -577,6 +577,16 @@ genuinely wrong password still fails, just ~200 ms later and with three `login f
 router's log. Full measurement and the diagnostic trace channel:
 [WinBox CLI connection](WinBox-CLI-connection#transient-login-refusals-are-retried-automatically).
 
+## A connection closed before the router says anything
+
+RouterOS refuses a WinBox connection over its service's `max-sessions` (`/ip service
+winbox`) by accepting it and closing it at once; its log says `too many winbox/dude sessions, drop connect
+from <client>`. `Open()` then throws `TikConnectionLoginException` saying the router closed the connection before
+sending anything, and pointing at that limit. It is not retried: the refusals come in bursts that last seconds,
+until sessions end. Many RoMON-relayed WinBox sessions opened back to back through one agent, beside relayed Telnet
+sessions, are one way to reach it, although the client holds only one connection at a time. The same applies to
+the WinBox CLI transport.
+
 ## Capability
 
 CRUD, **Listen**, **Safe Mode**, and the **Task-based command surface** with a working
