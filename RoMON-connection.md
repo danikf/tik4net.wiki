@@ -145,7 +145,7 @@ It is not a `TikConnectionLoginException`: an unreachable target is not a wrong 
 | `TargetUnreachable` | The agent cannot reach that RoMON id — check `RomonDiscover` on the agent |
 | `RomonNotEnabledOnAgent` | RoMON is off on the agent |
 | `TargetRefusedLogin` | Wrong user or password, **or** the user's group lacks the policy the relay needs — the router answers both the same way |
-| `TargetDidNotRespond` | The target never reached its shell prompt, or the agent did not open the WinBox link |
+| `TargetDidNotRespond` | The target never reached its shell prompt, or the agent did not open the WinBox link, or nothing answered through the link it opened (retried on a new link three times first) |
 | `NotTheTarget` | A prompt came back but it is not the target's (for example the relay fell back to the agent; terminal transports) |
 | `TransportFailed` | The connection to the agent broke while relaying — see `InnerException` |
 
