@@ -1,8 +1,8 @@
 # Getting started
 
 A step-by-step first project: from an empty console app to reading and changing data on a real
-MikroTik router. If you already know your way around .NET and just want the API overview, jump to
-[How to use tik4net](How-to-use-tik4net-library) instead.
+MikroTik router. If you already know your way around .NET and just want the overview, jump to
+[Library overview](How-to-use-tik4net-library) instead.
 
 This tutorial uses the **high-level O/R mapper** (the recommended API). The same operations in the
 low-level and ADO.NET-like APIs are on the [CRUD examples for all APIs](CRUD-examples-for-all-APIs) page.
@@ -12,7 +12,7 @@ Everything below runs over the default binary API, but the same code runs unchan
 so you can use whichever way in your router already has enabled rather than reconfiguring it (the
 MAC-layer ones do not even need the router to have an IP address).
 Once the basics here work, the rest of the library is waiting: [change tracking](Change-tracking),
-[Safe Mode](Safe-Mode), [async monitors](High-level-API-advanced#asynchronous-loading),
+[Safe Mode](Safe-Mode), [async monitors](Monitors-and-streaming),
 [tests without a router](Unit-testing-without-a-router), [MNDP discovery](MNDP) and an
 [MCP server](MCP-server). None of it is in your way until you ask for it.
 
@@ -45,7 +45,7 @@ mapper used in this tutorial. You only need the other packages for specific scen
 ## 2. Open a connection
 
 Everything starts from an `ITikConnection`, and
-[`TikConnectionSetup`](Connection-types-and-capabilities#configuring-a-connection-tikconnectionsetup) is
+[`TikConnectionSetup`](Connecting-to-a-router) is
 the entry point that creates one: it holds the router coordinates and every connection option, and opens
 the transport you name. Build it once and keep it — the same setup opens as many connections as you like.
 Always dispose the connection (`using`) so the socket and login session are released.
@@ -90,7 +90,7 @@ using (ITikConnection connection = setup.Create(TikConnectionType.Api))
 
 Each entity class (`Interface`, `FirewallFilter`, `QueueTree`, …) maps to a RouterOS path and its
 fields. See the **[entity reference](Entity-reference)** for all 169 covered menus and their class
-names, [High-level API entities](High-level-API-entities) for how the mapping works, or
+names, [what an entity is](High-level-API-with-O-R-mapper#what-an-entity-is) for how the mapping works, or
 [custom entities](High-level-API-custom-entities) to map a path that isn't covered yet.
 
 ## 4. Filter the data
@@ -145,12 +145,38 @@ using (ITikConnection connection = setup.Create(TikConnectionType.Api))
 
 ## 6. Where to go next
 
+* [Library overview](How-to-use-tik4net-library) — the three API levels, transports and capabilities.
 * [High-level API with O/R mapper](High-level-API-with-O-R-mapper) — the full typed API.
-* [CRUD examples for all APIs](CRUD-examples-for-all-APIs) — the same operations at all three API levels.
-* [High-level API advanced](High-level-API-advanced) — async/streaming commands (torch), ordered lists,
-  [list merging](TikListMerge).
-* [Connection types & capabilities](Connection-types-and-capabilities) — pick a transport (REST, SSH,
-  WinBox, MAC-Telnet…) and see what each one supports.
-* [Exception handling](Exception-handling) — the error model and exception tree.
-* [Unit testing without a router](Unit-testing-without-a-router) — `tik4net.testing` and `TikFakeConnection`.
-* [Communication debugging](Communication-debugging) — protocol and wire tracing.
+* [Connecting to a router](Connecting-to-a-router) — options, connection strings, other transports.
+* [Monitors and streaming](Monitors-and-streaming) — torch, ping, listen.
+* [Exception handling](Exception-handling) — the error model.
+* [Unit testing without a router](Unit-testing-without-a-router) — `TikFakeConnection`.
+
+## Using from VB.NET
+
+The library works from any .NET language. The same first program in VB.NET:
+
+```vb
+Imports tik4net
+Imports tik4net.Objects
+Imports tik4net.Objects.Ip.Firewall
+
+Module Program
+    Sub Main()
+        Dim setup As New TikConnectionSetup("192.168.88.1", "admin", "")
+
+        Using connection As ITikConnection = setup.Create(TikConnectionType.Api)
+            Console.WriteLine("Identity: " & connection.CreateCommand("/system/identity/print").ExecuteScalar())
+
+            For Each log As Log In connection.LoadList(Of Log)()
+                Console.WriteLine("{0}[{1}]: {2}", log.Time, log.Topics, log.Message)
+            Next
+
+            connection.Save(New FirewallFilter() With {
+                .Chain = FirewallFilter.ChainType.Forward,
+                .Action = FirewallFilter.ActionType.Accept
+            })
+        End Using
+    End Sub
+End Module
+```
