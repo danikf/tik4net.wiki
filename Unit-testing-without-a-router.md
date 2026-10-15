@@ -32,7 +32,7 @@ The fake works at all three levels, and each has its own page of recipes:
 ## Capabilities and async code
 
 `TikFakeConnection` declares `Crud | Listen | AsyncCommands | SafeMode | Tagging` — the third means code
-that awaits [`Execute*Async`](ADO.NET-like-API#task-based-commands-executeasync) can be unit-tested against
+that awaits [`Execute*Async`](Async-and-cancellation) can be unit-tested against
 it. The fake's commands complete synchronously, so an `await` returns immediately and the test needs no
 timing tricks. Safe Mode is recorded via counters rather than performed against a real router (see
 [Safe Mode](Safe-Mode)).

@@ -11,7 +11,7 @@
 
 * **the API dialect, translated for you** — `/ip/firewall/filter/print`, `src-address`. This is the standard
   way, portable across all eleven transports, and the one the [O/R mapper](High-level-API-with-O-R-mapper)
-  uses. How the names are mapped is described on [WinBox native connection](WinBox-Native-connection#the-mapping-problem-api-names--winbox-keys).
+  uses. How the names are mapped is described on [WinBox native connection](WinBox-Native-connection#how-names-are-resolved).
 * **WinBox's own names** — `/IP/Firewall/Firewall Rule`, `Src. Address`: the menu, the window and the
   field caption, as the WinBox screen shows them. This page is about this one.
 

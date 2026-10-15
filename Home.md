@@ -25,7 +25,7 @@ connection has no `SafeModeTake` to call, so the mistake is a compile error rath
 with [capability flags](Connection-types-and-capabilities#capabilities) for what depends on the router
 itself. Around that:
 [change tracking](Change-tracking), [Safe Mode](Safe-Mode),
-[streaming and async monitors](High-level-API-advanced#asynchronous-loading),
+[streaming and async monitors](Monitors-and-streaming),
 [unit tests without a router](Unit-testing-without-a-router), [MNDP discovery](MNDP) and an
 [MCP server](MCP-server). You pay for none of it to print the router's identity.
 
@@ -164,7 +164,7 @@ using (ITikConnection connection = setup.Create(TikConnectionType.Api))
 * [High-level API with O/R mapper](High-level-API-with-O-R-mapper) (_recommended_) — strongly-typed entities.
 * [ADO.NET-like API](ADO.NET-like-API) — commands, parameters, scalars/lists.
 * [Low-level API](Low-level-API) — raw sentences, like other MikroTik libraries.
-* [VisualBasic example](VB-trivial-example) · [Exception handling](Exception-handling) · [API login versions](login-versions) · [History / changelog](History)
+* [VisualBasic example](Getting-started#using-from-vbnet) · [Exception handling](Exception-handling) · [API login versions](API-connection#login) · [History / changelog](History)
 * [Unit testing without a router](Unit-testing-without-a-router) — `TikFakeConnection`, tests with no hardware.
 * [Communication debugging](Communication-debugging) — protocol words and raw wire bytes.
 
@@ -180,7 +180,7 @@ using (ITikConnection connection = setup.Create(TikConnectionType.Api))
 * **[Ask the router what a menu takes](RouterOS-versions#asking-the-router-what-a-menu-takes)** — `DescribeMenu` lists a
   menu's sub-menus and commands, the arguments each command takes, the fields it reads and can clear, the words an
   argument accepts and the router's description of each, from the router's own grammar
-* **[Connection string](Connection-types-and-capabilities#from-a-connection-string)** — `TikConnectionSetup.FromConnectionString`: the router, the
+* **[Connection string](Connecting-to-a-router#from-a-connection-string)** — `TikConnectionSetup.FromConnectionString`: the router, the
   credentials and the transport come from config, not code
 * **[Negated matchers](TikField#negated-matchers)** — `src-address=!10.0.0.0/8` reads as a negated `10.0.0.0/8`,
   not as a string starting with `!`
@@ -209,7 +209,7 @@ using (ITikConnection connection = setup.Create(TikConnectionType.Api))
 * **[Change tracking](Change-tracking)** — `Save` sends only the fields you changed; a save with no changes sends nothing
 * **[Fail-closed capabilities and typed per-transport interfaces](Connection-types-and-capabilities)** — a transport's
   limits are compile errors or clear refusals, never quiet wrong behaviour
-* **[Streaming and async](High-level-API-advanced#asynchronous-loading)** — `IAsyncEnumerable` reads and parallel
+* **[Streaming and async](Monitors-and-streaming)** — `IAsyncEnumerable` reads and parallel
   commands such as torch, with in-flight cancellation
 * **`TikConnectionSetup`, one entry point** — for `netstandard2.0` and `net8.0`, with nullable annotations
 * **[Upgrade with an AI agent](Upgrading-from-3.x-to-4.0-with-an-AI-agent)** — a ready-to-paste prompt that does the
@@ -221,13 +221,13 @@ Every change, version by version: [History](History).
 
 * Easy to [use](How-to-use-tik4net-library) — a few lines of code
 * [R/W access](High-level-API-CRUD) and [reading data](High-level-API-reading-data)
-* Support for [parallel async commands](High-level-API-advanced#asynchronous-loading) (like torch)
+* Support for [parallel async commands](Monitors-and-streaming) (like torch)
 * **`ITikConnection`** as the single unified entry point to the router — plus a **[typed interface per transport](Connection-types-and-capabilities#the-typed-connection-interfaces--ask-the-compiler-first)** (`ITikApiConnection`, `ITikCliConnection`, `ITikRestConnection`, …), so a transport's limits are compile errors rather than surprises
 * [Low-level API](Low-level-API) like other simple MikroTik API libraries
 * [ADO.NET-like](ADO.NET-like-API) strongly-typed API (connection, commands, parameters)
 * [High-level O/R-mapper-like API](High-level-API-with-O-R-mapper)
-  1. Strongly-typed [objects for MikroTik entities](High-level-API-entities) (QueueTree, FirewallMangle, …) — **[169 menus covered](Entity-reference)**, with [typed value types](Entity-value-types) and [non-CRUD helpers](Entity-helpers)
-  2. Support for [ordering lists](High-level-API-CRUD#move) of entities on the router
+  1. Strongly-typed [objects for MikroTik entities](High-level-API-with-O-R-mapper#what-an-entity-is) (QueueTree, FirewallMangle, …) — **[169 menus covered](Entity-reference)**, with [typed value types](Entity-value-types) and [non-CRUD helpers](Entity-helpers)
+  2. Support for [ordering lists](High-level-API-CRUD#ordered-entities) of entities on the router
   3. Support for [merging collections](TikListMerge) with the state on the router (prepare the expected state, only the necessary operations are performed)
 * [Unit-testing support](Unit-testing-without-a-router) via `tik4net.testing` — `TikFakeConnection` tests all API levels without a live router
 * [Change tracking](Change-tracking) — `Save` diffs against the load-time snapshot and sends only changed fields; no-op saves skip the API call entirely
@@ -244,7 +244,7 @@ All transports sit behind the same `ITikConnection` interface — see
 
 | Transport | |
 |---|---|
-| [`Api`](How-to-use-tik4net-library) / [`ApiSsl`](SSL-connection) | binary MikroTik API protocol, TCP 8728 / 8729 — the reference transport, with the full feature set |
+| [`Api`](API-connection) / [`ApiSsl`](API-connection) | binary MikroTik API protocol, TCP 8728 / 8729 — the reference transport, with the full feature set |
 | [`Rest`](REST-connection) / `RestSsl` | HTTP REST API (RouterOS 7.1+), TCP 80 / 443 — stateless, so no Safe Mode |
 | [`Telnet`](Telnet-connection) | plain-text CLI, TCP 23 |
 | [`Ssh`](SSH-connection) | encrypted CLI over an SSH shell, TCP 22 — separate `tik4net.ssh` package |

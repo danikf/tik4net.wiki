@@ -195,7 +195,7 @@ class Program
 }
 ```
 
-Transport reference: [Api](How-to-use-tik4net-library).
+Transport reference: [Api](API-connection).
 </details>
 
 <details>
@@ -303,7 +303,7 @@ class Program
 }
 ```
 
-Transport reference: [ApiSsl](SSL-connection).
+Transport reference: [ApiSsl](API-connection).
 </details>
 
 <details>
@@ -1109,7 +1109,7 @@ class Program
 }
 ```
 
-Transport reference: [Api](How-to-use-tik4net-library).
+Transport reference: [Api](API-connection).
 </details>
 
 <details>
@@ -1211,7 +1211,7 @@ class Program
 }
 ```
 
-Transport reference: [ApiSsl](SSL-connection).
+Transport reference: [ApiSsl](API-connection).
 </details>
 
 <details>
@@ -2231,7 +2231,7 @@ class Program
 }
 ```
 
-Transport reference: [Api](How-to-use-tik4net-library).
+Transport reference: [Api](API-connection).
 </details>
 
 <details>
@@ -2334,7 +2334,7 @@ class Program
 }
 ```
 
-Transport reference: [ApiSsl](SSL-connection).
+Transport reference: [ApiSsl](API-connection).
 </details>
 
 <details>

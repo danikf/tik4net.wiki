@@ -26,8 +26,8 @@ answers like its neighbours, and the rules below are what makes that likely. It 
 
 | Transport | Minimum |
 |---|---|
-| `Api` | any RouterOS the binary API exists on; both login handshakes ([login versions](login-versions)) |
-| `ApiSsl` | api-ssl service, RouterOS 6.1+ ([API-SSL](SSL-connection)) |
+| `Api` | any RouterOS the binary API exists on; both login handshakes ([login versions](API-connection#login)) |
+| `ApiSsl` | api-ssl service, RouterOS 6.1+ ([API-SSL](API-connection)) |
 | `Rest`, `RestSsl` | **RouterOS 7.1+** — the REST API does not exist on 6.x; a request there is refused as `TikNoSuchCommandException` naming the floor |
 | `Telnet`, `Ssh` | any — the CLI is read the way the connected router prints it |
 | `MacTelnet`, `WinboxCliMac`, `WinboxNativeMac` | RouterOS 6.43+ (EC-SRP5 login; the legacy MD5 login is not implemented on the MAC transports) |

@@ -21,7 +21,7 @@ transport's own language, which is what makes one request shape work everywhere.
 
 ## What it does
 
-Internally `mikrotik_call` builds a [`TikConnectionSetup`](How-to-use-tik4net-library), opens the chosen
+Internally `mikrotik_call` builds a [`TikConnectionSetup`](Connecting-to-a-router), opens the chosen
 transport, runs the command as an [`ITikCommand`](ADO.NET-like-API) — the level that is portable across
 transports — and formats the `!re` sentences as a JSON array.
 
@@ -39,7 +39,7 @@ mikrotik_call(command, connectionString = null,
 | Parameter         | Type     | Description |
 |-------------------|----------|-------------|
 | `command`         | string   | API command path, e.g. `/ip/address/print`, `/system/resource/print`, `/ip/address/add` |
-| `connectionString` | string | The whole connection as one [connection string](Connection-types-and-capabilities#from-a-connection-string) (`TikConnectionSetup.FromConnectionString`), in place of the connection parameters below: `transport=Ssh;host=192.168.88.1;user=admin;password=secret`. Without `transport` the tool's default is used; an unknown key is refused, and so is a connection parameter given beside it |
+| `connectionString` | string | The whole connection as one [connection string](Connecting-to-a-router#from-a-connection-string) (`TikConnectionSetup.FromConnectionString`), in place of the connection parameters below: `transport=Ssh;host=192.168.88.1;user=admin;password=secret`. Without `transport` the tool's default is used; an unknown key is refused, and so is a connection parameter given beside it |
 | `host`            | string   | Router IP or hostname (required without `connectionString`) |
 | `username`        | string   | Login user (required without `connectionString`) |
 | `password`        | string   | Login password (may be empty) |

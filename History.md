@@ -30,7 +30,7 @@
 - **WinBox over TCP:** a connection the router closes or resets before sending anything — how RouterOS refuses one
   over its limit of 100 WinBox/Dude sessions — is retried three times (after 1, 2 and 4 s) and, if the router still
   refuses, says so, instead of "Connection closed unexpectedly". See
-  [WinBox native connection](WinBox-Native-connection#a-connection-closed-before-the-router-says-anything).
+  [WinBox native connection](WinBox-CLI-connection#the-winbox-channel).
 - **WinBox terminal open:** a burst of logout pushes (RouterOS sends three to every WinBox session whenever a RoMON relay
   ends) no longer makes the terminal open fail.
 
@@ -412,7 +412,7 @@ interface, one exception type and one entity property that the fixes needed.
   output when replaying a backlog. Those two now read 100 rows at a time (that table in about 7 s).
   The new `CliReadPageSize` (on `ITikCliPagedReadConnection` and `TikConnectionSetup`) tunes it, `0`
   turns it off, and it is off by default on the TCP transports. See
-  [MAC-Telnet connection](MAC-Telnet-connection#large-reads-are-split-into-slices-and-why-they-have-to-be).
+  [MAC-Telnet connection](MAC-layer-transports#large-reads).
 * **The WinBox terminal and MAC-Telnet corrupted every read over about 10 KB.** They announced a
   65 535-column terminal, which RouterOS cannot probe, so it wrapped the output itself every 10 002
   characters, mid-value — `FormatException: Value '0,burst-tim'`, and nothing at all in a string field.
@@ -477,7 +477,7 @@ interface, one exception type and one entity property that the fixes needed.
   only the first of several requests queued on one HTTP connection, and .NET Framework's `HttpClient`
   queues onto a busy connection once two are open. The connection now raises that limit and keeps at
   most eight requests on the wire. .NET 8 was not affected. See
-  [Threading and concurrency](Threading-and-concurrency#rest--restssl--independent-requests-at-most-eight-at-once).
+  [Threading and concurrency](Threading-and-concurrency#the-concurrent-transports).
 * **Cancelling `OpenAsync`** throws `OperationCanceledException`, not `IOException`.
 
 ### Everything else

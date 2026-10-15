@@ -213,7 +213,7 @@ Understanding the router-side model explains the edge cases you will meet:
   until a reboot.
 * **The rollback reaches other sessions, not just the owner's.** It is a router-wide operation, and
   RouterOS announces it on any console that is open at the time. That is harmless to your code: a
-  [WinBox-CLI-MAC](WinBox-CLI-MAC-connection#dropped-sessions-and-automatic-reconnect) console held on a
+  [WinBox-CLI-MAC](MAC-layer-transports#behaviour-to-know) console held on a
   *different* connection services itself while idle, so it acknowledges the announcement on a carrier
   that requires acknowledgement and keeps its session. Worth knowing when diagnosing by hand, because the
   delay above makes the effect land late: a console dies a couple of seconds *after* the connection that

@@ -2,7 +2,7 @@
 
 Which RouterOS menus the O/R mapper covers, and what each one's class is called. This page assumes you
 already know the menus — it answers *"is it covered, and what do I type?"*, not what the fields mean.
-For what an entity **is**, see [High-level API entities](High-level-API-entities).
+For what an entity **is**, see [High-level API entities](High-level-API-with-O-R-mapper#what-an-entity-is).
 
 ## Guessing the class name
 
@@ -29,7 +29,7 @@ A marker changes what you can do with the entity, so read these once and the tab
   though nothing on the row can be written. Disconnecting a PPP or HotSpot session and de-authenticating
   a wireless client are all of this shape.
 * **⁴ Ordered** — position decides behaviour, first match wins. `Move` applies, and
-  [`SaveListDifferences`](High-level-API-advanced#ordered-entities) applies your list's order to the
+  [`SaveListDifferences`](High-level-API-CRUD#ordered-entities) applies your list's order to the
   router.
 * **⁵ Live counters** — bytes/packets come from a second `print stats` query, not from `print detail`.
   See [`IncludeCliStats`](High-level-API-custom-entities).
@@ -383,7 +383,7 @@ Nothing is lost, and you do not have to wait for us:
 
 ## See also
 
-* [High-level API entities](High-level-API-entities) — what an entity is and how it maps
+* [High-level API entities](High-level-API-with-O-R-mapper#what-an-entity-is) — what an entity is and how it maps
 * [Entity value types](Entity-value-types) — `TikDuration`, `TikDataRate`, `TikRatePair`, `TikRouterAddress`
 * [Entity helpers](Entity-helpers) — the verbs that are not CRUD
 * [Custom entities](High-level-API-custom-entities) — writing your own

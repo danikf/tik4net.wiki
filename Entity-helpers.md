@@ -85,7 +85,7 @@ var p = connection.GetInterfacePppoeClientMonitorSnapshot("pppoe-out1");
 ```
 
 For a **continuous** stream — torch, or a monitor you keep open — use
-[`LoadWithCallback`](High-level-API-advanced#asynchronous-loading) instead. That needs the `Listen`
+[`LoadWithCallback`](Monitors-and-streaming) instead. That needs the `Listen`
 capability, which every transport declares, though only the binary API pushes; the rest poll. See
 [connection types & capabilities](Connection-types-and-capabilities).
 
@@ -152,5 +152,5 @@ it, so a helper class named after the wrong entity fails the build rather than g
 
 * [Entity reference](Entity-reference) — which menus are covered, and which have helpers
 * [Entity value types](Entity-value-types) — `MacAddress`, `TikDuration` and the rest
-* [High-level API advanced](High-level-API-advanced) — streaming reads, ordered lists, list merging
+* [Monitors and streaming](Monitors-and-streaming) — continuous monitors, torch, listen
 * [Custom entities](High-level-API-custom-entities) — writing the entity a helper belongs to

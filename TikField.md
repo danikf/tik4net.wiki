@@ -303,6 +303,6 @@ missing field reads as the property's `DefaultValue` or its type's default, and 
 ## See also
 
 * [Entity value types](Entity-value-types): `TikDuration`, `TikDataRate`, `TikRatePair`, the types inside the wrapper.
-* [How the mapping works](High-level-API-entities) and [Change tracking](Change-tracking).
+* [How the mapping works](High-level-API-with-O-R-mapper#what-an-entity-is) and [Change tracking](Change-tracking).
 * [TikListMerge](TikListMerge).
 * [Upgrading from 4.x to 5.0](Upgrading-from-4.x-to-5.0).
