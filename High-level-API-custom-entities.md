@@ -12,7 +12,7 @@ Sometimes you want to use a custom entity instead of a prepared one. The typical
 * Original entity is large - you want to use just subset of fields.
 * There is not provided entity in core library (finaly you can share your entity with others :-) )
 
-For basic ideas about entities see [this wiki page](High-level-API-entities). On this tutorial I will try to explain details about O/R mapper logic. If you want to test pure API commands to be sure about protocol, see [notice about console project](https://github.com/danikf/tik4net/wiki/Communication-debugging)
+For basic ideas about entities see [what an entity is](High-level-API-with-O-R-mapper#what-an-entity-is). On this tutorial I will try to explain details about O/R mapper logic. If you want to test pure API commands to be sure about protocol, see [notice about console project](https://github.com/danikf/tik4net/wiki/Communication-debugging)
 
 ## Main logic
 Mapper scans entity for its attributes and then performs operations. The only two things that are important are:
@@ -463,5 +463,20 @@ new entity because it already splits the properties the way the attributes do:
 It does **not** list default values; for those use the per-feature pages on
 [help.mikrotik.com](https://help.mikrotik.com/docs/) or read them off the router.
 
-### Tools
-You can create the entity class manually; for help getting a first draft out of a live router, see [scaffolding a custom entity](High-level-API-tools).
+### Scaffolding
+
+Writing forty properties by hand is optional. Whatever drafts the class, two sources are needed:
+
+* **The router** says which fields exist and what their values look like. Read the menu with `=detail=` and take
+  the union of field names across all rows — rows differ in which optional fields they print.
+* **The documentation** says types, defaults and which fields are read-only — a `print` cannot. The
+  [CLI reference](https://manual.mikrotik.com/docs/cli-reference/) splits *Arguments* from *Read-only Arguments*;
+  on a live router, Tab after `/some/menu set ` lists exactly the writable fields.
+
+In the tik4net repository, the **`entity-generator` skill** for AI coding assistants (Claude Code) does the whole
+workflow against a live router through the [MCP server](MCP-server) — over any transport, so it also picks up the
+WinBox labels — and scaffolds the class, its extension methods and two integration tests.
+
+By hand, copy a neighbouring class as a template — `Interface/InterfaceVlan.cs` (enums, read-only fields,
+defaults), `Ip/Firewall/FirewallFilter.cs` (ordered menu, large enum), `Log.cs` (read-only). Reflection tests in
+CI check the conventions, so a wrong attribute fails the build rather than the first load.
