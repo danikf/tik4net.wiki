@@ -1,14 +1,9 @@
 # High-level API with O/R mapper
 
-The top of tik4net's three API levels, and the recommended one: an internal O/R mapper turns RouterOS
-response rows into strongly typed objects — ready-made ones for [169 RouterOS menus](Entity-reference), or
-[your own](High-level-API-custom-entities) — so you read and write `iface.Comment` instead of assembling
-words. It is what you want for almost everything; drop to the [ADO.NET-like API](ADO.NET-like-API) only
-for what has no entity.
-
-The mapper ships in the main **[tik4net](https://www.nuget.org/packages/tik4net)** NuGet package
-(as `tik4net.objects.dll`) — there is nothing extra to install. Referencing a separate `tik4net.objects` /
-`tik4net.entities` package? See [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0).
+The top of tik4net's three API levels, and the recommended one: typed entity classes instead of words.
+`iface.Comment = "uplink"; connection.Save(iface);` instead of assembling `/interface/set` by hand. Ready-made
+entities cover [the common RouterOS menus](Entity-reference); for anything else you can
+[write your own](High-level-API-custom-entities).
 
 ```cs
 using tik4net;
@@ -18,84 +13,96 @@ using tik4net.Objects.Interface;
 var setup = new TikConnectionSetup(HOST, USER, PASS);
 using ITikConnection connection = setup.Create(TikConnectionType.Api);
 
-var interfaces = connection.LoadAll<Interface>();
+foreach (Interface iface in connection.LoadAll<Interface>())
+    Console.WriteLine($"{iface.Name}  {iface.Type}  running={iface.Running}");
 ```
 
-Every method of this API is an **extension method on `ITikConnection`** (and `ITikCommand`), so the
-[ADO.NET-like API](ADO.NET-like-API) and this one work side by side on the same open connection — you can
-drop a level for one call and come straight back. Don't forget the `using tik4net.Objects;` in your class
-header, or none of them will appear in IntelliSense.
+* It ships in the `tik4net` package — nothing extra to install.
+* Every method is an **extension method on `ITikConnection`** (and `ITikCommand`): add `using tik4net.Objects;`
+  or none of them appears in IntelliSense.
+* It runs on all 11 transports, on the same connection as the [ADO.NET-like](ADO.NET-like-API) and
+  [low-level](Low-level-API) APIs — drop a level for one call and come back.
 
-## Using High-level API
-* **[Entity reference](Entity-reference)** — which of the 169 RouterOS menus are covered, and what each class is called
-* [Data entities](High-level-API-entities)
-* [TikField](TikField) — what an entity property holds: a value, or "the router did not print this"
-* [Reading data entities](High-level-API-reading-data)
-* [Create, update, delete entities](High-level-API-CRUD)
-* [Async CRUD (`LoadAllAsync` / `SaveAsync` / `DeleteAsync`)](High-level-API-async-CRUD)
-* [Advanced scenarios](High-level-API-advanced)
-* [Entity value types](Entity-value-types) — `TikDuration`, `TikDataRate`, `TikRatePair`, `TikRouterAddress`, and which RouterOS spelling each corresponds to
-* [Entity helpers](Entity-helpers) — ping, traceroute, wake-on-LAN, log writes, monitor snapshots and the other non-CRUD verbs
-* [How to create custom entity](High-level-API-custom-entities)
-* How to [scaffold a custom entity](High-level-API-tools) from a live router
+## What an entity is
 
-## Single row modify sample
+One class per RouterOS menu, one property per field. The class is wired to the router by attributes:
+
 ```cs
-// SCRIPT equivalent: interface set comment=test [/interface find name=ether1]
-private static void ChangeCommentOnInterfaceWithName(ITikConnection connection, string interfaceName, string newComment)
+[TikEntity("/interface", IncludeDetails = true)]
+public class Interface
 {
-  // Load by name (filter)
-  var iface = connection.LoadByName<tik4net.Objects.Interface.Interface>(interfaceName);
-  // modify iface object + write changes to mikrotik
-  iface.Comment = newComment;
-  connection.Save(iface);
+    [TikProperty(".id", IsReadOnly = true, IsMandatory = true)]
+    public string? Id { get; private set; }
+
+    [TikProperty("name")]
+    public TikField<string?> Name { get; set; }
+
+    [TikProperty("type", IsReadOnly = true)]
+    public TikField<string?> Type { get; private set; }
 }
 ```
 
+* The class name follows the path: `/ip/firewall/filter` → `tik4net.Objects.Ip.Firewall.FirewallFilter`.
+* Every property except `.id` is a [`TikField<T>`](TikField) — it knows whether the router printed the field.
+  Read the value with `.Value`, or `.GetValueOrDefault()` for a fallback.
+* Durations, rates and similar fields have [their own value types](Entity-value-types).
+
+## Pages, in reading order
+
+1. [Reading data](High-level-API-reading-data) — `LoadAll`, `LoadList`, `LoadById`, filters
+2. [Create, update, delete](High-level-API-CRUD) — `Save`, `Delete`, lists and their order, async forms
+3. [Change tracking](Change-tracking) — why `Save` sends only what changed
+4. [TikField](TikField) — what a property holds; lists and negated values
+5. [Entity value types](Entity-value-types) — `TikDuration`, `TikDataRate`, …
+6. [Entity helpers](Entity-helpers) — ping, wake-on-LAN, log writes and other verbs that are not CRUD
+7. [List merge](TikListMerge) — make the router match a desired list with the fewest changes
+8. [Entity reference](Entity-reference) — which menus are covered, and their class names
+9. [Custom entities](High-level-API-custom-entities) — mapping a menu yourself
+
+Long-running commands (torch, listen) are on [Monitors and streaming](Monitors-and-streaming); the `…Async`
+forms on [Async and cancellation](Async-and-cancellation).
+
+## Example: change one row
+
 ```cs
-// SCRIPT equivalent: interface set comment=test [/interface find default-name=ether1]
-private static void ChangeCommentOnInterfaceWithDefaultName(ITikConnection connection, string defaultName, string newComment)
+using tik4net.Objects;
+using tik4net.Objects.Interface;
+
+// CLI equivalent: /interface set [find name=ether1] comment="uplink"
+var iface = connection.LoadByName<Interface>("ether1");
+iface.Comment = "uplink";
+connection.Save(iface);              // sends only comment
+```
+
+Finding the row you want:
+
+* `LoadByName` where `name` is unique;
+* `LoadSingle` / `LoadSingleOrDefault` with a filter, e.g. on a `comment` you set yourself;
+* `LoadAll` plus LINQ for anything the router cannot filter (prefix, regex) — mind large tables.
+
+## Example: create or update
+
+```cs
+using tik4net.Objects.Ip.Firewall;
+
+var existing = connection.LoadList<FirewallAddressList>(
+        connection.CreateParameter("list", "TEST-LIST"),
+        connection.CreateParameter("address", "192.168.88.1"))
+    .SingleOrDefault();
+
+if (existing == null)
+    connection.Save(new FirewallAddressList { Address = "192.168.88.1", List = "TEST-LIST" });
+else
 {
-  // Load by default-name (filter)
-  var iface = connection.LoadSingle<tik4net.Objects.Interface.Interface>(connection.CreateParameter("default-name", defaultName));
-  // modify iface object + write changes to mikrotik
-  iface.Comment = newComment;
-  connection.Save(iface);
+    existing.Comment = "seen " + DateTime.Now.ToShortTimeString();
+    connection.Save(existing);
 }
 ```
 
-**Notes - how to find single item**
-* Use ```LoadByName``` where name is unique
-* Mark item by custom ```comment``` and use filter to find (REMARKS: prefix/suffix/regex are not supported by mikrotik API)
-* Use ```LoadAll``` and C# lookup in collection for more complicated scenarios (be careful when reading a large number of rows)
-* Create custom small entity for handling large resultsets
+For a whole list kept in sync with a source of truth, use [List merge](TikListMerge) instead.
 
+## See also
 
-## More complex example
-```cs
-private static void CreateOrUpdateAddressList(ITikConnection connection)
-{
-  var existingAddressList = connection.LoadList<FirewallAddressList>(
-          connection.CreateParameter("list", "TEST-LIST"),
-          connection.CreateParameter("address", "192.168.88.1"))
-      .SingleOrDefault();
-  
-    if (existingAddressList == null)
-    {
-        //Create
-        var newAddressList = new FirewallAddressList()
-        {
-            Address = "192.168.88.1",
-            List = "TEST-LIST",
-        };
-        connection.Save(newAddressList);
-    }
-    else
-    {
-         //Update
-         existingAddressList.Comment = "Comment update: " + DateTime.Now.ToShortTimeString();
-
-        connection.Save(existingAddressList);
-    }
-}
-```
+* [CRUD examples for all APIs](CRUD-examples-for-all-APIs) — the same operations at all three levels
+* [Library overview](How-to-use-tik4net-library) — choosing a level
+* [Testing the high-level API](Testing-high-level-API) — the same calls without a router
