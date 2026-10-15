@@ -48,7 +48,22 @@ var lines = connection.CallCommandSync(":put [/ip address print as-value where i
 ```
 
 * See [CLI raw commands](CLI-raw-commands) and the [CLI tips and tricks](CLI-tips-and-tricks) cheat sheet.
-* Asking the console itself: `connection.CompleteCli("/interface ")` returns what Tab completion offers.
+
+## Tab completion
+
+`CompleteCli` types a partial line followed by Tab and returns what the router offers — sub-menus and verbs after a
+path, the settable parameters after `add ` / `set `, the accepted words after `name=`:
+
+```cs
+IReadOnlyList<string> verbs = connection.CompleteCli("/interface ");
+string completed = connection.CompleteCliRaw("/interface/bridge add frame-types=");   // "... frame-types=admit-"
+IReadOnlyList<string> values = connection.CompleteCli(completed);                     // admit-all, …
+```
+
+* When the candidates share a prefix, RouterOS completes in place instead of listing: `CompleteCli` returns no
+  tokens and `CompleteCliRaw` returns the completed line — complete that line again to see what follows.
+* On RouterOS 6 write the path with spaces (`/interface bridge add …`); after the slash form it completes nothing.
+* For a structured answer use [Describing menus](Describing-menus).
 
 ## What the type gives you
 
