@@ -18,6 +18,8 @@
 * [ADO.NET-like](ADO.NET-like-API) — commands, parameters
 * [Low-level](Low-level-API) — raw sentences
   * [CLI raw commands](CLI-raw-commands) — native CLI syntax · [tips & tricks](CLI-tips-and-tricks)
+* [Async & cancellation](Async-and-cancellation)
+* [Monitors & streaming](Monitors-and-streaming) — ping, torch, listen
 * [VB.NET example](VB-trivial-example)
 
 **Entities**
@@ -29,11 +31,14 @@
 * [Scaffolding tools](High-level-API-tools)
 
 **Transports**
+* [Connecting to a router](Connecting-to-a-router) — setup, options, connection string
 * [Types & capabilities](Connection-types-and-capabilities) — the matrix
 * [Threading & concurrency](Threading-and-concurrency) — sharing one connection
-* [API-SSL](SSL-connection) · [login versions](login-versions)
+* [API · API-SSL](API-connection)
 * [REST](REST-connection)
+* [CLI transports](CLI-transports) — what the five consoles share
 * [Telnet](Telnet-connection) · [SSH](SSH-connection)
+* [MAC-layer transports](MAC-layer-transports) — no IP needed
 * [MAC-Telnet](MAC-Telnet-connection)
 * [RoMON](RoMON-connection) — through a neighbouring router
 * [WinBox CLI](WinBox-CLI-connection) · [over MAC](WinBox-CLI-MAC-connection)
@@ -51,5 +56,6 @@
 
 **Project**
 * [RouterOS versions](RouterOS-versions) — what is tested, and how versions differ
+* [Describing menus](Describing-menus) — ask the router what a menu takes
 * [MCP server](MCP-server)
 * [History / changelog](History)
