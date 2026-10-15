@@ -1,0 +1,129 @@
+# Monitors and streaming
+
+Commands that do not simply answer once: `ping`, `torch`, `monitor-traffic`, `/listen`. Pick the shape by how
+long you want the answer to run.
+
+| You want | Use | Transports |
+|---|---|---|
+| the current values, once | a [snapshot helper](#one-reading) | all |
+| the rows a command produces in a bounded time | [`ExecuteListWithDuration` / `ExecuteListUntilDone`](#bounded-reads) | `Api`, `ApiSsl` |
+| rows as they come, until you stop | [`ExecuteWithCallback` / `LoadWithCallback`](#running-monitors) | all |
+| a notification whenever a table changes | [`LoadListenWithCallback`](#change-notifications) | all |
+
+## One reading
+
+The helpers return one snapshot and finish — no cancelling, no threads:
+
+```cs
+using tik4net.Objects;
+using tik4net.Objects.Interface;
+using tik4net.Objects.Tool;
+
+InterfaceMonitorTraffic traffic = connection.GetInterfaceMonitorTrafficSnapshot("ether1");
+Console.WriteLine($"{traffic.RxBitsPerSecond} / {traffic.TxBitsPerSecond}");
+
+foreach (ToolPing reply in connection.Ping("10.0.0.1", 4))
+    Console.WriteLine($"{reply.Host}  {reply.Time}");
+```
+
+More of them — `Traceroute`, `GetEthernetMonitorSnapshot`, `RomonPing`, … — are on
+[Entity helpers](Entity-helpers).
+
+## Bounded reads
+
+Run a command, collect its rows for a while, and get them back as a list. Binary API only (`Streaming`
+capability).
+
+| Method | Ends when | Use for |
+|---|---|---|
+| `ExecuteListWithDuration(duration)` | the duration is spent, or the command ends first; then sends `/cancel` | commands that never end by themselves (`torch`) |
+| `ExecuteListUntilDone(timeout)` | the router says `!done`; the timeout is a safety net | commands that end by themselves (`ping count=5`) |
+| `LoadWithDuration<T>(duration)` | as `ExecuteListWithDuration`, typed | |
+
+```cs
+var torch = connection.CreateCommand("/tool/torch",
+    connection.CreateParameter("interface", "ether1"));
+
+var rows = torch.ExecuteListWithDuration(TimeSpan.FromSeconds(10), out bool wasAborted, out string? reason);
+if (wasAborted)
+    Console.WriteLine("stopped early: " + reason);   // the router's message, or why the connection was lost
+```
+
+* The overload without `out` parameters throws `TikCommandAbortException` instead.
+* On other transports `ExecuteListUntilDone` falls back to a plain `ExecuteList()`.
+
+On **`net8.0`** the same two reads exist as `IAsyncEnumerable` — rows arrive as the router sends them:
+
+```cs
+using tik4net;   // TikCommandStreamingExtensions
+
+await foreach (var row in torch.ExecuteListWithDurationAsync(TimeSpan.FromSeconds(10), cancellationToken))
+    Console.WriteLine(row.GetResponseField("tx"));
+```
+
+## Running monitors
+
+Start a command, get each row in a callback, stop it when you are done. The callbacks run on a background
+thread — marshal to the UI thread yourself.
+
+```cs
+using tik4net.Objects;
+using tik4net.Objects.Tool;
+
+ITikCommand torch = connection.LoadWithCallback<ToolTorch>(
+    item  => Console.WriteLine(item),
+    error => Console.WriteLine("ERROR: " + error),
+    connection.CreateParameter("interface", "ether1"),
+    connection.CreateParameter("port", "any"));
+
+Console.ReadLine();
+torch.CancelAndJoin();
+```
+
+* `LoadWithCallback<T>` gives typed entities; `command.ExecuteWithCallback(row => …)` gives raw rows.
+* `Cancel()` asks the command to stop; `CancelAndJoin()` also waits until the reading thread has ended.
+* `CancelAndJoin(TimeSpan)` bounds the wait: it returns `false` when the thread did not end in time, and throws
+  `TikConnectionReceiveTimeoutException` when the router never answered the cancel.
+* Needs the `Listen` capability — every shipped transport has it.
+
+## Change notifications
+
+`LoadListenWithCallback<T>` reports changes to a table — a new or changed row, and a deleted one by its `.id`:
+
+```cs
+using tik4net.Objects;
+using tik4net.Objects.Interface;
+
+ITikCommand listen = connection.LoadListenWithCallback<Interface>(
+    onChangeCallback:    iface => Console.WriteLine($"{iface.Name} running={iface.Running}"),
+    onDeletedCallback:   id    => Console.WriteLine($"{id} deleted"),
+    onExceptionCallback: ex    => Console.WriteLine(ex.Message));
+
+Console.ReadLine();
+listen.CancelAndJoin();
+```
+
+* Rows that already exist are not reported — only later changes.
+* Errors, including a failure of the first read, arrive in `onExceptionCallback`; the call itself does not throw.
+
+## Per transport
+
+| Transport | How rows arrive |
+|---|---|
+| `Api`, `ApiSsl` | pushed by the router as they happen |
+| `WinboxNative`, `WinboxNativeMac` | monitors through the router's own WinBox windows (typed values); listen by re-reading and comparing |
+| CLI transports | a continuous monitor polls a one-shot snapshot; a finite one (`ping`, `traceroute`) streams its rows; `torch` has its own reader. Listen re-reads and compares |
+| `Rest`, `RestSsl` | listen re-reads and compares. **A monitor's rows arrive all at once when the command ends** — RouterOS buffers the whole HTTP response, so give it a `count` or `duration` |
+
+* Where listen is emulated, the table is read once **before** `LoadListenWithCallback` returns, so the call takes as
+  long as one read of the table (a second or more through RoMON or over MAC-Telnet).
+* On a CLI connection, a monitor and your own commands share one terminal: a change you make on the **same**
+  connection can fall between two polls and go unreported. Make such changes on a second connection — see
+  [Threading and concurrency](Threading-and-concurrency).
+
+## See also
+
+* [Async and cancellation](Async-and-cancellation) — awaitable one-shot commands
+* [Entity helpers](Entity-helpers) — ping, traceroute and the snapshot helpers
+* [Connection types & capabilities](Connection-types-and-capabilities#capability-matrix) — `Listen` and `Streaming` per transport
+* [High-level API — reading data](High-level-API-reading-data)
