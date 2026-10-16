@@ -2,7 +2,7 @@
 
 Which RouterOS menus the O/R mapper covers, and what each one's class is called. This page assumes you
 already know the menus — it answers *"is it covered, and what do I type?"*, not what the fields mean.
-For what an entity **is**, see [High-level API entities](High-level-API-with-O-R-mapper#what-an-entity-is).
+For what an entity **is**, see [what an entity is](High-level-API-with-O-R-mapper#what-an-entity-is).
 
 ## Guessing the class name
 
@@ -35,7 +35,7 @@ A marker changes what you can do with the entity, so read these once and the tab
   See [`IncludeCliStats`](High-level-API-custom-entities#tikentity-options).
 * **⁶ Has helpers** — the menu has verbs beyond CRUD; see [Entity helpers](Entity-helpers).
 
-**RouterOS 7+**, **RouterOS ≤ 6**, **RouterOS 7.22+** — the releases the menu is in, as the lab measured it on
+**RouterOS 7+**, **RouterOS ≤ 6**, **RouterOS 7.22+** — the releases the menu is in, among the tested
 7.24.5, 7.21.5 and 6.49.13 (`MinRouterOs` / `MaxRouterOs` on `[TikEntity]`). A bound, not the release that introduced
 it: "7+" is "in 7.x, not in 6.49". Fields carry the same pair on `[TikProperty]` (the OSPF and NTP fields RouterOS 7
 added, the BGP fields it dropped); `TikRouterOsRange.Has<TEntity>(version, nameof(Property))` asks either.
@@ -383,7 +383,7 @@ Nothing is lost, and you do not have to wait for us:
 
 ## See also
 
-* [High-level API entities](High-level-API-with-O-R-mapper#what-an-entity-is) — what an entity is and how it maps
+* [What an entity is](High-level-API-with-O-R-mapper#what-an-entity-is) — and how it maps
 * [Entity value types](Entity-value-types) — `TikDuration`, `TikDataRate`, `TikRatePair`, `TikRouterAddress`
 * [Entity helpers](Entity-helpers) — the verbs that are not CRUD
 * [Custom entities](High-level-API-custom-entities) — writing your own

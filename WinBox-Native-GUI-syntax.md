@@ -36,7 +36,7 @@ connection.CreateCommandAndParameters("/IP/Firewall/Firewall Rule/set",
 ## What resolves
 
 The rule: **the menu breadcrumb, then the window's name** — the caption of the dialog that opens on a row, not the
-caption of the list. Measured on RouterOS 7.24.5:
+caption of the list:
 
 | You write | Resolves to | |
 |---|---|---|
