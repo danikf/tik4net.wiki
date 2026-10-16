@@ -1,6 +1,6 @@
 # Exception handling
 
-Everything tik4net throws while talking to a router derives from **`TikConnectionException`**, and every transport
+Everything the router or the session causes derives from **`TikConnectionException`**, and every transport
 raises the same types for the same situation — so a `catch` written against the API works over SSH, REST or WinBox
 unchanged. Catch the root for "anything went wrong", a specific type to react to one case.
 
@@ -64,6 +64,11 @@ unreachable or the connect times out, the TCP transports throw the `SocketExcept
 `ConnectionRefused`, `HostUnreachable`, `TimedOut`, …), and REST an `IOException` starting `REST connection failed`.
 `TikConnectionLoginException` is kept for a router that answered and refused you.
 
+**A mistake in your own code or configuration** is a standard .NET exception, thrown before anything is sent:
+`ArgumentException` (an unreadable connection string or parameter row), `InvalidOperationException` (a setup that
+cannot work, such as a MAC-only address on an IP transport), `NotSupportedException` (a verb the transport cannot
+perform, such as `SafeModeUnroll` on WinBox native).
+
 ## Connection level
 
 | Exception | Thrown when | Do |
@@ -71,7 +76,7 @@ unreachable or the connect times out, the TCP transports throw the `SocketExcept
 | `TikConnectionNotOpenException` | a command on a closed connection — or one closed by another thread while the command ran | open a new connection. An interrupted **write** may have run — treat it as unknown |
 | `TikConnectionLoginException` / `…RefusedException` | wrong credentials; on WinBox and MAC-Telnet only after the login was [retried](WinBox-CLI-connection#the-winbox-channel) | do not retry — fix the credentials |
 | `TikConnectionLoginNoAnswerException` | the router opened the session, then answered nothing to the login (rare, MAC-Telnet) | retry later |
-| `TikConnectionReceiveTimeoutException` | no complete answer within `ReceiveTimeout` (30 s); on a console also a reply that never ended | raise `ReceiveTimeout` for slow commands; the console connection stays usable |
+| `TikConnectionReceiveTimeoutException` | no complete answer within `ReceiveTimeout` (30 s); on a console also a reply that never ended | raise `ReceiveTimeout` for slow commands. A timed-out **write** may have run — treat it as unknown. On a console the connection resynchronises, or is closed if it cannot; `PartialResponse` holds what arrived |
 | `TikConnectionResponseIncompleteException` | (CLI) a read whose rows do not match the router's count, or a MAC-layer reply delivered across packet loss | **retry the command**; for big tables prefer a transport not on the MAC layer — see [Large reads](MAC-layer-transports#large-reads) |
 | `TikConnectionSessionClosedException` | the session stopped answering, and the command **did not run** — MAC-layer session dropped (and not reopened: Safe Mode, a write on WinBox native), or two silent API commands in a row | open a new connection; the command can be retried safely |
 | `TikConnectionSSLErrorException` | the certificate is not trusted | see [Certificate validation](API-connection#certificate-validation) |
@@ -91,7 +96,7 @@ unreachable or the connect times out, the TCP transports throw the `SocketExcept
 | `TikPathNotMappedException` | WinBox native could not address the path — catch it before `TikNoSuchCommandException` if you report missing features | add a `PathAlias`, or use WinBox CLI |
 | `TikNoSuchItemException` | the `.id` does not exist, or `LoadById` / `LoadByName` / `get` found nothing | |
 | `TikAlreadyHaveSuchItemException` | an add collides with an existing row | |
-| `TikCommandFatalException` | `!fatal`, or the connection ended while the command waited; the message says whether the router, your code or the client's reader ended it | the `InnerException` has the cause |
+| `TikCommandFatalException` | `!fatal`, or the connection ended while the command waited; the message says whether the router, your code or the client's reader ended it | the `InnerException` has the cause — on .NET Framework typically a `FileLoadException` for `System.Memory` / `System.Buffers`: add the binding redirects |
 | `TikCommandAbortException` | a bounded read was aborted (router `!trap`, lost connection) | |
 | `TikCommandUnexpectedResponseException` | the response did not have the shape the command requires | |
 | `TikAddIdNotReadException` | (CLI) an add ran, but its `.id` did not come back | **do not retry** — see [below](#an-add-whose-id-was-lost) |
