@@ -29,38 +29,13 @@ foreach (var rule in connection.LoadAll<FirewallMangle>())
 
 ## Why a wrapper
 
-A RouterOS row carries only the fields the router chose to print, and that choice varies:
+A RouterOS row carries only the fields the router chose to print — that differs by RouterOS version, by the row
+itself (a mangle `jump` rule has no `passthrough`) and by transport. A plain `bool`, number or `string` cannot say
+"not printed", so it would read `false`, `0` or `null` — values that look real. With `TikField<T>`:
 
-* **by RouterOS version.** A field one version has, another does not. Some fields were renamed, and enum
-  vocabularies grow and shrink between versions.
-* **by the row itself.** A mangle `jump` rule has no `passthrough`. A static route prints no `connect` flag.
-  Many fields are printed only once they hold a value.
-* **by transport.** A terminal print leaves out some fields the binary API returns, and a `.proplist` load asks
-  for a subset.
-
-A plain property has no way to say "the router did not print this", so something else had to stand in:
-
-* a `bool` read `false`, a number `0`, an enum its first member;
-* a `string` read `null` or `""`;
-* a property with a declared `DefaultValue` read that default.
-
-Each of those looks exactly like a real value. An interface that was up could read `Running = false`, and nothing
-on the entity said it was invented.
-
-`DefaultValue` then carried three jobs at once: what a missing field read as, what an add left out when a value
-equalled it, and what change tracking compared against. A default that differed from the router's own, which
-happens between RouterOS versions, broke all three. An explicit value you assigned could be silently dropped from
-an add, because it matched the declared default, and the router then applied a different one.
-
-And a word the property type could not hold, such as a new enum member in a newer RouterOS or a number in an
-unfamiliar format, failed the load of the whole menu: every row and every property, over one field.
-
-`TikField<T>` removes the guessing. The state travels with the value, so:
-
-* **a read never fails** because of what another RouterOS version prints;
-* **a read never invents a value.** A field the row lacks is absent, and you pick the fallback where you use it;
-* **a save sends what you assigned or changed**, and nothing else;
-* **a word the library cannot read is kept, not lost.** A save writes it back unchanged.
+* **a read never invents a value** — a field the row lacks is `Absent`, and you choose the fallback where you use it;
+* **a read never fails** on a word from another RouterOS version — it is kept as `Unparsed`, and saved back unchanged;
+* **a save sends what you assigned or changed**, and nothing else.
 
 ## The three states
 
