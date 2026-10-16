@@ -4,8 +4,6 @@ The typed structs entity properties use instead of `string`, and **which RouterO
 corresponds to**. Read this before you compare, parse or round-trip a value: the reason these types
 exist is that RouterOS writes the same value differently depending on which transport asked.
 
-> 🆕 **New in 4.0** — these types are new: the properties listed here were plain `string` in 3.x. See [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0) for what that changes in your source.
-
 All of them are `readonly struct`, and all but the two range items convert implicitly to and from `string`. On an entity they sit inside a
 [`TikField<T>`](TikField), in their nullable form (`TikField<TikDuration?>`), because a record carries only the
 fields the router sent: `.Value` is the `TikDuration?`, and `null` when the router did not print the field.
@@ -87,12 +85,10 @@ A rate or size in **bits per second**, written four ways for one value.
 | `1Mbps`, `0bps`, `1Gbps` | wherever RouterOS renders a rate for display — `print stats` over the CLI, `/interface/ethernet monitor` |
 | `unlimited`, `auto` | a word instead of a number |
 
-**The suffixes are decimal, not binary**: `500k` is 500 000, not 512 000 — measured by writing
-`limit-at=500k` and reading back `500000`.
+**The suffixes are decimal, not binary**: `500k` is 500 000, not 512 000.
 
-The `bps` unit is not even consistent within one record: measured on RouterOS 7.24,
-`/queue/simple print stats` over the CLI writes `rate=0bps/0bps` while the single-valued `total-rate`
-on the same row is a bare `0`.
+The `bps` unit appears even within one record: `/queue/simple print stats` over the CLI writes
+`rate=0bps/0bps` and `total-rate=0`. Both read as the same `TikDataRate`.
 
 ```cs
 TikDataRate? r = connection.GetEthernetMonitorSnapshot("ether1").Rate.Value;
@@ -203,14 +199,6 @@ queue.MaxLimit  = new TikRatePair(
 
 The words each type knows: durations take `none`, `disabled`, `auto`, `never`, `immediately` and
 `forever`; rates take `unlimited`, `auto` and `none`.
-
-### Why the enum is per type and not per field
-
-The set of words a field accepts is really a property of *that field* — `lease-time` takes `none`,
-`ethernet bandwidth` takes `unlimited`. But the property is a shared `TikDuration?` / `TikDataRate?`,
-so the type can only know **which words durations use**, not which subset this particular menu takes.
-Naming it `TikDurationSpecial` rather than something per-menu says exactly that much and no more; the
-router refuses a word its field does not accept, which is the check that actually decides.
 
 ### `Unknown` is reported, not swallowed
 
