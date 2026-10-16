@@ -45,7 +45,7 @@ after 4.0 are too many for a minor version, so they ship as 5.0. Fixes for 4.0 c
   `Unparsed` and keeps the word (see [the entity value model](#the-entity-value-model)). A custom entity with a plain
   enum property can mark a member `[TikEnumUnknown]` (new): the property reads as that member and the router's word
   is kept — `entity.GetUnknownWord(nameof(...))`. A save writes that word back unchanged; an `Unknown` you assign
-  yourself throws. See [Custom entities](High-level-API-custom-entities#enums).
+  yourself throws. See [Custom entities](High-level-API-custom-entities#enums-on-plain-properties).
 - **A `string?` field the router did not print reads `null`, not `""`** — a field another RouterOS version does
   not have, or one a CLI print leaves out. A declared `DefaultValue` still fills in. Check for `null` where you
   used a string property directly (`Interface.DefaultName` is `null` on a bridge). An entity saved without being
@@ -73,7 +73,7 @@ after 4.0 are too many for a minor version, so they ship as 5.0. Fixes for 4.0 c
 - **`TikField<T>`** (new): a property type that says whether the router printed the field (`Absent` / `Present` /
   `Unparsed`) and keeps a value its type cannot hold. A read never fails on a value from another RouterOS
   version, and a save never sends a value you did not set. See
-  [Custom entities](High-level-API-custom-entities#tikfieldt-whether-the-router-printed-the-field).
+  [Custom entities](High-level-API-custom-entities#custom-entities).
   `GetValueOrDefault()` reads as on `Nullable<T>`, so `bool d = addr.Disabled.GetValueOrDefault();` compiles unchanged.
 - **`TikValueList<T>`** (new): an immutable list of `TikValue<T>` for a field that holds several values, compared
   without regard to order; `TikValueList<T>.Parse("syn,!ack")` reads the router's spelling; `TikPortRange` is a
@@ -943,7 +943,7 @@ _alpha previews_ — see [Connection types & capabilities](Connection-types-and-
 - **Streaming monitors** — `ExecuteAsync` / `LoadListenAsync` for live data (WinBox Native; listen poll+diff on CLI transports)
 - **`TikConnectionSetup`** — unified connection configuration builder
 - **Connection capability model** — `TikConnectionCapability` flags plus `Supports` / `Require`; an unsupported feature fails closed with `TikConnectionCapabilityNotSupportedException`
-- **Raw command pass-through** — `connection.CreateRawCommand(raw)` sends a payload in the transport's own dialect. See [Command translation](Command-translation-on-non-API-transports#raw-command-pass-through-createrawcommand)
+- **Raw command pass-through** — `connection.CreateRawCommand(raw)` sends a payload in the transport's own dialect. See [Command translation](CLI-raw-commands#two-entry-points)
 - **WinBox GUI-name addressing** — opt-in `connection.UseGuiNames = true`, plus `PathAlias(apiPath, winboxMenuPath)`
   to map a whole path by the labels WinBox shows (upgrade-safe, unlike the numeric `PathOverride`).
   See [Session mappings](WinBox-Native-connection#session-mappings)

@@ -53,7 +53,7 @@ rule.Comment = null;                                 // clears the field on save
 
 `ToString()` is the router's own spelling (`jump`, not `Jump`), and `""` when absent. The full model, including
 `TryGetValue`, value lists and strictness, is in
-[Custom entities](High-level-API-custom-entities#tikfieldt-whether-the-router-printed-the-field).
+[Custom entities](High-level-API-custom-entities#custom-entities).
 
 Two consequences reach beyond the property type:
 
@@ -296,7 +296,7 @@ version (7.x `2026-11-21`, 6.x `nov/21/2026`), with `DateTimeKind.Unspecified`, 
 which every version accepts. Assign `new DateTime(2026, 11, 21)`, read `scheduler.StartDate.Value`. A 6.x log entry
 from today prints only its time (`18:51:48`) and reads `Unparsed`, the text kept in `RawValue`. A
 `DateTime` property of your own entity is written the same way (it was written `2026-11-21` before). See
-[Custom entities](High-level-API-custom-entities#datetime).
+[Custom entities](High-level-API-custom-entities#choosing-a-property-type).
 
 ### The `/ip/accounting` entities are `[Obsolete]`
 
@@ -310,7 +310,7 @@ as errors fails until it does.
 `TikUnknownFieldException` (`Use` = `Filter`, the names in `Fields`) replaces the transport's own answer, which was no
 rows on the API and REST and every row on the CLI transports. A filter that relied on "no rows" for a field another
 RouterOS version lacks now has to pick the field the router has — see
-[RouterOS versions](RouterOS-versions#filters). The check is skipped where the router cannot describe the menu
+[RouterOS versions](RouterOS-versions#renamed-fields). The check is skipped where the router cannot describe the menu
 (RouterOS 6 over the API, a menu without `get`).
 
 ### Connection timeouts are a `TimeSpan`
