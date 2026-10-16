@@ -117,9 +117,8 @@ listen.CancelAndJoin();
 
 * Where listen is emulated, the table is read once **before** `LoadListenWithCallback` returns, so the call takes as
   long as one read of the table (a second or more through RoMON or over MAC-Telnet).
-* On a CLI connection, a monitor and your own commands share one terminal: a change you make on the **same**
-  connection can fall between two polls and go unreported. Make such changes on a second connection — see
-  [Threading and concurrency](Threading-and-concurrency).
+* On a CLI connection a change you make on the **same** connection can go unreported — make it on a second one; see
+  [Threading and concurrency](Threading-and-concurrency#on-every-transport).
 
 ## See also
 
