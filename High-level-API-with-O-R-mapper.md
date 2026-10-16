@@ -44,7 +44,7 @@ public class Interface
 
 * The class name follows the path: `/ip/firewall/filter` → `tik4net.Objects.Ip.Firewall.FirewallFilter`.
 * Every property except `.id` is a [`TikField<T>`](TikField) — it knows whether the router printed the field.
-  Read the value with `.Value`, or `.GetValueOrDefault()` for a fallback.
+  Read the value with `.Value`, `.GetValueOrDefault()` for the type's default, or `.ValueOrDefault(fallback)`.
 * Durations, rates and similar fields have [their own value types](Entity-value-types).
 
 ## Pages, in reading order

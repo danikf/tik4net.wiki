@@ -90,7 +90,8 @@ connection.SaveListDifferences(rules, backup);    // fields and positions now ma
 ```
 
 * Reordering without touching a field is a change like any other, and each rule moves at most once.
-* A new rule is created in its place (`place-before`), not appended and moved.
+* A new rule is created in its place (`place-before`), not appended and moved. Keep the entity instances you passed
+  in until the save returns: a new rule placed before another new one is positioned by the `.id` the first add wrote back.
 * The list can be part of a chain: rules not in the list keep their positions.
 * Dynamic rules the router made itself are never moved or removed.
 
