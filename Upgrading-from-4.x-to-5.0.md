@@ -243,6 +243,25 @@ The same holds for every other field the router keeps as a list, across 39 entit
 (`info,!debug`). Where 4.x code assigned `"a,b"`, write `new TikValueList<string>("a", "b")`; where it compared a
 string, compare `.ToString()` or the items.
 
+### Negated matchers are `TikNegatableField<T>`
+
+A matcher RouterOS negates with a `!` — the firewall rules' addresses, interfaces, ports, marks and states, bridge
+filter and NAT matchers, walled-garden and proxy-access rules — is a `TikNegatableField<T>`, which reads the `!` as
+`IsNegated` rather than as part of the value. A 4.x assignment in the router's spelling compiles unchanged and keeps
+its meaning, and now also reads back as what it is:
+
+```cs
+var rule = new FirewallFilter { Chain = "input", SrcAddress = "!10.0.0.0/8" };
+Console.WriteLine(rule.SrcAddress.IsNegated);       // True
+Console.WriteLine(rule.SrcAddress.Value);           // 10.0.0.0/8
+```
+
+Code that compared the string with its `!` (`rule.SrcAddress == "!10.0.0.0/8"`) keeps working; code that took the
+`!` off by hand (`.Substring(1)`) reads `.Value` and `.IsNegated` instead. A number or a list has no string
+spelling: `TikNegatableField<TikValueList<TikPortRange>?>.Not(new TikValueList<TikPortRange>(22, 8291))`.
+
+### Value-list strictness
+
 `TikStrictness.UnknownFlagWords` is `UnknownListItems`, and a report item's `UnknownFlagWords` is `UnknownItems`. Over the
 API, REST and the CLI, a `tcp-flags` update that would leave one half (plain or negated members) on the router is
 refused before sending — see [TikField](TikField#value-lists-tikvaluelistt).

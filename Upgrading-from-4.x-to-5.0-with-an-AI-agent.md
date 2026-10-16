@@ -71,8 +71,11 @@ A `TikField<T>` knows whether the router printed the field:
   Build one with `new TikValueList<string>("a", "b")`, or from the router's spelling with
   `TikValueList<FirewallTcpFlag>.Parse("syn,!ack")` (there is no implicit string → list conversion); change one with `.With(x)` /
   `.Without(x)` and assign the result back. Each item is a `TikValue<T>`: a value, or a word `T` lacks (`IsWord`, `RawValue`), with its own `!`.
-- A negated matcher (`src-address=!10.0.0.0/8`) is written `TikValue<string?>.Not("10.0.0.0/8")`; a negated list
-  `TikValue<TikValueList<TikPortRange>?>.Not(list)`; a negated member `TikValue<FirewallTcpFlag>.Not(FirewallTcpFlag.Ack)`.
+- A matcher RouterOS negates (`src-address=!10.0.0.0/8`) is a `TikNegatableField<T>`. A 4.x string in the router's
+  spelling (`rule.SrcAddress = "!10.0.0.0/8"`) compiles unchanged and reads back `IsNegated`, with `.Value` the
+  address; keep it. A negated number or list is `TikNegatableField<T>.Not(x)` (`TikNegatableField<TikValueList<TikPortRange>?>.Not(list)`);
+  a negated list member `TikValue<FirewallTcpFlag>.Not(FirewallTcpFlag.Ack)`. Code that stripped the `!` by hand
+  (`.Substring(1)`, `.StartsWith("!")`) reads `.Value` and `.IsNegated`.
 
 Other changes that follow from it:
 
@@ -96,9 +99,11 @@ same version, and build each leg; a leg left on 4.x no longer compiles. If that 
 the report.
 
 **Already converted against an earlier 5.0 build?** Before 2026-10-04 the property type was called `TikValue<T>`; it is
-now `TikField<T>`, and `TikValue<T>` is the type of one **list item** (and of `TikValue<T>.Not(…)`). Code that only
-reads `.Value` / `.GetValueOrDefault()` keeps compiling. Rename an explicit `TikValue<T>` used as a *property* type
-(your own entities, helper signatures) to `TikField<T>`; leave the item and `Not(…)` uses alone.
+now `TikField<T>`, and `TikValue<T>` is the type of one **list item**. Code that only reads `.Value` /
+`.GetValueOrDefault()` keeps compiling. Rename an explicit `TikValue<T>` used as a *property* type (your own
+entities, helper signatures) to `TikField<T>` — `TikNegatableField<T>` where the property declared `Negatable = true`,
+and drop that option; a `TikValue<T>.Not(x)` or `TikValue<T>.FromWire(w)` assigned to a field becomes
+`TikNegatableField<T>.Not(x)` / `TikField<T>.FromWire(w)`; leave list-item uses alone.
 Do not add `tik4net.objects` or `tik4net.entities` references — the mapper ships inside the `tik4net` package.
 
 ## Step 2 — build and fix the compile errors by pattern
@@ -134,7 +139,9 @@ next one, and a project whose dependency failed is not compiled at all, so expec
 | CS1061 | `rule.ConnectionState.GetValueOrDefault().HasFlag(F.X)` | `rule.ConnectionState.Value?.Contains(F.X) == true` |
 | CS1061 | `.UnknownFlagWords`, `.With(flag)` / `.Without(flag)` on a property | on the list: `rule.X = rule.X.Value.With(item)`; words the enum lacks are items with `IsWord` |
 | CS0117 | `TikStrictness.UnknownFlagWords`, report item `.UnknownFlagWords` | `TikStrictness.UnknownListItems`, `.UnknownItems` |
-| CS0117 | `TikField<T>.Not(x)`, `TikField<T>.FromWire(w)` | `TikValue<T>.Not(x)`, `TikValue<T>.FromWire(w)` |
+| CS0029 | `TikValue<T>.Not(x)` or `TikValue<T>.FromWire(w)` assigned to a property | `TikNegatableField<T>.Not(x)` (or `"!x"` for a string); `TikField<T>.FromWire(w)` |
+| CS0029 | a negation assigned to a property that is a `TikField<T>` | that field takes no `!` — RouterOS does not negate it; a leading `!` in a string is text |
+| CS0246 | `Negatable` on your own `[TikProperty]` | declare the property `TikNegatableField<T>` and drop the option |
 | CS0117 | `FirewallNat.DstPortStr` / `SrcPortStr`, or the `long` `DstPort` / `SrcPort` | `DstPort` / `SrcPort` as `TikValueList<TikPortRange>`: `new TikValueList<TikPortRange>(8080)` |
 | CS0029 | a number assigned to `FirewallNat.ToPorts`: `nat.ToPorts = 8080` | `nat.ToPorts = new TikPortRange(8080)`; a range `new TikPortRange(8000, 8010)` |
 | CS1503 (`bool` → `IEqualityComparer`) | `Assert.AreEqual(expected, e.Name, true)` | `e.Name.Value` |

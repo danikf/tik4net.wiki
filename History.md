@@ -67,7 +67,7 @@ after 4.0 are too many for a minor version, so they ship as 5.0. Fixes for 4.0 c
   `NewTtl`, `SniffTarget`, …), plus `Realm` and `ConnectionNatState`; WinBox native reads and writes them all.
 - **`FirewallFilter` maps every matcher the router takes**: `ConnectionNatState`, `Realm`, `InInterfaceList`,
   `OutInterfaceList`, `InBridgePortList`, `OutBridgePortList`, `Priority`, `Tos`, `TlsHost`, `IpsecPolicy` and `Log`.
-  `FirewallRaw`'s bridge ports, bridge-port lists, `Limit` and `PacketMark` take a `!` (`TikValue<string>.Not(…)`).
+  `FirewallRaw`'s bridge ports, bridge-port lists, `Limit` and `PacketMark` take a `!` (`TikNegatableField<string>.Not(…)`).
 - `tik4net.testing`: `TikFakeConnection.WithEntities` leaves a `null` field out of the row instead of printing
   it empty, as a router does.
 
@@ -83,9 +83,14 @@ after 4.0 are too many for a minor version, so they ship as 5.0. Fixes for 4.0 c
   port-list item and `TikNumberRange` a number-list item (`vlan-ids`, netwatch `http-codes`). `NegatableMembers` marks a list whose members carry
   their own `!`; `SetKeepsUnnamedHalf` and the `StructuredWrites` capability guard the one text write RouterOS merges
   (`tcp-flags`). See [TikField](TikField#value-lists-tikvaluelistt).
-- **`TikValue<T>`** (new): one value as the router spells it, the value or the router's word, with its own `!`. A
-  `TikField<T>` holds one; `TikValue<T>.Not(value)` and `TikValue<T>.FromWire(word)` write a negated value and a word
-  the type lacks. See [TikField](TikField#a-value-on-its-own-tikvaluet).
+- **`TikNegatableField<T>`** (new): the property type of a matcher RouterOS negates with a leading `!` — the
+  firewall, bridge-filter, walled-garden and proxy-access matchers. The `!` reads as `IsNegated`;
+  `TikNegatableField<T>.Not(value)` writes one, and a string in the router's spelling is the same value
+  (`rule.SrcAddress = "!10.0.0.0/8"` is `Not("10.0.0.0/8")` and compares equal to it). Everywhere else a property is
+  a `TikField<T>`, which takes no `!`: a negation assigned to it does not compile. `TikField<T>.FromWire(word)`
+  writes a word the type lacks. See [TikField](TikField#negated-matchers).
+- **`TikValue<T>`** (new): one list item as the router spells it, the value or the router's word, with its own `!`
+  on a list whose members the router negates. See [TikField](TikField#one-list-item-tikvaluet).
 - **Breaking: every built-in entity property except `.id` is a `TikField<T?>`.** Reading a value takes `.Value` (or
   `GetValueOrDefault()` / `ValueOrDefault(x)`); a literal assigned to a duration or rate property needs a cast
   (`(TikDuration)"1m"`). Enums have no `Unknown` member any more — an unknown word reads `Unparsed`. `DefaultValue` on

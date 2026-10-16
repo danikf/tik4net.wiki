@@ -1,7 +1,7 @@
 # TikField
 
-Every property of a built-in entity, except `.id`, is a `TikField<T>`: a value that also says whether the router
-printed the field at all. Read this page to understand what a loaded entity holds, what a save sends, and why the
+Every property of a built-in entity, except `.id`, is a `TikField<T>` — or, for a matcher RouterOS negates with a
+`!`, a [`TikNegatableField<T>`](#negated-matchers): a value that also says whether the router printed the field at all. Read this page to understand what a loaded entity holds, what a save sends, and why the
 property types look the way they do.
 
 > 🆕 **New in 5.0.** In 4.x entity properties were plain `string?`, `bool?`, `long` and enums. Moving code over is
@@ -99,29 +99,28 @@ What a save sends:
 `DefaultValue` on an entity property documents the router's default. It is never read into a property and never
 decides what is sent.
 
-## A value on its own: `TikValue<T>`
+## The router's own word: `FromWire`
 
-A `TikField<T>` says whether the router printed the field, and holds one `TikValue<T>`: the value, or the router's
-word when `T` cannot hold it, with its own `!`. You meet `TikValue<T>` when you write something more than a plain
-value. Both forms convert to the property's `TikField<T>`:
+A word the property's type cannot hold — an action a newer RouterOS added — is written with `FromWire`. It is sent
+as written and reads back as `Unparsed`, the way a load of the same word does:
 
 ```cs
-TikValue<string?> outside = TikValue<string?>.Not("10.0.0.0/8");    // the router's !10.0.0.0/8
-Console.WriteLine(outside.IsNegated);                                // True
-Console.WriteLine(outside);                                          // !10.0.0.0/8
-
-var newer = TikValue<FirewallMangle.ActionType?>.FromWire("some-new-action");   // a word this version's enum lacks
-Console.WriteLine(newer.IsWord);                                     // True; .Value would throw, .RawValue has the word
-
-var rule = new FirewallMangle { Action = newer };                    // reads back as Unparsed, saved as written
+var rule = new FirewallMangle { Action = TikField<FirewallMangle.ActionType?>.FromWire("some-new-action") };
+Console.WriteLine(rule.Action.State);                                // Unparsed; .Value would throw
+Console.WriteLine(rule.Action.RawValue);                             // some-new-action
 ```
+
+## One list item: `TikValue<T>`
+
+Each item of a [value list](#value-lists-tikvaluelistt) is a `TikValue<T>`: the value, or the router's word when `T`
+cannot hold it, and — on a list whose members the router negates one by one — its own `!`.
 
 | Member | Meaning |
 |---|---|
 | `Value` | the value; throws `TikUnparsedValueException` when this is the router's word |
 | `IsWord`, `RawValue` | the router's word that `T` cannot hold, and the word itself |
-| `IsNegated`, `WithoutNegation()` | the `!`, and the value without it |
-| `Not(value)`, `FromWire(word)` | a negated value; the router's own word, sent as written |
+| `IsNegated`, `WithoutNegation()` | the item's own `!`, and the item without it |
+| `Not(value)`, `FromWire(word)` | a negated item; the router's own word, sent as written |
 
 ## Value lists: `TikValueList<T>`
 
@@ -136,8 +135,8 @@ TikField<TikValueList<TikPortRange>?> dstPort = new TikValueList<TikPortRange>(2
 dstPort = dstPort.Value!.With(443);                          // assign the new list back
 Console.WriteLine(dstPort);                                  // 22,8291,1000-2000,443
 
-TikField<TikValueList<TikPortRange>?> notThese =
-    TikValue<TikValueList<TikPortRange>?>.Not(new TikValueList<TikPortRange>(22, 8291));
+TikNegatableField<TikValueList<TikPortRange>?> notThese =
+    TikNegatableField<TikValueList<TikPortRange>?>.Not(new TikValueList<TikPortRange>(22, 8291));
 Console.WriteLine(notThese);                                 // !22,8291 — the whole list negated
 
 var topics = new TikValueList<string>("info", TikValue<string>.Not("debug"));
@@ -150,7 +149,7 @@ var flags = TikValueList<FirewallTcpFlag>.Parse("syn,!ack");  // the router's sp
 item — and refuses an item that is not a `T`; a word from another RouterOS version goes in as `TikValue<T>.FromWire`.
 A string does not convert to a list implicitly: C# applies one user-defined conversion per assignment, and the
 property's is the one from the list. A `!` on the whole list is not part of the list, so `Parse` refuses `!,syn`;
-write it as `TikValue<TikValueList<T>?>.Not(list)`.
+write it as `TikNegatableField<TikValueList<T>?>.Not(list)`.
 
 The constructor takes **items**, never text: an item containing `,` — `new TikValueList<string>("a,b")` — is refused
 with an `ArgumentException`, by the constructors and by `With` alike, because the router would read it as two items.
@@ -160,8 +159,9 @@ Text that may hold several values goes through `Parse`; the compiler warns about
 * **Two lists are equal when they hold the same items the same number of times, in any order.** The router prints
   some lists in an order of its own (`ack,!syn,fin` reads back `fin,ack,!syn`), and that must not look like a change.
   A save sends the items in the list's order, and a port list keeps it on the router.
-* **Which `!` a field takes is declared on the entity:** `Negatable` for the whole list, `NegatableMembers` for each
-  member. A `!` the field does not take is refused before anything is sent, and so is a negated empty list.
+* **Which `!` a field takes is declared on the entity:** a `TikNegatableField<TikValueList<T>?>` property for the
+  whole list, `NegatableMembers` on `[TikProperty]` for each member. A negated member the field does not take is
+  refused before anything is sent, and so is a negated empty list.
 * **`tcp-flags` over the API, REST and the CLI:** a text `set` replaces only the half it names, plain or negated
   members. An update whose new value lacks a half the row holds is refused before sending, with the reason; name at
   least one member of each kind, or write over WinBox native (`StructuredWrites`), which writes both halves exactly.
@@ -169,27 +169,36 @@ Text that may hold several values goes through `Parse`; the compiler warns about
 ## Negated matchers
 
 A firewall-style matcher can be negated: `src-address=!10.0.0.0/8` matches every address outside that network, and
-`connection-state=!established,related` every state but those two. The `!` is not part of the value. It reads as
-`IsNegated`, the value itself parses as usual, and `TikValue<T>.Not(value)` writes one:
+`connection-state=!established,related` every state but those two. Such a property is a `TikNegatableField<T>`. The
+`!` is not part of the value: it reads as `IsNegated`, the value itself parses as usual, and
+`TikNegatableField<T>.Not(value)` writes one. A `string?` matcher also takes the router's own spelling — RouterOS has
+no literal leading `!` on these fields, so a string that starts with one is the negation:
 
 ```cs
 var rule = connection.LoadAll<FirewallFilter>().First(r => r.SrcAddress.IsNegated);
 Console.WriteLine(rule.SrcAddress.Value);                     // 10.0.0.0/8
 Console.WriteLine(rule.SrcAddress);                           // !10.0.0.0/8
 
-rule.SrcAddress = TikValue<string?>.Not("192.168.0.0/16");    // saved as src-address=!192.168.0.0/16
+rule.SrcAddress = "!192.168.0.0/16";                          // the same as Not("192.168.0.0/16")
+Console.WriteLine(rule.SrcAddress.IsNegated);                 // True — saved as src-address=!192.168.0.0/16
+Console.WriteLine(rule.SrcAddress == TikNegatableField<string?>.Not("192.168.0.0/16"));   // True
+
+rule.DstPort = TikNegatableField<TikValueList<TikPortRange>?>.Not(new TikValueList<TikPortRange>(22, 8291));
 rule.DstPort = rule.DstPort.WithoutNegation();                // the matcher without its '!'
+rule.Comment = "!important";                                  // a TikField<string?>: the '!' is text
 ```
 
 * **A negated value is never equal to the plain one.** `rule.SrcAddress == "10.0.0.0/8"` is false for
-  `!10.0.0.0/8`, and `<`, `>` are false for a negated number. Compare with `TikValue<string?>.Not("10.0.0.0/8")`, or
-  test `IsNegated` and `.Value`.
+  `!10.0.0.0/8`, and `<`, `>` are false for a negated number. Compare with `"!10.0.0.0/8"` or
+  `TikNegatableField<string?>.Not("10.0.0.0/8")`, or test `IsNegated` and `.Value`.
+* **A number or an enum has no `"!"` spelling.** Write `TikNegatableField<int?>.Not(22)`, or parse the router's text:
+  `TikNegatableField<int?>.Parse("!22")`.
 * **The `!` negates the whole value**, a list included: `dst-port=!22,8291` is "neither 22 nor 8291". A field whose
   members are negated one by one, such as `tcp-flags=syn,!ack`, keeps its `!`s in the value.
-* **Only the matchers RouterOS negates read this way.** They are marked `Negatable` in the shipped entities: the
-  firewall filter, NAT, mangle and raw rules, bridge filter and NAT rules, hotspot walled-garden entries and web-proxy
-  access rules. Anywhere else a leading `!` is text: a comment may start with one. Writing a negated value to a
-  property that is not negatable throws rather than drop the `!`.
+* **Only the matchers RouterOS negates are `TikNegatableField<T>`**: in the shipped entities the firewall filter, NAT,
+  mangle and raw rules, bridge filter and NAT rules, hotspot walled-garden entries and web-proxy access rules.
+  Everywhere else a property is a `TikField<T>`, a leading `!` is text (a comment may start with one), and a negation
+  assigned to it does not compile.
 
 ## Checking what a load met
 
@@ -262,9 +271,9 @@ Two field rules cover the cases where absence means something:
 
 ## JSON
 
-On .NET 8 and later a `TikField<T>` serializes with System.Text.Json as its value: an enum as the router's word,
+On .NET 8 and later a `TikField<T>` or `TikNegatableField<T>` serializes with System.Text.Json as its value: an enum as the router's word,
 `TikDuration` and the other value types as the router spells them. Absent serializes as `null`, unparsed as
-`{"$raw":"word"}`, a negated value as `{"$not":value}`, and all three read back the same way; a `null` reads back absent, so a deserialized entity never
+`{"$raw":"word"}`, a negated value as `{"$not":value}` (which a `TikField<T>` refuses), and all three read back the same way; a `null` reads back absent, so a deserialized entity never
 unsets a field. Newtonsoft.Json and the netstandard2.0 build have no converter: serialize `.Value`.
 
 ## Your own entities
@@ -272,8 +281,8 @@ unsets a field. Newtonsoft.Json and the netstandard2.0 build have no converter: 
 A custom entity may use `TikField<T>` properties, plain ones, or both. A plain property keeps the older rules: a
 missing field reads as the property's `DefaultValue` or its type's default, and an unknown enum word needs an
 `[TikEnumUnknown]` member. `IsMandatory` and `UnsetOnDefault` apply to plain properties only; both are refused on a
-`TikField<T>` property. `Negatable = true` on `[TikProperty]` marks a matcher RouterOS negates with a `!`; it needs a
-`TikField<T>` property. See [Custom entities](High-level-API-custom-entities).
+`TikField<T>` property. A matcher RouterOS negates with a `!` is declared `TikNegatableField<T>` instead of
+`TikField<T>`. See [Custom entities](High-level-API-custom-entities).
 
 ## See also
 
