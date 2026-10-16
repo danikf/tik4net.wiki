@@ -119,7 +119,9 @@ More in [RouterOS versions](RouterOS-versions).
 ## Troubleshooting
 
 * **The login fails or times out** — check that the service is enabled (`/ip service`, or `/tool mac-server` for
-  the MAC layer) and that the user's group has the matching policy (`telnet`, `ssh`, `winbox`).
+  the MAC layer) and that the user's group has the matching policy (`telnet` — also for MAC-Telnet — `ssh`,
+  `winbox`); a missing policy often reads like a wrong password. See
+  [services and policies](Connection-types-and-capabilities#router-side-services-and-policies).
 * **`TikConnectionResponseIncompleteException`** — the router's count of rows did not match what arrived, so
   the read was refused rather than returned short. On the MAC layer keep paging on; elsewhere retry.
 * **A raw read returns nothing** — a bare `print as-value` prints nothing at a terminal; wrap it in `:put [ … ]`.

@@ -28,7 +28,8 @@ using (ITikMacCliConnection connection = setup.CreateMacTelnetConnection())
 /tool mac-server set allowed-interface-list=all
 ```
 
-Or restrict it to an interface list (`allowed-interface-list=management`). This is a different server from the
+Or restrict it to an interface list (`allowed-interface-list=management`). The user's group needs the **`telnet`**
+policy — there is no MAC-specific one. This is a different server from the
 one WinBox over MAC uses (`/tool mac-server mac-winbox`).
 
 ## Specific to MAC-Telnet

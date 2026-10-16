@@ -28,6 +28,8 @@ using (ITikApiConnection connection = setup.CreateApiConnection())        // or 
 /ip service set api disabled=no
 ```
 
+The user's group needs the `api` policy; without it commands fail with `not allowed (9)`.
+
 ## What you get: `ITikApiConnection`
 
 `CreateApiConnection()` and `CreateApiSslConnection()` return `ITikApiConnection`, the widest of the

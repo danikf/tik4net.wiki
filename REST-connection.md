@@ -25,6 +25,7 @@ using (ITikRestConnection connection = setup.CreateRestSslConnection())   // or 
 ```
 
 A self-signed certificate is created as for API-SSL — see [Setting up API-SSL](API-connection#setting-up-api-ssl).
+The user's group needs the `rest-api` policy; without it the router answers `401`, like a wrong password.
 
 ## What you get: `ITikRestConnection`
 
@@ -71,4 +72,4 @@ command language, so there is no low level. Those members are absent, so using t
 
 * [API connection](API-connection) — the faster binary API, with every capability
 * [Connecting to a router](Connecting-to-a-router) — the setup and its options
-* [Command translation on non-API transports](Command-translation-on-non-API-transports#step-2c--rest) — how calls map to HTTP
+* [Command translation on non-API transports](Command-translation-on-non-API-transports#on-rest) — how calls map to HTTP
