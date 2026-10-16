@@ -43,6 +43,21 @@ using (ITikConnection connection = setup.Create(TikConnectionType.Ssh))   // or 
 * The transport comes from configuration → `setup.Create(type)` or a
   [connection string](Connecting-to-a-router#from-a-connection-string).
 
+## Router side: services and policies
+
+| Transport | Service on the router | User group policy | A missing policy looks like |
+|---|---|---|---|
+| `Api`, `ApiSsl` | `api`, `api-ssl` | `api` | `std failure: not allowed (9)` |
+| `Rest`, `RestSsl` | `www`, `www-ssl` | `rest-api` | `HTTP 401` — like a wrong password |
+| `Telnet` | `telnet` | `telnet` | `Login failed, incorrect username or password` — like a wrong password |
+| `MacTelnet` | `/tool mac-server` | **`telnet`** | the same |
+| `Ssh` | `ssh` | `ssh` | `Permission denied (password)` |
+| `WinboxCli`, `WinboxNative` | `winbox` | `winbox` | `std failure: not allowed (9)` |
+| `WinboxCliMac`, `WinboxNativeMac` | `/tool mac-server mac-winbox` | `winbox` | the same |
+
+Every transport also needs `read` (and `write` to change anything). If a login fails with a password you are sure of,
+check the policy first. Measured on RouterOS 7.24.
+
 ## The typed connection interfaces — ask the compiler first
 
 Each transport's factory returns an interface that has exactly what that transport can do, so a missing
