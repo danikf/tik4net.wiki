@@ -45,14 +45,14 @@ using (ITikConnection connection = setup.Create(TikConnectionType.Ssh))   // or 
 
 ## Router side: services and policies
 
-| Transport | Service on the router | User group policy | A missing policy looks like |
+| Transport | Service on the router | User group policy | A missing policy: exception and router text |
 |---|---|---|---|
-| `Api`, `ApiSsl` | `api`, `api-ssl` | `api` | `std failure: not allowed (9)` |
-| `Rest`, `RestSsl` | `www`, `www-ssl` | `rest-api` | `HTTP 401` — like a wrong password |
-| `Telnet` | `telnet` | `telnet` | `Login failed, incorrect username or password` — like a wrong password |
+| `Api`, `ApiSsl` | `api`, `api-ssl` | `api` | **`TikCommandTrapException`** from the open, `std failure: not allowed (9)` — not a login exception |
+| `Rest`, `RestSsl` | `www`, `www-ssl` | `rest-api` | `TikConnectionLoginException`, `HTTP 401` — like a wrong password |
+| `Telnet` | `telnet` | `telnet` | `TikConnectionLoginException`, `Login failed, incorrect username or password` — like a wrong password |
 | `MacTelnet` | `/tool mac-server` | **`telnet`** | the same |
-| `Ssh` | `ssh` | `ssh` | `Permission denied (password)` |
-| `WinboxCli`, `WinboxNative` | `winbox` | `winbox` | `std failure: not allowed (9)` |
+| `Ssh` | `ssh` | `ssh` | `TikConnectionLoginException`, `Permission denied (password)` — like a wrong password |
+| `WinboxCli`, `WinboxNative` | `winbox` | `winbox` | `TikConnectionLoginRefusedException`, `std failure: not allowed (9)` |
 | `WinboxCliMac`, `WinboxNativeMac` | `/tool mac-server mac-winbox` | `winbox` | the same |
 
 Every transport also needs `read` (and `write` to change anything). If a login fails with a password you are sure of,
