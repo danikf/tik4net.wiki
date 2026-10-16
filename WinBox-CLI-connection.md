@@ -29,10 +29,10 @@ None on a stock router — the `winbox` service is on by default (`/ip service p
 What follows applies to all four WinBox transports — WinBox CLI and [WinBox native](WinBox-Native-connection),
 over TCP and over the [MAC layer](MAC-layer-transports).
 
-* **Encrypted end to end** (EC-SRP5 login, AES session), with no certificate to manage. RouterOS before 6.43 falls
-  back to the legacy MD5 login; the console itself needs the encrypted channel.
+* **Encrypted end to end** (EC-SRP5 login, AES session), with no certificate to manage. That needs RouterOS 6.43+;
+  on older firmware only WinBox native works, over the legacy MD5 login.
 * **Login refusals are retried.** RouterOS refuses roughly 1 % of WinBox logins with correct credentials. The open
-  retries three times, 100 ms apart, so you see nothing; a really wrong password ends in
+  makes up to three attempts, 100 ms apart, so you see nothing; a really wrong password ends in
   `TikConnectionLoginRefusedException` (a `TikConnectionLoginException`) about 200 ms later, and the router logs three
   `login failure` lines. A [wire trace](Communication-debugging) of the `login` channel shows the retries.
 * **At most 100 WinBox sessions.** RouterOS refuses more (log: `too many winbox/dude sessions`) by closing the

@@ -58,10 +58,8 @@ using ITikMacCliConnection connection = new TikConnectionSetup("192.168.88.1", "
     `TikConnectionSessionClosedException`, which means the write did not run.
   * Inside [Safe Mode](Safe-Mode) nothing is resent — losing the session is what rolls your changes back — and you
     get `TikConnectionSessionClosedException`.
-* **Login refusals are retried.** RouterOS refuses roughly 1 % of logins with correct credentials on the
-  EC-SRP5 login these transports (and WinBox over TCP) use. The open retries three times, 100 ms apart; a really
-  wrong password still ends in `TikConnectionLoginRefusedException`, and a router that never answers the
-  handshake in `TikConnectionLoginNoAnswerException`.
+* **Login refusals are retried**, as on every WinBox transport — see [The WinBox channel](WinBox-CLI-connection#the-winbox-channel).
+  A router that never answers the handshake ends in `TikConnectionLoginNoAnswerException`.
 * **Slower than TCP.** Every packet is acknowledged and one lost packet holds up everything behind it. Prefer an
   IP transport for high-rate monitoring when there is a route.
 
