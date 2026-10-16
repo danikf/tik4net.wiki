@@ -84,10 +84,7 @@ Console.WriteLine($"{e.Status}  {e.Rate.Value?.Value} bit/s  full-duplex={e.Full
 var p = connection.GetInterfacePppoeClientMonitorSnapshot("pppoe-out1");
 ```
 
-For a **continuous** stream — torch, or a monitor you keep open — use
-[`LoadWithCallback`](Monitors-and-streaming) instead. That needs the `Listen`
-capability, which every transport declares, though only the binary API pushes; the rest poll. See
-[connection types & capabilities](Connection-types-and-capabilities).
+For a **continuous** stream — torch, or a monitor you keep open — see [Monitors and streaming](Monitors-and-streaming#running-monitors).
 
 ## Caches and snapshots
 
