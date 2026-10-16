@@ -149,31 +149,21 @@ It is not a `TikConnectionLoginException`: an unreachable target is not a wrong 
 | `NotTheTarget` | A prompt came back but it is not the target's (for example the relay fell back to the agent; terminal transports) |
 | `TransportFailed` | The connection to the agent broke while relaying — see `InnerException` |
 
-Over the terminal transports tik4net confirms it reached the right router: once the target's prompt is up, the
-target must report the RoMON id you asked for. Two factory-default routers show the same prompt
-(`[admin@MikroTik] >`), so a prompt alone proves nothing. The WinBox relay needs no such check: every message is
-addressed to the link the agent opened to that RoMON id, so nothing can be answered by the agent instead.
-
-On a refused login tik4net sends the target exactly one password and then backs out — every further attempt
-would be another failed-login entry in the target's log.
+* Over the terminal transports tik4net checks that the router it reached reports the RoMON id you asked for — two
+  factory-default routers show the same prompt.
+* On a refused login exactly one password is sent, so the target's log gets one failure, not several.
 
 ### When the relay ends while the connection is open
 
-If the target logs the session out, reboots, or drops out of the RoMON overlay, the relay ends. On the terminal
-transports the agent would hand its own prompt back; tik4net never lets a command run there: the agent's session
-is ended with the relay. On the WinBox transports the agent logs the link out a few seconds after the target
-went quiet. Either way the command raises `TikRomonRelayEndedException`, within seconds rather than a whole
-receive timeout. The connection is closed; open a new one to go on. On the terminal transports the end is read
-from the agent's own line, and when that line does not arrive (a RouterOS 6 agent over SSH can close without it,
-and on the MAC layer it is a datagram the router may drop), from the agent closing the session, which it does only
-once the relay has ended.
+If the target logs the session out, reboots or leaves the RoMON overlay, the next command raises
+`TikRomonRelayEndedException` within seconds, and the connection is closed — a command never runs on the agent
+instead. Open a new connection to go on.
 
-`CommandMayHaveRun` tells the two cases apart. `true`: the relay ended while the command was running, so it may
-have taken effect on the target (a `/system reboot` ends the relay exactly so). `false`: it had already ended and
-the command was never sent.
-
-Over MAC-Telnet, RouterOS logs a console out after about 30 s of idle. tik4net reconnects as it does for a direct
-MAC-Telnet connection, and relays to the target again before it resends the command.
+* `CommandMayHaveRun = true`: the relay ended while the command ran, so it may have taken effect (a `/system reboot`
+  ends the relay exactly so). `false`: the command was never sent.
+* An idle MAC-Telnet session to the agent is reopened and relayed to the target again before the command is resent.
+* Over the WinBox transports every closed relay keeps one of the agent's 100 WinBox session slots for about 150 s —
+  reuse one connection per target; see [The WinBox channel](WinBox-CLI-connection#the-winbox-channel).
 
 ## Security
 
