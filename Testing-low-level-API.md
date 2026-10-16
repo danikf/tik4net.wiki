@@ -1,8 +1,5 @@
 # Testing with TikFakeConnection — Low-level API
 
-> **Package:** `tik4net.testing` (NuGet) — add it to your test project only.  
-> **See also:** [Testing mid-level API](Testing-mid-level-API) · [Testing high-level API](Testing-high-level-API)
-
 `TikFakeConnection` intercepts at `CallCommandSync` — the lowest point in the call stack — so every
 higher layer runs through real code.  At this level you work directly with raw MikroTik sentence
 arrays and inspect command rows verbatim.
@@ -13,15 +10,6 @@ arrays and inspect command rows verbatim.
 using tik4net;
 using tik4net.Testing;
 ```
-
-Add `tik4net.testing` as a NuGet/project reference in your test project.  No router or network
-connection is required.
-
-> **Building entities with private fields:** when you need to set read-only entity properties
-> (`.id`, `dynamic`, …) use `WithId` / `WithValue` from `TikFakeEntityExtensions` — see
-> [Testing high-level API — Building fake entity instances](Testing-high-level-API#building-fake-entity-instances).
-
----
 
 ## Registering raw sentence responses
 
@@ -85,8 +73,6 @@ var conn = new TikFakeConnection()
         });
 ```
 
----
-
 ## Simulating errors (!trap)
 
 ```cs
@@ -99,8 +85,6 @@ var conn = new TikFakeConnection()
 IEnumerable<ITikSentence> result = conn.CallCommandSync("/ip/address/add", "=address=10.0.0.1/24");
 Assert.IsTrue(result.OfType<ITikTrapSentence>().Any());
 ```
-
----
 
 ## Verifying what was sent
 
@@ -116,8 +100,6 @@ conn.AssertWasSent(rows => rows.Any(r => r == "=name=ether1"));
 Assert.AreEqual(1, conn.GetCallCount("/ip/address/set"));
 ```
 
----
-
 ## Catch-all handler
 
 Register a catch-all last to avoid `InvalidOperationException` on unexpected commands:
@@ -130,3 +112,8 @@ var conn = new TikFakeConnection()
     // catch-all: every other command succeeds silently
     .WithNonQuery(rows => true);
 ```
+
+## See also
+
+* [Unit testing without a router](Unit-testing-without-a-router) — the package, capabilities and typed connections
+* [Testing mid-level API](Testing-mid-level-API) · [Testing high-level API](Testing-high-level-API)

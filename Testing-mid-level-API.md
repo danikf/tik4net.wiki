@@ -1,8 +1,5 @@
 # Testing with TikFakeConnection — Mid-level (ADO.NET-style) API
 
-> **Package:** `tik4net.testing` (NuGet) — add it to your test project only.  
-> **See also:** [Testing low-level API](Testing-low-level-API) · [Testing high-level API](Testing-high-level-API)
-
 `TikFakeConnection` intercepts at `CallCommandSync`.  `ITikCommand.Execute*` methods call that
 internally, so they work exactly as with a real connection — the real parsing logic (scalar
 extraction, single-row enforcement, trap-to-exception conversion) runs unchanged.
@@ -13,12 +10,6 @@ extraction, single-row enforcement, trap-to-exception conversion) runs unchanged
 using tik4net;
 using tik4net.Testing;
 ```
-
-> **Building entities with private fields:** when you need to set read-only entity properties
-> (`.id`, `dynamic`, …) use `WithId` / `WithValue` from `TikFakeEntityExtensions` — see
-> [Testing high-level API — Building fake entity instances](Testing-high-level-API#building-fake-entity-instances).
-
----
 
 ## ExecuteNonQuery
 
@@ -32,8 +23,6 @@ ITikCommand cmd = conn.CreateCommand("/log/info",
     conn.CreateParameter("message", "test message"));
 cmd.ExecuteNonQuery(); // succeeds
 ```
-
----
 
 ## ExecuteScalar
 
@@ -84,8 +73,6 @@ var conn = new TikFakeConnection()
         });
 ```
 
----
-
 ## ExecuteList
 
 Commands that return multiple `!re` rows:
@@ -109,8 +96,6 @@ Assert.AreEqual(2, routes.Count());
 Assert.AreEqual("0.0.0.0/0", routes.First().GetResponseField("dst-address"));
 ```
 
----
-
 ## ExecuteSingleRow
 
 ```cs
@@ -131,8 +116,6 @@ var conn = new TikFakeConnection()
 ITikReSentence row = conn.CreateCommand("/system/resource/print").ExecuteSingleRow();
 Assert.AreEqual("12", row.GetResponseField("cpu-load"));
 ```
-
----
 
 ## ExecuteWithCallback
 
@@ -167,8 +150,6 @@ done.Wait(TimeSpan.FromSeconds(2));
 CollectionAssert.AreEqual(new[] { "1000", "2000" }, received);
 ```
 
----
-
 ## Trap → exception
 
 `TikCommandTrapException` is thrown by all `Execute*` methods when a `!trap` is present:
@@ -184,3 +165,8 @@ ITikCommand cmd = conn.CreateCommandAndParameters("/ip/address/add",
 
 Assert.ThrowsException<TikCommandTrapException>(() => cmd.ExecuteNonQuery());
 ```
+
+## See also
+
+* [Unit testing without a router](Unit-testing-without-a-router) — the package, capabilities and typed connections
+* [Testing high-level API](Testing-high-level-API) — building entities with `WithId` / `WithValue` · [Testing low-level API](Testing-low-level-API)

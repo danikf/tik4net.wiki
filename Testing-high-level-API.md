@@ -1,8 +1,5 @@
 # Testing with TikFakeConnection — High-level (O/R mapper) API
 
-> **Package:** `tik4net.testing` (NuGet) — add it to your test project only.  
-> **See also:** [Testing low-level API](Testing-low-level-API) · [Testing mid-level API](Testing-mid-level-API)
-
 `TikFakeConnection` intercepts at `CallCommandSync` so the full O/R mapper stack — including
 `TikEntityMetadata` reflection, property mapping, boolean/enum conversion, and proplist handling —
 runs for real.  You get accurate coverage of your entity definitions without a live router.
@@ -15,8 +12,6 @@ using tik4net.Testing;
 using tik4net.Objects;         // extension methods: LoadAll, Save, Delete, …
 using tik4net.Objects.Ip;      // your entity namespace
 ```
-
----
 
 ## Building fake entity instances
 
@@ -52,8 +47,6 @@ var addr = new IpAddress { Address = "10.0.0.1/24", Interface = "ether1" }
 If the field name does not exist on the entity, `ArgumentException` is thrown with a list of
 available field names to help diagnose typos.
 
----
-
 ## LoadAll / LoadList
 
 `WithEntities<TEntity>` matches the entity's load command (`/ip/address/print` etc.) and
@@ -76,8 +69,6 @@ Assert.IsTrue(addresses.First().Disabled == false);
 A property you did not assign is left out of the row, as a router leaves out a field it does not print, so it
 reads back [absent](TikField): `addresses.First().Comment == null` is true above.
 
----
-
 ## LoadSingle / LoadById
 
 ```cs
@@ -97,8 +88,6 @@ IpAddress addr = conn.LoadById<IpAddress>("*1");
 Assert.AreEqual("*1", addr.Id);
 ```
 
----
-
 ## Save — insert (new entity)
 
 `Save` on a new entity (empty Id) calls `/add` → `ExecuteScalar` to get the new id.
@@ -114,8 +103,6 @@ conn.Save(newAddr);
 Assert.AreEqual("*5", newAddr.Id); // id written back by Save
 conn.AssertWasSent("/ip/address/add");
 ```
-
----
 
 ## Save — update (existing entity)
 
@@ -138,8 +125,6 @@ conn.AssertWasSent("/ip/address/set");
 conn.AssertWasSent(rows => rows.Any(r => r.Contains("disabled=yes")));
 ```
 
----
-
 ## Delete
 
 ```cs
@@ -151,8 +136,6 @@ conn.Delete(addr);
 
 conn.AssertWasSent("/ip/address/remove");
 ```
-
----
 
 ## SaveListDifferences
 
@@ -178,8 +161,6 @@ conn.AssertWasSent("/ip/address/remove"); // *2 deleted
 conn.AssertWasSent("/ip/address/add");    // new entry added
 ```
 
----
-
 ## LoadWithCallback (streaming)
 
 ```cs
@@ -202,8 +183,6 @@ torchCmd.CancelAndJoin();
 
 CollectionAssert.AreEqual(new[] { "1000", "2000" }, received);
 ```
-
----
 
 ## Stateful test — entity store
 
@@ -235,8 +214,6 @@ conn.Save(new QueueSimple { Name = "Q2", MaxLimit = (TikRatePair)"5M/5M" });
 Assert.AreEqual(2, conn.LoadAll<QueueSimple>().Count());
 ```
 
----
-
 ## Verifying calls
 
 ```cs
@@ -253,3 +230,8 @@ Assert.AreEqual(1, conn.GetCallCount("/ip/address/set"));
 foreach (var cmdRows in conn.SentCommands)
     Console.WriteLine(string.Join(" | ", cmdRows));
 ```
+
+## See also
+
+* [Unit testing without a router](Unit-testing-without-a-router) — the package, capabilities and typed connections
+* [Testing mid-level API](Testing-mid-level-API) · [Testing low-level API](Testing-low-level-API)
