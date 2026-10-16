@@ -12,6 +12,8 @@ Start with the package steps below; they are the ones that stop the build outrig
 [Behaviour changes at run time](#behaviour-changes-at-run-time) — those two change what your program
 does without the compiler saying a word.
 
+> **Going straight to 5.0?** Do this page first, then [Upgrading from 4.x to 5.0](Upgrading-from-4.x-to-5.0).
+
 > **Want an AI coding agent to do the upgrade?** There is a companion page,
 > [Upgrading from 3.x to 4.0 with an AI agent](Upgrading-from-3.x-to-4.0-with-an-AI-agent), with a
 > ready-to-paste prompt that walks Claude Code / Copilot / Cursor / Aider through every step on this

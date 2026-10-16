@@ -7,13 +7,11 @@ agent can execute: fix the package references (and everything else that named th
 hand), rename the three callback methods, opt back into the two flipped run-time defaults, and work
 through the now-nullable entity reads, then build and verify.
 
-It was first written from a real upgrade — a small SDK-style console app that streams `/tool/torch` over
-API-SSL — where the diff was three connection-setup edits, one `LoadAsync` → `LoadWithCallback` rename, a
-`bool?` guard and a few `string?` guards. It has since been re-run on a **.NET Framework 4.7.2
-Windows-service solution** that referenced tik4net as a source-tree `ProjectReference` and shipped
-through a hand-written WiX installer, and the prompt was extended to cover what that surfaced: non-SDK
-project mechanics, `.sln` cleanup, and deployment manifests that list assemblies by hand. Nothing is
-renamed at the namespace or type level, so there is no find-and-replace for the agent to get wrong.
+It has been run on real upgrades — from a small console app to a .NET Framework Windows-service solution with a
+source-tree `ProjectReference` and a hand-written installer — and covers non-SDK projects, `.sln` cleanup and
+deployment manifests that list assemblies by hand.
+
+> **Going straight to 5.0?** Run this prompt, then the [4.x to 5.0 prompt](Upgrading-from-4.x-to-5.0-with-an-AI-agent).
 
 ## Before you run it
 
