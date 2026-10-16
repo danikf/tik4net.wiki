@@ -59,6 +59,8 @@ connection.SafeModeTake();   // a member of ITikApiConnection — no cast, no ru
 
 ## From a connection string
 
+> 🆕 **New in 5.0.**
+
 The router, the credentials and the transport can all come from configuration:
 
 ```cs
@@ -70,7 +72,9 @@ using ITikConnection connection = setup.Create();   // the transport the string 
 
 * ADO.NET syntax: `key=value;…`, keys case-insensitive, a value holding `;` or `=` is quoted.
 * Keys are the options below, camel-cased (`connectTimeout`, `routerMac`, `cancellationMode`, …), plus
-  `transport`, `host`, `user`, `password`; timeouts in seconds or as `00:00:15`.
+  `transport`, `host`, `user`, `password`; timeouts in seconds or as `00:00:15`. Exceptions: `DebugEnabled` is
+  `debug`; a RoMON agent is `romon.host` / `romon.user` / `romon.password` / `romon.port`; `SshPrivateKey` and
+  `CertificateValidationCallback` have no key — set them on the returned setup.
 * An unknown key, a repeated key or an unreadable value throws — nothing falls back to a default silently.
 * `Create(TikConnectionType)` on such a setup overrides the string's transport.
 * `setup.ToString()` writes the setup back with passwords as `***` — safe to log.
@@ -105,7 +109,7 @@ honour them rather than log in some other way.
 | Option | Default | Applies to |
 |---|---|---|
 | `Port` | the transport's own | all |
-| `ConnectTimeout` | 15 s | all — connect and login |
+| `ConnectTimeout` | 15 s | all — connect and login; not MNDP discovery, nor WinBox native's catalog load after login |
 | `ReceiveTimeout` | 30 s | all — waiting for a reply |
 | `SendTimeout` | 30 s | TCP transports; ignored by `Ssh` and the MAC-layer ones |
 | `Encoding` | UTF-8 | all — change it only for an old RouterOS 6 router that predates UTF-8 |

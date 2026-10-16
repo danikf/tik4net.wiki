@@ -1,5 +1,7 @@
 # Describing menus
 
+> 🆕 **New in 5.0.**
+
 `DescribeMenu` asks the router itself what a menu offers: its sub-menus and commands, the arguments each command
 takes, the fields that can be read or cleared, the words an argument accepts, and the router's own help text. Use
 it to check what **this** router accepts before you send something — across RouterOS versions, packages and
