@@ -1,67 +1,42 @@
-# Support for merging expected state with state on mikrotik router
-* Easy to use
-* Support for re-ordering collections
-* Useful for large configurations - minimum DML actions (changes in router configuration) performed
-* Idempotent - re-running against unchanged input performs no operations at all, so it is safe on a timer
+# List merge
 
-## Main idea
-* Prepare expected configuration in memory list
-* Load configuration from mikrotik router
-* Use TikListMerge class to handle all modifications
+`TikListMerge` makes a list on the router match a list you describe — from a database, a config file, code — with
+the fewest changes: it works out the inserts, updates, deletes and, on ordered menus, moves. Running it again on
+unchanged input does nothing, so it is safe on a timer.
 
-You describe **the result you want**, not the steps to get there. The merge compares your list with the
-router's and performs only the operations needed to close the gap - inserts, updates, deletes and, on ordered
-menus, moves. Nothing else in your code has to know which of those it turned out to be.
+* **Describe the result, not the steps:** build the expected list, load the current one, `CreateMerge(…).Save()`.
+* **Minimal changes** — rows that already match are not touched; useful for large lists.
+* **Ordered menus are reordered** to match your list (firewall chains, `/queue/simple`, …).
 
-## Trivial Example
-* There is list in /ip/firewall/address-list named 'MY-LIST'
-* It contains large number of items
-* We have list of IPs, that should be in address-list named 'MY-LIST' (with comments)
-* Configuration of mikrotik should be changed with minimum DML operations
-* Trivial solution is delete-all / insert-all, but with TikListMerge class we have better solution.
+## Example
+
+Keep `/ip/firewall/address-list` `MY-LIST` equal to a list of addresses held in a database:
 
 ```cs
-// Example is taken from MikrotikManager code (commercial ISP solution) and was simplified
-private void UpdateMyList()
+using tik4net;
+using tik4net.Objects;
+using tik4net.Objects.Ip.Firewall;
+
+List<FirewallAddressList> expected = LoadItemsFromDatabase();      // what MY-LIST should contain
+
+using (ITikConnection connection = new TikConnectionSetup(HOST, USER, PASS).Create(TikConnectionType.Api))
 {
-  // read expected state from database
-  List<FirewallAddressList> inDatabaseItems = LoadItemsFromDatabase();
-  var setup = new TikConnectionSetup(_host, _user, _pass) /*{ Port = tikPort }*/;
-  using (var tikConnection = setup.Create(TikConnectionType.Api))
-  {
-    // read actual state from router configuration
-    var onRouterItems = tikConnection.LoadList<FirewallAddressList>(tikConnection.CreateParameter("list", "MY-LIST")).ToList();
-   
-    //setup merge object
-    var merge = tikConnection.CreateMerge(inDatabaseItems, onRouterItems )
-      //key fields
-      .WithKey(a => a.Address.ToString()) //items are the same, if they have the same IP address
+    var onRouter = connection.LoadList<FirewallAddressList>(connection.CreateParameter("list", "MY-LIST")).ToList();
 
-      //defaults (these values are used just for insert, not for update or compare)
-      .JustForInsertField(a => a.Address)
-      .JustForInsertField(a => a.Disabled) 
-      .JustForInsertField(a => a.List)
-
-      //fields (if comment is different, than row is updated - not deleted/inserted)
-      .Field(a => a.Comment);
-
-    merge.Save(); //perform DML - change mikrotik configuration
-  }
+    connection.CreateMerge(expected, onRouter)
+        .WithKey(a => a.Address.ToString())      // the same address = the same row
+        .JustForInsertField(a => a.Address)      // sent only when a row is created
+        .JustForInsertField(a => a.List)
+        .Field(a => a.Comment)                   // compared and kept in sync
+        .Save();                                 // only the necessary adds, sets and removes
 }
 ```
 
 ## How it works
 
-You never tell the merge *what to do*. You tell it **what the result should look like**, hand it what is on the
-router right now, and it works out the difference. The whole usage pattern is three steps:
-
 1. build a list of entities describing the state you want,
 2. load the corresponding list from the router,
-3. `CreateMerge(expected, original)`, describe how to compare them, call `Save()`.
-
-Everything else — which rows to add, which to update, which to delete, and (for ordered menus) which to move —
-is derived. Running the same code again against an unchanged input does nothing at all, so it is safe to call
-it on a timer.
+3. `CreateMerge(expected, original)`, say how rows are matched and which fields to compare, call `Save()`.
 
 ### The key: which two rows are "the same row"
 
@@ -362,15 +337,16 @@ private void UpdateMangles(ITikConnection tikConnection, IEnumerable<Customer> c
 
 ## Rules of thumb
 
-* **Build the expected list from your data, not from the router's.** The merge exists precisely so you do not
-  have to diff anything yourself.
-* **Keep the key stable.** Never derive it from a field listed in `.Field(...)`.
-* **Run it twice while developing.** The second run against unchanged input must report `0/0/0/0`. If it does
-  not, some value does not survive the round trip unchanged (a value the router normalises, a default it fills
-  in), and your merge will rewrite the router on every single run without ever converging. `Simulate` after a
-  `Save` is the cheapest way to check.
-* **Own as little as possible.** Every field you pass to `.Field(...)` is a field an operator can no longer
-  adjust by hand. Prefer `JustForInsertField` for anything that is merely a sensible starting value.
-* **Ordered entities need the four-argument `Simulate`**, otherwise reordering work is invisible.
-* Merging is built from ordinary CRUD plus `/move` and `add place-before=`, so it works over every transport (API, REST, Telnet, SSH,
-  MAC-Telnet, WinBox) — see [Connection types and capabilities](Connection-types-and-capabilities).
+* **Build the expected list from your data, not from the router's** — the merge does the diffing.
+* **Run it twice while developing.** The second run on unchanged input must report `0/0/0/0`. If it does not, a value
+  does not survive the round trip (the router normalises it, or fills in a default), and every run rewrites the row.
+  `Simulate` after `Save` is the cheapest check.
+* **Own as little as possible.** Every `.Field(...)` is a field an operator can no longer adjust by hand; prefer
+  `JustForInsertField` for starting values.
+* It is built from ordinary CRUD plus `move` and `add place-before=`, so it works over every transport.
+
+## See also
+
+* [Create, update, delete](High-level-API-CRUD#saving-a-list) — `SaveListDifferences`, matching by `.id` instead of a key
+* [TikField](TikField#merging-and-comparing-lists) — how absent values compare
+* [Async and cancellation](Async-and-cancellation)
