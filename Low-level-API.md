@@ -43,6 +43,9 @@ tik4net has no entity for.
   `TikConnectionCapabilityNotSupportedException` at run time.
 
 Check with `connection.Supports(TikConnectionCapability.RawCommand)` — one flag gates both raw levels.
+The second one is `connection.CreateRawCommand(text)`: the same raw payload (on the API, words separated by `
+`),
+but handed back as an `ITikCommand`, so `ExecuteList` / `ExecuteScalar` / `ExecuteNonQuery` work on it.
 If you want one piece of code that
 runs everywhere, use [`ITikCommand`](ADO.NET-like-API) or the
 [O/R mapper](High-level-API-with-O-R-mapper) instead — those are the portable levels.
