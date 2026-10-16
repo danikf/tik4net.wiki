@@ -47,6 +47,8 @@ The user's group needs the `ssh` policy.
 
 ## Authentication
 
+> 🆕 **New in 5.0:** private-key login.
+
 Log in with a password, or with a **private key**: set `SshPrivateKey` to the text of the key file (OpenSSH or
 PEM), and `SshPrivateKeyPassphrase` for an encrypted one. The key is tried first, then the password if one is
 given.
@@ -78,9 +80,8 @@ command. `SendTimeout` is not used.
 
 ## Safe Mode
 
-`SafeModeTake` / `SafeModeRelease` work as on the other consoles. `SafeModeUnroll` needs **RouterOS 7.18+** over
-SSH: the console's own discard key (Ctrl+D) closes an SSH channel, so on older RouterOS the unroll drops the
-connection instead — the changes are still rolled back. See [Safe Mode](Safe-Mode).
+As on the other consoles: take and release work on any RouterOS; `SafeModeUnroll` keeps the connection on
+**RouterOS 7.18+**, and on older routers closes it — the changes are still rolled back. See [Safe Mode](Safe-Mode).
 
 ## See also
 

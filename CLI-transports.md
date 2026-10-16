@@ -81,8 +81,8 @@ IReadOnlyList<string> values = connection.CompleteCli(completed);               
 * **No `Streaming`** — `ExecuteListWithDuration` is API-only. Snapshot helpers (`Ping`,
   `GetInterfaceMonitorTrafficSnapshot`) and callback monitors work — see
   [Monitors and streaming](Monitors-and-streaming).
-* **Listen is polled**, not pushed, and a monitor shares the terminal with your commands: a change made on the
-  **same** connection can be missed. Make it from a second connection.
+* **Listen is polled**, not pushed — and a change made on the same connection can be missed; see
+  [Threading](Threading-and-concurrency#on-every-transport).
 * **No `CancelInFlight`** — a cancel after sending waits for the reply to end, unless you choose
   `AbandonAndClose` (below).
 * Slower per command than the API: a command is a console line and its printed answer.
@@ -111,7 +111,8 @@ router for its version:
 
 * **RouterOS 6** — no `:serialize`, so a value containing `;` is not read intact; secrets are printed anyway.
 * **Before 7.13** — free-text fields are read row by row with `get` (line breaks read as LF).
-* **Before 7.18** — no scriptable `/safe-mode`; `SafeModeUnroll` uses the console's Ctrl+D instead.
+* **Before 7.18** — no scriptable `/safe-mode`: `SafeModeUnroll` closes the connection (which rolls back); open a new
+  one to continue.
 * **Before 7.20** — flags are read with a separate query; row ids are normalised to the API's spelling.
 
 More in [RouterOS versions](RouterOS-versions).

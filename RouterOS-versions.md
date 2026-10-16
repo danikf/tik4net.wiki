@@ -24,13 +24,14 @@ Other versions are expected to work where they answer like their neighbours, but
 | `ApiSsl` | the `api-ssl` service with a certificate |
 | `Rest`, `RestSsl` | **RouterOS 7.1+** — older routers answer `TikNoSuchCommandException` |
 | `Telnet`, `Ssh` | any |
-| `WinboxCli` | any; 6.43+ uses the encrypted login, older firmware the legacy one |
+| `WinboxCli` | RouterOS 6.43+ — the console needs the encrypted login |
 | `MacTelnet`, `WinboxCliMac`, `WinboxNativeMac` | RouterOS 6.43+ |
-| `WinboxNative` | any — the router's own catalog is downloaded on connect |
+| `WinboxNative` | any — 6.43+ logs in encrypted, older firmware with the legacy login; the router's own catalog is downloaded on connect |
 
 Two features have floors of their own:
-* [Safe Mode](Safe-Mode) over the API and WinBox native needs 7.18+ (the scriptable `/safe-mode`); over SSH, an
-  unroll that keeps the connection needs 7.18+. The other console transports work on any version.
+* [Safe Mode](Safe-Mode) over the API and WinBox native needs 7.18+ (the scriptable `/safe-mode`). Over the console
+  transports take and release work on any version, but an unroll that keeps the connection needs 7.18+ — before
+  that `SafeModeUnroll` closes the connection.
 * [Describing menus](Describing-menus) over the API and REST needs RouterOS 7.
 
 ## Renamed fields
