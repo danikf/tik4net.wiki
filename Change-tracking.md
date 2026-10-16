@@ -2,10 +2,6 @@
 
 When you load an entity with any `Load*` method, tik4net takes an automatic **snapshot** of the entity's field values. When you subsequently call `Save`, the snapshot is diffed against the current state of the object and only the changed fields are sent to the router as a `/set` command. If nothing changed, the API call is skipped entirely.
 
-This eliminates an extra `LoadById` round-trip before every update and reduces traffic on heavily modified rule lists.
-
----
-
 ## How it works
 
 ```
@@ -23,8 +19,6 @@ Save(rule)
                         sends: /ip/firewall/filter/set =.id=*1 =comment=WAN in
                         skips "disabled" (unchanged)
 ```
-
----
 
 ## Basic usage
 
@@ -44,8 +38,6 @@ connection.Save(rule);
 var addr = connection.LoadById<IpAddress>("*3");
 connection.Save(addr); // returns immediately, router untouched
 ```
-
----
 
 ## Save modes
 
@@ -74,15 +66,6 @@ To make one mode the default for the whole application:
 TikDefaults.SaveMode = TikSaveMode.FullUpdate;
 ```
 
----
-
-## Coming from 3.x
-
-`Save` no longer round-trips by default — see
-[Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0#save-uses-the-local-snapshot-instead-of-a-round-trip).
-
----
-
 ## Advanced: TikChangeTracker API
 
 The tracker is accessible via the `ChangeTracker()` extension method on `ITikConnection`. All methods on the tracker accept the entity instance as key.
@@ -110,8 +93,6 @@ tracker.TakeSnapshot(clonedRule, metadata);
 
 `TikEntityMetadata` is obtained from `TikEntityMetadataCache.GetMetadata<TEntity>()`.
 
----
-
 ## Edge cases
 
 | Scenario | Behavior |
@@ -128,8 +109,6 @@ tracker.TakeSnapshot(clonedRule, metadata);
 | Singleton entity (`IsSingleton = true`) | Snapshot taken; only changed fields are sent (`FullUpdate` compares against a fresh `LoadSingle`); `.id` is not required |
 | Multiple threads | `TikChangeTracker` is thread-safe |
 | **Loaded on one connection, saved on another** | **Not recommended — see below.** No snapshot on the saving connection → sends every writable field it loaded |
-
----
 
 ## Load and save on the same connection
 
@@ -158,10 +137,8 @@ TikChangeTracker.For(nativeConnection).TakeSnapshot(entity, metadata, null);
 
 …but only when the entity's current values are the ones you want treated as the baseline.
 
----
+## See also
 
-## Partial .proplist loads (future)
-
-When a load is performed with a restricted `.proplist` (e.g. via the planned TikLink `Select` projection), the snapshot tracks **only the returned fields**. The diff then only covers those fields, leaving unloaded fields untouched on the router.
-
-This mechanism is already in place for forward compatibility — it activates automatically when a partial `.proplist` is detected on the command.
+* [Create, update, delete](High-level-API-CRUD) — `Save` and its rules
+* [TikField](TikField#writing) — what an add and an update send
+* [Threading and concurrency](Threading-and-concurrency) — the tracker across threads
