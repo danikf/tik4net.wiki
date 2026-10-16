@@ -5,7 +5,7 @@ another, take a snapshot of a third — and those actions are extension methods 
 grouped here by what you would be doing in WinBox rather than by which class they live on.
 
 They all need `using tik4net.Objects;` plus the entity's own namespace. Entities that have helpers are
-marked ⁵ in the [entity reference](Entity-reference).
+marked ⁶ in the [entity reference](Entity-reference).
 
 ## Tools
 
@@ -145,7 +145,7 @@ public static class MyMenuConnectionExtensions
 ```
 
 Name the class after the entity it serves — `MyMenuConnectionExtensions` for `MyMenu`. That is the
-convention the [entity reference](Entity-reference)'s ⁵ marker is derived from, and a unit test holds
+convention the [entity reference](Entity-reference)'s ⁶ marker is derived from, and a unit test holds
 it, so a helper class named after the wrong entity fails the build rather than going unlisted.
 
 ## See also

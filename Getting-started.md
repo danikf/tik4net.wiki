@@ -89,7 +89,7 @@ using (ITikConnection connection = setup.Create(TikConnectionType.Api))
 ```
 
 Each entity class (`Interface`, `FirewallFilter`, `QueueTree`, …) maps to a RouterOS path and its
-fields. See the **[entity reference](Entity-reference)** for all 169 covered menus and their class
+fields. See the **[entity reference](Entity-reference)** for every covered menu and their class
 names, [what an entity is](High-level-API-with-O-R-mapper#what-an-entity-is) for how the mapping works, or
 [custom entities](High-level-API-custom-entities) to map a path that isn't covered yet.
 

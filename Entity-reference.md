@@ -32,7 +32,7 @@ A marker changes what you can do with the entity, so read these once and the tab
   [`SaveListDifferences`](High-level-API-CRUD#ordered-entities) applies your list's order to the
   router.
 * **⁵ Live counters** — bytes/packets come from a second `print stats` query, not from `print detail`.
-  See [`IncludeCliStats`](High-level-API-custom-entities).
+  See [`IncludeCliStats`](High-level-API-custom-entities#tikentity-options).
 * **⁶ Has helpers** — the menu has verbs beyond CRUD; see [Entity helpers](Entity-helpers).
 
 **RouterOS 7+**, **RouterOS ≤ 6**, **RouterOS 7.22+** — the releases the menu is in, as the lab measured it on
