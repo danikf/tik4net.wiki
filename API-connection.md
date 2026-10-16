@@ -29,7 +29,7 @@ using (ITikApiConnection connection = setup.CreateApiConnection())        // or 
 ```
 
 The user's group needs the `api` policy. Without it the router refuses the login with `std failure: not allowed (9)`,
-which `Create` throws as a **`TikCommandTrapException`**, not as `TikConnectionLoginException` — catch both around the open.
+which `Create` throws as a `TikConnectionLoginRefusedException` (a `TikConnectionLoginException`) with the router's text in `RouterMessage`.
 
 ## What you get: `ITikApiConnection`
 
@@ -116,7 +116,7 @@ tagged. More in [Threading and concurrency](Threading-and-concurrency).
 | The same exception pointing at the certificate | `api-ssl` is on but has no certificate assigned |
 | `TikConnectionSSLErrorException` | TLS was negotiated but the certificate is not trusted — see [Certificate validation](#certificate-validation) |
 | `TikConnectionLoginException` | the router refused the login — wrong user or password |
-| `TikCommandTrapException` `not allowed (9)` from `Create` | the user's group lacks the `api` policy |
+| `TikConnectionLoginRefusedException` `not allowed (9)` from `Create` | the user's group lacks the `api` policy |
 | `SocketException` | nothing is listening there — service disabled or filtered |
 
 An unanswered handshake ends after `ConnectTimeout` (15 s by default).

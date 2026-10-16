@@ -7,6 +7,9 @@
 
 ## Unreleased (after 5.0.0-alpha)
 
+- **API login:** a user whose group lacks the `api` policy now gets `TikConnectionLoginRefusedException` (`RouterMessage`
+  `std failure: not allowed (9)`) from `Create` over `Api`/`ApiSsl`, like every other transport, instead of a
+  `TikCommandTrapException`. Every `!trap` answering `/login` maps this way.
 - **A `TikValueList<T>` item containing `,` is refused** — `new TikValueList<string>("a,b")`, `With("c,d")` and an item
   built with `TikValue<T>.Not` / `FromWire` throw `ArgumentException`. The router separates items with `,`, so such an
   item was sent as two and never equalled the list a load returns: a merge updated the row on every run. Text that

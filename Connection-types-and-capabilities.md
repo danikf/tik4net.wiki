@@ -47,7 +47,7 @@ using (ITikConnection connection = setup.Create(TikConnectionType.Ssh))   // or 
 
 | Transport | Service on the router | User group policy | A missing policy: exception and router text |
 |---|---|---|---|
-| `Api`, `ApiSsl` | `api`, `api-ssl` | `api` | **`TikCommandTrapException`** from the open, `std failure: not allowed (9)` — not a login exception |
+| `Api`, `ApiSsl` | `api`, `api-ssl` | `api` | `TikConnectionLoginRefusedException`, `std failure: not allowed (9)` |
 | `Rest`, `RestSsl` | `www`, `www-ssl` | `rest-api` | `TikConnectionLoginException`, `HTTP 401` — like a wrong password |
 | `Telnet` | `telnet` | `telnet` | `TikConnectionLoginException`, `Login failed, incorrect username or password` — like a wrong password |
 | `MacTelnet` | `/tool mac-server` | **`telnet`** | the same |
