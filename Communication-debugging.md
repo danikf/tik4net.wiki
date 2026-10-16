@@ -25,18 +25,10 @@ To handle the traffic yourself, hook **OnWriteRow** and **OnReadRow** on the **I
         }
 ```
 
-> ⚠️ **On the binary API these carry your login password in clear text.** The API login is an ordinary
-> command sentence, so the `=password=…` word goes through `OnWriteRow` — and through `DebugEnabled`'s
-> Output-window trace — with the real password in it. That is accepted rather than filtered: these are a
-> verbatim view of the wire, which is what makes them useful for a protocol problem, and hiding one word
-> would make the view a half-truth without making the credential any less present in the process.
->
-> So treat a handler on them as handling secrets: **do not write it to a log file, a crash report or a bug
-> tracker unfiltered**, and do not leave `DebugEnabled` on while `Debug` output is routed somewhere
-> persistent. The other transports do not reach these events with credentials — the CLI family sends its
-> password outside the row path, REST reports method and path only, and native WinBox starts tracing after
-> authentication. [`TikWireTrace`](#byteframe-level-wire-tracing-tikwiretrace) is the diagnostic built for
-> capture instead: it redacts the credential, and it covers the transports these events do not.
+> ⚠️ **On the binary API these events carry your login password in clear text** — the login is an ordinary
+> sentence. Do not write such a trace to a log file, crash report or bug tracker unfiltered, and do not leave
+> `DebugEnabled` on while debug output is persisted. The other transports do not pass credentials through these
+> events, and [`TikWireTrace`](#byteframe-level-wire-tracing-tikwiretrace) redacts them.
 
 The same **OnReadRow / OnWriteRow** events back the [MCP server](MCP-server)'s `traceLevel='words'` option
 (also reachable as the legacy `includeRawTrace=true`), which renders the raw words for **every** transport
@@ -61,19 +53,11 @@ Alternatively, the [MCP server](MCP-server) (`Tools/tik4net.mcp`) lets you run a
 transport and see the response (and, optionally, the raw protocol trace) from an MCP client such as
 Claude Code.
 
----
-
 ## Byte/frame-level wire tracing (`TikWireTrace`)
 
-`OnReadRow`/`OnWriteRow` fire at the **word/sentence** abstraction. For the CLI family that word is
-already the ANSI-stripped, cleaned command/response text, and for WinBox-native it is the decoded M2
-record — so the exact bytes on the wire, the mepty terminal-output *pull* cadence, VT100 negotiation, M2
-frame chunking and the prompt/settle/timeout **decisions** are all invisible above that line. When you are
-chasing a transport-level hang or desync (not a mis-mapped field), you need the layer underneath.
-
-`tik4net.Diagnostics.TikWireTrace` is a **process-wide, no-op-by-default** wire-trace sink for exactly that.
-It costs a single null check while no sink is installed, so the emit points live permanently in the
-transports. Install a sink around the code you want to trace:
+`OnReadRow` / `OnWriteRow` show cleaned words. For a transport-level hang or desync you need the layer underneath —
+the exact bytes, terminal pulls, frame chunks, and the prompt and timeout decisions. `tik4net.Diagnostics.TikWireTrace`
+is a process-wide sink for that, off by default (one null check). Install one around the code you want to trace:
 
 <!-- no-compile: the sink class and the block that installs it, shown as one listing -->
 ```cs
@@ -121,6 +105,12 @@ Channels (the `channel` argument identifies the emit site):
 passed buffer is not retained after the call, so copy out (via `TikWireTrace.Escape`) if you need to keep it.
 The [MCP server](MCP-server)'s `traceLevel='bytes'` option is just this sink wrapped around one call, with a
 `--- WIRE TRACE (bytes) ---` section appended to the response.
+
+## Entity reads
+
+To see what an O/R-mapper read met — values it could not parse, mapped fields no row carried, fields the router
+sent that nothing maps — attach `connection.SetEntityDiagnostics(report => …)`. See
+[TikField → Every read, without asking](TikField#every-read-without-asking).
 
 ## See also
 
