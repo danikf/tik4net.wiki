@@ -56,7 +56,7 @@ using (ITikConnection connection = setup.Create(TikConnectionType.Ssh))   // or 
 | `WinboxCliMac`, `WinboxNativeMac` | `/tool mac-server mac-winbox` | `winbox` | the same |
 
 Every transport also needs `read` (and `write` to change anything). If a login fails with a password you are sure of,
-check the policy first. Measured on RouterOS 7.24.
+check the policy first.
 
 ## The typed connection interfaces — ask the compiler first
 
@@ -79,7 +79,7 @@ IReadOnlyList<string> words = cli.CompleteCli("/interface ");
 | `ITikRestConnection` | `Rest`, `RestSsl` | TLS options |
 | `ITikCliConnection` | `Telnet`, `Ssh`, `WinboxCli` | raw console lines, Safe Mode, cancellation mode, Tab completion |
 | `ITikMacCliConnection` | `MacTelnet`, `WinboxCliMac` | `ITikCliConnection` + `RouterMac` |
-| `ITikWinboxNativeConnection` | `WinboxNative` | Safe Mode |
+| `ITikWinboxNativeConnection` | `WinboxNative` | Safe Mode, `UseGuiNames`, `CatalogHandlerCount` |
 | `ITikWinboxNativeMacConnection` | `WinboxNativeMac` | `ITikWinboxNativeConnection` + `RouterMac` |
 
 ### The facets
@@ -99,8 +99,9 @@ The pieces those interfaces are made of, for pattern matching a connection chose
 | `ITikSshKeyConnection` | `SshPrivateKey` |
 | `ITikCatalogCacheConnection` | `CatalogCachePath` |
 
-The type answers what the transport implements; `Supports` still answers what **this router** allows — Safe Mode
-over WinBox native needs RouterOS 7.18+, REST needs 7.1+.
+The type and `Supports` both answer what the **transport** implements, not what this router's version allows. A
+version floor — Safe Mode over the API or WinBox native needs RouterOS 7.18+, REST needs 7.1+ — shows up as an
+exception from the call; see [RouterOS versions](RouterOS-versions#what-each-transport-needs).
 
 ## Capabilities
 
