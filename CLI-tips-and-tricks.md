@@ -77,7 +77,8 @@ Escape in the order `\` → `"` → `$`. There is no single-quote string form in
 Commands that ask for confirmation (`/system reboot`, `/system reset-configuration`) are not covered here.
 
 A continuous stream — `listen`, `torch` — is not something a single raw line can carry; a terminal has no
-server push. Use `ExecuteWithCallback` / `LoadListenWithCallback` in the API dialect, which poll.
+server push. Use `ExecuteWithCallback` / `LoadListenWithCallback` in the API dialect, which poll — see
+[Monitors and streaming](Monitors-and-streaming).
 
 ## Scripting
 
@@ -102,7 +103,8 @@ error — it can match every row. Two ways to check a name before you rely on it
 * **`/console inspect`** (RouterOS 7): `:put [/console inspect request=child path="ip,route,add" as-value]`
   lists the arguments of `/ip route add`.
 * **Tab completion**, on every version: `cli.CompleteCli("/ip route add ")` types the line and a Tab into
-  the terminal and returns what the console offers — see [SSH connection](SSH-connection) for the details.
+  the terminal and returns what the console offers — see [Tab completion](CLI-transports#tab-completion).
+* **In code, structured:** [`DescribeMenu`](Describing-menus) answers both from tik4net.
 
 ## See also
 
