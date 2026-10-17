@@ -381,6 +381,13 @@ The static `InterfaceMonitorTraffic.GetSnapshot(connection, name)`, `EthernetMon
 The argument checks (`Guard.ArgumentNotNull`, …) and `ToDictionaryEx` were public helpers in the `tik4net` namespace,
 not part of the router API. Use your own checks and `Enumerable.ToDictionary`.
 
+### `CliConnectionBase` cannot be derived outside tik4net
+
+Its constructor and its subclass members are `private protected`, and `SafeModeTake`, `SafeModeRelease` and
+`SafeModeUnroll` are no longer `virtual`. A transport of your own derives from `TikCommandConnectionBase`; see
+[Writing your own transport](Writing-your-own-transport). The command-factory members (`CreateCommand`,
+`CreateParameter`, …) are implemented once on `TikConnectionBase`; calls to them are unchanged.
+
 ## New in 5.0, nothing to migrate
 
 - **RoMON:** reach a router through a neighbouring MikroTik. See [RoMON connection](RoMON-connection).

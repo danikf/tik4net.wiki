@@ -231,6 +231,9 @@ Other 5.0 changes to apply while here (search for each):
 - `Guard.ArgumentNotNull(…)` / `Guard.…` or `ToDictionaryEx(…)` from `tik4net`: the error is CS0122 ("inaccessible
   due to its protection level"), not "not found" — both are internal now. If the project has a guard helper of its
   own, use it; otherwise a plain null check (`?? throw new ArgumentNullException(nameof(x))`) and `ToDictionary`.
+- A class deriving from `CliConnectionBase` (CS0122 on its constructor or members, or CS0115 on an `override`):
+  that base is tik4net's own now. Derive from `TikCommandConnectionBase` and implement `RunPrint`, `RunAdd` and
+  `RunNonQuery` (wiki: *Writing your own transport*). Report it rather than guessing if the class drove a terminal.
 - A `catch (TikConnectionLoginException)` around `Open` that means "the router is not there": `Telnet`, `Ssh`,
   `WinboxCli` and `WinboxNative` now throw `SocketException` for a refused or unreachable port. Add that catch.
 - A `catch (TikCommandTrapException)` around `Create` / `Open` over `Api` / `ApiSsl` that handles a refused login
