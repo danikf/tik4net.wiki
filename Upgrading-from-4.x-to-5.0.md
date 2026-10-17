@@ -210,7 +210,8 @@ A class may mix plain and `TikField<T?>` properties. See [Custom entities](High-
 ### Multi-value fields are `TikValueList<T>`
 
 A field that holds several values is a `TikField<TikValueList<T>?>` — an immutable list compared without regard to
-order, each item a `TikValue<T>` with its own `!` where the router takes one. On the firewall rules:
+order, each item a `TikValue<T>` — or, where the router negates the members one by one, a `TikNegatableValue<T>` with
+its own `!`. On the firewall rules:
 
 | Property | 4.x | 5.0 |
 |---|---|---|
@@ -219,8 +220,8 @@ order, each item a `TikValue<T>` with its own `!` where the router takes one. On
 | filter/raw/NAT `DstPort`, `SrcPort`, filter/raw `Port`; walled garden and proxy access `DstPort` | `string` | `TikValueList<TikPortRange>` |
 | NAT `ToPorts` | `long` | `TikPortRange?` — one port or one range: `new TikPortRange(8000, 8010)` |
 | NAT `DstPortStr`, `SrcPortStr` (and the `long` `DstPort`/`SrcPort` that parsed them) | `string` / `long` | `DstPort`, `SrcPort` as above |
-| filter/raw `Hotspot` | `string` | `TikValueList<FirewallHotspotMatch>`, a `!` per member |
-| filter/raw `TcpFlags` | `string` | `TikValueList<FirewallTcpFlag>`, a `!` per member and on the whole list |
+| filter/raw `Hotspot` | `string` | `TikValueList<TikNegatableValue<FirewallHotspotMatch>>`, a `!` per member |
+| filter/raw `TcpFlags` | `string` | `TikValueList<TikNegatableValue<FirewallTcpFlag>>`, a `!` per member and on the whole list |
 
 ```cs
 var rule = new FirewallFilter
@@ -236,12 +237,13 @@ var rule = new FirewallFilter
 The same holds for every other field the router keeps as a list, across 39 entities: `TikValueList<string>`, except
 `IpProxy.Port` and `FirewalServicePort.Ports` (`TikPortRange`), `BridgeVlan.VlanIds` and `ToolNetwatch.HttpCodes`
 (`TikNumberRange`: `10`, `20-30`), `HotspotUserProfile.AdvertiseInterval` (`TikDuration`) and `IpSsh.Ciphers`
-(`SshCiphers`). Among them `IpDns.Servers`, `IpService.Address`, `QueueSimple.Target`,
+(`SshCiphers`). Among them are `IpDns.Servers`, `IpService.Address`, `QueueSimple.Target`,
 `QueueTree.PacketMark`, `BridgeVlan.Tagged`/`Untagged`, `InterfaceList.Include`/`Exclude`,
 `InterfaceBonding.Slaves`, the DHCP network's `DnsServer`/`Gateway`/`NtpServer`, `PppProfile.DnsServer`,
-`IpPool.Ranges`, `WireguardPeer.AllowedAddress` and `SystemLogging.Topics`, whose members take a `!` each
-(`info,!debug`). Where 4.x code assigned `"a,b"`, write `new TikValueList<string>("a", "b")`; where it compared a
-string, compare `.ToString()` or the items.
+`IpPool.Ranges` and `WireguardPeer.AllowedAddress`. `SystemLogging.Topics` is a `TikValueList<TikNegatableValue<string>>`,
+whose members take a `!` each: `new TikValueList<TikNegatableValue<string>>("info", "!debug")`. Where 4.x code
+assigned `"a,b"`, write `new TikValueList<string>("a", "b")`; where it compared a string, compare `.ToString()` or the
+items.
 
 ### Negated matchers are `TikNegatableField<T>`
 
@@ -258,7 +260,7 @@ Console.WriteLine(rule.SrcAddress.Value);           // 10.0.0.0/8
 
 Code that compared the string with its `!` (`rule.SrcAddress == "!10.0.0.0/8"`) keeps working; code that took the
 `!` off by hand (`.Substring(1)`) reads `.Value` and `.IsNegated` instead. A number or a list has no string
-spelling: `TikNegatableField<TikValueList<TikPortRange>?>.Not(new TikValueList<TikPortRange>(22, 8291))`.
+spelling: `TikNegatableField<int?>.Not(22)`, `TikValueList<TikPortRange>.Not(22, 8291)`.
 
 ### Value-list strictness
 

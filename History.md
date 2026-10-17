@@ -7,11 +7,25 @@
 
 ## Unreleased (after 5.0.0-alpha)
 
+- **Breaking: a `!` is part of the property's type, never of a value.** A matcher RouterOS negates as a whole is a
+  **`TikNegatableField<T>`** (new) instead of a `TikField<T>` marked `Negatable = true`: the firewall, bridge-filter,
+  walled-garden and proxy-access matchers. Its `!` reads as `IsNegated`; `TikNegatableField<T>.Not(value)` writes one,
+  and a string in the router's spelling is the same value (`rule.SrcAddress = "!10.0.0.0/8"` is `Not("10.0.0.0/8")`).
+  A list whose members the router negates one by one has **`TikNegatableValue<T>`** (new) items instead of
+  `NegatableMembers = true`: `TcpFlags`, `Hotspot` and `SystemLogging.Topics` are
+  `TikValueList<TikNegatableValue<…>>`, a negated member is `TikNegatableValue<T>.Not(x)` (`"!debug"` for a string
+  member). `TikValue<T>` loses `Not`, `IsNegated` and `WithoutNegation`, `TikValueList<T>` loses `HasNegatedItems`,
+  and `TikValue<T>.FromWire` moves to `TikField<T>.FromWire` for a field. A negation where the router takes none no
+  longer compiles. `TikValueList<T>.Not(…)` builds a negated list field, `TikNegatableField<T>.Parse` reads a list
+  (`"!,syn,!ack"`), a negated `tcp-flags` list displays as the router spells it (`!,syn`, not `!syn`), and on a plain
+  list a `!` is part of the item in `TikValueList<T>.Parse` as it is on a load. In JSON a negated member is its
+  spelling (`"!ack"`). TIK003's fix now splits a constant that holds a `!`. See
+  [TikField](TikField#negated-matchers).
 - **API login:** a user whose group lacks the `api` policy now gets `TikConnectionLoginRefusedException` (`RouterMessage`
   `std failure: not allowed (9)`) from `Create` over `Api`/`ApiSsl`, like every other transport, instead of a
   `TikCommandTrapException`. Every `!trap` answering `/login` maps this way.
 - **A `TikValueList<T>` item containing `,` is refused** — `new TikValueList<string>("a,b")`, `With("c,d")` and an item
-  built with `TikValue<T>.Not` / `FromWire` throw `ArgumentException`. The router separates items with `,`, so such an
+  built with `TikNegatableValue<T>.Not` / `TikValue<T>.FromWire` throw `ArgumentException`. The router separates items with `,`, so such an
   item was sent as two and never equalled the list a load returns: a merge updated the row on every run. Text that
   holds several values goes through `TikValueList<T>.Parse`.
 - **Analyzer TIK003** (new) warns about a constant list item containing `,`, with a fix that passes one argument per
@@ -67,7 +81,7 @@ after 4.0 are too many for a minor version, so they ship as 5.0. Fixes for 4.0 c
   `NewTtl`, `SniffTarget`, …), plus `Realm` and `ConnectionNatState`; WinBox native reads and writes them all.
 - **`FirewallFilter` maps every matcher the router takes**: `ConnectionNatState`, `Realm`, `InInterfaceList`,
   `OutInterfaceList`, `InBridgePortList`, `OutBridgePortList`, `Priority`, `Tos`, `TlsHost`, `IpsecPolicy` and `Log`.
-  `FirewallRaw`'s bridge ports, bridge-port lists, `Limit` and `PacketMark` take a `!` (`TikNegatableField<string>.Not(…)`).
+  `FirewallRaw`'s bridge ports, bridge-port lists, `Limit` and `PacketMark` take a `!` (`TikValue<string>.Not(…)`).
 - `tik4net.testing`: `TikFakeConnection.WithEntities` leaves a `null` field out of the row instead of printing
   it empty, as a router does.
 
@@ -83,14 +97,9 @@ after 4.0 are too many for a minor version, so they ship as 5.0. Fixes for 4.0 c
   port-list item and `TikNumberRange` a number-list item (`vlan-ids`, netwatch `http-codes`). `NegatableMembers` marks a list whose members carry
   their own `!`; `SetKeepsUnnamedHalf` and the `StructuredWrites` capability guard the one text write RouterOS merges
   (`tcp-flags`). See [TikField](TikField#value-lists-tikvaluelistt).
-- **`TikNegatableField<T>`** (new): the property type of a matcher RouterOS negates with a leading `!` — the
-  firewall, bridge-filter, walled-garden and proxy-access matchers. The `!` reads as `IsNegated`;
-  `TikNegatableField<T>.Not(value)` writes one, and a string in the router's spelling is the same value
-  (`rule.SrcAddress = "!10.0.0.0/8"` is `Not("10.0.0.0/8")` and compares equal to it). Everywhere else a property is
-  a `TikField<T>`, which takes no `!`: a negation assigned to it does not compile. `TikField<T>.FromWire(word)`
-  writes a word the type lacks. See [TikField](TikField#negated-matchers).
-- **`TikValue<T>`** (new): one list item as the router spells it, the value or the router's word, with its own `!`
-  on a list whose members the router negates. See [TikField](TikField#one-list-item-tikvaluet).
+- **`TikValue<T>`** (new): one value as the router spells it, the value or the router's word, with its own `!`. A
+  `TikField<T>` holds one; `TikValue<T>.Not(value)` and `TikValue<T>.FromWire(word)` write a negated value and a word
+  the type lacks. See [TikField](TikField#one-list-item-tikvaluet).
 - **Breaking: every built-in entity property except `.id` is a `TikField<T?>`.** Reading a value takes `.Value` (or
   `GetValueOrDefault()` / `ValueOrDefault(x)`); a literal assigned to a duration or rate property needs a cast
   (`(TikDuration)"1m"`). Enums have no `Unknown` member any more — an unknown word reads `Unparsed`. `DefaultValue` on

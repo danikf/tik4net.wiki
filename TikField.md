@@ -113,14 +113,18 @@ Console.WriteLine(rule.Action.RawValue);                             // some-new
 ## One list item: `TikValue<T>`
 
 Each item of a [value list](#value-lists-tikvaluelistt) is a `TikValue<T>`: the value, or the router's word when `T`
-cannot hold it, and — on a list whose members the router negates one by one — its own `!`.
+cannot hold it. A word keeps what the router printed, a `!` included, and is written back as it came.
 
 | Member | Meaning |
 |---|---|
 | `Value` | the value; throws `TikUnparsedValueException` when this is the router's word |
 | `IsWord`, `RawValue` | the router's word that `T` cannot hold, and the word itself |
-| `IsNegated`, `WithoutNegation()` | the item's own `!`, and the item without it |
-| `Not(value)`, `FromWire(word)` | a negated item; the router's own word, sent as written |
+| `FromWire(word)` | the router's own word, sent as written |
+
+A `TikValue<T>` takes no `!`. On a field whose **members** the router negates one by one — `tcp-flags=syn,!ack`,
+`hotspot`, logging `topics` — the item type is `TikNegatableValue<T>`: a member and its own `IsNegated`, written
+`TikNegatableValue<T>.Not(member)`. A plain member converts to it implicitly, and a `string` member takes the router's
+spelling (`"!debug"` is `Not("debug")`). Reading one goes through the item: `flag.Value.IsNegated`, `flag.Value.Value`.
 
 ## Value lists: `TikValueList<T>`
 
@@ -135,21 +139,22 @@ TikField<TikValueList<TikPortRange>?> dstPort = new TikValueList<TikPortRange>(2
 dstPort = dstPort.Value!.With(443);                          // assign the new list back
 Console.WriteLine(dstPort);                                  // 22,8291,1000-2000,443
 
-TikNegatableField<TikValueList<TikPortRange>?> notThese =
-    TikNegatableField<TikValueList<TikPortRange>?>.Not(new TikValueList<TikPortRange>(22, 8291));
+TikNegatableField<TikValueList<TikPortRange>?> notThese = TikValueList<TikPortRange>.Not(22, 8291);
 Console.WriteLine(notThese);                                 // !22,8291 — the whole list negated
 
-var topics = new TikValueList<string>("info", TikValue<string>.Not("debug"));
+var topics = new TikValueList<TikNegatableValue<string>>("info", "!debug");
 Console.WriteLine(topics);                                   // info,!debug — one member negated
 
-var flags = TikValueList<FirewallTcpFlag>.Parse("syn,!ack");  // the router's spelling
+var flags = TikValueList<TikNegatableValue<FirewallTcpFlag>>.Parse("syn,!ack");  // the router's spelling
+Console.WriteLine(flags.Contains(TikNegatableValue<FirewallTcpFlag>.Not(FirewallTcpFlag.Ack)));   // True
 ```
 
-`Parse` reads a list the way the router writes it — items separated by `,`, a `!` in front of an item negating that
-item — and refuses an item that is not a `T`; a word from another RouterOS version goes in as `TikValue<T>.FromWire`.
+`Parse` reads a list the way the router writes it — items separated by `,`; a `!` in front of an item negates it on a
+list of `TikNegatableValue<T>` and is part of the item on any other — and refuses an item that is not a `T`; a word
+from another RouterOS version goes in as `TikValue<T>.FromWire`.
 A string does not convert to a list implicitly: C# applies one user-defined conversion per assignment, and the
 property's is the one from the list. A `!` on the whole list is not part of the list, so `Parse` refuses `!,syn`;
-write it as `TikNegatableField<TikValueList<T>?>.Not(list)`.
+write it as `TikValueList<T>.Not(list)`, or parse the whole field with `TikNegatableField<TikValueList<T>?>.Parse("!,syn")`.
 
 The constructor takes **items**, never text: an item containing `,` — `new TikValueList<string>("a,b")` — is refused
 with an `ArgumentException`, by the constructors and by `With` alike, because the router would read it as two items.
@@ -159,9 +164,10 @@ Text that may hold several values goes through `Parse`; the compiler warns about
 * **Two lists are equal when they hold the same items the same number of times, in any order.** The router prints
   some lists in an order of its own (`ack,!syn,fin` reads back `fin,ack,!syn`), and that must not look like a change.
   A save sends the items in the list's order, and a port list keeps it on the router.
-* **Which `!` a field takes is declared on the entity:** a `TikNegatableField<TikValueList<T>?>` property for the
-  whole list, `NegatableMembers` on `[TikProperty]` for each member. A negated member the field does not take is
-  refused before anything is sent, and so is a negated empty list.
+* **Which `!` a field takes is the property's type:** a `TikNegatableField<TikValueList<T>?>` for the whole list,
+  `TikNegatableValue<T>` items for each member. A negated member on any other list does not compile; a negated empty
+  list is refused before anything is sent. The type also decides the whole-list spelling: `!22,8291` on a plain list,
+  `!,syn,!ack` on a list of negatable members, where `!syn` would be one negated member.
 * **`tcp-flags` over the API, REST and the CLI:** a text `set` replaces only the half it names, plain or negated
   members. An update whose new value lacks a half the row holds is refused before sending, with the reason; name at
   least one member of each kind, or write over WinBox native (`StructuredWrites`), which writes both halves exactly.
@@ -183,7 +189,7 @@ rule.SrcAddress = "!192.168.0.0/16";                          // the same as Not
 Console.WriteLine(rule.SrcAddress.IsNegated);                 // True — saved as src-address=!192.168.0.0/16
 Console.WriteLine(rule.SrcAddress == TikNegatableField<string?>.Not("192.168.0.0/16"));   // True
 
-rule.DstPort = TikNegatableField<TikValueList<TikPortRange>?>.Not(new TikValueList<TikPortRange>(22, 8291));
+rule.DstPort = TikValueList<TikPortRange>.Not(22, 8291);
 rule.DstPort = rule.DstPort.WithoutNegation();                // the matcher without its '!'
 rule.Comment = "!important";                                  // a TikField<string?>: the '!' is text
 ```
@@ -191,10 +197,11 @@ rule.Comment = "!important";                                  // a TikField<stri
 * **A negated value is never equal to the plain one.** `rule.SrcAddress == "10.0.0.0/8"` is false for
   `!10.0.0.0/8`, and `<`, `>` are false for a negated number. Compare with `"!10.0.0.0/8"` or
   `TikNegatableField<string?>.Not("10.0.0.0/8")`, or test `IsNegated` and `.Value`.
-* **A number or an enum has no `"!"` spelling.** Write `TikNegatableField<int?>.Not(22)`, or parse the router's text:
-  `TikNegatableField<int?>.Parse("!22")`.
+* **A number, an enum or a list has no `"!"` spelling.** Write `TikNegatableField<int?>.Not(22)` or
+  `TikValueList<TikPortRange>.Not(22, 8291)`, or parse the router's text: `TikNegatableField<int?>.Parse("!22")`.
 * **The `!` negates the whole value**, a list included: `dst-port=!22,8291` is "neither 22 nor 8291". A field whose
-  members are negated one by one, such as `tcp-flags=syn,!ack`, keeps its `!`s in the value.
+  members are negated one by one, such as `tcp-flags=syn,!ack`, holds [`TikNegatableValue<T>`](#one-list-item-tikvaluet)
+  items, each with its own `!`.
 * **Only the matchers RouterOS negates are `TikNegatableField<T>`**: in the shipped entities the firewall filter, NAT,
   mangle and raw rules, bridge filter and NAT rules, hotspot walled-garden entries and web-proxy access rules.
   Everywhere else a property is a `TikField<T>`, a leading `!` is text (a comment may start with one), and a negation
@@ -265,7 +272,9 @@ Two field rules cover the cases where absence means something:
   **TIK002**, with a fix to `.Value`; NUnit's `Assert.That(x, Is.Null)` it cannot see.
 * **A list item never contains `,`.** `new TikValueList<string>("1.1.1.1,8.8.8.8")` throws `ArgumentException`: pass
   one argument per item, or `TikValueList<string>.Parse(text)`. The compiler warns about a constant such item as
-  **TIK003**, with a fix to one argument per item; a string known only at run time is the constructor's to refuse.
+  **TIK003**, with a fix to one argument per item that keeps each part's `!` — on a list of
+  `TikNegatableValue<string>` it is still the member's negation (`"info,!debug"` becomes `"info", "!debug"`). A string
+  known only at run time is the constructor's to refuse.
 * **`Value` throws on an unparsed value, `GetValueOrDefault()` does not.** Pick the one that fits: the throwing form
   for a value you act on, the tolerant one for display.
 

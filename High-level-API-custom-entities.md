@@ -67,8 +67,7 @@ The rules every entity follows:
 | `AlternateNames` | another RouterOS version names the field differently (`address` / `available-from`) |
 | `IsSensitive` | the value is a secret — read with `show-sensitive` on the CLI transports |
 | `IsFreeText` | the value may contain `;`, `=` or line breaks (a script, file contents) — read through `:serialize to=json` on the CLI. Costs sub-second precision of durations, so mark only what needs it |
-| `NegatableMembers` | each member of a list can carry its own `!` (`topics=info,!debug`). A matcher negated as a whole (`src-address=!10.0.0.0/8`) is no option: declare the property `TikNegatableField<T>` |
-| `SetKeepsUnnamedHalf` | a text `set` replaces only the plain or only the negated members (`tcp-flags`) |
+| `SetKeepsUnnamedHalf` | on a list of `TikNegatableValue<T>` members, a text `set` replaces only the plain or only the negated members (`tcp-flags`) |
 | `IsPresenceFlag` | a flag the API reports as a bare word (`fib=`) when set and leaves out otherwise |
 | `ChangesOnItsOwn` | the router changes the value by itself (`/system/clock` `time`) — a `FullUpdate` save then sends it only when you changed it |
 | `WinboxLabel` | to name the field for [WinBox native](WinBox-Native-connection) by its WinBox label (`"New Packet Mark"`) |
@@ -90,6 +89,8 @@ The rules every entity follows:
 | a MAC address | `TikField<string?>`, as the built-in entities do |
 | a date and time | `TikField<DateTime?>` |
 | several values (`dst-port=22,8291`, DNS servers, `connection-state`) | `TikField<TikValueList<T>?>` — `T` an enum, `string`, `TikPortRange` or `TikNumberRange`; never a comma-joined string or a `[Flags]` enum |
+| several values, each with its own `!` (`topics=info,!debug`, `tcp-flags=syn,!ack`) | `TikField<TikValueList<TikNegatableValue<T>>?>` |
+| a matcher negated as a whole (`src-address=!10.0.0.0/8`, `dst-port=!22,8291`) | `TikNegatableField<T?>`, a list one `TikNegatableField<TikValueList<T>?>` |
 
 What each value type reads and writes, and which RouterOS spelling it hides: [Entity value types](Entity-value-types).
 
