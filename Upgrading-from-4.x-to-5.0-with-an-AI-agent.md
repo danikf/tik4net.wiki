@@ -16,6 +16,8 @@ connection API and the package layout are unchanged from 4.0.
 ## Before you run it
 
 - **Commit or stash first**, so the agent's changes land on a clean tree you can review.
+- **Already on a 5.0 prerelease?** The same prompt covers it: the agent does only the changes between prereleases
+  (the section after step 1) and then verifies.
 - If the project has **its own `[TikEntity]` classes**, decide whether the agent should convert them to `TikField<T?>`
   (recommended, step 3 of the prompt) or leave them on plain properties (they keep working as in 4.x). Say which in
   the prompt; the default below is "convert".
@@ -98,19 +100,59 @@ Update every leg of a conditional reference (e.g. a `CI` PackageReference beside
 same version, and build each leg; a leg left on 4.x no longer compiles. If that version cannot be restored, say so in
 the report.
 
-**Already converted against an earlier 5.0 build?** Before 2026-10-04 the property type was called `TikValue<T>`; it is
-now `TikField<T>`, and `TikValue<T>` is the type of one **list item**. Code that only reads `.Value` /
-`.GetValueOrDefault()` keeps compiling. Rename an explicit `TikValue<T>` used as a *property* type (your own
-entities, helper signatures) to `TikField<T>` — `TikNegatableField<T>` where the property declared `Negatable = true`,
-and drop that option; a `TikValue<T>.Not(x)` or `TikValue<T>.FromWire(w)` assigned to a field becomes
-`TikNegatableField<T>.Not(x)` / `TikField<T>.FromWire(w)`. A list item takes no `!` any more: a negated member is
-`TikNegatableValue<T>.Not(x)`, in a list declared `TikValueList<TikNegatableValue<T>>` — on your own entities in place
-of `NegatableMembers = true`, which is gone (as is `HasNegatedItems`); `TikValue<T>.FromWire(w)` items stay.
+**A source reference** (`ProjectReference` to a tik4net checkout) has no version to change. Report the commit or tag
+the source is at (`git -C <tik4net checkout> log -1 --oneline`) and whether it matches the published version you
+looked up; upgrade the checkout only if the user says so.
+
+**Confirm what was restored.** A green build proves nothing about the version when nothing was rebuilt. After
+changing the reference, restore and build with `--no-incremental` (MSBuild: `/t:Rebuild`), then check the resolved
+version: `dotnet list <project> package`, or the `tik4net/<version>` entry in `obj/project.assets.json`. Put it in
+the report.
+
 Do not add `tik4net.objects` or `tik4net.entities` references — the mapper ships inside the `tik4net` package.
+
+## Already on a 5.0 prerelease?
+
+If the project already builds against a 5.0 build, the 4.x → 5.0 work (steps 2–5) is done; only the changes between
+prereleases are left. Do step 1, build, and fix what the build reports with the step-2 table. Then apply **only** the
+items below for every version newer than the one you started from, and go to step 6. Skip steps 3–5 unless the build
+fails in a way the items below do not explain, or the user asks for the full review.
+
+**A local build of master from before `5.0.0-alpha`** (before 2026-10-04): the property type was called
+`TikValue<T>`; it is now `TikField<T>`, and `TikValue<T>` is the type of one **list item**. Code that only reads
+`.Value` / `.GetValueOrDefault()` keeps compiling. Rename an explicit `TikValue<T>` used as a *property* type (your own
+entities, helper signatures) to `TikField<T>`, then continue with the `5.0.0-alpha` → `alpha2` items.
+
+**`5.0.0-alpha` → `5.0.0-alpha2`:**
+
+- **Negation is in the type.** A property declared with `Negatable = true` (your own entities) is a
+  `TikNegatableField<T>`; drop the option. `TikValue<T>.Not(x)` / `TikValue<T>.FromWire(w)` assigned to a field
+  becomes `TikNegatableField<T>.Not(x)` / `TikField<T>.FromWire(w)`.
+- **Negated list members are their own item type.** `NegatableMembers = true` is gone: declare the list
+  `TikField<TikValueList<TikNegatableValue<T>>?>` and write a negated member as `TikNegatableValue<T>.Not(x)`
+  (`"!debug"` for a string). `TcpFlags`, `Hotspot` and `SystemLogging.Topics` are such lists.
+  `TikValue<T>.Not`, `TikValue<T>.IsNegated`, `WithoutNegation` and `TikValueList<T>.HasNegatedItems` are gone;
+  `TikValue<T>.FromWire(w)` list items stay.
+- **A list item containing `,` throws `ArgumentException`** — at run time, so a clean build does not show it, and
+  warning TIK003 catches only a constant. Find every `new TikValueList<…>(x)`, `TikNegatableValue<…>.Not(x)`,
+  `TikValue<…>.FromWire(x)` and `.With(x)` whose argument is not a constant, trace where `x` comes from (config,
+  database, user input, another router field), and where it can hold several comma-separated values use
+  `TikValueList<T>.Parse(x)` instead. List each site and its source in the report.
+- **A refused API login is a `TikConnectionLoginRefusedException`.** Over `Api` / `ApiSsl`, a user whose group lacks
+  the `api` policy (and any other `!trap` answering `/login`) used to surface as `TikCommandTrapException` from
+  `Create` / `Open`. Search for `catch (TikCommandTrapException` around connection creation and catch
+  `TikConnectionLoginException` (the base of the refused exception) there instead, or as well.
+
+[History](https://github.com/danikf/tik4net/wiki/History) lists each prerelease; its entries marked **Breaking** are
+the ones this section covers.
 
 ## Step 2 — build and fix the compile errors by pattern
 
-Build. Non-SDK (.NET Framework) projects need MSBuild, not `dotnet build`. Fix each error with the matching
+Build. An SDK-style project builds with `dotnet build <solution or project> -c <configuration> --no-incremental`, once
+per configuration the project uses; where a reference is conditional (a `PackageReference` under `'$(CI)' == 'true'`
+beside a local `ProjectReference`, say), build each leg by setting the property the condition reads
+(`-p:CI=true`). Non-SDK (.NET Framework) projects need MSBuild, not `dotnet build`
+(`msbuild <solution> -restore -t:Rebuild -p:Configuration=<configuration>`). Fix each error with the matching
 rewrite below; do not invent others. **Build again after each round**: a lambda with one binding error hides the
 next one, and a project whose dependency failed is not compiled at all, so expect a second (smaller) round.
 
@@ -191,6 +233,9 @@ Other 5.0 changes to apply while here (search for each):
   own, use it; otherwise a plain null check (`?? throw new ArgumentNullException(nameof(x))`) and `ToDictionary`.
 - A `catch (TikConnectionLoginException)` around `Open` that means "the router is not there": `Telnet`, `Ssh`,
   `WinboxCli` and `WinboxNative` now throw `SocketException` for a refused or unreachable port. Add that catch.
+- A `catch (TikCommandTrapException)` around `Create` / `Open` over `Api` / `ApiSsl` that handles a refused login
+  (a user whose group lacks the `api` policy): the router's `!trap` answering `/login` is now
+  `TikConnectionLoginRefusedException`, a `TikConnectionLoginException`, as on every other transport. Catch that.
 - Code reading `CompleteCli` tokens after an inline completion: it now returns no tokens; the completed line is
   `CompleteCliRaw`.
 - A retry loop around a CLI read that caught "incomplete answer": a parse error the router gives is now
@@ -259,6 +304,23 @@ Search the whole codebase (production code and tests) for each item below. Fix i
 otherwise list it in your final report with file:line and the reason. **Do not skip this step even if the build is
 green** — none of these produce a compiler error.
 
+**The analyzer warnings (TIK001–TIK003) come only from the NuGet package**: `tik4net.analyzers.dll` ships in the
+package under `analyzers/dotnet/cs/`, and a source `ProjectReference` to tik4net does not load it. Read them from a
+build that uses the package (the package leg of a conditional reference); on a source-only build, say in the report
+that no analyzer ran and rely on the search below.
+
+One search finds the candidates for points 1 and 2 (run it over production code and tests, then read each hit):
+
+```text
+object\.Equals|\.Equals\(|Assert\.(IsNull|IsNotNull|AreEqual|Null|NotNull)|CollectionAssert|\.Should\(\)|Is\.Null|HashSet<object>|== false|\?\? false|\$"[^"]*\{|string\.Format\(
+```
+
+and the candidates for point 11:
+
+```text
+new TikValueList<|TikNegatableValue<[^>]*>\.Not\(|\.With\(|TikValueList<[^>]*>\.Parse\(
+```
+
 1. **Equality through `object`.** `object.Equals(a, rule.X)`, `CollectionAssert.AreEqual/AreEquivalent`,
    `Assert.AreEqual(object, object)` where the two types cannot be unified, `.Should().Be(…)`, a property put into
    a `HashSet<object>` / dictionary key / `Contains` of plain values: a `TikField<T>` never equals a plain `T`
@@ -309,17 +371,25 @@ green** — none of these produce a compiler error.
    call `entity.EnsureStrict()` / `list.EnsureAllStrict()` after loading, or check `State`. `.Value` throws on an
    unparsed value; `GetValueOrDefault()` silently treats it as "none".
 9. **Project documentation and agent instructions** (README, AGENTS.md, CLAUDE.md, comments) that prescribe 4.x
-   idioms such as `x.Disabled ?? false`: update them, they no longer compile.
+   idioms such as `x.Disabled ?? false`: update them, they no longer compile. Update every place that names the
+   tik4net version too (`4.0.2`, `5.0.0-alpha`): search for the old version string — it is the one thing every
+   upgrade touches.
 
 10. **Lists.** Two lists are equal when they hold the same items in any order — the router reorders some (`tcp-flags`).
     Where code compared the 4.x string, it now compares items: an assertion on the exact string should use
     `.ToString()`, which is the router's spelling. Over the API, REST and the CLI, a `tcp-flags` update that would leave
     the plain or the negated members of the old value on the router is refused (`InvalidOperationException`); name at
     least one member of each kind, or write over WinBox native.
+11. **List items built from a variable.** A list item containing `,` throws `ArgumentException` at run time; warning
+    TIK003 catches only a constant. For every `new TikValueList<…>(x)`, `TikNegatableValue<…>.Not(x)` and `.With(x)`
+    whose argument is not a constant, trace where `x` comes from. Where it can hold several comma-separated values
+    (a 4.x string that was assigned to the list property whole), use `TikValueList<T>.Parse(x)`. List each site and its
+    source in the report.
 
 ## Step 6 — verify
 
-1. Build every project and configuration (both sides of any `ProjectReference`/`PackageReference` condition).
+1. Build every project and configuration (both sides of any `ProjectReference`/`PackageReference` condition) with
+   `--no-incremental`, and confirm the restored tik4net version (step 1).
 2. Run the tests; list the ones that only compile (need hardware or a database).
 3. If a merge/diff exists and a router is reachable, run it in **simulate** mode against unchanged data and report
    the insert/update/delete counts — they must be zero. Do not save without the user's approval.
@@ -330,7 +400,9 @@ green** — none of these produce a compiler error.
 
 ## Final report
 
-- Package versions changed, files touched, compile errors fixed by pattern (counts).
+- Package versions changed and the version actually restored (or, for a source reference, the commit it is at and
+  whether it matches the published version); files touched; compile errors fixed by pattern (counts).
+- Whether the analyzer ran (a package build) and which TIK001–TIK003 warnings it reported.
 - Custom entities: which were converted, which left on plain properties and why; attributes removed.
 - Every step-5 finding: file:line, what it was, what you did or why you left it.
 - Anything you could not verify.

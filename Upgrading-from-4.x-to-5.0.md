@@ -83,7 +83,7 @@ normal.
 | CS0029 | `.Select(r => r.Name).ToArray()` into `string[]` | `.Select(r => r.Name.Value)` |
 | CS0029 | a literal assigned to a rate or duration: `MaxLimit = "1M/2M"`, `e.Timeout = "none"` | `(TikRatePair)"1M/2M"`, `(TikDuration)"none"`: C# applies only one user-defined conversion |
 | CS1061 | a member of the inner value: `monitor.Rate.Token`, `x.Rate.HasValue` | `monitor.Rate.Value?.Token`, `x.Rate.Value.HasValue` |
-| CS1061 | `rule.ConnectionState.HasFlag(F.Established)` | `rule.ConnectionState.GetValueOrDefault().HasFlag(…)` |
+| CS1061 | `rule.ConnectionState.HasFlag(F.Established)` | `rule.ConnectionState.Value?.Contains(FirewallConnectionState.Established) == true`: the field is a [list](#multi-value-fields-are-tikvaluelistt) |
 | CS0023 | `x.Time?.ToString()` | `x.Time.Value?.ToString()` |
 | CS0117 | `SomeEnum.Unknown` | `prop.State == TikFieldState.Unparsed`, and `prop.RawValue` for the word |
 | CS1501 on `GetValueOrDefault()` | `x.Rx.GetValueOrDefault()` in a file without `using tik4net.Objects;` | add the `using`. The message names .NET's dictionary overload, the only one in scope |
@@ -245,6 +245,11 @@ whose members take a `!` each: `new TikValueList<TikNegatableValue<string>>("inf
 assigned `"a,b"`, write `new TikValueList<string>("a", "b")`; where it compared a string, compare `.ToString()` or the
 items.
 
+An item cannot contain `,`: `new TikValueList<string>("a,b")` throws `ArgumentException`, because the router would
+read it as two items. A constant like that is warning **TIK003**, but a variable is caught only at run time, so check
+where each value you put into a list comes from. Text that may hold several values goes through
+`TikValueList<string>.Parse(text)`.
+
 ### Negated matchers are `TikNegatableField<T>`
 
 A matcher RouterOS negates with a `!` — the firewall rules' addresses, interfaces, ports, marks and states, bridge
@@ -274,6 +279,13 @@ refused before sending — see [TikField](TikField#value-lists-tikvaluelistt).
 instead of wrapping it in `TikConnectionLoginException` ("Cannot log in"). An SSH connect timeout is a
 `SocketException` with `SocketError.TimedOut`. A `catch (TikConnectionLoginException)` meant for "the router is not
 there" needs a `catch (SocketException)` as well. `Rest` keeps its `IOException`.
+
+### A refused API login throws `TikConnectionLoginRefusedException`
+
+Over `Api` and `ApiSsl`, a login the router refuses with a `!trap` — a user whose group lacks the `api` policy, say —
+throws `TikConnectionLoginRefusedException` (a `TikConnectionLoginException`, with the router's text in
+`RouterMessage`), as on every other transport. It used to be a `TikCommandTrapException`; a `catch` for that around
+`Create` or `Open` no longer sees it.
 
 ### CLI completion: an inline completion yields no tokens
 

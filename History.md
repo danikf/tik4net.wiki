@@ -7,6 +7,9 @@
 
 ## 5.0.0-alpha2 (2026-10)
 
+Coming from `5.0.0-alpha`? The entries marked **Breaking** are what to change; the
+[upgrade prompt](Upgrading-from-4.x-to-5.0-with-an-AI-agent#already-on-a-50-prerelease) has them as a task list.
+
 - **Breaking: a `!` is part of the property's type, never of a value.** A matcher RouterOS negates as a whole is a
   **`TikNegatableField<T>`** (new) instead of a `TikField<T>` marked `Negatable = true`: the firewall, bridge-filter,
   walled-garden and proxy-access matchers. Its `!` reads as `IsNegated`; `TikNegatableField<T>.Not(value)` writes one,
@@ -21,10 +24,11 @@
   list a `!` is part of the item in `TikValueList<T>.Parse` as it is on a load. In JSON a negated member is its
   spelling (`"!ack"`). TIK003's fix now splits a constant that holds a `!`. See
   [TikField](TikField#negated-matchers).
-- **API login:** a user whose group lacks the `api` policy now gets `TikConnectionLoginRefusedException` (`RouterMessage`
+- **Breaking: a refused API login is a `TikConnectionLoginRefusedException`.** A user whose group lacks the `api`
+  policy now gets it (`RouterMessage`
   `std failure: not allowed (9)`) from `Create` over `Api`/`ApiSsl`, like every other transport, instead of a
   `TikCommandTrapException`. Every `!trap` answering `/login` maps this way.
-- **A `TikValueList<T>` item containing `,` is refused** — `new TikValueList<string>("a,b")`, `With("c,d")` and an item
+- **Breaking: a `TikValueList<T>` item containing `,` is refused** — `new TikValueList<string>("a,b")`, `With("c,d")` and an item
   built with `TikNegatableValue<T>.Not` / `TikValue<T>.FromWire` throw `ArgumentException`. The router separates items with `,`, so such an
   item was sent as two and never equalled the list a load returns: a merge updated the row on every run. Text that
   holds several values goes through `TikValueList<T>.Parse`.
