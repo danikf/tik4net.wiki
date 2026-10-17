@@ -5,7 +5,7 @@
 > Coming from 3.x? Start at
 > [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0).
 
-## Unreleased (after 5.0.0-alpha)
+## 5.0.0-alpha2 (2026-10)
 
 - **Breaking: a `!` is part of the property's type, never of a value.** A matcher RouterOS negates as a whole is a
   **`TikNegatableField<T>`** (new) instead of a `TikField<T>` marked `Negatable = true`: the firewall, bridge-filter,
@@ -48,6 +48,15 @@
   over its limit of 100 WinBox/Dude sessions — is retried three times (after 1, 2 and 4 s) and, if the router still
   refuses, says so, instead of "Connection closed unexpectedly". See
   [The WinBox channel](WinBox-CLI-connection#the-winbox-channel).
+- **RoMON over WinBox:** a relay link the agent opened but that never answers is detected at open (5 s) and retried on
+  a new link, three times, before `TikRomonRelayException` with `TargetDidNotRespond`. A login name with options
+  (`user+r`) logs in. See [RoMON connection](RoMON-connection#when-it-fails).
+- **RoMON over SSH, Telnet and MAC-Telnet:** the agent closing the session is the relay's end
+  (`TikRomonRelayEndedException`) instead of a receive timeout.
+- **API login:** a login the router resets mid-handshake is opened again on a new connection by `TikConnectionSetup`
+  (3 attempts); an orderly hang-up is still reported as a protocol mismatch.
+- **Polled monitors, listens and the torch loop** skip a poll the router answers as incomplete (a MAC-Telnet backlog)
+  and fail only after 3 in a row.
 - **WinBox terminal open:** a burst of logout pushes (RouterOS sends three to every WinBox session whenever a RoMON relay
   ends) no longer makes the terminal open fail.
 
