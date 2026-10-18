@@ -9,6 +9,7 @@
 
 - **`DebugEnabled`** starts as `Debugger.IsAttached` on every transport, as documented. It started `false` on the
   terminal transports and WinBox native.
+- **Terminal transports:** an 8-bit CSI (`U+009B`) is stripped from the output like `ESC [`.
 
 ## 5.0.0-alpha2 (2026-10)
 
