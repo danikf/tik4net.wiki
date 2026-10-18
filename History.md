@@ -32,6 +32,8 @@
   and an unanswered probe; it now throws the `SocketException` and `TikConnectionLoginNoAnswerException`. The binary
   API let other login failures (a receive timeout, a reset) escape as themselves. See
   [Exception handling](Exception-handling#hierarchy).
+- **Terminal transports:** no VT100 reply is sent while RouterOS's change-password prompt is on screen, on Telnet,
+  SSH, MAC-Telnet and WinBox CLI alike (only WinBox CLI held them back). Nothing changes in a normal login.
 
 ## 5.0.0-alpha2 (2026-10)
 
