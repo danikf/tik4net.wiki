@@ -59,10 +59,18 @@ TikConnectionException                          (abstract) any error from a rout
     └── TikUnknownFieldException                a filter or checked write named a field the menu does not have
 ```
 
-**Nothing answered at all** is not a `TikConnectionException`: when the port refuses the connection, the host is
-unreachable or the connect times out, the TCP transports throw the `SocketException` itself (`SocketErrorCode`:
-`ConnectionRefused`, `HostUnreachable`, `TimedOut`, …), and REST an `IOException` starting `REST connection failed`.
-`TikConnectionLoginException` is kept for a router that answered and refused you.
+**A failed open is one of three answers, on every transport:**
+
+* **Nothing answered** — the port refuses the connection, the host is unreachable or the connect times out: the
+  `SocketException` itself (`SocketErrorCode`: `ConnectionRefused`, `HostUnreachable`, `TimedOut`, …), not a
+  `TikConnectionException`.
+* **The router answered and refused you, or answered the login with silence:** `TikConnectionLoginException` and its
+  kin (`…RefusedException`, `…NoAnswerException`).
+* **Something answered in another protocol** (the plain API on the API-SSL port, or the reverse):
+  `TikConnectionProtocolMismatchException` or `TikConnectionSSLErrorException`.
+
+Anything else that stops an open is a `TikConnectionLoginException` wrapping it, so one `catch` per answer covers
+every transport.
 
 **A mistake in your own code or configuration** is a standard .NET exception, thrown before anything is sent:
 `ArgumentException` (an unreadable connection string or parameter row), `InvalidOperationException` (a setup that
@@ -75,7 +83,7 @@ perform, such as the help key on a terminal that has none).
 |---|---|---|
 | `TikConnectionNotOpenException` | a command on a closed connection — or one closed by another thread while the command ran | open a new connection. An interrupted **write** may have run — treat it as unknown |
 | `TikConnectionLoginException` / `…RefusedException` | wrong credentials, or a user group without the transport's policy; on WinBox and MAC-Telnet only after the login was [retried](WinBox-CLI-connection#the-winbox-channel). | do not retry — fix the credentials or the [policy](Connection-types-and-capabilities#router-side-services-and-policies) |
-| `TikConnectionLoginNoAnswerException` | the router opened the session, then answered nothing to the login (rare, MAC-Telnet) | retry later |
+| `TikConnectionLoginNoAnswerException` | the router opened the session, then answered nothing to the login (rare, MAC-Telnet), or REST's open probe got no answer within `ConnectTimeout` | retry later |
 | `TikConnectionReceiveTimeoutException` | no complete answer within `ReceiveTimeout` (30 s); on a console also a reply that never ended | raise `ReceiveTimeout` for slow commands. A timed-out **write** may have run — treat it as unknown. On a console the connection resynchronises, or is closed if it cannot; `PartialResponse` holds what arrived |
 | `TikConnectionResponseIncompleteException` | (CLI) a read whose rows do not match the router's count, or a MAC-layer reply delivered across packet loss | **retry the command**; for big tables prefer a transport not on the MAC layer — see [Large reads](MAC-layer-transports#large-reads) |
 | `TikConnectionSessionClosedException` | the session stopped answering, and the command **did not run** — MAC-layer session dropped (and not reopened: Safe Mode, a write on WinBox native), or two silent API commands in a row | open a new connection; the command can be retried safely |

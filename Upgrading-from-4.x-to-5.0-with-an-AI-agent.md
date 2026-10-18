@@ -151,6 +151,10 @@ entities, helper signatures) to `TikField<T>`, then continue with the `5.0.0-alp
   the row up by a field the add set; never retry the add).
 - **WinBox native's `SafeModeUnroll()` closes the connection** instead of throwing `NotSupportedException`. Search for
   `catch (NotSupportedException` around it; after the call, check `IsOpened` and open a new connection to continue.
+- **One open-failure taxonomy.** A REST open to a port that refuses is a `SocketException` (was `IOException`), and
+  one whose probe gets no answer is a `TikConnectionLoginNoAnswerException` (was `IOException`). Over the binary API a
+  login failure that is neither a refusal nor a protocol mismatch (a receive timeout, a reset) is a
+  `TikConnectionLoginException` wrapping it. Search for `catch (IOException` around REST opens.
 
 [History](https://github.com/danikf/tik4net/wiki/History) lists each prerelease; its entries marked **Breaking** are
 the ones this section covers.
@@ -257,6 +261,9 @@ Other 5.0 changes to apply while here (search for each):
   transport now. The row is on the router: look it up by a field the add set rather than repeating the add.
 - A `catch (NotSupportedException)` around `SafeModeUnroll()` over `WinboxNative` / `WinboxNativeMac`: the unroll now
   closes the connection, which rolls back. Check `IsOpened` afterwards and open a new connection to continue.
+- A `catch (IOException)` around a REST open: a refused port is now the `SocketException`, a probe without an answer
+  `TikConnectionLoginNoAnswerException` (a `TikConnectionLoginException`). Over the binary API, a receive timeout or
+  reset during the login is now a `TikConnectionLoginException` wrapping it.
 
 ## Step 3 — your own entities (`[TikEntity]` classes in this codebase)
 

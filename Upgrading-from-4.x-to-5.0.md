@@ -278,7 +278,10 @@ refused before sending — see [TikField](TikField#value-lists-tikvaluelistt).
 `Telnet`, `Ssh`, `WinboxCli` and `WinboxNative` throw the `SocketException` itself, as the binary API always did,
 instead of wrapping it in `TikConnectionLoginException` ("Cannot log in"). An SSH connect timeout is a
 `SocketException` with `SocketError.TimedOut`. A `catch (TikConnectionLoginException)` meant for "the router is not
-there" needs a `catch (SocketException)` as well. `Rest` keeps its `IOException`.
+there" needs a `catch (SocketException)` as well. `Rest` throws the `SocketException` too, instead of an `IOException`,
+and a REST open whose probe gets no answer is a `TikConnectionLoginNoAnswerException`. Over the binary API, a failure
+during the login that is none of these (a receive timeout, a reset) is a `TikConnectionLoginException` wrapping it,
+where it used to escape as itself.
 
 ### A refused API login throws `TikConnectionLoginRefusedException`
 

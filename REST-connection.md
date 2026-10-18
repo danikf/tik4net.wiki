@@ -38,7 +38,9 @@ command language, so there is no low level. Those members are absent, so using t
   `AllowInvalidCertificate = true` or a `CertificateValidationCallback` — see
   [Certificate validation](API-connection#certificate-validation).
 * **`ConnectTimeout`** (15 s) bounds the open, a `GET /rest/system/resource` that checks connectivity and
-  credentials. A 401 there is a `TikConnectionLoginException`.
+  credentials. A 401 there is a `TikConnectionLoginException`; no answer within the bound is a
+  `TikConnectionLoginNoAnswerException`, and a port that refuses the connection is the `SocketException` itself, as on
+  every transport (see [Exception handling](Exception-handling#hierarchy)).
 * **`ReceiveTimeout` / `SendTimeout`** (30 s) bound every later request; an expired one throws
   `TikConnectionReceiveTimeoutException`, a cancelled token `OperationCanceledException`.
 * **The router ends any request after 60 s**, whatever the client's timeout — a longer `duration=` fails on REST.

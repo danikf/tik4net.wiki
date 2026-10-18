@@ -25,6 +25,13 @@
   unroll while nothing is held, send nothing (the router did nothing for them either). WinBox native's
   `SafeModeUnroll()` closes the connection, which rolls back, instead of throwing `NotSupportedException`. See
   [Safe Mode](Safe-Mode#transport-support).
+- **Breaking: one open-failure taxonomy.** A failed open is a `SocketException` (nothing answered), a
+  `TikConnectionLoginException` or its kin (the router refused, or answered the login with silence), or a
+  `TikConnectionProtocolMismatchException` / `TikConnectionSSLErrorException` (another protocol answered); anything
+  else is a `TikConnectionLoginException` wrapping it, on every transport. REST threw `IOException` for a refused port
+  and an unanswered probe; it now throws the `SocketException` and `TikConnectionLoginNoAnswerException`. The binary
+  API let other login failures (a receive timeout, a reset) escape as themselves. See
+  [Exception handling](Exception-handling#hierarchy).
 
 ## 5.0.0-alpha2 (2026-10)
 
