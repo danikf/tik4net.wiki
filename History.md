@@ -5,6 +5,11 @@
 > Coming from 3.x? Start at
 > [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0).
 
+## Unreleased (the next 5.0 prerelease)
+
+- **`DebugEnabled`** starts as `Debugger.IsAttached` on every transport, as documented. It started `false` on the
+  terminal transports and WinBox native.
+
 ## 5.0.0-alpha2 (2026-10)
 
 Coming from `5.0.0-alpha`? The entries marked **Breaking** are what to change; the
