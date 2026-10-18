@@ -136,7 +136,8 @@ var setup = new TikConnectionSetup(HOST, USER, PASS)
   **fields no window has** (e.g. OSPF instance `use-dn`) are refused by name.
 * Four read-only radio tables (signal strength, tx-power) cannot be encoded.
 * `/routing/bgp/advertisements` has no window; on RouterOS 6, neither has `/ip/accounting/uncounted`.
-* `SafeModeUnroll` — drop the connection to roll back. No `Streaming`, `Tagging` or `RawCommand`.
+* `SafeModeUnroll` closes the connection, which rolls back (WinBox has no in-place unroll). No `Streaming`, `Tagging`
+  or `RawCommand`.
 
 ## Troubleshooting
 

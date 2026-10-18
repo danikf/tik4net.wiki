@@ -51,7 +51,7 @@ The user's group needs the `winbox` policy.
 * **A dropped idle session** is reopened for **reads** only; a write on it throws
   `TikConnectionSessionClosedException`, meaning it did not run — see
   [Behaviour to know](MAC-layer-transports#behaviour-to-know).
-* `SafeModeUnroll` is not available, as on TCP — drop the connection to roll back.
+* `SafeModeUnroll` closes the connection, which rolls back, as on TCP.
 
 ## See also
 
