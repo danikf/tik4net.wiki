@@ -10,6 +10,9 @@
 - **`DebugEnabled`** starts as `Debugger.IsAttached` on every transport, as documented. It started `false` on the
   terminal transports and WinBox native.
 - **Terminal transports:** an 8-bit CSI (`U+009B`) is stripped from the output like `ESC [`.
+- **SSH:** a `Close()` in Safe Mode answers `/quit`'s question with one Enter and `y`, so the changes are unrolled as
+  promised, and waits for the router to end the session (up to 3 s), as Telnet does. **Telnet:** a read on a session
+  the router has closed ends at once instead of at the receive timeout.
 
 ## 5.0.0-alpha2 (2026-10)
 
