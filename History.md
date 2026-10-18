@@ -21,6 +21,10 @@
   `ExecuteScalarOrDefault` returned the default; it throws there too now, since the row is on the router either way. A
   transport of your own whose `RunAdd` returns no id gets the same exception. See
   [Exception handling](Exception-handling#an-add-whose-id-was-lost).
+- **Breaking: Safe Mode means the same on every transport.** Over the binary API a take while held, and a release or
+  unroll while nothing is held, send nothing (the router did nothing for them either). WinBox native's
+  `SafeModeUnroll()` closes the connection, which rolls back, instead of throwing `NotSupportedException`. See
+  [Safe Mode](Safe-Mode#transport-support).
 
 ## 5.0.0-alpha2 (2026-10)
 

@@ -395,6 +395,12 @@ REST, WinBox native and the binary API it used to be a `TikCommandEmptyResponseE
 `ExecuteScalarOrDefault` returned the default; it now throws too, because the row is on the router either way. See
 [Exception handling](Exception-handling#an-add-whose-id-was-lost).
 
+### Safe Mode: WinBox native's unroll closes the connection
+
+`SafeModeUnroll()` over `WinboxNative` and `WinboxNativeMac` closes the connection, which rolls back, instead of throwing
+`NotSupportedException`; `IsOpened` is `false` afterwards. Over the binary API a take while Safe Mode is held, and a
+release or unroll while none is, send nothing, as on every other transport. See [Safe Mode](Safe-Mode#transport-support).
+
 ## New in 5.0, nothing to migrate
 
 - **RoMON:** reach a router through a neighbouring MikroTik. See [RoMON connection](RoMON-connection).
