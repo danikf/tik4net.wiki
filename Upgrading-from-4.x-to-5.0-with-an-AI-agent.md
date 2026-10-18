@@ -143,6 +143,13 @@ entities, helper signatures) to `TikField<T>`, then continue with the `5.0.0-alp
   `Create` / `Open`. Search for `catch (TikCommandTrapException` around connection creation and catch
   `TikConnectionLoginException` (the base of the refused exception) there instead, or as well.
 
+**`5.0.0-alpha2` → the next prerelease (unreleased):**
+
+- **An add without its `.id` throws `TikAddIdNotReadException` on every transport.** Search for
+  `catch (TikCommandEmptyResponseException` around an add's `ExecuteScalar`, and for an add's `ExecuteScalarOrDefault`
+  whose default is checked: both now see `TikAddIdNotReadException`. Handle it as *Exception handling* describes (look
+  the row up by a field the add set; never retry the add).
+
 [History](https://github.com/danikf/tik4net/wiki/History) lists each prerelease; its entries marked **Breaking** are
 the ones this section covers.
 
@@ -243,6 +250,9 @@ Other 5.0 changes to apply while here (search for each):
   `CompleteCliRaw`.
 - A retry loop around a CLI read that caught "incomplete answer": a parse error the router gives is now
   `TikCommandTrapException`, and retrying it cannot succeed.
+- An add's `ExecuteScalar` caught as `TikCommandEmptyResponseException`, or an add's `ExecuteScalarOrDefault` whose
+  default is checked: an add the router answered without the new `.id` throws `TikAddIdNotReadException` on every
+  transport now. The row is on the router: look it up by a field the add set rather than repeating the add.
 
 ## Step 3 — your own entities (`[TikEntity]` classes in this codebase)
 

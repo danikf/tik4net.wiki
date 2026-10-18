@@ -99,7 +99,7 @@ perform, such as `SafeModeUnroll` on WinBox native).
 | `TikCommandFatalException` | `!fatal`, or the connection ended while the command waited; the message says whether the router, your code or the client's reader ended it | the `InnerException` has the cause — on .NET Framework typically a `FileLoadException` for `System.Memory` / `System.Buffers`: add the binding redirects |
 | `TikCommandAbortException` | a bounded read was aborted (router `!trap`, lost connection) | |
 | `TikCommandUnexpectedResponseException` | the response did not have the shape the command requires | |
-| `TikAddIdNotReadException` | (CLI) an add ran, but its `.id` did not come back | **do not retry** — see [below](#an-add-whose-id-was-lost) |
+| `TikAddIdNotReadException` | an add ran, but its `.id` did not come back | **do not retry** — see [below](#an-add-whose-id-was-lost) |
 | `TikCommandEmptyResponseException` | `ExecuteScalar()` on a command that succeeded with no value | see [below](#empty-response-vs-no-such-item) |
 | `TikCommandAmbiguousResultException` | `LoadSingle`, `ExecuteSingleRow`, … matched several rows | |
 | `TikUnknownFieldException` | a filter, or a write with `ValidateWrites`, named a field the menu does not have, or cleared one it cannot (`Use`, `Fields`). **Nothing was sent** | see [RouterOS versions](RouterOS-versions#renamed-fields) |

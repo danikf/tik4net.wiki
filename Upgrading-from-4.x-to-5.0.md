@@ -388,6 +388,13 @@ Its constructor and its subclass members are `private protected`, and `SafeModeT
 [Writing your own transport](Writing-your-own-transport). The command-factory members (`CreateCommand`,
 `CreateParameter`, …) are implemented once on `TikConnectionBase`; calls to them are unchanged.
 
+### An add without its `.id` throws `TikAddIdNotReadException`
+
+An add the router accepted without naming the new row throws `TikAddIdNotReadException` on every transport. Over
+REST, WinBox native and the binary API it used to be a `TikCommandEmptyResponseException` from `ExecuteScalar`, and
+`ExecuteScalarOrDefault` returned the default; it now throws too, because the row is on the router either way. See
+[Exception handling](Exception-handling#an-add-whose-id-was-lost).
+
 ## New in 5.0, nothing to migrate
 
 - **RoMON:** reach a router through a neighbouring MikroTik. See [RoMON connection](RoMON-connection).

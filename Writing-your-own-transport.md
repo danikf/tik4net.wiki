@@ -186,7 +186,8 @@ query form you accept, and throw for the rest.
 - **`RunPrint`** returns one `TikRecordSentence` per row, built from a dictionary keyed by RouterOS field
   names (`address`, `.id`, …) with the values as the router writes them. The mapper converts from there.
   The dictionary is held by reference, so hand over a fresh one per row.
-- **`RunAdd`** returns the new row's `.id`.
+- **`RunAdd`** returns the new row's `.id`. When the router's answer has none, throw `TikAddIdNotReadException`; a
+  null or empty id returned is reported as that exception anyway.
 - **Errors.** Use the library's exception types, so callers' error handling does not have to know which
   transport they are on (see [Exception handling](Exception-handling)):
   - a row that does not exist → `TikNoSuchItemException`, as the sample does;

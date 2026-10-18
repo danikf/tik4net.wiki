@@ -16,6 +16,11 @@
 - **`ConnectTimeout` of zero or less** means no bound of its own on every transport: the OS bounds the TCP connect,
   and `ReceiveTimeout` the TLS handshake, the login and REST's open probe. It made the API, Telnet, SSH and WinBox
   fail at once, and left REST's probe unbounded. See [Connecting to a router](Connecting-to-a-router#options).
+- **Breaking: an add without its `.id` throws `TikAddIdNotReadException` on every transport.** Over REST, WinBox
+  native and the binary API it was a `TikCommandEmptyResponseException` from `ExecuteScalar`, and
+  `ExecuteScalarOrDefault` returned the default; it throws there too now, since the row is on the router either way. A
+  transport of your own whose `RunAdd` returns no id gets the same exception. See
+  [Exception handling](Exception-handling#an-add-whose-id-was-lost).
 
 ## 5.0.0-alpha2 (2026-10)
 
