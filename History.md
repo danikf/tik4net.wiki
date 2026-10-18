@@ -13,6 +13,9 @@
 - **SSH:** a `Close()` in Safe Mode answers `/quit`'s question with one Enter and `y`, so the changes are unrolled as
   promised, and waits for the router to end the session (up to 3 s), as Telnet does. **Telnet:** a read on a session
   the router has closed ends at once instead of at the receive timeout.
+- **`ConnectTimeout` of zero or less** means no bound of its own on every transport: the OS bounds the TCP connect,
+  and `ReceiveTimeout` the TLS handshake, the login and REST's open probe. It made the API, Telnet, SSH and WinBox
+  fail at once, and left REST's probe unbounded. See [Connecting to a router](Connecting-to-a-router#options).
 
 ## 5.0.0-alpha2 (2026-10)
 

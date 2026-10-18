@@ -109,7 +109,7 @@ honour them rather than log in some other way.
 | Option | Default | Applies to |
 |---|---|---|
 | `Port` | the transport's own | all |
-| `ConnectTimeout` | 15 s | all — connect and login; not MNDP discovery, nor WinBox native's catalog load after login |
+| `ConnectTimeout` | 15 s | all — connect and login; not MNDP discovery, nor WinBox native's catalog load after login. ≤ 0: no bound of its own — the OS bounds the TCP connect and `ReceiveTimeout` the login |
 | `ReceiveTimeout` | 30 s | all — waiting for a reply |
 | `SendTimeout` | 30 s | TCP transports; ignored by `Ssh` and the MAC-layer ones |
 | `Encoding` | UTF-8 | all — change it only for an old RouterOS 6 router that predates UTF-8 |
