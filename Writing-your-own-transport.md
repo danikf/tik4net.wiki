@@ -173,8 +173,9 @@ Everything arrives in one `TikCommandDescriptor`:
   `.id` as a parameter named `TikSpecialProperties.Id`.
 - **`IsRaw`** / **`WrapAsValue`** — only for `CreateRawCommand`; see *Capabilities* below.
 
-Two parameters are not about data. `.proplist` asks for a subset of fields — honour it or ignore it,
-returning more fields than asked for is harmless. `.tag` belongs to the binary API's multiplexing and can be
+Two parameters are not about data. `.proplist` asks for a subset of fields — honour it or ignore it: the
+base keeps only the listed fields of the rows `RunPrint` returns, as the binary API does, so returning more is
+harmless. `.tag` belongs to the binary API's multiplexing and can be
 ignored by any other transport.
 
 Filters are the part to be careful with. A transport that drops a filter it cannot translate turns

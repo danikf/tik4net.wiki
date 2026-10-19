@@ -52,6 +52,8 @@
   transport-level trace.
 - **Breaking, for a transport of your own:** `TikCommandConnectionBase`'s lock is the `protected CommandLock`
   property; it was the field `_cmdLock`.
+- **A transport of your own:** a read with `.proplist` returns only the listed fields, whatever `RunPrint` returns —
+  the base trims the rows, as it already did for REST, WinBox native and the terminal transports.
 
 ## 5.0.0-alpha2 (2026-10)
 
