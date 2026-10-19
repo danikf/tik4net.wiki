@@ -417,6 +417,11 @@ that used it as a TCP port for the MAC transport reads `WinboxNativeConnection.D
 method passed by name whose parameter is `WinboxNativeConnection` / `WinboxNativeMacConnection` takes the interface
 instead; an implementation of `ITikWinboxNativeConnection` of your own gains the three methods.
 
+### `TransportDiagnostic` is gone
+
+`TikCommandConnectionBase.TransportDiagnostic` was never invoked: a callback set there received nothing. Remove it;
+for transport-level output use [`TikWireTrace`](Communication-debugging#byteframe-level-wire-tracing-tikwiretrace).
+
 ## New in 5.0, nothing to migrate
 
 - **RoMON:** reach a router through a neighbouring MikroTik. See [RoMON connection](RoMON-connection).

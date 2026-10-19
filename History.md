@@ -48,6 +48,8 @@
   and `FieldOverride` are interface members, and the `configure` callback of `CreateWinboxNativeConnection(Async)` /
   `CreateWinboxNativeMacConnection(Async)` takes the interface. Lambdas compile unchanged; a method group typed to the
   concrete class does not. `TikFakeConnection` records the three mappings.
+- **Breaking: `TikCommandConnectionBase.TransportDiagnostic` is removed.** Nothing invoked it; `TikWireTrace` is the
+  transport-level trace.
 
 ## 5.0.0-alpha2 (2026-10)
 

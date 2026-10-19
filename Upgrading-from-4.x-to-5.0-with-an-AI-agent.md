@@ -160,6 +160,8 @@ entities, helper signatures) to `TikField<T>`, then continue with the `5.0.0-alp
   `WinboxNativeConnection` / `WinboxNativeMacConnection` takes `ITikWinboxNativeConnection` /
   `ITikWinboxNativeMacConnection` instead; lambdas need nothing. A class of your own implementing
   `ITikWinboxNativeConnection` adds `PathAlias`, `PathOverride` and `FieldOverride`.
+- **`TransportDiagnostic` is gone** (it was never invoked). Delete every assignment to it; where the output was
+  wanted, use `TikWireTrace`.
 - **`WinboxNativeMacConnection.DefaultPort` is 20561** (it read the inherited TCP 8291). Search for it; where it was
   meant as the TCP port, use `WinboxNativeConnection.DefaultPort`.
 
