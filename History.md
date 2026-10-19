@@ -7,6 +7,19 @@
 
 ## Unreleased (the next 5.0 prerelease)
 
+- **Breaking: `CliConnectionBase` cannot be derived outside tik4net.** Its constructor and subclass members are
+  `private protected`, and `SafeModeTake`, `SafeModeRelease` and `SafeModeUnroll` are not `virtual`. A transport of your
+  own derives from `TikCommandConnectionBase` ([Writing your own transport](Writing-your-own-transport)).
+- **"… connection is not open."** is one message on every transport, naming it (`"API connection is not open."`,
+  `"MAC-Telnet connection is not open."`); some said only `"Connection is not open."`.
+- **Monitors:** an error that is not a router trap reports its type and inner exceptions (`"IOException: …"`) on the
+  terminal transports, REST and WinBox native, where some gave only the bare message.
+- **MAC-Telnet:** the new login after the router drops an idle session is retried like the first one, so the ~1 % of
+  correct logins RouterOS refuses no longer fails a read that follows an idle period.
+- **SSH:** a command line ends with one Enter (`\r`), as on MAC-Telnet and WinBox CLI; it ended with CR LF, which the
+  router's PTY reads as two, and RouterOS 6.49 then repainted the prompt after the answer. A read over SSH, and one over
+  WinBox CLI, now ends by the rule Telnet and MAC-Telnet use: the command's echo, then a prompt that stays last for the
+  settle window. SSH could end a read in mid-echo on RouterOS 6.49.
 - **`DebugEnabled`** starts as `Debugger.IsAttached` on every transport, as documented. It started `false` on the
   terminal transports and WinBox native.
 - **Terminal transports:** an 8-bit CSI (`U+009B`) is stripped from the output like `ESC [`.
