@@ -10,7 +10,8 @@ all, see [Unit testing without a router](Unit-testing-without-a-router) instead.
 
 When a debugger is attached the complete communication is written to the Output window —
 `ITikConnection.DebugEnabled` defaults to `Debugger.IsAttached`, and `TikConnectionSetup.DebugEnabled`
-overrides it.
+overrides it. Each line starts with the transport's name and the direction: `API>> /system/identity/print`,
+`MAC-Telnet<< …`.
 
 To handle the traffic yourself, hook **OnWriteRow** and **OnReadRow** on the **ITikConnection** object.
 <!-- no-compile: a handler declaration shown together with the line that hooks it up -->

@@ -36,6 +36,10 @@
   SSH, MAC-Telnet and WinBox CLI alike (only WinBox CLI held them back). Nothing changes in a normal login.
 - **WinBox CLI:** a direct login asks for a console without colours (`user+c`), as Telnet, SSH and MAC-Telnet do, so
   RouterOS no longer repaints every prompt and keystroke in colour: about a sixth of the terminal traffic on RouterOS 6.49.
+- **`TikConnectionSetup.SupportsRomon`** answers without creating a connection, so `SupportsRomon(TikConnectionType.Ssh)`
+  is `true` before `tik4net.ssh` is registered (it threw `NotImplementedException`); an undeclared value throws
+  `ArgumentOutOfRangeException`. **Debug output** names each transport (`Telnet>>`, `MAC-Telnet>>`, `WinBox native>>`)
+  where the terminal transports all wrote `CLI>>` and WinBox native `WBX>>`.
 
 ## 5.0.0-alpha2 (2026-10)
 

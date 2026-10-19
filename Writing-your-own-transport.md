@@ -245,4 +245,4 @@ has no `TikConnectionType` value and is created directly, as above.
 `OnWriteRow` / `OnReadRow` / `DebugEnabled` work on your transport if you call the base's `FireWriteRow`
 and `FireReadRow` with what you send and receive. `RowTracingEnabled` says whether anyone is listening, so
 you can skip building an expensive trace line when nobody is, and `DiagnosticPrefix` names your channel
-in the debug output. See [Communication debugging](Communication-debugging).
+in the debug output (your class's name unless you override it). See [Communication debugging](Communication-debugging).

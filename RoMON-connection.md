@@ -45,7 +45,8 @@ Console.WriteLine(connection.LoadSingle<SystemIdentity>().Name);               /
 | Telnet, SSH, MAC-Telnet | `/tool romon ssh` in the agent's shell | `TikRomonRelay.Ssh` |
 | WinBox CLI, WinBox CLI MAC, WinBox native, WinBox native MAC | the agent's WinBox relay | `TikRomonRelay.Winbox` |
 
-`TikConnectionSetup.SupportsRomon(type)` tells you at runtime. The API and REST transports are **refused** when
+`TikConnectionSetup.SupportsRomon(type)` tells you at runtime, without creating a connection (for SSH, before
+`tik4net.ssh` is registered too). The API and REST transports are **refused** when
 the connection is created — they throw before anything connects, rather than quietly running your commands on
 the agent.
 
