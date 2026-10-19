@@ -155,6 +155,8 @@ entities, helper signatures) to `TikField<T>`, then continue with the `5.0.0-alp
   one whose probe gets no answer is a `TikConnectionLoginNoAnswerException` (was `IOException`). Over the binary API a
   login failure that is neither a refusal nor a protocol mismatch (a receive timeout, a reset) is a
   `TikConnectionLoginException` wrapping it. Search for `catch (IOException` around REST opens.
+- **`WinboxNativeMacConnection.DefaultPort` is 20561** (it read the inherited TCP 8291). Search for it; where it was
+  meant as the TCP port, use `WinboxNativeConnection.DefaultPort`.
 
 [History](https://github.com/danikf/tik4net/wiki/History) lists each prerelease; its entries marked **Breaking** are
 the ones this section covers.

@@ -404,6 +404,11 @@ REST, WinBox native and the binary API it used to be a `TikCommandEmptyResponseE
 `NotSupportedException`; `IsOpened` is `false` afterwards. Over the binary API a take while Safe Mode is held, and a
 release or unroll while none is, send nothing, as on every other transport. See [Safe Mode](Safe-Mode#transport-support).
 
+### `WinboxNativeMacConnection.DefaultPort` is 20561
+
+It read the inherited `WinboxNativeConnection.DefaultPort`, the TCP port 8291; it is the MAC layer's UDP 20561. Code
+that used it as a TCP port for the MAC transport reads `WinboxNativeConnection.DefaultPort` instead.
+
 ## New in 5.0, nothing to migrate
 
 - **RoMON:** reach a router through a neighbouring MikroTik. See [RoMON connection](RoMON-connection).

@@ -40,6 +40,10 @@
   is `true` before `tik4net.ssh` is registered (it threw `NotImplementedException`); an undeclared value throws
   `ArgumentOutOfRangeException`. **Debug output** names each transport (`Telnet>>`, `MAC-Telnet>>`, `WinBox native>>`)
   where the terminal transports all wrote `CLI>>` and WinBox native `WBX>>`.
+- **Breaking: `WinboxNativeMacConnection.DefaultPort` is 20561**, the MAC layer's UDP port; it read the inherited TCP
+  8291. **A transport of your own** need not write `Open(host, user, password)` and its async twin any more: the base
+  opens a built-in transport on its default port and throws `NotSupportedException` for one without (see
+  [Writing your own transport](Writing-your-own-transport#the-shape)).
 
 ## 5.0.0-alpha2 (2026-10)
 

@@ -18,12 +18,16 @@ the hooks you override:
 
 | You implement | Called for |
 |---|---|
-| `Open` ×2, `OpenAsync` ×2, `Close` | the connection's lifecycle |
+| `Open(host, port, …)`, `OpenAsync(host, port, …)`, `Close` | the connection's lifecycle |
 | `RunPrint(TikCommandDescriptor)` → rows | every read: `ExecuteList`, `ExecuteSingleRow`, `ExecuteScalar` on a non-`add` command, and so every `Load*` of the mapper |
 | `RunAdd(TikCommandDescriptor)` → new `.id` | `ExecuteScalar` on an `add` command, and `Save` of a new entity |
 | `RunNonQuery(TikCommandDescriptor)` | `ExecuteNonQuery`: `set`, `remove`, `move`, `enable`, `unset`, actions… — `Save` of an existing entity, `Delete`, `Move` |
 | *optional* `RunPrintAsync`, `RunAddAsync`, `RunNonQueryAsync` | the `Execute*Async` / `*Async` mapper calls |
 | *optional* `RunRawText` (+ `RunRawTextAsync`) | `CreateRawCommand` — a command in your transport's own language |
+
+The `Open` and `OpenAsync` without a port are optional too. A built-in transport opens them on its default port;
+yours has none, so the base's versions throw `NotSupportedException` naming the override to write. Override both if
+your channel has a default.
 
 The optional hooks throw by default. That is deliberate: a transport that cannot genuinely await its I/O
 should not pretend to, so the default is "not supported" rather than a `Task.Run` wrapper around the
@@ -56,12 +60,8 @@ public sealed class InMemoryConnection : TikCommandConnectionBase
     // no RawCommand (it has no command language of its own), no Listen/Streaming.
     public override TikConnectionCapability Capabilities => TikConnectionCapability.Crud;
 
-    public override void Open(string host, string user, string password) => Open(host, 0, user, password);
+    // A "router" in memory has no port, so Open(host, user, password) is left to the base (which throws).
     public override void Open(string host, int port, string user, string password) => SetOpened();
-
-    public override Task OpenAsync(string host, string user, string password,
-        CancellationToken cancellationToken = default)
-        => OpenAsync(host, 0, user, password, cancellationToken);
 
     public override Task OpenAsync(string host, int port, string user, string password,
         CancellationToken cancellationToken = default)
@@ -136,7 +136,7 @@ public static class InMemoryConnectionSetupExtensions
     {
         var connection = new InMemoryConnection();
         setup.ApplyTo(connection);    // timeouts, encoding, … exactly as the built-in transports get them
-        connection.Open(setup.Address.Host!, setup.User, setup.Password);
+        connection.Open(setup.Address.Host!, setup.Port ?? 0, setup.User, setup.Password);
         return connection;
     }
 }
