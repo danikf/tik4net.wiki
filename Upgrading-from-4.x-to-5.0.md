@@ -422,6 +422,11 @@ instead; an implementation of `ITikWinboxNativeConnection` of your own gains the
 `TikCommandConnectionBase.TransportDiagnostic` was never invoked: a callback set there received nothing. Remove it;
 for transport-level output use [`TikWireTrace`](Communication-debugging#byteframe-level-wire-tracing-tikwiretrace).
 
+### A transport of your own: the lock is `CommandLock`
+
+`TikCommandConnectionBase`'s `protected readonly SemaphoreSlim _cmdLock` is the property
+`protected SemaphoreSlim CommandLock { get; }`. Rename the uses; nothing else about it changes.
+
 ## New in 5.0, nothing to migrate
 
 - **RoMON:** reach a router through a neighbouring MikroTik. See [RoMON connection](RoMON-connection).

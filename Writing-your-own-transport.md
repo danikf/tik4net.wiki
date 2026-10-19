@@ -215,7 +215,7 @@ The full list and what every built-in transport declares is in
 
 ## Thread safety is your decision
 
-The base offers a lock — the `protected _cmdLock` semaphore — but **does not take it for you**: the hooks run
+The base offers a lock — the `protected CommandLock` semaphore — but **does not take it for you**: the hooks run
 without it held. Decide what your channel needs and document it. A channel that carries one conversation at
 a time (a terminal, a serial line) must take it around every command, or two threads will read each other's
 answers; one where each command is independent (like HTTP) does not need it. The built-in transports make

@@ -50,6 +50,8 @@
   concrete class does not. `TikFakeConnection` records the three mappings.
 - **Breaking: `TikCommandConnectionBase.TransportDiagnostic` is removed.** Nothing invoked it; `TikWireTrace` is the
   transport-level trace.
+- **Breaking, for a transport of your own:** `TikCommandConnectionBase`'s lock is the `protected CommandLock`
+  property; it was the field `_cmdLock`.
 
 ## 5.0.0-alpha2 (2026-10)
 
