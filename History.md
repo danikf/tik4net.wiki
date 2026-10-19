@@ -7,6 +7,9 @@
 
 ## Unreleased (the next 5.0 prerelease)
 
+- **Binary API:** a closed `Api` / `ApiSsl` connection can be opened again. A second `Open` on the same object failed
+  at once with `TikConnectionLoginException: Cannot log in. connection closed by the client`; every other transport
+  already reopened.
 - **Breaking: `CliConnectionBase` cannot be derived outside tik4net.** Its constructor and subclass members are
   `private protected`, and `SafeModeTake`, `SafeModeRelease` and `SafeModeUnroll` are not `virtual`. A transport of your
   own derives from `TikCommandConnectionBase` ([Writing your own transport](Writing-your-own-transport)).
