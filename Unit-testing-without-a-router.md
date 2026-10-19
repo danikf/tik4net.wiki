@@ -61,7 +61,9 @@ Configure(fake);
 (`RouterMac`, `AllowInvalidCertificate`, `CancellationMode`, `SendTagWithSyncCommand`, `UseGuiNames`,
 `CatalogHandlerCount`) are plain settable properties the fake records and does not act on, so a test can
 arrange configuration and assert on it. Tab-completion is scripted through the `Completions` dictionary;
-anything unscripted completes to nothing, because "the router offered no completion" is a real answer.
+anything unscripted completes to nothing, because "the router offered no completion" is a real answer. WinBox
+native's session mappings (`PathAlias`, `PathOverride`, `FieldOverride`) are recorded in `PathAliases`,
+`PathOverrides` and `FieldOverrides`.
 
 Assign `Capabilities` to test the other branch — what your code does against a transport that lacks something:
 

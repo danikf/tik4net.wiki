@@ -409,6 +409,14 @@ release or unroll while none is, send nothing, as on every other transport. See 
 It read the inherited `WinboxNativeConnection.DefaultPort`, the TCP port 8291; it is the MAC layer's UDP 20561. Code
 that used it as a TCP port for the MAC transport reads `WinboxNativeConnection.DefaultPort` instead.
 
+### WinBox native's `configure` callback takes the interface
+
+`CreateWinboxNativeConnection(Async)`'s `configure` is an `Action<ITikWinboxNativeConnection>`, and
+`CreateWinboxNativeMacConnection(Async)`'s an `Action<ITikWinboxNativeMacConnection>`; `PathAlias`, `PathOverride` and
+`FieldOverride` are members of `ITikWinboxNativeConnection`. A lambda (`c => c.PathAlias(…)`) compiles unchanged. A
+method passed by name whose parameter is `WinboxNativeConnection` / `WinboxNativeMacConnection` takes the interface
+instead; an implementation of `ITikWinboxNativeConnection` of your own gains the three methods.
+
 ## New in 5.0, nothing to migrate
 
 - **RoMON:** reach a router through a neighbouring MikroTik. See [RoMON connection](RoMON-connection).

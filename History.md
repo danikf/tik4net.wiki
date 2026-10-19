@@ -44,6 +44,10 @@
   8291. **A transport of your own** need not write `Open(host, user, password)` and its async twin any more: the base
   opens a built-in transport on its default port and throws `NotSupportedException` for one without (see
   [Writing your own transport](Writing-your-own-transport#the-shape)).
+- **Breaking: WinBox native's session mappings are on `ITikWinboxNativeConnection`.** `PathAlias`, `PathOverride`
+  and `FieldOverride` are interface members, and the `configure` callback of `CreateWinboxNativeConnection(Async)` /
+  `CreateWinboxNativeMacConnection(Async)` takes the interface. Lambdas compile unchanged; a method group typed to the
+  concrete class does not. `TikFakeConnection` records the three mappings.
 
 ## 5.0.0-alpha2 (2026-10)
 

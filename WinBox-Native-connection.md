@@ -43,13 +43,16 @@ Mode over native needs RouterOS 7.18+.
 
 ## What you get: `ITikWinboxNativeConnection`
 
-`CreateWinboxNativeConnection()` returns `ITikWinboxNativeConnection`: `ITikConnection` plus Safe Mode, and two
+`CreateWinboxNativeConnection()` returns `ITikWinboxNativeConnection`: `ITikConnection` plus Safe Mode, and five
 members of its own:
 
 | Member | Use |
 |---|---|
 | `UseGuiNames` | accept WinBox's screen names for paths and fields — see [GUI-like syntax](WinBox-Native-GUI-syntax) |
 | `CatalogHandlerCount` | how many handlers the router's catalog supplied; `0` means it did not load — see [Catalog cache](#catalog-cache) |
+| `PathAlias(apiPath, winboxMenuPath)` | map an API path to the labels of its WinBox window — see [Session mappings](#session-mappings) |
+| `PathOverride(apiPath, handler)` | pin an API path to an M2 handler number — the escape hatch when no label works |
+| `FieldOverride(apiPath, apiName, key)` | pin one field of a path to its M2 key |
 
 * There is no low level here (`CallCommandSync`, `CreateRawCommand`): WinBox has no command language. Use the
   [ADO.NET-like](ADO.NET-like-API) level or the [O/R mapper](High-level-API-with-O-R-mapper).

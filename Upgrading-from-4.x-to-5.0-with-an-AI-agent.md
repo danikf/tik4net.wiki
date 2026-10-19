@@ -155,6 +155,11 @@ entities, helper signatures) to `TikField<T>`, then continue with the `5.0.0-alp
   one whose probe gets no answer is a `TikConnectionLoginNoAnswerException` (was `IOException`). Over the binary API a
   login failure that is neither a refusal nor a protocol mismatch (a receive timeout, a reset) is a
   `TikConnectionLoginException` wrapping it. Search for `catch (IOException` around REST opens.
+- **WinBox native's `configure` takes the interface.** A method group passed as `configure` to
+  `CreateWinboxNativeConnection(Async)` / `CreateWinboxNativeMacConnection(Async)` whose parameter is
+  `WinboxNativeConnection` / `WinboxNativeMacConnection` takes `ITikWinboxNativeConnection` /
+  `ITikWinboxNativeMacConnection` instead; lambdas need nothing. A class of your own implementing
+  `ITikWinboxNativeConnection` adds `PathAlias`, `PathOverride` and `FieldOverride`.
 - **`WinboxNativeMacConnection.DefaultPort` is 20561** (it read the inherited TCP 8291). Search for it; where it was
   meant as the TCP port, use `WinboxNativeConnection.DefaultPort`.
 
