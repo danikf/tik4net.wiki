@@ -7,6 +7,9 @@
 
 ## Unreleased (the next 5.0 prerelease)
 
+- **Binary API:** a login the router resets mid-handshake is retried by the connection itself, so a direct `Open` /
+  `OpenAsync` of an `Api` or `ApiSsl` connection rides it out; only `TikConnectionSetup.Create` and `CreateAsync` did.
+  See [API connection](API-connection#login).
 - **Binary API:** a closed `Api` / `ApiSsl` connection can be opened again. A second `Open` on the same object failed
   at once with `TikConnectionLoginException: Cannot log in. connection closed by the client`; every other transport
   already reopened.

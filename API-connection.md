@@ -51,7 +51,8 @@ Capabilities: every flag except the two WinBox-native ones — see the
   of 6.43 and newer. **`Api` and `ApiSsl` handle both** — tik4net tries the new form and falls back to the old
   one. There is nothing to configure, and there are no separate `_v2` connection types.
 * A login the router resets mid-handshake (RouterOS does this occasionally under load) is retried on a new
-  connection, up to three attempts in all.
+  socket, up to three attempts in all. The connection retries it itself, so a direct `Open` / `OpenAsync` rides it
+  out as `TikConnectionSetup.Create` does.
 * A wrong user or password throws `TikConnectionLoginException`.
 
 ## Setting up API-SSL
