@@ -7,6 +7,9 @@
 
 ## Unreleased (the next 5.0 prerelease)
 
+- **Telnet and SSH:** a login whose shell prompt did not arrive in time says so: the `TikConnectionLoginException` reads
+  "the shell prompt did not arrive within N ms …; the router had sent: '…'". It read "RouterOS CLI login failed", as
+  for wrong credentials; a refusal keeps that wording.
 - **Binary API:** a login the router resets mid-handshake is retried by the connection itself, so a direct `Open` /
   `OpenAsync` of an `Api` or `ApiSsl` connection rides it out; only `TikConnectionSetup.Create` and `CreateAsync` did.
   See [API connection](API-connection#login).
