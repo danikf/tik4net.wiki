@@ -7,6 +7,9 @@
 
 ## Unreleased (the next 5.0 prerelease)
 
+- **MAC-Telnet:** an answer that crossed two wide gaps in the datagram stream is no longer refused with
+  `TikConnectionResponseIncompleteException`; three or more still are. A complete answer under load could cross two,
+  so a write the router had run was reported as failed.
 - **Telnet and SSH:** a login whose shell prompt did not arrive in time says so: the `TikConnectionLoginException` reads
   "the shell prompt did not arrive within N ms …; the router had sent: '…'". It read "RouterOS CLI login failed", as
   for wrong credentials; a refusal keeps that wording.
