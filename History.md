@@ -340,6 +340,26 @@ after 4.0 are too many for a minor version, so they ship as 5.0. Fixes for 4.0 c
 
 5.0 also carries every 4.0.x fix below.
 
+## 4.0.3 (unreleased)
+
+Fixes on the 4.0 release train.
+
+- **MAC-Telnet:** the new login after the router drops an idle session is retried like the first one, so the ~1 % of
+  correct logins RouterOS refuses no longer fails a read that follows an idle period.
+- **SSH:** a command line ends with one Enter (`\r`), as on MAC-Telnet and WinBox CLI; it ended with CR LF, which the
+  router's PTY reads as two, and RouterOS 6.49 then repainted the prompt after the answer. A read now ends by the rule
+  Telnet, MAC-Telnet and WinBox CLI use: the command's echo, then a prompt on a line of its own that stays last for the
+  settle window. SSH could end a read in mid-echo on RouterOS 6.49.
+- **Binary API:** a closed `Api` / `ApiSsl` connection can be opened again. A second `Open` on the same object failed
+  at once with `TikConnectionLoginException: Cannot log in. connection closed by the client`, and a session presumed
+  dead refused the next session's login; every other transport already reopened.
+- **Telnet and SSH:** a login whose shell prompt did not arrive in time says so: the `TikConnectionLoginException` reads
+  "the shell prompt did not arrive within N ms …; the router had sent: '…'". It read "RouterOS CLI login failed", as
+  for wrong credentials; a refusal keeps that wording.
+- **MAC-Telnet:** an answer that crossed two wide gaps in the datagram stream is no longer refused with
+  `TikConnectionResponseIncompleteException`; three or more still are. A complete answer under load could cross two,
+  so a write the router had run was reported as failed.
+
 ## 4.0.2 (2026-10-05)
 
 Fixes on the 4.0 release train.
