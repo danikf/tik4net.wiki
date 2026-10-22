@@ -83,7 +83,8 @@
 ## 5.0.0-alpha2 (2026-10)
 
 Coming from `5.0.0-alpha`? The entries marked **Breaking** are what to change; the
-[upgrade prompt](Upgrading-from-4.x-to-5.0-with-an-AI-agent#already-on-a-50-prerelease) has them as a task list.
+[upgrade prompt](Upgrading-from-4.x-to-5.0-with-an-AI-agent#the-prompt) has them as a task list (its section
+*Already on a 5.0 prerelease?*).
 
 - **Breaking: a `!` is part of the property's type, never of a value.** A matcher RouterOS negates as a whole is a
   **`TikNegatableField<T>`** (new) instead of a `TikField<T>` marked `Negatable = true`: the firewall, bridge-filter,
