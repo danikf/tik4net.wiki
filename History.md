@@ -5,7 +5,11 @@
 > Coming from 3.x? Start at
 > [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0).
 
-## Unreleased (the next 5.0 prerelease)
+## 5.0.0-alpha3 (2026-10)
+
+Coming from `5.0.0-alpha2`? The entries marked **Breaking** are what to change; the
+[upgrade prompt](Upgrading-from-4.x-to-5.0-with-an-AI-agent#the-prompt) has them as a task list (its section
+*Already on a 5.0 prerelease?*).
 
 - **MAC-Telnet:** an answer other than a read is refused with `TikConnectionResponseIncompleteException` for packet
   loss only when it is at least 32 KiB and crossed three or more wide gaps in the datagram stream. RouterOS drops
