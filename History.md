@@ -346,7 +346,7 @@ after 4.0 are too many for a minor version, so they ship as 5.0. Fixes for 4.0 c
 
 5.0 also carries every 4.0.x fix below.
 
-## 4.0.3 (unreleased)
+## 4.0.3 (2026-10-24)
 
 Fixes on the 4.0 release train.
 
@@ -362,9 +362,11 @@ Fixes on the 4.0 release train.
 - **Telnet and SSH:** a login whose shell prompt did not arrive in time says so: the `TikConnectionLoginException` reads
   "the shell prompt did not arrive within N ms …; the router had sent: '…'". It read "RouterOS CLI login failed", as
   for wrong credentials; a refusal keeps that wording.
-- **MAC-Telnet:** an answer that crossed two wide gaps in the datagram stream is no longer refused with
-  `TikConnectionResponseIncompleteException`; three or more still are. A complete answer under load could cross two,
-  so a write the router had run was reported as failed.
+- **MAC-Telnet:** an answer that ends at a prompt is refused for packet loss with
+  `TikConnectionResponseIncompleteException` only when it is at least 32 KiB long and crossed three or more wide gaps
+  in the datagram stream. RouterOS drops part of its own output only past about 70 KB of an answer, and a single early
+  lost datagram scores a complete short answer as many gaps as a broken one, so a write the router had run was
+  reported as failed.
 
 ## 4.0.2 (2026-10-05)
 
