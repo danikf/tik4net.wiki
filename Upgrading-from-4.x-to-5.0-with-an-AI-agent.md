@@ -427,6 +427,8 @@ new TikValueList<|TikNegatableValue<[^>]*>\.Not\(|\.With\(|TikValueList<[^>]*>\.
     - `TikListMerge.Save` / `SaveAsync` / `Simulate`: a merge needing a verb the entity does not offer (an update on
       a menu without `set`), or, with `ValidateWrites`, a field the router does not take, throws before the first
       command. 4.x deleted rows first and then failed; `Simulate` used to report such a merge as feasible.
+    - an entity loaded with `connection.LoadWithDuration<T>` and then saved: it is now tracked, so `Save` sends only
+      the changed fields (4.x sent every writable field). Report a site that relied on the full write.
 
 ## Step 6 — verify
 

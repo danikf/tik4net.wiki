@@ -193,6 +193,8 @@ Each of these was a wrong answer with no error in 4.x; 5.0 throws, or does what 
 - **A merge that would fail part-way on a missing verb** (`TikListMerge.Save`, `SaveAsync`): a merge that updates on
   a menu without `set`, or (with `ValidateWrites`) inserts a field the router does not take, is refused before its
   first command instead of after its deletes. `Simulate` refuses the same merge.
+- **Rows from `connection.LoadWithDuration<T>`** are tracked like every other load, so saving one under
+  `TikSaveMode.OnlyChanges` (the default) sends only the fields you changed, not every writable field.
 
 ## Your own entities
 
