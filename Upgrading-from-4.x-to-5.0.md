@@ -6,7 +6,8 @@
 The short version: **every entity property is now a `TikField<T?>`. Fix the compile errors that raises, then review
 the places that still compile but mean something different.**
 
-Package IDs, namespaces, class names and the connection API are all the same as in 4.0. What changed is the type of
+Package IDs, namespaces, class names and the connection API are all the same as in 4.0, except that
+`CreateRawCommand` needs the raw facet ([table below](#3-fix-the-compile-errors)). What changed is the type of
 every mapped entity property: it now says whether the router printed the field. Most of the upgrade is mechanical,
 and the compiler finds all of it. The part it cannot find is [code that compiles but changed
 meaning](#what-compiles-but-changed-meaning). That part matters most if you merge or diff entity lists.
@@ -88,6 +89,7 @@ normal.
 | CS0117 | `SomeEnum.Unknown` | `prop.State == TikFieldState.Unparsed`, and `prop.RawValue` for the word |
 | CS1501 on `GetValueOrDefault()` | `x.Rx.GetValueOrDefault()` in a file without `using tik4net.Objects;` | add the `using`. The message names .NET's dictionary overload, the only one in scope |
 | CS1503 on a conditional argument | `Foo(flag ? t.Rx : t.Tx)` | `flag ? t.Rx.GetValueOrDefault() : t.Tx.GetValueOrDefault()` |
+| CS1929 on `CreateRawCommand` | `connection.CreateRawCommand(…)` on a plain `ITikConnection` | hold the typed connection (`ITikApiConnection`, `ITikCliConnection`), or `if (connection is ITikRawSentenceConnection raw) raw.CreateRawCommand(…)`: it hangs off the same facet as `CallCommandSync`, so REST and WinBox native, which have no raw level, no longer compile it |
 
 `x.Disabled.GetValueOrDefault()`, written for a 4.x `bool?`, compiles unchanged and keeps its meaning.
 

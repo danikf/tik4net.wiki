@@ -11,7 +11,7 @@ of places that still compile but mean something different.
 It was written from two real upgrades: a .NET Framework 4.7.2 Windows-service solution that merges firewall and
 queue rules onto routers with `CreateMerge` (about 30 compile errors in two rounds, all mechanical, plus one behaviour change that would
 have rewritten every rule on the first run), and a net9.0 console tool (about 20 sites in one file, two rounds). Namespaces, type names, the
-connection API and the package layout are unchanged from 4.0.
+connection API and the package layout are unchanged from 4.0, except that `CreateRawCommand` needs the raw facet.
 
 ## Before you run it
 
@@ -217,6 +217,7 @@ next one, and a project whose dependency failed is not compiled at all, so expec
 | CS1503 (`bool` → `IEqualityComparer`) | `Assert.AreEqual(expected, e.Name, true)` | `e.Name.Value` |
 | CS1501 (GetValueOrDefault takes 0 arguments) | `x.Rx.GetValueOrDefault()` | add `using tik4net.Objects;` — the extension lives there; the message names .NET's dictionary overload |
 | CS1503 on a conditional argument | `Foo(flag ? t.Rx : t.Tx)` | convert each branch: `flag ? t.Rx.GetValueOrDefault() : t.Tx.GetValueOrDefault()` |
+| CS1929 on `CreateRawCommand` | `connection.CreateRawCommand(…)` on a plain `ITikConnection` | hold the typed connection (`ITikApiConnection`, `ITikCliConnection`), or `if (connection is ITikRawSentenceConnection raw) raw.CreateRawCommand(…)`; on REST and WinBox native there is no raw level — keep the code's existing fallback |
 
 `x.Disabled.GetValueOrDefault()` written for 4.x `bool?` compiles unchanged and keeps its meaning.
 

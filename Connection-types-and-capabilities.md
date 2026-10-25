@@ -88,7 +88,7 @@ The pieces those interfaces are made of, for pattern matching a connection chose
 
 | Facet | Adds |
 |---|---|
-| `ITikRawSentenceConnection` | `CallCommandSync` / `CallCommandAsync` — the [low level](Low-level-API) |
+| `ITikRawSentenceConnection` | `CallCommandSync` / `CallCommandAsync` — the [low level](Low-level-API) — and the `CreateRawCommand` extension |
 | `ITikSafeModeConnection` | `SafeModeTake` / `Release` / `Unroll` / `Get` — [Safe Mode](Safe-Mode) |
 | `ITikTaggedConnection` | `SendTagWithSyncCommand` — [API only](API-connection#several-threads-on-one-connection) |
 | `ITikCliCompletion` | `CompleteCli` — the router's Tab completion |

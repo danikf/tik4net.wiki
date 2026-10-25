@@ -54,7 +54,8 @@ members of its own:
 | `PathOverride(apiPath, handler)` | pin an API path to an M2 handler number — the escape hatch when no label works |
 | `FieldOverride(apiPath, apiName, key)` | pin one field of a path to its M2 key |
 
-* There is no low level here (`CallCommandSync`, `CreateRawCommand`): WinBox has no command language. Use the
+* There is no low level here (`CallCommandSync`, `CreateRawCommand`): WinBox has no command language, so the
+  connection does not implement `ITikRawSentenceConnection`, which both hang off, and neither compiles. Use the
   [ADO.NET-like](ADO.NET-like-API) level or the [O/R mapper](High-level-API-with-O-R-mapper).
 * Settings that must be in place before the connection opens — the session mappings — go in the `configure`
   callback of `CreateWinboxNativeConnection`.

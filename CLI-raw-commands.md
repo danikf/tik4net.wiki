@@ -161,7 +161,7 @@ The program uses both, on purpose. They send the same line; they differ in what 
 
 | | `CallCommandSync` / `CallCommandAsync` | `CreateRawCommand(line)` |
 |---|---|---|
-| Where it is | `ITikRawSentenceConnection` — which `ITikCliConnection` is | an extension on `ITikConnection` |
+| Where it is | `ITikRawSentenceConnection` — which `ITikCliConnection` is | an extension on the same `ITikRawSentenceConnection` |
 | What comes back | sentences: one `ITikReSentence` per as-value row, then an `ITikDoneSentence`; any other output is the `ret` word of the `!done` | an `ITikCommand`: `ExecuteList` · `ExecuteScalar` · `ExecuteNonQuery` |
 | Read rows | write the `:put [ … as-value]` yourself | the same, or pass `wrapAsValue: true` |
 | A router error | throws | throws |
@@ -170,7 +170,8 @@ The program uses both, on purpose. They send the same line; they differ in what 
 Several rows given to `CallCommandSync` are joined with one space, so `CallCommandSync(":put [/interface
 print", "as-value]")` and the one-piece line are the same command.
 
-On a connection whose transport is chosen at run time, check `connection.Supports(TikConnectionCapability.RawCommand)`.
+On a connection whose transport is chosen at run time, pattern-match for the facet both entry points hang off,
+`if (connection is ITikRawSentenceConnection raw)`; `Supports(TikConnectionCapability.RawCommand)` gives the same answer.
 The binary API (`Api` / `ApiSsl`) has the same two entry points, but its native dialect is API sentence
 words, not CLI text — see [Low-level API](Low-level-API). REST and WinBox native have no command language,
 so raw CLI is not offered there; on the WinBox channel use [WinBox CLI](WinBox-CLI-connection), or address

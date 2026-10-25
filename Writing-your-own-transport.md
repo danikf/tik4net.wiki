@@ -23,7 +23,7 @@ the hooks you override:
 | `RunAdd(TikCommandDescriptor)` → new `.id` | `ExecuteScalar` on an `add` command, and `Save` of a new entity |
 | `RunNonQuery(TikCommandDescriptor)` | `ExecuteNonQuery`: `set`, `remove`, `move`, `enable`, `unset`, actions… — `Save` of an existing entity, `Delete`, `Move` |
 | *optional* `RunPrintAsync`, `RunAddAsync`, `RunNonQueryAsync` | the `Execute*Async` / `*Async` mapper calls |
-| *optional* `RunRawText` (+ `RunRawTextAsync`) | `CreateRawCommand` — a command in your transport's own language |
+| *optional* `RunRawText` (+ `RunRawTextAsync`) | `CreateRawCommand` — a command in your transport's own language; with `ITikRawSentenceConnection`, see *Capabilities* |
 
 The `Open` and `OpenAsync` without a port are optional too. A built-in transport opens them on its default port;
 yours has none, so the base's versions throw `NotSupportedException` naming the override to write. Override both if
@@ -206,9 +206,10 @@ further down. The base answers `Crud` alone. What each flag commits you to:
 
 - **`AsyncCommands`** — override the `Run*Async` hooks and genuinely await your I/O. Declaring it with the
   defaults in place makes every async call throw.
-- **`RawCommand`** — override `RunRawText` (and handle `IsRaw` in `RunPrint`), so `CreateRawCommand` can
-  send a command in your transport's own language verbatim. Implement `ITikRawSentenceConnection` too if you
-  want the low-level `CallCommandSync`.
+- **`RawCommand`** — implement `ITikRawSentenceConnection` (`CallCommandSync` / `CallCommandAsync`, the low
+  level), override `RunRawText` and handle `IsRaw` in `RunPrint`. `CreateRawCommand` is an extension on that
+  interface, so it reaches your connection only once the class implements it; it then sends a command in your
+  transport's own language verbatim. The flag and the interface go together.
 - **`SafeMode`** — implement `ITikSafeModeConnection`; the base keeps `SafeModeHeld` for you.
 
 The full list and what every built-in transport declares is in

@@ -74,8 +74,10 @@ var conn = new TikFakeConnection { Capabilities = TikConnectionCapability.Crud }
 ```
 
 * The default set is not "everything", so the fail-closed paths stay testable.
-* `RawCommand` and `CancelInFlight` are not declared: the fake does not perform raw commands and has no request in
-  flight to abort.
+* `RawCommand` is not declared, so code that asks `Supports` first can be tested on its other branch. The fake
+  still implements `ITikRawSentenceConnection`, and answers `CallCommandSync` and `CreateRawCommand` from the
+  registered handlers like any other command.
+* `CancelInFlight` is not declared: the fake has no request in flight to abort.
 * Clear `SafeMode` to test the branch for a transport without Safe Mode (REST).
 
 ## See also

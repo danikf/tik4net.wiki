@@ -37,14 +37,23 @@ tik4net has no entity for.
   `:put [ … ]` yourself; output with no record structure comes back as the `ret` word of one `!done`.
   A complete program and the pitfalls are on [CLI raw commands](CLI-raw-commands).
 * **`Rest` / `RestSsl`, `WinboxNative` / `WinboxNativeMac`** — not available. Neither has a command
-  language a caller could write, so they do not declare `RawCommand`. The two entry points fail
-  differently: `CallCommandSync` is not on `ITikRestConnection` / `ITikWinboxNativeConnection` at all,
-  so writing it is a **compile error**, while `CreateRawCommand` throws
-  `TikConnectionCapabilityNotSupportedException` at run time.
+  language a caller could write, so they do not declare `RawCommand` and do not implement
+  `ITikRawSentenceConnection`. Neither raw entry point is on `ITikRestConnection` /
+  `ITikWinboxNativeConnection`, so writing either is a **compile error**.
 
-Check with `connection.Supports(TikConnectionCapability.RawCommand)` — one flag gates both raw levels.
-The second one is `connection.CreateRawCommand(text)`: the same raw payload (on the API, words separated by `\n`),
-but handed back as an `ITikCommand`, so `ExecuteList` / `ExecuteScalar` / `ExecuteNonQuery` work on it.
+The second entry point is `CreateRawCommand(text)`, an extension on the same `ITikRawSentenceConnection`: the same
+raw payload (on the API, words separated by `\n`), but handed back as an `ITikCommand`, so `ExecuteList` /
+`ExecuteScalar` / `ExecuteNonQuery` work on it. On a connection chosen at run time, one pattern match answers for
+both levels, as `Supports(TikConnectionCapability.RawCommand)` does:
+
+```cs
+if (connection is ITikRawSentenceConnection raw)
+{
+    // the text is in this transport's own language: API sentence words on Api / ApiSsl, a CLI line on the CLI family
+    ITikCommand command = raw.CreateRawCommand("/system/identity/print");
+}
+```
+
 If you want one piece of code that
 runs everywhere, use [`ITikCommand`](ADO.NET-like-API) or the
 [O/R mapper](High-level-API-with-O-R-mapper) instead — those are the portable levels.
