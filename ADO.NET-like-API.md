@@ -28,6 +28,10 @@ var add = connection.CreateCommandAndParameters("/ip/address/add",
 
 Names and values alternate; an unpaired name throws `ArgumentException` (as does `AddParameterAndValues`).
 
+A command runs one execute at a time: a second execute while it runs (`IsRunning`), or a change of its
+`CommandText` or `Connection`, throws `InvalidOperationException` on every transport. Create one command per
+concurrent call.
+
 The path is in API notation (`/ip/address/add`) on every transport; tik4net translates it where the transport
 speaks something else ([Command translation](Command-translation-on-non-API-transports)).
 

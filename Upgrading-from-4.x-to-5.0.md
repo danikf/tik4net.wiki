@@ -200,6 +200,10 @@ Each of these was a wrong answer with no error in 4.x; 5.0 throws, or does what 
   category does. `ex.Code == null` no longer singles them out; catch `TikNoSuchItemException` instead.
 - **An unpaired name in `CreateCommandAndParameters` / `AddParameterAndValues`** (`"name", "x", "comment"`) throws
   `ArgumentException` instead of dropping the last name without a word. `TikFakeConnection` does the same.
+- **A second execute of a command that is still running** throws `InvalidOperationException` ("Command is already
+  running.") on every transport, as it did on the binary API. On REST, the CLI transports and WinBox it used to go
+  ahead, and the first run to finish cleared `IsRunning` under the other; changing `CommandText` under a running
+  command went through too. Give each concurrent call its own command.
 
 ## Your own entities
 
