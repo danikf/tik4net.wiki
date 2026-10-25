@@ -424,6 +424,9 @@ new TikValueList<|TikNegatableValue<[^>]*>\.Not\(|\.With\(|TikValueList<[^>]*>\.
     - an `await foreach` over `ExecuteListUntilDoneAsync` / `ExecuteListWithDurationAsync`: a lost connection now
       throws `TikCommandAbortException` after the rows already delivered, instead of ending the loop as complete.
       Code after the loop that treated "the loop ended" as "the read finished" now sees the exception.
+    - `TikListMerge.Save` / `SaveAsync` / `Simulate`: a merge needing a verb the entity does not offer (an update on
+      a menu without `set`), or, with `ValidateWrites`, a field the router does not take, throws before the first
+      command. 4.x deleted rows first and then failed; `Simulate` used to report such a merge as feasible.
 
 ## Step 6 — verify
 

@@ -257,6 +257,9 @@ when a later one is refused, or when the token is cancelled (it is checked betwe
 thrown. **Recovery is to reload `original` and run the merge again** — it compares against what the router
 holds now, so the second run does exactly what the first did not get to.
 
+A verb the entity does not offer (`SupportedOperations`) and, with `ValidateWrites`, a field the router does not
+take are refused before the first command — and by `Simulate`, which refuses what `Save` would.
+
 ```cs
 var onRouter = await tikConnection.LoadListAsync<FirewallMangle>(cancellationToken,
     tikConnection.CreateParameter("chain", "prerouting"));

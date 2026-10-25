@@ -190,6 +190,9 @@ Each of these was a wrong answer with no error in 4.x; 5.0 throws, or does what 
 - **A streamed read cut by a lost connection** (`ExecuteListUntilDoneAsync`, `ExecuteListWithDurationAsync`) throws
   `TikCommandAbortException` after the rows it delivered, instead of ending as if complete. A loop that ended
   quietly when the router went away now throws out of the `await foreach`.
+- **A merge that would fail part-way on a missing verb** (`TikListMerge.Save`, `SaveAsync`): a merge that updates on
+  a menu without `set`, or (with `ValidateWrites`) inserts a field the router does not take, is refused before its
+  first command instead of after its deletes. `Simulate` refuses the same merge.
 
 ## Your own entities
 
