@@ -432,6 +432,9 @@ new TikValueList<|TikNegatableValue<[^>]*>\.Not\(|\.With\(|TikValueList<[^>]*>\.
     - `ex.Code == null` / `ex.CodeDescription == null` on a `TikCommandTrapException`: never true any more (`-1` /
       `category not provided`, as for a trap without a category). Where it meant "the library found no row", catch
       `TikNoSuchItemException` instead.
+    - `CreateCommandAndParameters(…)` / `AddParameterAndValues(…)` with an odd number of names and values: now
+      `ArgumentException` (4.x silently dropped the last name). Count the arguments of every call; for a call that
+      passes an array built at run time, trace where the array comes from.
 
 ## Step 6 — verify
 

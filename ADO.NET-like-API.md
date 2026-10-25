@@ -26,6 +26,8 @@ var add = connection.CreateCommandAndParameters("/ip/address/add",
     "interface", "ether1");            // name, value, name, value, …
 ```
 
+Names and values alternate; an unpaired name throws `ArgumentException` (as does `AddParameterAndValues`).
+
 The path is in API notation (`/ip/address/add`) on every transport; tik4net translates it where the transport
 speaks something else ([Command translation](Command-translation-on-non-API-transports)).
 

@@ -198,6 +198,8 @@ Each of these was a wrong answer with no error in 4.x; 5.0 throws, or does what 
 - **`TikCommandTrapException.Code` is never null.** A `TikNoSuchItemException` from a single-row load that found
   nothing, and a trap you build from a message, report `-1` / `category not provided`, as a router trap without a
   category does. `ex.Code == null` no longer singles them out; catch `TikNoSuchItemException` instead.
+- **An unpaired name in `CreateCommandAndParameters` / `AddParameterAndValues`** (`"name", "x", "comment"`) throws
+  `ArgumentException` instead of dropping the last name without a word. `TikFakeConnection` does the same.
 
 ## Your own entities
 
