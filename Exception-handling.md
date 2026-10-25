@@ -106,13 +106,13 @@ from the router: `TikUnparsedValueException` (see [TikField](TikField#the-three-
 
 | Exception | Thrown when | Do |
 |---|---|---|
-| `TikCommandTrapException` | the router refused the command; `Code` / `CodeDescription`, never null: `-1` / `category not provided` when the router named no category. Fallback for every router error without a more specific type | read the message |
+| `TikCommandTrapException` | the router refused the command; `Code` / `CodeDescription`, never null: `-1` / `category not provided` when the router named no category. Fallback for every router error without a more specific type. The same types reach `ExecuteListUntilDone` and the error callback of `LoadWithCallback` / `LoadListenWithCallback` | read the message |
 | `TikNoSuchCommandException` | the router does not know the command or path (missing package, older RouterOS) | |
 | `TikPathNotMappedException` | WinBox native could not address the path — catch it before `TikNoSuchCommandException` if you report missing features | add a `PathAlias`, or use WinBox CLI |
 | `TikNoSuchItemException` | the `.id` does not exist, or `LoadById` / `LoadByName` / `get` found nothing | |
 | `TikAlreadyHaveSuchItemException` | an add collides with an existing row | |
 | `TikCommandFatalException` | `!fatal`, or the connection ended while the command waited; the message says whether the router, your code or the client's reader ended it | the `InnerException` has the cause — on .NET Framework typically a `FileLoadException` for `System.Memory` / `System.Buffers`: add the binding redirects |
-| `TikCommandAbortException` | a bounded read was aborted (router `!trap`, lost connection) | |
+| `TikCommandAbortException` | a bounded read was aborted (router `!trap`, lost connection) or timed out | when the router or the connection ended it, the `InnerException` is the cause: the specific trap type, or `TikCommandFatalException`. A timeout has none |
 | `TikCommandUnexpectedResponseException` | the response did not have the shape the command requires | |
 | `TikAddIdNotReadException` | an add ran, but its `.id` did not come back | **do not retry** — see [below](#an-add-whose-id-was-lost) |
 | `TikCommandEmptyResponseException` | `ExecuteScalar()` on a command that succeeded with no value | see [below](#empty-response-vs-no-such-item) |

@@ -49,7 +49,11 @@ if (wasAborted)
     Console.WriteLine("stopped early: " + reason);   // the router's message, or why the connection was lost
 ```
 
-* The overload without `out` parameters throws `TikCommandAbortException` instead.
+* The overload without `out` parameters throws `TikCommandAbortException` instead. Its `InnerException` is the cause:
+  the router's error as the specific trap type (`TikNoSuchItemException`, `TikNoSuchCommandException`, … or
+  `TikCommandTrapException`), or a `TikCommandFatalException` for a lost connection.
+* `ExecuteListUntilDone` throws the router's error directly, as the specific trap type, and a lost connection as
+  `TikCommandFatalException`; only its timeout is a `TikCommandAbortException`.
 * On other transports `ExecuteListUntilDone` falls back to a plain `ExecuteList()`.
 
 On **`net8.0`** the same two reads exist as `IAsyncEnumerable` — rows arrive as the router sends them:
@@ -62,7 +66,7 @@ await foreach (var row in torch.ExecuteListWithDurationAsync(TimeSpan.FromSecond
 ```
 
 * A router error or a lost connection ends the enumeration with `TikCommandAbortException`, after the rows already
-  delivered, so a truncated read is never a complete one.
+  delivered, so a truncated read is never a complete one. Its `InnerException` is the cause, as above.
 
 ## Running monitors
 
@@ -84,6 +88,15 @@ torch.CancelAndJoin();
 ```
 
 * `LoadWithCallback<T>` gives typed entities; `command.ExecuteWithCallback(row => …)` gives raw rows.
+* The error callback receives the router's error as the specific trap type (`TikNoSuchItemException`,
+  `TikNoSuchCommandException`, … or `TikCommandTrapException`), as every other read throws it.
+* To be told when a load has ended, pass an `onDone` callback — it runs after the last row, and after the error when
+  there was one:
+
+  ```cs
+  connection.LoadWithCallback<ToolTorch>(item => Console.WriteLine(item), error => Console.WriteLine(error),
+      () => Console.WriteLine("done"), connection.CreateParameter("interface", "ether1"));
+  ```
 * `Cancel()` asks the command to stop; `CancelAndJoin()` also waits until the reading thread has ended.
 * `CancelAndJoin(TimeSpan)` bounds the wait: it returns `false` when the thread did not end in time, and throws
   `TikConnectionReceiveTimeoutException` when the router never answered the cancel.

@@ -217,6 +217,13 @@ Each of these was a wrong answer with no error in 4.x; 5.0 throws, or does what 
 - **`ExecuteList(fields)` on a command that already has its own `.proplist`** throws `ArgumentException` on every
   transport, before anything is sent. The binary API always did; REST, the CLI transports and WinBox used the
   command's `.proplist` and dropped the fields argument without a word. Name the fields in one place.
+- **`ExecuteListUntilDone` on the binary API** throws `TikCommandFatalException` when the connection is lost, not
+  `System.IO.IOException`: catch `TikCommandFatalException` (or `TikConnectionException`). A router error there is the
+  specific trap type (`TikNoSuchItemException`, …), a subclass of the `TikCommandTrapException` it was, so existing
+  `catch` blocks still match. The error callback of `LoadWithCallback` / `LoadListenWithCallback` receives the same
+  specific types.
+- **A `TikCommandAbortException` from a bounded read** that the router or a lost connection ended carries the cause as
+  its `InnerException`; the type and the message are unchanged.
 - **Assigning `ITikCommand.Connection`** a connection the command cannot run on throws `ArgumentException` (it was the
   cast's `InvalidCastException`), and a null throws `ArgumentNullException` instead of being kept until the next
   execute. A running command still refuses the change first, with `InvalidOperationException`.
@@ -472,6 +479,8 @@ for transport-level output use [`TikWireTrace`](Communication-debugging#bytefram
   the list writers have async twins. See [TikListMerge](TikListMerge).
 - **Renamed fields** read on both RouterOS versions (`TikPropertyAttribute.AlternateNames`), and
   `TikPropertyAttribute.WinboxLabel` names a field for the WinBox native transport.
+- **`connection.LoadWithCallback<T>(onItem, onError, onDone, filters…)`** tells you when the load has ended, as the
+  command-level `LoadWithCallback` already did. See [Monitors and streaming](Monitors-and-streaming#running-monitors).
 
 ## Still stuck?
 

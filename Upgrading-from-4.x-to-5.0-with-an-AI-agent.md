@@ -450,6 +450,11 @@ new TikValueList<|TikNegatableValue<[^>]*>\.Not\(|\.With\(|TikValueList<[^>]*>\.
       (`AddParameter(".proplist", …)`, `AddProplistParameter(…)`): now `ArgumentException` on every transport (4.x
       threw only on the binary API and elsewhere dropped the fields argument). Report each site; keep the fields in
       one of the two places.
+    - `catch (IOException)` (or `System.IO.IOException`) around `ExecuteListUntilDone` on the binary API: a lost
+      connection is now `TikCommandFatalException`. Change the catch to `TikCommandFatalException` (or
+      `TikConnectionException`). A router error there, and in the error callback of `LoadWithCallback` /
+      `LoadListenWithCallback`, is now the specific trap type (a subclass of `TikCommandTrapException`); an
+      `ex.GetType() == typeof(TikCommandTrapException)` test no longer matches it — report such sites.
     - `cmd.Connection = …` with a connection the command cannot run on: now `ArgumentException` (4.x: the cast's
       `InvalidCastException`); with null: `ArgumentNullException` (4.x kept the null). Report each `catch` of
       `InvalidCastException` around such an assignment.
