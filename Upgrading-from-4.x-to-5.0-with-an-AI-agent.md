@@ -439,6 +439,9 @@ new TikValueList<|TikNegatableValue<[^>]*>\.Not\(|\.With\(|TikValueList<[^>]*>\.
       monitor is active), or its `CommandText` / `Connection` changed meanwhile: now `InvalidOperationException` on
       every transport (4.x refused it only on the binary API). Report each site; the fix is one command per
       concurrent call.
+    - a `.proplist` parameter added without a format (`AddParameter(".proplist", …)`, `CreateParameter(".proplist", …)`)
+      on a read over the binary API: 4.x sent it as a filter and the read came back empty; 5.0 sends the field list.
+      Report each site whose caller relied on the empty answer; nothing else to change.
 
 ## Step 6 — verify
 

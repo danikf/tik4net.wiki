@@ -81,6 +81,9 @@ connection.CreateCommandAndParameters("/interface/ethernet/print",
 Order of precedence: the parameter's own format, then the command's `DefaultParameterFormat`, then the
 read/write default.
 
+A `.proplist` parameter is always sent as the field list, whatever its format; `ExecuteList("name", "address")`
+builds one for you.
+
 Getting it wrong is quiet: a modifier sent as a filter matches no row, so the read succeeds and returns nothing.
 
 ## See also

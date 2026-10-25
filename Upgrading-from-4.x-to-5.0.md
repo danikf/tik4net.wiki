@@ -204,6 +204,9 @@ Each of these was a wrong answer with no error in 4.x; 5.0 throws, or does what 
   running.") on every transport, as it did on the binary API. On REST, the CLI transports and WinBox it used to go
   ahead, and the first run to finish cleared `IsRunning` under the other; changing `CommandText` under a running
   command went through too. Give each concurrent call its own command.
+- **A `.proplist` parameter added without a format** (`AddParameter(".proplist", "name")`) is the field list on
+  the binary API too. A read sent it as the filter `?.proplist=name`, and the router answered an empty table; the
+  other transports already read it as the field list.
 
 ## Your own entities
 
