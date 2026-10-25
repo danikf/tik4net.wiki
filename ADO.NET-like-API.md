@@ -82,7 +82,8 @@ Order of precedence: the parameter's own format, then the command's `DefaultPara
 read/write default.
 
 A `.proplist` parameter is always sent as the field list, whatever its format; `ExecuteList("name", "address")`
-builds one for you.
+builds one for you. Name the fields in one place: `ExecuteList(fields)` on a command that already has its own
+`.proplist` throws `ArgumentException` before anything is sent.
 
 Getting it wrong is quiet: a modifier sent as a filter matches no row, so the read succeeds and returns nothing.
 

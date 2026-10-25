@@ -442,6 +442,10 @@ new TikValueList<|TikNegatableValue<[^>]*>\.Not\(|\.With\(|TikValueList<[^>]*>\.
     - a `.proplist` parameter added without a format (`AddParameter(".proplist", …)`, `CreateParameter(".proplist", …)`)
       on a read over the binary API: 4.x sent it as a filter and the read came back empty; 5.0 sends the field list.
       Report each site whose caller relied on the empty answer; nothing else to change.
+    - `ExecuteList(fields)` / `ExecuteListAsync(fields, …)` on a command that already carries a `.proplist` parameter
+      (`AddParameter(".proplist", …)`, `AddProplistParameter(…)`): now `ArgumentException` on every transport (4.x
+      threw only on the binary API and elsewhere dropped the fields argument). Report each site; keep the fields in
+      one of the two places.
 
 ## Step 6 — verify
 

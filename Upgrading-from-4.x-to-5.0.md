@@ -207,6 +207,9 @@ Each of these was a wrong answer with no error in 4.x; 5.0 throws, or does what 
 - **A `.proplist` parameter added without a format** (`AddParameter(".proplist", "name")`) is the field list on
   the binary API too. A read sent it as the filter `?.proplist=name`, and the router answered an empty table; the
   other transports already read it as the field list.
+- **`ExecuteList(fields)` on a command that already has its own `.proplist`** throws `ArgumentException` on every
+  transport, before anything is sent. The binary API always did; REST, the CLI transports and WinBox used the
+  command's `.proplist` and dropped the fields argument without a word. Name the fields in one place.
 
 ## Your own entities
 
