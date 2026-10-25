@@ -419,6 +419,11 @@ new TikValueList<|TikNegatableValue<[^>]*>\.Not\(|\.With\(|TikValueList<[^>]*>\.
     whose argument is not a constant, trace where `x` comes from. Where it can hold several comma-separated values
     (a 4.x string that was assigned to the list property whole), use `TikValueList<T>.Parse(x)`. List each site and its
     source in the report.
+12. **Errors that used to pass silently.** 5.0 throws where 4.x returned a wrong answer. Find the code that relied on
+    the silence and report each site:
+    - an `await foreach` over `ExecuteListUntilDoneAsync` / `ExecuteListWithDurationAsync`: a lost connection now
+      throws `TikCommandAbortException` after the rows already delivered, instead of ending the loop as complete.
+      Code after the loop that treated "the loop ended" as "the read finished" now sees the exception.
 
 ## Step 6 — verify
 

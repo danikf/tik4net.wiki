@@ -183,6 +183,14 @@ var rules = connection.LoadAll<FirewallMangle>().EnsureAllStrict();
 
 `EnsureAllStrict` throws, naming the fields; `GetValueReport()` lists every field's state.
 
+### Errors that used to pass silently
+
+Each of these was a wrong answer with no error in 4.x; 5.0 throws, or does what the documentation already said.
+
+- **A streamed read cut by a lost connection** (`ExecuteListUntilDoneAsync`, `ExecuteListWithDurationAsync`) throws
+  `TikCommandAbortException` after the rows it delivered, instead of ending as if complete. A loop that ended
+  quietly when the router went away now throws out of the `await foreach`.
+
 ## Your own entities
 
 The package does not touch your `[TikEntity]` classes. A plain `string?` / `bool?` / enum property keeps the 4.x

@@ -61,6 +61,9 @@ await foreach (var row in torch.ExecuteListWithDurationAsync(TimeSpan.FromSecond
     Console.WriteLine(row.GetResponseField("tx"));
 ```
 
+* A router error or a lost connection ends the enumeration with `TikCommandAbortException`, after the rows already
+  delivered, so a truncated read is never a complete one.
+
 ## Running monitors
 
 Start a command, get each row in a callback, stop it when you are done. The callbacks run on a background
