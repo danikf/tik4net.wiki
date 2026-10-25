@@ -37,11 +37,14 @@ await connection.SaveAsync(address, cancellationToken: cancellationToken);
 * They are extension methods — `using tik4net;` for commands, `using tik4net.Objects;` for entities.
 * They throw what the synchronous form throws, plus `OperationCanceledException` when the token fires (never
   wrapped in a `Tik*` exception).
-* `LoadListAsync` / `LoadSingleAsync` take the token **before** the filter parameters:
+* `LoadListAsync`, `LoadSingleAsync` and `LoadSingleOrDefaultAsync` take the token **before** the filter
+  parameters, so `LoadListAsync<T>(filter)` does not compile. Pass the token first, or name the filters without one:
 
 ```cs
 var wan = await connection.LoadListAsync<IpAddress>(cancellationToken,
     connection.CreateParameter("interface", "ether1"));
+var lan = await connection.LoadListAsync<IpAddress>(
+    filterParameters: new[] { connection.CreateParameter("interface", "bridge") });
 ```
 
 * `SaveAsync` has the optional `usedFieldsFilter` and `saveMode` of `Save`, so pass the token by name.

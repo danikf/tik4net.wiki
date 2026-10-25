@@ -27,6 +27,9 @@ catch (TikConnectionException ex)
 
 ## Hierarchy
 
+`TikConnectionException` is the root of every tik4net exception: connection, login and command errors all derive
+from it.
+
 ```
 TikConnectionException                          (abstract) any error from a router session
 ├── TikConnectionNotOpenException               command on a connection that is not open, or was closed under it
@@ -76,6 +79,10 @@ every transport.
 `ArgumentException` (an unreadable connection string or parameter row), `InvalidOperationException` (a setup that
 cannot work, such as a MAC-only address on an IP transport), `NotSupportedException` (a verb the transport cannot
 perform, such as the help key on a terminal that has none).
+
+**A mapped value the property cannot hold** is the O/R mapper's own check, made when you read it, not an answer
+from the router: `TikUnparsedValueException` (see [TikField](TikField#the-three-states)) and
+`TikStrictValueException` derive from `InvalidOperationException`.
 
 ## Connection level
 

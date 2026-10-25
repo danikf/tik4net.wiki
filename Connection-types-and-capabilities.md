@@ -99,6 +99,16 @@ The pieces those interfaces are made of, for pattern matching a connection chose
 | `ITikSshKeyConnection` | `SshPrivateKey` |
 | `ITikCatalogCacheConnection` | `CatalogCachePath` |
 
+The last four are settings, and they are not on the typed interfaces: every CLI connection also implements
+`ITikCliPagedReadConnection`, `ITikCliFieldSeparatorConnection` and `ITikCatalogCacheConnection` (and the SSH one
+`ITikSshKeyConnection`), WinBox native `ITikCatalogCacheConnection`. `TikConnectionSetup` applies them when it creates
+the connection, so set them there. A caller who needs one afterwards casts:
+
+```cs
+using ITikCliConnection cli = new TikConnectionSetup(HOST, USER, PASS).CreateTelnetConnection();
+((ITikCliPagedReadConnection)cli).CliReadPageSize = 50;
+```
+
 The type and `Supports` both answer what the **transport** implements, not what this router's version allows. A
 version floor — Safe Mode over the API or WinBox native needs RouterOS 7.18+, REST needs 7.1+ — shows up as an
 exception from the call; see [RouterOS versions](RouterOS-versions#what-each-transport-needs).
