@@ -218,6 +218,7 @@ next one, and a project whose dependency failed is not compiled at all, so expec
 | CS1501 (GetValueOrDefault takes 0 arguments) | `x.Rx.GetValueOrDefault()` | add `using tik4net.Objects;` — the extension lives there; the message names .NET's dictionary overload |
 | CS1503 on a conditional argument | `Foo(flag ? t.Rx : t.Tx)` | convert each branch: `flag ? t.Rx.GetValueOrDefault() : t.Tx.GetValueOrDefault()` |
 | CS1929 on `CreateRawCommand` | `connection.CreateRawCommand(…)` on a plain `ITikConnection` | hold the typed connection (`ITikApiConnection`, `ITikCliConnection`), or `if (connection is ITikRawSentenceConnection raw) raw.CreateRawCommand(…)`; on REST and WinBox native there is no raw level — keep the code's existing fallback |
+| CS1929 on `CreateRawCommand` | `t.CreateRawCommand(…)` where `t` is the codebase's own `TikCommandConnectionBase` transport declaring `RawCommand` | implement `ITikRawSentenceConnection` on that transport (`CallCommandSync` / `CallCommandAsync`); the flag and the facet go together |
 
 `x.Disabled.GetValueOrDefault()` written for 4.x `bool?` compiles unchanged and keeps its meaning.
 
@@ -402,6 +403,8 @@ new TikValueList<|TikNegatableValue<[^>]*>\.Not\(|\.With\(|TikValueList<[^>]*>\.
 7. **Test doubles.** A fake router / stub that prints every field (`""` for none) now loads `Present("")`, which is
    not equal to an absent or `null` expected value. Make the fake omit fields with no value and remove unset fields —
    as RouterOS does — and, where a test covers point 4, omit the fields the router does not print for that row.
+   `TikFakeConnection` declares `RawCommand` by default (it implements the raw facet); a test that asserted the flag is
+   clear on a fresh fake clears it first.
 8. **Unparsed values.** Where the code must not act on a value it could not read (a firewall action, a queue kind),
    call `entity.EnsureStrict()` / `list.EnsureAllStrict()` after loading, or check `State`. `.Value` throws on an
    unparsed value; `GetValueOrDefault()` silently treats it as "none".
@@ -447,6 +450,9 @@ new TikValueList<|TikNegatableValue<[^>]*>\.Not\(|\.With\(|TikValueList<[^>]*>\.
       (`AddParameter(".proplist", …)`, `AddProplistParameter(…)`): now `ArgumentException` on every transport (4.x
       threw only on the binary API and elsewhere dropped the fields argument). Report each site; keep the fields in
       one of the two places.
+    - `cmd.Connection = …` with a connection the command cannot run on: now `ArgumentException` (4.x: the cast's
+      `InvalidCastException`); with null: `ArgumentNullException` (4.x kept the null). Report each `catch` of
+      `InvalidCastException` around such an assignment.
 
 ## Step 6 — verify
 

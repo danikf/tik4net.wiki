@@ -90,6 +90,7 @@ normal.
 | CS1501 on `GetValueOrDefault()` | `x.Rx.GetValueOrDefault()` in a file without `using tik4net.Objects;` | add the `using`. The message names .NET's dictionary overload, the only one in scope |
 | CS1503 on a conditional argument | `Foo(flag ? t.Rx : t.Tx)` | `flag ? t.Rx.GetValueOrDefault() : t.Tx.GetValueOrDefault()` |
 | CS1929 on `CreateRawCommand` | `connection.CreateRawCommand(…)` on a plain `ITikConnection` | hold the typed connection (`ITikApiConnection`, `ITikCliConnection`), or `if (connection is ITikRawSentenceConnection raw) raw.CreateRawCommand(…)`: it hangs off the same facet as `CallCommandSync`, so REST and WinBox native, which have no raw level, no longer compile it |
+| CS1929 on `CreateRawCommand` | `myTransport.CreateRawCommand(…)` on your own `TikCommandConnectionBase` transport that declares `RawCommand` | implement `ITikRawSentenceConnection` on it (`CallCommandSync` / `CallCommandAsync`, the raw sentence level): the flag and the facet go together, see [Writing your own transport](Writing-your-own-transport#capabilities) |
 
 `x.Disabled.GetValueOrDefault()`, written for a 4.x `bool?`, compiles unchanged and keeps its meaning.
 
@@ -174,6 +175,10 @@ A fake router that prints every field, `""` for the empty ones, now loads `Prese
 absent or `null` expected value. Make the fake leave out fields with no value, as RouterOS does. `tik4net.testing`'s
 `TikFakeConnection.WithEntities` does.
 
+`TikFakeConnection` declares `RawCommand` by default, as it does `SafeMode` and `Tagging`, because it implements the
+raw facet. A test that asserted `Supports(TikConnectionCapability.RawCommand)` is false on a fresh fake clears the flag
+first.
+
 ### Values the library could not read
 
 `.Value` throws on an unparsed value; `GetValueOrDefault()` treats it as "no value". Where your code must not act on
@@ -212,6 +217,9 @@ Each of these was a wrong answer with no error in 4.x; 5.0 throws, or does what 
 - **`ExecuteList(fields)` on a command that already has its own `.proplist`** throws `ArgumentException` on every
   transport, before anything is sent. The binary API always did; REST, the CLI transports and WinBox used the
   command's `.proplist` and dropped the fields argument without a word. Name the fields in one place.
+- **Assigning `ITikCommand.Connection`** a connection the command cannot run on throws `ArgumentException` (it was the
+  cast's `InvalidCastException`), and a null throws `ArgumentNullException` instead of being kept until the next
+  execute. A running command still refuses the change first, with `InvalidOperationException`.
 
 ## Your own entities
 

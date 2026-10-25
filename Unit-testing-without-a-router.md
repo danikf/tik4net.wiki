@@ -36,7 +36,7 @@ The fake works at all three levels, and each has its own page of recipes:
 
 ## Capabilities and async code
 
-`TikFakeConnection` declares `Crud | Listen | AsyncCommands | SafeMode | Tagging` — the third means code
+`TikFakeConnection` declares `Crud | Listen | AsyncCommands | SafeMode | Tagging | RawCommand` — the third means code
 that awaits [`Execute*Async`](Async-and-cancellation) can be unit-tested against
 it. The fake's commands complete synchronously, so an `await` returns immediately and the test needs no
 timing tricks. Safe Mode is recorded via counters rather than performed against a real router (see
@@ -74,9 +74,9 @@ var conn = new TikFakeConnection { Capabilities = TikConnectionCapability.Crud }
 ```
 
 * The default set is not "everything", so the fail-closed paths stay testable.
-* `RawCommand` is not declared, so code that asks `Supports` first can be tested on its other branch. The fake
-  still implements `ITikRawSentenceConnection`, and answers `CallCommandSync` and `CreateRawCommand` from the
-  registered handlers like any other command.
+* `SafeMode`, `Tagging` and `RawCommand` are declared because the fake implements their facets; it answers
+  `CallCommandSync` and `CreateRawCommand` from the registered handlers like any other command. Clear a flag to test
+  the branch where a transport lacks it.
 * `CancelInFlight` is not declared: the fake has no request in flight to abort.
 * Clear `SafeMode` to test the branch for a transport without Safe Mode (REST).
 
