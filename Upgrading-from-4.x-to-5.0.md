@@ -195,6 +195,9 @@ Each of these was a wrong answer with no error in 4.x; 5.0 throws, or does what 
   first command instead of after its deletes. `Simulate` refuses the same merge.
 - **Rows from `connection.LoadWithDuration<T>`** are tracked like every other load, so saving one under
   `TikSaveMode.OnlyChanges` (the default) sends only the fields you changed, not every writable field.
+- **`TikCommandTrapException.Code` is never null.** A `TikNoSuchItemException` from a single-row load that found
+  nothing, and a trap you build from a message, report `-1` / `category not provided`, as a router trap without a
+  category does. `ex.Code == null` no longer singles them out; catch `TikNoSuchItemException` instead.
 
 ## Your own entities
 

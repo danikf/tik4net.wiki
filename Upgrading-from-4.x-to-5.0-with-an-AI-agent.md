@@ -429,6 +429,9 @@ new TikValueList<|TikNegatableValue<[^>]*>\.Not\(|\.With\(|TikValueList<[^>]*>\.
       command. 4.x deleted rows first and then failed; `Simulate` used to report such a merge as feasible.
     - an entity loaded with `connection.LoadWithDuration<T>` and then saved: it is now tracked, so `Save` sends only
       the changed fields (4.x sent every writable field). Report a site that relied on the full write.
+    - `ex.Code == null` / `ex.CodeDescription == null` on a `TikCommandTrapException`: never true any more (`-1` /
+      `category not provided`, as for a trap without a category). Where it meant "the library found no row", catch
+      `TikNoSuchItemException` instead.
 
 ## Step 6 — verify
 

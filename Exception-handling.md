@@ -99,7 +99,7 @@ perform, such as the help key on a terminal that has none).
 
 | Exception | Thrown when | Do |
 |---|---|---|
-| `TikCommandTrapException` | the router refused the command; `Code` / `CodeDescription`. Fallback for every router error without a more specific type | read the message |
+| `TikCommandTrapException` | the router refused the command; `Code` / `CodeDescription`, never null: `-1` / `category not provided` when the router named no category. Fallback for every router error without a more specific type | read the message |
 | `TikNoSuchCommandException` | the router does not know the command or path (missing package, older RouterOS) | |
 | `TikPathNotMappedException` | WinBox native could not address the path — catch it before `TikNoSuchCommandException` if you report missing features | add a `PathAlias`, or use WinBox CLI |
 | `TikNoSuchItemException` | the `.id` does not exist, or `LoadById` / `LoadByName` / `get` found nothing | |
