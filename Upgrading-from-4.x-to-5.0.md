@@ -222,6 +222,10 @@ Each of these was a wrong answer with no error in 4.x; 5.0 throws, or does what 
   specific trap type (`TikNoSuchItemException`, …), a subclass of the `TikCommandTrapException` it was, so existing
   `catch` blocks still match. The error callback of `LoadWithCallback` / `LoadListenWithCallback` receives the same
   specific types.
+- **`ExecuteListUntilDone(timeout)` off the binary API** honours the timeout: a read still running when it passes
+  throws `TikCommandAbortException` ("Command did not finish within N second(s).") instead of running on to the
+  connection's receive timeout. On a CLI connection under `Cooperative` cancellation the exception comes when the
+  router's command has run out.
 - **A `TikCommandAbortException` from a bounded read** that the router or a lost connection ended carries the cause as
   its `InnerException`; the type and the message are unchanged.
 - **Assigning `ITikCommand.Connection`** a connection the command cannot run on throws `ArgumentException` (it was the
@@ -479,6 +483,8 @@ for transport-level output use [`TikWireTrace`](Communication-debugging#bytefram
   the list writers have async twins. See [TikListMerge](TikListMerge).
 - **Renamed fields** read on both RouterOS versions (`TikPropertyAttribute.AlternateNames`), and
   `TikPropertyAttribute.WinboxLabel` names a field for the WinBox native transport.
+- **`ExecuteListUntilDoneAsync`** runs on every transport that declares `AsyncCommands`; off the binary API it yields the
+  awaited list (not streamed). It threw `TikConnectionCapabilityNotSupportedException` (`Streaming`) there.
 - **`connection.LoadWithCallback<T>(onItem, onError, onDone, filters…)`** tells you when the load has ended, as the
   command-level `LoadWithCallback` already did. See [Monitors and streaming](Monitors-and-streaming#running-monitors).
 

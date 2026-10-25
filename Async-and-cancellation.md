@@ -32,7 +32,7 @@ await connection.SaveAsync(address, cancellationToken: cancellationToken);
 | [O/R mapper — read](High-level-API-reading-data) | `LoadAll`, `LoadList`, `LoadSingle`, `LoadSingleOrDefault`, `LoadById`, `LoadByName` | the same names + `Async` |
 | [O/R mapper — write](High-level-API-CRUD) | `Save`, `Delete`, `DeleteAll`, `SaveListDifferences`, `Move`, `MoveToEnd` | the same names + `Async` |
 | [List merge](TikListMerge) | `merge.Save()` | `merge.SaveAsync()` |
-| Streaming (`net8.0`) | `ExecuteListWithDuration`, `ExecuteListUntilDone` | `…Async` as `IAsyncEnumerable` — see [Monitors and streaming](Monitors-and-streaming#bounded-reads) |
+| Streaming (`net8.0`) | `ExecuteListWithDuration`, `ExecuteListUntilDone` | `…Async` as `IAsyncEnumerable` (`ExecuteListUntilDoneAsync` on every transport, streamed on the API) — see [Monitors and streaming](Monitors-and-streaming#bounded-reads) |
 
 * They are extension methods — `using tik4net;` for commands, `using tik4net.Objects;` for entities.
 * They throw what the synchronous form throws, plus `OperationCanceledException` when the token fires (never

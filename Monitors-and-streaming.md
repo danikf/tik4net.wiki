@@ -6,7 +6,7 @@ long you want the answer to run.
 | You want | Use | Transports |
 |---|---|---|
 | the current values, once | a [snapshot helper](#one-reading) | all |
-| the rows a command produces in a bounded time | [`ExecuteListWithDuration` / `ExecuteListUntilDone`](#bounded-reads) | `Api`, `ApiSsl` |
+| the rows a command produces in a bounded time | [`ExecuteListWithDuration` / `ExecuteListUntilDone`](#bounded-reads) | `Api`, `ApiSsl`; `ExecuteListUntilDone` on all |
 | rows as they come, until you stop | [`ExecuteWithCallback` / `LoadWithCallback`](#running-monitors) | all |
 | a notification whenever a table changes | [`LoadListenWithCallback`](#change-notifications) | all |
 
@@ -31,8 +31,8 @@ More of them — `Traceroute`, `GetEthernetMonitorSnapshot`, `RomonPing`, … �
 
 ## Bounded reads
 
-Run a command, collect its rows for a while, and get them back as a list. Binary API only (`Streaming`
-capability).
+Run a command, collect its rows for a while, and get them back as a list. `ExecuteListWithDuration` is binary API only
+(`Streaming` capability); `ExecuteListUntilDone` runs on every transport.
 
 | Method | Ends when | Use for |
 |---|---|---|
@@ -54,9 +54,14 @@ if (wasAborted)
   `TikCommandTrapException`), or a `TikCommandFatalException` for a lost connection.
 * `ExecuteListUntilDone` throws the router's error directly, as the specific trap type, and a lost connection as
   `TikCommandFatalException`; only its timeout is a `TikCommandAbortException`.
-* On other transports `ExecuteListUntilDone` falls back to a plain `ExecuteList()`.
+* Off the binary API `ExecuteListUntilDone` is the transport's read of the command, and its timeout ends a read still
+  running with `TikCommandAbortException`. On a CLI connection the cancel follows its `CancellationMode`: under
+  `Cooperative` (the default) the router's command is let run out first and the exception comes then, under
+  `AbandonAndClose` it comes at the deadline and the connection is closed.
 
-On **`net8.0`** the same two reads exist as `IAsyncEnumerable` — rows arrive as the router sends them:
+On **`net8.0`** the same two reads exist as `IAsyncEnumerable` — rows arrive as the router sends them.
+`ExecuteListUntilDoneAsync` runs on every transport with `AsyncCommands`: off the binary API it is the awaited list,
+its rows yielded once the read has ended (not streamed); `ExecuteListWithDurationAsync` needs `Streaming`.
 
 ```cs
 using tik4net;   // TikCommandStreamingExtensions

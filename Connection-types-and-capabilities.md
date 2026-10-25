@@ -119,7 +119,7 @@ exception from the call; see [RouterOS versions](RouterOS-versions#what-each-tra
 |---|---|
 | `Crud` | load, save, delete records — every transport |
 | `Listen` | callback monitors and change notifications ([Monitors and streaming](Monitors-and-streaming)); pushed on the API, polled elsewhere |
-| `Streaming` | `ExecuteListWithDuration` / `ExecuteListUntilDone` and their `IAsyncEnumerable` forms — API only |
+| `Streaming` | `ExecuteListWithDuration` and its `IAsyncEnumerable` form, and rows streamed as they come — API only. `ExecuteListUntilDone` runs everywhere; its `IAsyncEnumerable` form needs `AsyncCommands` and is streamed only on the API |
 | `Tagging` | concurrent synchronous commands correlated by `.tag` — API only |
 | `SafeMode` | [Safe Mode](Safe-Mode), bound to the connection's session |
 | `RawCommand` | commands in the transport's own language, sent unchanged ([Low-level API](Low-level-API), [CLI raw commands](CLI-raw-commands)) |

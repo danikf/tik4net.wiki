@@ -78,7 +78,8 @@ IReadOnlyList<string> values = connection.CompleteCli(completed);               
 
 * **One command at a time per connection.** Calls from several threads are safe but queue. For parallel
   commands open a second connection — see [Threading and concurrency](Threading-and-concurrency).
-* **No `Streaming`** — `ExecuteListWithDuration` is API-only. Snapshot helpers (`Ping`,
+* **No `Streaming`** — `ExecuteListWithDuration` is API-only; `ExecuteListUntilDone` works, its timeout ended
+  according to `CancellationMode`. Snapshot helpers (`Ping`,
   `GetInterfaceMonitorTrafficSnapshot`) and callback monitors work — see
   [Monitors and streaming](Monitors-and-streaming).
 * **Listen is polled**, not pushed — and a change made on the same connection can be missed; see

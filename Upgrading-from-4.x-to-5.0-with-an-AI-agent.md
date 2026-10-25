@@ -450,6 +450,10 @@ new TikValueList<|TikNegatableValue<[^>]*>\.Not\(|\.With\(|TikValueList<[^>]*>\.
       (`AddParameter(".proplist", …)`, `AddProplistParameter(…)`): now `ArgumentException` on every transport (4.x
       threw only on the binary API and elsewhere dropped the fields argument). Report each site; keep the fields in
       one of the two places.
+    - `ExecuteListUntilDone(timeout)` on a non-API transport: the timeout is now honoured and throws
+      `TikCommandAbortException` when the read outlives it (4.x ignored it). Report each site whose timeout is shorter
+      than the command needs; `ExecuteListUntilDoneAsync` no longer refuses non-API transports (`AsyncCommands` is
+      enough), so a `catch (TikConnectionCapabilityNotSupportedException)` fallback around it is dead code there.
     - `catch (IOException)` (or `System.IO.IOException`) around `ExecuteListUntilDone` on the binary API: a lost
       connection is now `TikCommandFatalException`. Change the catch to `TikCommandFatalException` (or
       `TikConnectionException`). A router error there, and in the error callback of `LoadWithCallback` /
