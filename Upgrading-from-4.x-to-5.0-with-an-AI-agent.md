@@ -467,6 +467,11 @@ new TikValueList<|TikNegatableValue<[^>]*>\.Not\(|\.With\(|TikValueList<[^>]*>\.
     - `cmd.Connection = …` with a connection the command cannot run on: now `ArgumentException` (4.x: the cast's
       `InvalidCastException`); with null: `ArgumentNullException` (4.x kept the null). Report each `catch` of
       `InvalidCastException` around such an assignment.
+    - `ExecuteNonQuery()` / `ExecuteNonQueryAsync()` on a command that prints rows (a `print`, a script's output,
+      `/system/package/update/download`): now success on every transport, the rows discarded. 4.x threw
+      `TikCommandUnexpectedResponseException` on the binary API after the router had run the command, and WinBox native
+      refused a `print` / `get` with `NotSupportedException`. Report each `catch` of either around a non-query, and
+      each retry of a command the old exception made look failed.
 
 ## Step 6 — verify
 

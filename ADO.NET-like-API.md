@@ -39,7 +39,7 @@ speaks something else ([Command translation](Command-translation-on-non-API-tran
 
 | Method | Returns | Use for |
 |---|---|---|
-| `ExecuteNonQuery()` | nothing; throws on error | writes: `set`, `remove`, `enable`, actions |
+| `ExecuteNonQuery()` | nothing: rows the command prints are discarded, as in ADO.NET; throws only on error | writes: `set`, `remove`, `enable`, actions |
 | `ExecuteScalar()` | the one value (`=ret=`), e.g. the id of an `add` | `add`, `get`, a single-value read |
 | `ExecuteScalarOrDefault()` | the value, or `null` | |
 | `ExecuteSingleRow()` | exactly one row; throws on zero or several | a singleton or a filtered read |
@@ -55,6 +55,9 @@ foreach (ITikReSentence row in connection.CreateCommand("/ip/address/print").Exe
 
 * A write returns nothing: run it with `ExecuteNonQuery`. `ExecuteScalar` on it throws
   [`TikCommandEmptyResponseException`](Exception-handling#empty-response-vs-no-such-item).
+* `ExecuteNonQuery` on a command that prints (a `print`, a script's output, the progress rows of
+  `/system/package/update/download`) runs it and drops the output, on every transport. A router error still throws,
+  even after rows.
 * Read a field with `GetResponseField(name)` (throws when absent), `TryGetResponseField` or
   `GetResponseFieldOrDefault(name, null)`; the id with `GetId()`.
 * Every method has an `…Async` form — see [Async and cancellation](Async-and-cancellation).

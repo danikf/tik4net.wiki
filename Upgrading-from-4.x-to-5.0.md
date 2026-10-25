@@ -231,6 +231,11 @@ Each of these was a wrong answer with no error in 4.x; 5.0 throws, or does what 
 - **Assigning `ITikCommand.Connection`** a connection the command cannot run on throws `ArgumentException` (it was the
   cast's `InvalidCastException`), and a null throws `ArgumentNullException` instead of being kept until the next
   execute. A running command still refuses the change first, with `InvalidOperationException`.
+- **`ExecuteNonQuery` on a command that prints rows** succeeds and discards them on every transport, as ADO.NET's
+  `ExecuteNonQuery` does. The binary API threw `TikCommandUnexpectedResponseException` ("Single response sentence
+  expected.") after the router had already run the command (a `/system/package/update/download` reported as failed
+  after the download), and WinBox native refused a `print` / `get` with `NotSupportedException`. A router error still
+  throws.
 
 ## Your own entities
 
