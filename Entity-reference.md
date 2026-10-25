@@ -36,7 +36,7 @@ A marker changes what you can do with the entity, so read these once and the tab
 * **⁶ Has helpers** — the menu has verbs beyond CRUD; see [Entity helpers](Entity-helpers).
 
 **RouterOS 7+**, **RouterOS ≤ 6**, **RouterOS 7.22+** — the releases the menu is in, among the tested
-7.24.5, 7.21.5 and 6.49.13 (`MinRouterOs` / `MaxRouterOs` on `[TikEntity]`). A bound, not the release that introduced
+7.25, 7.21.5 and 6.49.13 (`MinRouterOs` / `MaxRouterOs` on `[TikEntity]`). A bound, not the release that introduced
 it: "7+" is "in 7.x, not in 6.49". Fields carry the same pair on `[TikProperty]` (the OSPF and NTP fields RouterOS 7
 added, the BGP fields it dropped); `TikRouterOsRange.Has<TEntity>(version, nameof(Property))` asks either.
 

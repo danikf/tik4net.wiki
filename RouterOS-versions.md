@@ -10,7 +10,7 @@ actually has, and falls back where a version answers differently.
 
 | RouterOS | What runs there |
 |---|---|
-| **7.24.5** (stable) | the full integration suite on all 11 transports, for every non-trivial change |
+| **7.25** (stable) | the full integration suite on all 11 transports, for every non-trivial change |
 | **7.21.5** (long-term) | the version-sensitive tests on every transport, and an audit of every mapped menu against the binary API |
 | **6.49.13** (long-term) | a smoke subset and the version-sensitive tests on the 9 transports RouterOS 6 has (no REST), the menu audit, [RoMON](RoMON-connection) relaying |
 

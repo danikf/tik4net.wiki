@@ -4,7 +4,7 @@
 API, REST, Telnet, SSH, the WinBox channel, and MAC-layer variants that need no IP address on the router — so you use
 whatever the router already has enabled, and switching is one enum value. On top of it you choose your level: raw
 sentences, an ADO.NET-like command API, or a typed O/R mapper over **170+ RouterOS menus**, all on the same
-connection. Tested on RouterOS 7.24.5, 7.21.5 and 6.49.13 ([RouterOS versions](RouterOS-versions)).
+connection. Tested on RouterOS 7.25, 7.21.5 and 6.49.13 ([RouterOS versions](RouterOS-versions)).
 
 ## Install
 
@@ -61,7 +61,7 @@ All pages are in the sidebar; the same three API levels side by side are on
 
 **5.0** — prerelease, `5.0.0-alpha3` on NuGet ([Upgrading from 4.x](Upgrading-from-4.x-to-5.0)):
 * [RoMON](RoMON-connection) — reach a router through a neighbouring one, over any CLI or WinBox transport
-* One codebase from RouterOS 6.49 to 7.24 — [RouterOS versions](RouterOS-versions)
+* One codebase from RouterOS 6.49 to 7.25 — [RouterOS versions](RouterOS-versions)
 * [TikField](TikField) — a property knows whether the router printed the field, and never invents a default
 * [Describing menus](Describing-menus) — `DescribeMenu` asks the router which commands, arguments and values a menu takes
 * [Connection string](Connecting-to-a-router#from-a-connection-string) — router, credentials and transport from configuration
