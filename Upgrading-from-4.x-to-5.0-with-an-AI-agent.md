@@ -459,6 +459,11 @@ new TikValueList<|TikNegatableValue<[^>]*>\.Not\(|\.With\(|TikValueList<[^>]*>\.
       `TikConnectionException`). A router error there, and in the error callback of `LoadWithCallback` /
       `LoadListenWithCallback`, is now the specific trap type (a subclass of `TikCommandTrapException`); an
       `ex.GetType() == typeof(TikCommandTrapException)` test no longer matches it — report such sites.
+    - `ex.InnerException` of a `TikCommandAbortException` from `ExecuteListWithDuration(TimeSpan)` or a stream
+      (`ExecuteListWithDurationAsync` / `ExecuteListUntilDoneAsync`): when a router error or a lost connection ended
+      the read, it now holds the specific trap or the `TikCommandFatalException`. In 4.x it was null; the type and the
+      message are unchanged. Report a site that treated a non-null `InnerException` as something else; nothing else
+      to change.
     - `cmd.Connection = …` with a connection the command cannot run on: now `ArgumentException` (4.x: the cast's
       `InvalidCastException`); with null: `ArgumentNullException` (4.x kept the null). Report each `catch` of
       `InvalidCastException` around such an assignment.
