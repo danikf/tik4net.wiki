@@ -240,6 +240,9 @@ Each of these was a wrong answer with no error in 4.x; 5.0 throws, or does what 
   router answers an empty row) throws `TikSentenceException` ("Field '…' is not in the row the router returned."), and
   `ExecuteScalarOrDefault(default, target)` returns the default, as on every other transport. Both threw LINQ's
   `InvalidOperationException` ("Sequence contains no matching element"); the async forms too.
+- **A parameter with an empty name** (`AddParameter("", value)`, `CreateParameter("", value)`, or an empty name in
+  `AddParameterAndValues` / `CreateCommandAndParameters`) throws `ArgumentException` when it is created, on every
+  transport, as it did on the binary API. REST, the CLI transports and WinBox native built it and sent a nameless word.
 
 ## Your own entities
 

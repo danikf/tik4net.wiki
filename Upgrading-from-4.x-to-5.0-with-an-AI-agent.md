@@ -478,6 +478,10 @@ new TikValueList<|TikNegatableValue<[^>]*>\.Not\(|\.With\(|TikValueList<[^>]*>\.
       transport. 4.x threw `InvalidOperationException` ("Sequence contains no matching element"), from the `OrDefault`
       forms too. Report each `catch (InvalidOperationException)` around such a call; change it to
       `TikSentenceException` (or `TikConnectionException`).
+    - a parameter with an empty name (`AddParameter("", …)`, `CreateParameter("", …)`, an empty name in
+      `AddParameterAndValues(…)` / `CreateCommandAndParameters(…)`): now `ArgumentException` when it is created, on every
+      transport (4.x refused it only on the binary API; REST, the CLI transports and WinBox native sent a nameless word).
+      Report each call whose name is built at run time and can be empty.
 
 ## Step 6 — verify
 
