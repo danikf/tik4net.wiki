@@ -472,6 +472,12 @@ new TikValueList<|TikNegatableValue<[^>]*>\.Not\(|\.With\(|TikValueList<[^>]*>\.
       `TikCommandUnexpectedResponseException` on the binary API after the router had run the command, and WinBox native
       refused a `print` / `get` with `NotSupportedException`. Report each `catch` of either around a non-query, and
       each retry of a command the old exception made look failed.
+    - `ExecuteScalar(target)` / `ExecuteScalarOrDefault(default, target)` (and `ExecuteScalarAsync(target)` /
+      `ExecuteScalarOrDefaultAsync(default, target)`) on the binary API when the row lacks the field: now
+      `TikSentenceException` ("Field '…' is not in the row the router returned.") / the default, as on every other
+      transport. 4.x threw `InvalidOperationException` ("Sequence contains no matching element"), from the `OrDefault`
+      forms too. Report each `catch (InvalidOperationException)` around such a call; change it to
+      `TikSentenceException` (or `TikConnectionException`).
 
 ## Step 6 — verify
 

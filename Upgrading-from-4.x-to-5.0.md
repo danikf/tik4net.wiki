@@ -236,6 +236,10 @@ Each of these was a wrong answer with no error in 4.x; 5.0 throws, or does what 
   expected.") after the router had already run the command (a `/system/package/update/download` reported as failed
   after the download), and WinBox native refused a `print` / `get` with `NotSupportedException`. A router error still
   throws.
+- **`ExecuteScalar(target)` on the binary API when the row lacks the field** (a name the menu does not have; the
+  router answers an empty row) throws `TikSentenceException` ("Field '…' is not in the row the router returned."), and
+  `ExecuteScalarOrDefault(default, target)` returns the default, as on every other transport. Both threw LINQ's
+  `InvalidOperationException` ("Sequence contains no matching element"); the async forms too.
 
 ## Your own entities
 
