@@ -243,6 +243,11 @@ Each of these was a wrong answer with no error in 4.x; 5.0 throws, or does what 
 - **A parameter with an empty name** (`AddParameter("", value)`, `CreateParameter("", value)`, or an empty name in
   `AddParameterAndValues` / `CreateCommandAndParameters`) throws `ArgumentException` when it is created, on every
   transport, as it did on the binary API. REST, the CLI transports and WinBox native built it and sent a nameless word.
+- **`onDone` of `ExecuteWithCallback` / `LoadWithCallback` is not called after an error**, on every transport and on
+  `TikFakeCommand`, as the documentation already said ("when command is successfully finished"). It runs when the
+  command finished, or when `Cancel()` stopped it. The binary API called it after a router error, and the other
+  transports and the fake after any error. Cleanup that must also run after a failure goes in the error callback too,
+  or after `CancelAndJoin()`.
 
 ## Your own entities
 

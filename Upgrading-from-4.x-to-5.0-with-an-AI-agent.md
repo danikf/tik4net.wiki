@@ -482,6 +482,12 @@ new TikValueList<|TikNegatableValue<[^>]*>\.Not\(|\.With\(|TikValueList<[^>]*>\.
       `AddParameterAndValues(…)` / `CreateCommandAndParameters(…)`): now `ArgumentException` when it is created, on every
       transport (4.x refused it only on the binary API; REST, the CLI transports and WinBox native sent a nameless word).
       Report each call whose name is built at run time and can be empty.
+    - the `onDoneCallback` of `ExecuteWithCallback(…)`, `LoadWithCallback(…)` (command and connection forms): now called
+      only when the command ends without an error (it finished, or `Cancel()` stopped it), on every transport and on
+      `TikFakeCommand`. 4.x called it after a router error on the binary API, and after any error on the other
+      transports. Report each `onDone` that does cleanup which must also run after a failure (move it into the error
+      callback too, or after `CancelAndJoin()`), and each test or wait that blocks on an `onDone` signal after an
+      expected error (wait on the error callback instead, or on either).
 
 ## Step 6 — verify
 
