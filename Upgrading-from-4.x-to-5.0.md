@@ -242,12 +242,18 @@ Each of these was a wrong answer with no error in 4.x; 5.0 throws, or does what 
   `InvalidOperationException` ("Sequence contains no matching element"); the async forms too.
 - **A parameter with an empty name** (`AddParameter("", value)`, `CreateParameter("", value)`, or an empty name in
   `AddParameterAndValues` / `CreateCommandAndParameters`) throws `ArgumentException` when it is created, on every
-  transport, as it did on the binary API. REST, the CLI transports and WinBox native built it and sent a nameless word.
+  transport and on `TikFakeConnection`, as it did on the binary API. REST, the CLI transports and WinBox native built
+  it and sent a nameless word, and the fake accepted it.
 - **`onDone` of `ExecuteWithCallback` / `LoadWithCallback` is not called after an error**, on every transport and on
   `TikFakeCommand`, as the documentation already said ("when command is successfully finished"). It runs when the
   command finished, or when `Cancel()` stopped it. The binary API called it after a router error, and the other
   transports and the fake after any error. Cleanup that must also run after a failure goes in the error callback too,
   or after `CancelAndJoin()`.
+- **A connection lost under `ExecuteWithCallback` / `LoadWithCallback` reaches the error callback**, on every
+  transport. A CLI transport that closed the connection itself after a failed read (Telnet, when the router dropped
+  the session) ended the command in `onDone`, as if the caller had closed it.
+- **`Cancel()` on a `TikFakeCommand` ends in `onDone`**, as on every transport; it called neither callback. A script
+  without a `TikFakeDoneSentence` now runs until it is cancelled, as a monitor does.
 
 ## Your own entities
 

@@ -153,6 +153,9 @@ CollectionAssert.AreEqual(new[] { "1000", "2000" }, received);
 A trap registered with `WithTrap` reaches the error callback, and `onDoneCallback` is not called after it, as on every
 transport. A test of the error path waits on the error callback, or until `IsRunning` is false.
 
+A script that stops short of a `TikFakeDoneSentence` is a monitor that is still running: the command keeps
+`IsRunning` true until `Cancel()`, and the cancel ends it in `onDoneCallback`, as a cancel does on every transport.
+
 ## Trap → exception
 
 `TikCommandTrapException` is thrown by all `Execute*` methods when a `!trap` is present:
