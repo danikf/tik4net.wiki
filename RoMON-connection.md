@@ -143,7 +143,7 @@ It is not a `TikConnectionLoginException`: an unreachable target is not a wrong 
 
 | `Reason` | Meaning |
 |---|---|
-| `TargetUnreachable` | The agent cannot reach that RoMON id — check `RomonDiscover` on the agent |
+| `TargetUnreachable` | The agent cannot reach that RoMON id — check `RomonDiscover` on the agent. Over the terminal transports, a message that quotes the agent (`…SSH session to RoMON id … failed: <what the agent printed>`) means the agent's own SSH client refused the target instead |
 | `RomonNotEnabledOnAgent` | RoMON is off on the agent |
 | `TargetRefusedLogin` | Wrong user or password, **or** the user's group lacks the policy the relay needs — the router answers both the same way |
 | `TargetDidNotRespond` | The target never reached its shell prompt, or the agent did not open the WinBox link, or nothing answered through the link it opened (retried on a new link three times first) |
@@ -159,8 +159,9 @@ It is not a `TikConnectionLoginException`: an unreachable target is not a wrong 
 A RouterOS **7.25** agent cannot open `/tool romon ssh` to a RouterOS **6.49** target. This is a RouterOS
 incompatibility, not a tik4net one: the agent's own SSH client is affected, so `/system ssh-exec` from the same
 agent to the same router fails the same way over plain IP. The agent logs `packet not aligned`, `ssh-exec`
-reports `recvd invalid packet`, and tik4net raises `TikRomonRelayException` with `Reason = TargetUnreachable`,
-even though `RomonDiscover` on the agent lists the target.
+reports `recvd invalid packet`, and tik4net raises `TikRomonRelayException` with `Reason = TargetUnreachable` and a
+message that quotes the agent: `the agent's SSH session to RoMON id … failed: packet not aligned`. `RomonDiscover` on
+the agent still lists the target.
 
 | Agent → target | `/tool romon ssh`, `/system ssh-exec` |
 |---|---|
