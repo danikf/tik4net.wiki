@@ -252,6 +252,8 @@ Each of these was a wrong answer with no error in 4.x; 5.0 throws, or does what 
 - **A connection lost under `ExecuteWithCallback` / `LoadWithCallback` reaches the error callback**, on every
   transport. A CLI transport that closed the connection itself after a failed read (Telnet, when the router dropped
   the session) ended the command in `onDone`, as if the caller had closed it.
+- **Closing the connection under a running `ExecuteWithCallback` / `LoadWithCallback` on the binary API ends it in
+  `onDone`**, as `Cancel()` does and as on every other transport. The binary API called neither callback.
 - **`Cancel()` on a `TikFakeCommand` ends in `onDone`**, as on every transport; it called neither callback. A script
   without a `TikFakeDoneSentence` now runs until it is cancelled, as a monitor does.
 

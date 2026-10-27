@@ -490,6 +490,9 @@ new TikValueList<|TikNegatableValue<[^>]*>\.Not\(|\.With\(|TikValueList<[^>]*>\.
       callback too, or after `CancelAndJoin()`), and each test or wait that blocks on an `onDone` signal after an
       expected error (wait on the error callback instead, or on either). A lost connection is such an error on every
       transport; a CLI transport that closed the connection itself after a failed read called `onDone` in 4.x.
+    - closing the connection (`Close()` / `Dispose()`) under a running `ExecuteWithCallback(…)` / `LoadWithCallback(…)`
+      on the binary API: now ends it in `onDone`, as on every other transport (4.x called neither callback). Report each
+      `onDone` that assumes the command finished on its own rather than being stopped.
     - `Cancel()` on a `TikFakeCommand`: now ends in `onDone`, and a script without a `TikFakeDoneSentence` runs until it
       is cancelled. Report each fake-based test that counts `onDone` calls around a cancel, or joins such a command
       without cancelling it.

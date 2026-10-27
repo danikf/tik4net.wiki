@@ -96,8 +96,9 @@ torch.CancelAndJoin();
 * The error callback receives the router's error as the specific trap type (`TikNoSuchItemException`,
   `TikNoSuchCommandException`, … or `TikCommandTrapException`), as every other read throws it.
 * To be told when a load has ended, pass an `onDone` callback. It runs once when the load ends without an error:
-  after the last row, or when `Cancel()` stopped it. After an error — the router's, or a lost connection — only the
-  error callback runs, so cleanup that must run on every ending goes in both, or after `CancelAndJoin()`. The same on every transport and on `TikFakeConnection`:
+  after the last row, or when `Cancel()` or your own `Close()` of the connection stopped it. After an error — the
+  router's, or a lost connection — only the error callback runs, so cleanup that must run on every ending goes in
+  both, or after `CancelAndJoin()`. The same on every transport and on `TikFakeConnection`:
 
   ```cs
   connection.LoadWithCallback<ToolTorch>(item => Console.WriteLine(item), error => Console.WriteLine(error),
