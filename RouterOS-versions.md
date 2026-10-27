@@ -12,9 +12,14 @@ actually has, and falls back where a version answers differently.
 |---|---|
 | **7.25** (stable) | the full integration suite on all 11 transports, for every non-trivial change |
 | **7.21.5** (long-term) | the version-sensitive tests on every transport, and an audit of every mapped menu against the binary API |
-| **6.49.13** (long-term) | a smoke subset and the version-sensitive tests on the 9 transports RouterOS 6 has (no REST), the menu audit, [RoMON](RoMON-connection) relaying |
+| **6.49.21** (long-term) | a smoke subset and the version-sensitive tests on the 9 transports RouterOS 6 has (no REST), the menu audit, [RoMON](RoMON-connection) relaying |
 
 Other versions are expected to work where they answer like their neighbours, but are not tested.
+
+**RouterOS 6 means 6.49.21 or later.** 6.49.21 is the oldest 6.x release with the fixes for the SSH
+vulnerabilities published in September 2026 (CVE-2026-67277, CVE-2026-67279, CVE-2026-86060 — every 6.x before
+it is affected). tik4net is tested on it and reads older 6.x the same way, but an older RouterOS 6 router should be
+upgraded rather than managed as it is.
 
 ## What each transport needs
 
