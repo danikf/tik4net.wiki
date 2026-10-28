@@ -256,6 +256,10 @@ Each of these was a wrong answer with no error in 4.x; 5.0 throws, or does what 
   `onDone`**, as `Cancel()` does and as on every other transport. The binary API called neither callback.
 - **`Cancel()` on a `TikFakeCommand` ends in `onDone`**, as on every transport; it called neither callback. A script
   without a `TikFakeDoneSentence` now runs until it is cancelled, as a monitor does.
+- **A session the router ends itself, on the binary API,** reaches every command in flight with the router's reason
+  (`session terminated on request`), as the documentation already said. The router announces it with a `!fatal`
+  that carries no tag, or another command's tag; those commands got "connection lost: TikEofException" from the
+  socket closing after it. The exception type, `TikCommandFatalException`, is unchanged.
 
 ## Your own entities
 
@@ -384,6 +388,11 @@ read with `LoadAll`, not `LoadSingle`.
 
 `QueueType.Default` and `BgpInstance.Default` have a private setter: the router reports them and no `set` takes
 them.
+
+### `InterfaceEthernet.FlowControlAuto` is gone
+
+The property is removed; RouterOS no longer has the field. It has been a compile error since 3.x, so code that
+builds against 4.x does not use it. Use `FlowControlTx` and `FlowControlRx`.
 
 ### `DhcpServerLease.LeaseTime` is a `TikDuration`
 
