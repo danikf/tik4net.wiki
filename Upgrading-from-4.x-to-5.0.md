@@ -200,6 +200,11 @@ Each of these was a wrong answer with no error in 4.x; 5.0 throws, or does what 
 - **A merge that would fail part-way on a missing verb** (`TikListMerge.Save`, `SaveAsync`): a merge that updates on
   a menu without `set`, or (with `ValidateWrites`) inserts a field the router does not take, is refused before its
   first command instead of after its deletes. `Simulate` refuses the same merge.
+- **A save of a field you assigned after a partial `.proplist` load** is sent. A field outside the list was left
+  out of the change set, so `Save` could send nothing and return normally.
+- **An assigned `null` on an entity this connection did not load** (an `.id` you set, a deserialized or cloned
+  entity) unsets the field, as it does on a loaded one, instead of being dropped. A `TikListMerge` over rows you
+  built yourself unsets an absent expected value the same way.
 - **Rows from `connection.LoadWithDuration<T>`** are tracked like every other load, so saving one under
   `TikSaveMode.OnlyChanges` (the default) sends only the fields you changed, not every writable field.
 - **`TikCommandTrapException.Code` is never null.** A `TikNoSuchItemException` from a single-row load that found

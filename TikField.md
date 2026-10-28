@@ -94,6 +94,12 @@ What a save sends:
 * **An update** of a loaded entity sends what changed since the load, as the router spells it. A loaded value you
   set to `null` is unset. An `Unparsed` value you did not touch is left as it is, so a word the library cannot read
   survives a save.
+* **An absent field is never sent**, whatever the router holds. Setting a loaded value back to absent
+  (`= default`, `= TikField<T>.Absent`) leaves the router's value as it is; to remove it, assign `null`.
+* **An assigned `null` is an unset**: on a loaded entity, on one this connection never loaded (an `.id` you set, a
+  deserialized or cloned entity), and on a field a partial `.proplist` load did not read. Only a field the load read
+  as not printed is left alone, since the router holds nothing to remove. A `comment` is cleared with `comment=""`.
+* **After a partial `.proplist` load**, a field outside the list that you assign is sent like any other change.
 * **A singleton saved without loading it first** sends only what you assigned.
 
 `DefaultValue` on an entity property documents the router's default. It is never read into a property and never

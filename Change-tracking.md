@@ -98,8 +98,10 @@ tracker.TakeSnapshot(clonedRule, metadata);
 | Scenario | Behavior |
 |---|---|
 | `new MyEntity(); Save()` | No id → `/add` insert of the properties you assigned, snapshot taken after |
-| `new MyEntity { Id = "*1" }; Save()` | No snapshot → sends every writable field that holds a value; an [absent](TikField) one is never sent |
-| Cloned entity (`CloneEntity`) | No snapshot → sends every writable field that holds a value. Call `tracker.TakeSnapshot` to opt in. |
+| `new MyEntity { Id = "*1" }; Save()` | No snapshot → sends every writable field that holds a value and unsets every one you assigned `null`; an [absent](TikField) one is never sent |
+| Cloned entity (`CloneEntity`) | No snapshot → sends every writable field that holds a value and unsets an assigned `null`. Call `tracker.TakeSnapshot` to opt in. |
+| Loaded with a partial `.proplist` | Fields in the list are diffed against the load; a field outside it is sent when you assigned it (a value, or `null` as an unset) and left out while it is absent |
+| A loaded value set back to absent (`= default`) | Not a change: nothing is sent and the router keeps its value. Assign `null` to unset it |
 | `Save` twice without changes | Second call is a no-op (snapshot already reset after first save) |
 | Read-only properties changed in code | Never included in diff |
 | Entity GC'd | Snapshot released automatically (`ConditionalWeakTable`) |
