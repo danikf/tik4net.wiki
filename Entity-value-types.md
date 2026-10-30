@@ -49,6 +49,7 @@ A length of time, **or** one of the words RouterOS uses in place of one.
 | five minutes | `5m` | `00:05:00` |
 | one day | `1d` | `1d00:00:00` |
 | 200 ms | `200ms` | `00:00:00.200` |
+| a ping's 465 µs | `465us` | `00:00:00.000465` |
 | 21:16:40 | `21h16m40s` | `21:16:40` |
 | no timeout | `none` | `none` |
 

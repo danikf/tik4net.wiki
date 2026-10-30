@@ -126,7 +126,7 @@ var setup = new TikConnectionSetup(HOST, USER, PASS)
   negated values, bitmasks such as `tcp-flags` and user-group `policy`, upload/download pairs of `/queue/simple`.
 * Actions with a WinBox window: `/tool/wol` (`ExecuteWol`), `/system/reboot`, ….
 * Monitors through WinBox's own windows — torch, ping, traceroute, profile — typed, with a cancel that stops the
-  router. `monitor-traffic` is served from the interface list.
+  router. A ping's time and round trips read as the API prints them, to the microsecond (`465us`, `1ms52us`). `monitor-traffic` is served from the interface list.
 * Concurrent commands on one connection — a running monitor does not block CRUD on another thread. Open the
   connection from one thread, then share it.
 
