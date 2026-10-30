@@ -514,6 +514,16 @@ that used it as a TCP port for the MAC transport reads `WinboxNativeConnection.D
 method passed by name whose parameter is `WinboxNativeConnection` / `WinboxNativeMacConnection` takes the interface
 instead; an implementation of `ITikWinboxNativeConnection` of your own gains the three methods.
 
+### WinBox native: a write naming a field the window lacks throws `TikCommandTrapException`
+
+A `set`, `add` or action argument (a monitor's input too) whose name has no WinBox field — a misspelling, a field
+another RouterOS version has, a router-computed state such as `dynamic` — throws `TikCommandTrapException` with the
+message `unknown parameter <name>`, the binary API's trap for the same command, before anything is sent. It was a
+`WinboxFieldResolutionException`, which is now its `InnerException`: tik4net cannot tell a field the router does not
+have from one its catalog mapping lacks, and the inner message says how to add a `FieldOverride` for the second. A
+`catch (WinboxFieldResolutionException)` around a write stops matching; catch `TikCommandTrapException` and look at
+`InnerException`. A value the encoder cannot write, and a read, still throw `WinboxFieldResolutionException`.
+
 ### `TransportDiagnostic` is gone
 
 `TikCommandConnectionBase.TransportDiagnostic` was never invoked: a callback set there received nothing. Remove it;
