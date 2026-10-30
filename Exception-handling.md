@@ -113,7 +113,7 @@ from the router: `TikUnparsedValueException` (see [TikField](TikField#the-three-
 | `TikAlreadyHaveSuchItemException` | an add collides with an existing row | |
 | `TikCommandFatalException` | `!fatal`, or the connection ended while the command waited; the message says whether the router, your code or the client's reader ended it | the `InnerException` has the cause — on .NET Framework typically a `FileLoadException` for `System.Memory` / `System.Buffers`: add the binding redirects |
 | `TikCommandAbortException` | a bounded read was aborted (router `!trap`, lost connection) or timed out | when the router or the connection ended it, the `InnerException` is the cause: the specific trap type, or `TikCommandFatalException`. A timeout has none |
-| `TikCommandUnexpectedResponseException` | the response did not have the shape the command requires | |
+| `TikCommandUnexpectedResponseException` | the response did not have the shape the command requires; `ExecuteScalar()` / `ExecuteScalarOrDefault()` with no field named, on a row with more than one value field | name the field: `ExecuteScalar("name")` |
 | `TikAddIdNotReadException` | an add ran, but its `.id` did not come back | **do not retry** — see [below](#an-add-whose-id-was-lost) |
 | `TikCommandEmptyResponseException` | `ExecuteScalar()` on a command that succeeded with no value | see [below](#empty-response-vs-no-such-item) |
 | `TikCommandAmbiguousResultException` | `LoadSingle`, `ExecuteSingleRow`, … matched several rows | |

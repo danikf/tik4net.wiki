@@ -245,6 +245,12 @@ Each of these was a wrong answer with no error in 4.x; 5.0 throws, or does what 
   router answers an empty row) throws `TikSentenceException` ("Field '…' is not in the row the router returned."), and
   `ExecuteScalarOrDefault(default, target)` returns the default, as on every other transport. Both threw LINQ's
   `InvalidOperationException` ("Sequence contains no matching element"); the async forms too.
+- **`ExecuteScalar()` with no field named, on a row with more than one value field** (other than `.id`), throws
+  `TikCommandUnexpectedResponseException` on every transport and on `TikFakeCommand`, and so do
+  `ExecuteScalarOrDefault()` and the async forms. The binary API threw LINQ's `InvalidOperationException`; the other
+  transports returned the first field, whichever the transport printed first (WinBox native answered
+  `/system/identity/print` with the RouterOS version). Name the field: `ExecuteScalar("name")`. A row of `.id` and
+  one field answers the field, a row of `.id` alone its `.id`, on every transport.
 - **A parameter with an empty name** (`AddParameter("", value)`, `CreateParameter("", value)`, or an empty name in
   `AddParameterAndValues` / `CreateCommandAndParameters`) throws `ArgumentException` when it is created, on every
   transport and on `TikFakeConnection`, as it did on the binary API. REST, the CLI transports and WinBox native built

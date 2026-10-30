@@ -40,7 +40,7 @@ speaks something else ([Command translation](Command-translation-on-non-API-tran
 | Method | Returns | Use for |
 |---|---|---|
 | `ExecuteNonQuery()` | nothing: rows the command prints are discarded, as in ADO.NET; throws only on error | writes: `set`, `remove`, `enable`, actions |
-| `ExecuteScalar()` | the one value (`=ret=`), e.g. the id of an `add` | `add`, `get`, a single-value read |
+| `ExecuteScalar()` | the one value (`=ret=`), e.g. the id of an `add`; on a one-row read, the row's one field other than `.id` (the `.id` when it has no other); throws `TikCommandUnexpectedResponseException` on a row with more — name it with `ExecuteScalar("field")` | `add`, `get`, a single-value read |
 | `ExecuteScalarOrDefault()` | the value, or `null` | |
 | `ExecuteSingleRow()` | exactly one row; throws on zero or several | a singleton or a filtered read |
 | `ExecuteSingleRowOrDefault()` | one row or `null` | |
