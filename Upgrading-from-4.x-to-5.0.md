@@ -231,6 +231,9 @@ Each of these was a wrong answer with no error in 4.x; 5.0 throws, or does what 
   throws `TikCommandAbortException` ("Command did not finish within N second(s).") instead of running on to the
   connection's receive timeout. On a CLI connection under `Cooperative` cancellation the exception comes when the
   router's command has run out.
+- **`ExecuteListUntilDone(timeout)` on a command that never ends by itself** (`/tool/torch`) over WinBox native
+  reads it until the timeout and throws `TikCommandAbortException`, as the binary API does. It returned one snapshot.
+  For a snapshot, call `ExecuteList()`.
 - **A `TikCommandAbortException` from a bounded read** that the router or a lost connection ended carries the cause as
   its `InnerException`; the type and the message are unchanged.
 - **Assigning `ITikCommand.Connection`** a connection the command cannot run on throws `ArgumentException` (it was the
