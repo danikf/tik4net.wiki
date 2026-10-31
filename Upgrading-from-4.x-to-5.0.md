@@ -403,6 +403,19 @@ read with `LoadAll`, not `LoadSingle`.
 `QueueType.Default` and `BgpInstance.Default` have a private setter: the router reports them and no `set` takes
 them.
 
+### More fields the router only reports are read-only
+
+These have a private setter, because the router answered `unknown parameter` to an assignment on `Save`:
+
+- `InterfaceVlan.MacAddress`
+- `BridgePort.ExternalFdb`, which also no longer declares a default
+- `DhcpServerLease.SrcMacAddress`
+- `DhcpServerOption.RawValue`; assign `Value` and the router computes it
+- `BgpPeer.RemoteId`
+- every property of `SystemRouterboard`
+
+`SystemNtpClient.Mode` stays writable: RouterOS 7 takes it, and RouterOS 6 answers `unknown parameter`.
+
 ### `InterfaceEthernet.FlowControlAuto` is gone
 
 The property is removed; RouterOS no longer has the field. It has been a compile error since 3.x, so code that
