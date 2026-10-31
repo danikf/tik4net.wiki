@@ -414,6 +414,9 @@ These have a private setter, because the router answered `unknown parameter` to 
 - `BgpPeer.RemoteId`
 - every property of `SystemRouterboard`
 
+And these had a public setter whose assignment `Save` dropped without a word: `InterfaceVlan.L2Mtu`, `IpAddress.Dynamic`
+and `IpAddress.Invalid`, and every property of `HotspotActive` and `CapsManRegistrationTable`.
+
 `SystemNtpClient.Mode` stays writable: RouterOS 7 takes it, and RouterOS 6 answers `unknown parameter`.
 
 ### `InterfaceEthernet.FlowControlAuto` is gone
