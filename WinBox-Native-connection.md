@@ -137,7 +137,9 @@ var setup = new TikConnectionSetup(HOST, USER, PASS)
 * **Creating interfaces of a subtype** (`/interface/vlan add`, …) is refused by the router over native; create
   them over API/CLI, then read and change them here.
 * **Verbs no WinBox window has**, such as writing to the log (`LogInfo` and friends), throw `NotSupportedException`;
-  **fields no window has** (e.g. OSPF instance `use-dn`) are refused by name, as the API's `unknown parameter` trap.
+  **fields no window has** (e.g. OSPF instance `use-dn`) and **fields the window marks read-only** are refused by name,
+  as the API's `unknown parameter` trap. So is an argument a snapshot monitor (`/interface/monitor-traffic`,
+  `/interface/ethernet/monitor`) does not take.
 * Four read-only radio tables (signal strength, tx-power) cannot be encoded.
 * `/routing/bgp/advertisements` has no window; on RouterOS 6, neither has `/ip/accounting/uncounted`.
 * `SafeModeUnroll` closes the connection, which rolls back (WinBox has no in-place unroll). No `Streaming`, `Tagging`
@@ -148,7 +150,7 @@ var setup = new TikConnectionSetup(HOST, USER, PASS)
 | Exception | Means | Do |
 |---|---|---|
 | `TikPathNotMappedException` (a `TikNoSuchCommandException`) | tik4net could not address the path; nothing was sent | add a `PathAlias`, or use WinBox CLI |
-| `TikCommandTrapException` "unknown parameter …", with a `WinboxFieldResolutionException` as `InnerException` | a write names a field no WinBox window of the path has; nothing was sent. The API answers the same | fix the name; if the router has the field, add a `FieldOverride` (the inner message says how) |
+| `TikCommandTrapException` "unknown parameter …", with a `WinboxFieldResolutionException` as `InnerException` | a write names a field no WinBox window of the path has, or one the window marks read-only; nothing was sent. The API answers the same | fix the name; if the router has the field, add a `FieldOverride` (the inner message says how). If the API takes a field native marks read-only, report it |
 | `WinboxFieldResolutionException` | a value could not be decoded or encoded (e.g. a duration in an unknown form), or a field could not be resolved for a read | add a `FieldOverride`, or report it |
 | `TikCommandTrapException` naming a value | a reference names nothing real (a mistyped interface), checked before sending | fix the value |
 | `TikAlreadyHaveSuchItemException`, `TikNoSuchItemException`, `TikCommandTrapException` | the router refused, as over the API | |

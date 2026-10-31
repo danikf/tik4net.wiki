@@ -524,6 +524,12 @@ have from one its catalog mapping lacks, and the inner message says how to add a
 `catch (WinboxFieldResolutionException)` around a write stops matching; catch `TikCommandTrapException` and look at
 `InnerException`. A value the encoder cannot write, and a read, still throw `WinboxFieldResolutionException`.
 
+A write of a field the window marks read-only throws the same trap, where native used to answer success and send
+nothing; so does an argument a snapshot monitor does not take, which used to be ignored. A few marked fields the API's
+`set` or `add` takes are sent rather than refused: `/system/script` `owner`, `/file` `type`, `/interface` `l2mtu`,
+`/interface/ethernet` `orig-mac-address` and `mac-address`, `/interface/wireguard` `vrf`, `/ip/ipsec/policy`
+`sa-src-address` and `sa-dst-address`, `/ip/route` `vrf-interface`.
+
 ### `TransportDiagnostic` is gone
 
 `TikCommandConnectionBase.TransportDiagnostic` was never invoked: a callback set there received nothing. Remove it;
