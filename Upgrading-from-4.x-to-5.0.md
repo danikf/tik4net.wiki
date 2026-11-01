@@ -175,6 +175,10 @@ A fake router that prints every field, `""` for the empty ones, now loads `Prese
 absent or `null` expected value. Make the fake leave out fields with no value, as RouterOS does. `tik4net.testing`'s
 `TikFakeConnection.WithEntities` does.
 
+A trap registered with `WithTrap` throws the type a transport throws for its text. `"no such item"` is now a
+`TikNoSuchItemException`, not the base `TikCommandTrapException`, so `Assert.ThrowsException<TikCommandTrapException>`,
+which matches the exact type, fails on such a message: name the subclass.
+
 `TikFakeConnection` declares `RawCommand` by default, as it does `SafeMode` and `Tagging`, because it implements the
 raw facet. A test that asserted `Supports(TikConnectionCapability.RawCommand)` is false on a fresh fake clears the flag
 first.

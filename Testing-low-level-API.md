@@ -81,7 +81,7 @@ var conn = new TikFakeConnection()
         predicate: rows => rows.First() == "/ip/address/add",
         message:   "already have such item");
 
-// CallCommandSync returns the trap sentence; Execute* methods throw TikCommandTrapException
+// CallCommandSync returns the trap sentence; Execute* methods throw the classified TikCommandTrapException
 IEnumerable<ITikSentence> result = conn.CallCommandSync("/ip/address/add", "=address=10.0.0.1/24");
 Assert.IsTrue(result.OfType<ITikTrapSentence>().Any());
 ```

@@ -158,7 +158,9 @@ A script that stops short of a `TikFakeDoneSentence` is a monitor that is still 
 
 ## Trap → exception
 
-`TikCommandTrapException` is thrown by all `Execute*` methods when a `!trap` is present:
+All `Execute*` methods throw when a `!trap` is present. The type is the one a transport throws for the same text:
+`TikNoSuchItemException`, `TikNoSuchCommandException`, `TikAlreadyHaveSuchItemException`, or the base
+`TikCommandTrapException` for any other message.
 
 ```cs
 var conn = new TikFakeConnection()
@@ -169,7 +171,7 @@ var conn = new TikFakeConnection()
 ITikCommand cmd = conn.CreateCommandAndParameters("/ip/address/add",
     "address", "10.0.0.1/24", "interface", "ether1");
 
-Assert.ThrowsException<TikCommandTrapException>(() => cmd.ExecuteNonQuery());
+Assert.ThrowsException<TikAlreadyHaveSuchItemException>(() => cmd.ExecuteNonQuery());
 ```
 
 ## See also
