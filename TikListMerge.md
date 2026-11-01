@@ -72,6 +72,19 @@ that humans also touch.
 Anything you list in neither is completely outside the merge's scope: it is neither compared nor written, so a
 manually disabled row stays disabled.
 
+A field that is not a mapped property of the entity is refused with `ArgumentException` when you declare it.
+
+### How a list field compares
+
+| Field | Compares | Why |
+|---|---|---|
+| A list of an enum's members (`ConnectionState`, `TcpFlags`) | the members, in any order | RouterOS keeps these as a bitmask and prints its own order: `tcp-flags=!fin,syn` reads back `syn,!fin` |
+| Any other list (`DnsServer`, `DstPort`) | in order | the order can be configuration: the first DNS server a DHCP client gets is its primary |
+| A `string` field that holds a set (`Authentication`, `Policy`) | as text | the merge cannot see that it is a set, so spell it in the router's order or the row updates on every run |
+
+`==` on a `TikValueList` ignores order for every list. The merge is stricter on the second row, so two lists that
+are `==` can still be an update.
+
 <!-- no-compile: the fluent chain continues an earlier block and names the reader own entities -->
 ```cs
 var merge = tikConnection.CreateMerge(expectedQueues, onRouterQueues)
@@ -192,7 +205,12 @@ Notes:
   the section's last rule stays in front of the rule that followed the section.
 * **Dynamic rules** (`dynamic=true`, such as the fasttrack counter rule) are never deleted or moved — RouterOS
   refuses both. A field change you ask for on one is still sent, and the router's refusal comes back.
-* `Save()` returns the final list in the order the router now holds it.
+* `Save()` returns the rows on the router after the save, as far as the merge knows them: everything in `original`
+  that was not deleted, with its new values, and the inserted rows, with their ids. A vetoed delete and a dynamic
+  row left out of `expected` are in it; a vetoed insert is not. The rows of `expected` come first, in that order,
+  and the rows only in `original` follow, so this is not the router's order when those sit among the others. Reload
+  when the position matters. `Simulate` returns the same rows, an updated one as a copy with its new values, and
+  leaves `original` as it was.
 
 ## Merging only a section of a menu
 

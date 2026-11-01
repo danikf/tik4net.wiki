@@ -204,6 +204,17 @@ Each of these was a wrong answer with no error in 4.x; 5.0 throws, or does what 
 - **A merge that would fail part-way on a missing verb** (`TikListMerge.Save`, `SaveAsync`): a merge that updates on
   a menu without `set`, or (with `ValidateWrites`) inserts a field the router does not take, is refused before its
   first command instead of after its deletes. `Simulate` refuses the same merge.
+- **What a merge returns** (`Save`, `SaveAsync`, `Simulate`) is the rows on the router afterwards, as their
+  documentation says. A row whose insert your filter vetoed is gone from the result, and a row whose delete it vetoed
+  and a dynamic row left out of `expected` are now in it, after the expected rows. `Simulate` returns an updated row
+  as a copy with its new values, not the original with its old ones.
+- **A merge over a list of enum members** (`ConnectionState`, `TcpFlags`) settles: the same members in the router's
+  order are no change, where it used to send a `set` on every run. Any other list still compares in order.
+- **A merge `Field` that is not a mapped property** is refused with `ArgumentException` when you declare it, instead
+  of a `NullReferenceException` at `Save`.
+- **A merge `Field` callback** runs once per row, not up to three times.
+- **A `FromWire` value in an expected row** equals a loaded value with the same text, where the merge used to write it
+  on every run.
 - **A save of a field you assigned after a partial `.proplist` load** is sent. A field outside the list was left
   out of the change set, so `Save` could send nothing and return normally.
 - **An assigned `null` on an entity this connection did not load** (an `.id` you set, a deserialized or cloned
