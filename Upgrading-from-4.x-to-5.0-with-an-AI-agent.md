@@ -18,9 +18,8 @@ connection API and the package layout are unchanged from 4.0, except that `Creat
 - **Commit or stash first**, so the agent's changes land on a clean tree you can review.
 - **Already on a 5.0 prerelease?** The same prompt covers it: the agent does only the changes between prereleases
   (the section after step 1) and then verifies.
-- If the project has **its own `[TikEntity]` classes**, decide whether the agent should convert them to `TikField<T?>`
-  (recommended, step 3 of the prompt) or leave them on plain properties (they keep working as in 4.x). Say which in
-  the prompt; the default below is "convert".
+- If the project has **its own `[TikEntity]` classes**, the agent converts them to `TikField<T?>` (step 3 of the prompt):
+  a plain mapped property other than `.id` is refused when the entity is first used.
 - If your code **merges or compares entity lists** (`CreateMerge`, `SaveListDifferences`, your own diffing), say so
   in the prompt: that is where the upgrade can compile cleanly and still be wrong.
 
@@ -166,6 +165,30 @@ entities, helper signatures) to `TikField<T>`, then continue with the `5.0.0-alp
 - **`WinboxNativeMacConnection.DefaultPort` is 20561** (it read the inherited TCP 8291). Search for it; where it was
   meant as the TCP port, use `WinboxNativeConnection.DefaultPort`.
 
+**After `5.0.0-alpha3`:**
+
+- **Plain mapped properties are refused.** Every `[TikProperty]` except `.id` on the project's own entities is a
+  `TikField<T?>` or `TikNegatableField<T?>`: do step 3. `.id` is a `string`. `UnsetOnDefault`, `[TikEnumUnknown]` and
+  `GetUnknownWord` are gone; a `[Flags]` enum or a `TimeSpan` as a field's value is refused.
+- **`TikTimeHelper` is gone.** `FromTikTimeToTimeSpan(x)` → `TikDuration.ParseTimeSpan(x)`; `FromTikTimeToSeconds(x)` →
+  `TikDuration.ParseTimeSpan(x).TotalSeconds`, and check for a word first, since `none` read 0 and now throws;
+  `ToTikTime(n)` → `TikDuration.FromTimeSpan(TimeSpan.FromSeconds(n)).ToString()`, where zero is `0s`, not `none`: a
+  caller relying on `none` writes `TikDuration.FromSpecial(TikDurationSpecial.None)`.
+- **`Uptime` and `DhcpServerLease.ExpiresAfter` are `TikField<TikDuration?>`** (were `TimeSpan`): read
+  `x.Uptime.Value?.Value` for the `TimeSpan?`.
+- **`TryParse` means "`Parse` would not throw", on every value type.** Search for `TikDataRate.TryParse`: it is `true` for
+  `unlimited` now; where it asked "is this a number", call `TikDataRate.TryParseNumber(text, out long number)`.
+- **`TikDuration.Parse`, `TikDataRate.Parse`, `TikRatePair.Parse` and the implicit conversions from `string` throw
+  `FormatException` on a word the library does not know.** Search for code reading `Kind == TikValueKind.Unknown` after a
+  read: such a word now reads `State == TikFieldState.Unparsed`, with the word in `RawValue`. To send one, write
+  `TikDuration.FromToken(word)` or `TikDataRate.FromToken(word)`.
+- **An empty value on a typed field reads `Absent`** (it read an assigned `null` on a duration, a rate, a pair or a hex
+  number, and `Unparsed("")` on a number, an enum or a range). A `string` still reads `""`, a list the empty list, a
+  presence flag `true`, and a `bool` not declared one stays `Unparsed("")`.
+- **`new TikEntityMetadata(type)` is internal:** use `TikEntityMetadataCache.GetMetadata<T>()`. A read of an accessor's
+  `DefaultValue` becomes a read of the property's `TikPropertyAttribute`; `HasDefaultValue`, `UnsetOnDefault` and
+  `IsNullable` are gone.
+
 [History](https://github.com/danikf/tik4net/wiki/History) lists each prerelease; its entries marked **Breaking** are
 the ones this section covers.
 
@@ -231,6 +254,13 @@ Other 5.0 changes to apply while here (search for each):
   `lease.LeaseTime.Value?.Value` for the `TimeSpan?`.
 - `InterfaceBridge.Priority` (was `string?`) and `BridgePort.Priority` (was `int?`) are `TikField<TikHexNumber?>`:
   assign `new TikHexNumber(0x80)`, read `port.Priority.Value?.Value` for the `long?`.
+- `SystemResource.Uptime`, `WirelessRegistrationTable.Uptime`, `CapsManRegistrationTable.Uptime` and
+  `DhcpServerLease.ExpiresAfter` are `TikField<TikDuration?>`: read `x.Uptime.Value?.Value` for the `TimeSpan?`.
+- `TikTimeHelper` is gone: `FromTikTimeToTimeSpan(x)` → `TikDuration.ParseTimeSpan(x)`, `FromTikTimeToSeconds(x)` →
+  `TikDuration.ParseTimeSpan(x).TotalSeconds` (it refuses `none`, which read 0), `ToTikTime(n)` →
+  `TikDuration.FromTimeSpan(TimeSpan.FromSeconds(n)).ToString()` (zero is `0s`, not `none`).
+- `TikDataRate.TryParse` is `true` for a word such as `unlimited`: where it asked "is this a number", call
+  `TikDataRate.TryParseNumber`. `new TikEntityMetadata(type)` → `TikEntityMetadataCache.GetMetadata<T>()`.
 - The dates are `TikField<DateTime?>` (were `string`): `SystemScheduler.StartDate`, `SystemClock.Date`,
   `Certificate.InvalidBefore`/`InvalidAfter`, `File.CreationTime`/`LastModified`, `SystemResource.BuildTime`,
   `SystemPackage.BuildTime`, `User.LastLoggedIn`, `SystemScript.LastStarted`, `ToolNetwatch.Since`, `Log.Time`. Assign a
@@ -279,9 +309,8 @@ Other 5.0 changes to apply while here (search for each):
 
 ## Step 3 — your own entities (`[TikEntity]` classes in this codebase)
 
-Find every class with `[TikEntity]` in the codebase. The library does not change them: a plain `string?` / `bool?` /
-enum property keeps the 4.x behaviour (a missing field reads as `DefaultValue`, `[TikEnumUnknown]` still works).
-Unless the user said to leave them, convert them so they behave like the library's entities. Per class:
+Find every class with `[TikEntity]` in the codebase and convert it: a plain mapped property other than `.id` is refused
+when the entity is first used (`ArgumentException` naming the property and the form to write). Per class:
 
 1. **Every `[TikProperty]` except `.id`** becomes `TikField<T?>`: `string?` → `TikField<string?>`, `bool` / `bool?` →
    `TikField<bool?>`, `long` → `TikField<long?>`, `MyEnum` → `TikField<MyEnum?>`, `TikDuration?` →
@@ -289,17 +318,19 @@ Unless the user said to leave them, convert them so they behave like the library
    first used. Keep the property name, accessor visibility (`private set` stays) and every other attribute argument.
    In a C# 7.3 / nullable-disabled project write `TikField<string>` (no `?`) for reference types.
    `.id` stays `string`.
-2. **Remove `IsMandatory = true` and `UnsetOnDefault = true`** from those properties — both are refused on a
-   `TikField<T>` property (`ArgumentException` naming the property, at first use). What they did is now explicit:
+2. **Remove `IsMandatory = true` and `UnsetOnDefault = true`** from those properties: `IsMandatory` is refused on a
+   `TikField<T>` property (`ArgumentException` naming the property, at first use) and stays only on `.id`, and
+   `UnsetOnDefault` is gone. What they did is now explicit:
    an add sends exactly what was assigned (nothing needs to be "mandatory"), and assigning `null` to a property
    unsets the field on update (replace code that relied on assigning the default to unset it).
 3. **Keep `DefaultValue`** — it documents the router's default and costs nothing; it no longer fills a read.
    **Delete constructor assignments of mapped properties** (`public MyEntity() { Mode = "none"; }`): on a
    `TikField` property the value is `Present`, so it is sent on every add and — because the mapper builds every
    loaded entity through that constructor — read back for a field the router did not print.
-4. **Enums:** remove the `[TikEnumUnknown] Unknown` member if the enum is used only by converted properties — an
-   unknown word now reads as `State == Unparsed` with the word in `RawValue`, and the member is never produced.
-   Rewrite code that tested `== MyEnum.Unknown` to test the state. A `[Flags]` enum property becomes
+4. **Enums:** remove the `[TikEnumUnknown] Unknown` member (the attribute is gone) — an unknown word now reads as
+   `State == Unparsed` with the word in `RawValue`. Rewrite code that tested `== MyEnum.Unknown` to test the state, and
+   a call of `GetUnknownWord` to read `RawValue`. A `TimeSpan` property becomes `TikField<TikDuration?>`: it is refused
+   as a field's value. A `[Flags]` enum property becomes
    `TikField<TikValueList<MyEnum>?>` over a plain enum (remove `[Flags]` and the bit values): a `[Flags]` enum as a
    `TikField`'s value is refused. Unknown words are items of the list (`IsWord`) and are written back; change the list
    with `.With(item)` / `.Without(item)` and assign the result back.
@@ -314,11 +345,7 @@ Unless the user said to leave them, convert them so they behave like the library
    with `.ValueOrDefault(null)` / `.Value` and keep its null handling.
 8. **Serialization:** if these entities are serialized (JSON caches, APIs), a `TikField<T>` needs the
    System.Text.Json converter shipped for net8.0+ (applied through the type's attribute; absent → `null`, unparsed →
-   `{"$raw": …}`). Newtonsoft.Json and netstandard2.0 consumers have no converter: serialize `.Value`, or keep that
-   entity on plain properties, and say so in the report.
-
-A partially converted class is valid (plain and `TikField<T?>` properties can be mixed) — but do not leave one in
-that state without saying why in the report.
+   `{"$raw": …}`). Newtonsoft.Json and netstandard2.0 consumers have no converter: serialize `.Value`.
 
 After converting, build, then make every custom entity's metadata build once so a refused attribute surfaces now,
 not at the first load in production — e.g. a unit test calling
@@ -514,7 +541,7 @@ new TikValueList<|TikNegatableValue<[^>]*>\.Not\(|\.With\(|TikValueList<[^>]*>\.
 - Package versions changed and the version actually restored (or, for a source reference, the commit it is at and
   whether it matches the published version); files touched; compile errors fixed by pattern (counts).
 - Whether the analyzer ran (a package build) and which TIK001–TIK003 warnings it reported.
-- Custom entities: which were converted, which left on plain properties and why; attributes removed.
+- Custom entities: which were converted; attributes removed.
 - Every step-5 finding: file:line, what it was, what you did or why you left it.
 - Anything you could not verify.
 ````

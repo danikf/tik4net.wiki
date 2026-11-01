@@ -281,25 +281,27 @@ Each of these was a wrong answer with no error in 4.x; 5.0 throws, or does what 
 
 ## Your own entities
 
-The package does not touch your `[TikEntity]` classes. A plain `string?` / `bool?` / enum property keeps the 4.x
-behaviour: a missing field reads as its `DefaultValue`. Converting them to `TikField<T?>` is optional; it gives them
-the same absent / present / unparsed states as the built-in entities. When you convert one:
+Convert your `[TikEntity]` classes to `TikField<T?>`: a plain mapped property other than `.id` is refused when the entity
+is first used (`ArgumentException`, naming the form to write). It gives them the same absent / present / unparsed states
+as the built-in entities.
 
 - Every `[TikProperty]` except `.id` becomes `TikField<T?>`, in the nullable form (`TikField<int>` is refused when
   the entity is first used). In a project without nullable reference types write `TikField<string>`.
-- Remove `IsMandatory` and `UnsetOnDefault` from those properties: both are refused on a `TikField<T>` property,
-  and what they did is now the default behaviour.
+- Remove `IsMandatory` from those properties (it stays on `.id`) and `UnsetOnDefault` altogether: what they did is now
+  the default behaviour, and assigning `null` unsets a field.
 - **Delete constructor assignments of mapped properties.** On a `TikField` property such a value is `Present`: it
   is sent on every add, and every loaded entity, built through the same constructor, reads it for a field the
   router did not print. Keep the default in `DefaultValue`.
-- An enum used only by converted properties no longer needs its `[TikEnumUnknown]` member: an unknown word reads
-  `Unparsed`.
+- Remove the enum's `[TikEnumUnknown]` member, and replace `GetUnknownWord`: the attribute and the method are gone, an
+  unknown word reads `Unparsed` with the word in `RawValue`.
+- A `[Flags]` enum becomes `TikField<TikValueList<MyEnum>?>` over a plain enum, and a `TimeSpan` becomes
+  `TikField<TikDuration?>`: both are refused as a field's value.
 - A custom `ITikTypeConverter` that throws for a word it cannot hold makes that value `Unparsed` instead of failing
   the load.
 - `TikField<T>` serializes with System.Text.Json on net8.0. Newtonsoft.Json and netstandard2.0 have no converter:
   serialize `.Value`.
 
-A class may mix plain and `TikField<T?>` properties. See [Custom entities](High-level-API-custom-entities).
+See [Custom entities](High-level-API-custom-entities).
 
 ## Other breaking changes
 
@@ -445,6 +447,42 @@ builds against 4.x does not use it. Use `FlowControlTx` and `FlowControlRx`.
 
 As on `IpDhcpServer.LeaseTime`. Assign `(TikDuration)TimeSpan.FromHours(1)` or `(TikDuration)"1h"`, and read the
 length of time as `lease.LeaseTime.Value?.Value`.
+
+### The uptimes and a lease's expiry are a `TikDuration`
+
+`SystemResource.Uptime`, `WirelessRegistrationTable.Uptime`, `CapsManRegistrationTable.Uptime` and
+`DhcpServerLease.ExpiresAfter` were `TimeSpan`, which cannot hold a word the router prints in place of a length. Read the
+length of time as `resource.Uptime.Value?.Value`.
+
+### `TikTimeHelper` is gone
+
+| Was | Is |
+|---|---|
+| `TikTimeHelper.FromTikTimeToTimeSpan(text)` | `TikDuration.ParseTimeSpan(text)` |
+| `TikTimeHelper.FromTikTimeToSeconds(text)` | `TikDuration.ParseTimeSpan(text).TotalSeconds`; it refuses `none`, which read 0 |
+| `TikTimeHelper.ToTikTime(seconds)` | `TikDuration.FromTimeSpan(TimeSpan.FromSeconds(seconds)).ToString()`; zero is `0s`, not `none` |
+
+### `Parse` throws and `TryParse` does not, on every value type
+
+`TryParse` answers whether `Parse` would throw, as on `int`. Two uses change meaning without a compile error:
+
+- `TikDataRate.TryParse("unlimited", …)` is `true` now. Code that used it to ask "is this a number" calls
+  `TikDataRate.TryParseNumber`, or checks `HasValue`.
+- `TikDuration.Parse`, `TikDataRate.Parse` and `TikRatePair.Parse`, and so the implicit conversions from `string`, throw
+  `FormatException` on a word the library does not know, where they kept it as a token. `TikDuration.FromToken` and
+  `TikDataRate.FromToken` keep such a word; on a loaded field it reads `Unparsed`.
+
+### An empty value reads absent
+
+A typed field the router prints empty (`timeout=`) reads `Absent` where it read an assigned `null` or `Unparsed("")`: it
+carries no value, and a save does not touch it. A `string` still reads `""`, a list the empty list, and a presence flag
+`true`. A `bool` not declared a presence flag stays `Unparsed("")`, because being printed may be its value.
+
+### The mapper's metadata is the mapper's
+
+`new TikEntityMetadata(type)` and `new TikEntityPropertyAccessor(…)` are internal: use `TikEntityMetadataCache.GetMetadata<T>()`.
+`TikEntityMetadata.LoadDefaultParameterFormat` has no public setter. `TikEntityPropertyAccessor` no longer has `DefaultValue`,
+`HasDefaultValue`, `UnsetOnDefault` and `IsNullable`. Read a declared default from the property's `TikPropertyAttribute`.
 
 ### The bridge priorities are a `TikHexNumber`
 

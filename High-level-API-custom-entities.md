@@ -38,7 +38,8 @@ The rules every entity follows:
 * **`.id`** of a list menu is a `string?`, `[TikProperty(".id", IsReadOnly = true, IsMandatory = true)]`. A singleton
   menu has no `.id`.
 * **Every other property is `TikField<T?>`**, `T` in its nullable form — `TikField<bool?>`, `TikField<int?>`,
-  `TikField<MyEnum?>`. It can then say "the router did not print this" — see [TikField](TikField).
+  `TikField<MyEnum?>`. It can then say "the router did not print this" — see [TikField](TikField). Anything else is
+  refused when the entity is first used, with an `ArgumentException` naming the form to write.
 * **Do not assign properties in a constructor**: an assigned field is sent on every add, and read for every field the
   router did not print. Put the router's default in `DefaultValue`, which only documents it.
 * A setter may be private — the mapper uses reflection.
@@ -72,7 +73,7 @@ The rules every entity follows:
 | `ChangesOnItsOwn` | the router changes the value by itself (`/system/clock` `time`) — a `FullUpdate` save then sends it only when you changed it |
 | `WinboxLabel` | to name the field for [WinBox native](WinBox-Native-connection) by its WinBox label (`"New Packet Mark"`) |
 | `MinRouterOs`, `MaxRouterOs` | the field is not in every RouterOS — documentation only |
-| `IsMandatory`, `UnsetOnDefault` | plain (non-`TikField`) properties only; refused on a `TikField<T>` |
+| `IsMandatory` | the `.id` only: a row without one fails the load. Refused on a `TikField<T>`, which reads `Absent` instead |
 
 ## Choosing a property type
 
@@ -119,11 +120,6 @@ TikTypeConverters.Register(new IPAddressConverter());   // once, at start-up
 * A converter sees the underlying type of a nullable property, never `null`.
 * What it throws on a `TikField<T>` property makes that value `Unparsed` instead of failing the load.
 * It cannot override a built-in type — built-ins are tried first.
-
-### Enums on plain properties
-
-Inside `TikField<T>` an unknown word reads `Unparsed` and is kept. A **plain** enum property needs a member marked
-`[TikEnumUnknown]` (no `[TikEnum]`), or an unknown word fails the load of the whole menu.
 
 ## Conventions
 

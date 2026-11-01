@@ -293,10 +293,8 @@ unsets a field. Newtonsoft.Json and the netstandard2.0 build have no converter: 
 
 ## Your own entities
 
-A custom entity may use `TikField<T>` properties, plain ones, or both. A plain property keeps the older rules: a
-missing field reads as the property's `DefaultValue` or its type's default, and an unknown enum word needs an
-`[TikEnumUnknown]` member. `IsMandatory` and `UnsetOnDefault` apply to plain properties only; both are refused on a
-`TikField<T>` property. A matcher RouterOS negates with a `!` is declared `TikNegatableField<T>` instead of
+On a custom entity every property except `.id` is a `TikField<T?>`, as on the built-in ones, and anything else is refused
+when the entity is first used. A matcher RouterOS negates with a `!` is declared `TikNegatableField<T>` instead of
 `TikField<T>`. See [Custom entities](High-level-API-custom-entities).
 
 ## See also

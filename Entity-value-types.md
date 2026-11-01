@@ -164,7 +164,7 @@ connection.Save(port);
 |---|---|---|
 | `Value` | a real duration / rate | `Value` |
 | `Special` | **a word RouterOS uses instead of a value** — a real router state | `Special` |
-| `Unknown` | text tik4net could not read and does not recognise — **a gap in the library** | `Token` |
+| `Unknown` | a word only you vouch for, given to `FromToken` — a read never makes one | `Token` |
 
 `Kind` describes the value's own content. Whether the router printed the field at all is a separate question,
 answered by the property's [`TikField`](TikField) state.
@@ -180,9 +180,6 @@ switch (lease.Kind)
         break;
     case TikValueKind.Special when lease.Special == TikDurationSpecial.None:
         Console.WriteLine("no lease time set");    // never a string comparison
-        break;
-    case TikValueKind.Unknown:
-        Console.WriteLine($"tik4net could not read '{lease.Token}'");
         break;
 }
 ```
@@ -201,21 +198,27 @@ queue.MaxLimit  = new TikRatePair(
 The words each type knows: durations take `none`, `disabled`, `auto`, `never`, `immediately` and
 `forever`; rates take `unlimited`, `auto` and `none`.
 
-### `Unknown` is reported, not swallowed
+### A word tik4net does not know
 
-`Unknown` is the honest fallback: the value survives verbatim, writes back unchanged, and the entity
-still loads — one property degrades instead of the whole row failing. But **a token that behaves
-perfectly is how a missing word stays missing**, so parsing one also raises a note on the
-`value.token` [trace channel](Communication-debugging#byteframe-level-wire-tracing-tikwiretrace):
+`Parse` throws on it and `TryParse` returns `false`, as `int.Parse` and `int.TryParse` do on every type on this page.
+On a mapped field the word then reads [`Unparsed`](TikField): the value survives verbatim in `RawValue`, writes back
+unchanged, and the entity still loads, so one property degrades instead of the whole row failing. If you see one
+against a real router, that is a bug report worth filing: tik4net is missing a spelling the router actually uses.
 
+To send a word tik4net does not know, say so with `TikDuration.FromToken("word")` or `TikDataRate.FromToken("word")`.
+
+The strict questions have their own names: `TikDataRate.TryParseNumber` answers "is it a number", refusing `unlimited`,
+and `TikDuration.TryParseTimeSpan` / `ParseTimeSpan` answer "is it a length of time", refusing `none`.
+
+### From a `TimeSpan`
+
+`TikDuration.Parse(TimeSpan)` and `TikDuration.TryParse(TimeSpan, out TikDuration)` take a length the router can spell
+exactly: it counts whole microseconds. `FromTimeSpan` and the implicit conversion drop whatever is finer.
+
+```cs
+TikDuration oneHour = TikDuration.Parse(TimeSpan.FromHours(1));   // "1h"
+bool exact = TikDuration.TryParse(TimeSpan.FromTicks(1), out _);  // false
 ```
-value.token -- TikDataRate could not read 'made-up-rate' as a value and does not recognise it as a
-               RouterOS word — kept verbatim and written back unchanged; if the router really uses it,
-               it belongs in TikSpecialWords
-```
-
-If you see one against a real router, that is a bug report worth filing — it means tik4net is missing
-a spelling the router actually uses.
 
 ## TikRouterAddress
 
