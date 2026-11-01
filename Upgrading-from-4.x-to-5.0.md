@@ -233,8 +233,8 @@ Each of these was a wrong answer with no error in 4.x; 5.0 throws, or does what 
   specific types.
 - **`ExecuteListUntilDone(timeout)` off the binary API** honours the timeout: a read still running when it passes
   throws `TikCommandAbortException` ("Command did not finish within N second(s).") instead of running on to the
-  connection's receive timeout. On a CLI connection under `Cooperative` cancellation the exception comes when the
-  router's command has run out.
+  connection's receive timeout. On a CLI connection under `Cooperative` cancellation a read is interrupted with Ctrl-C,
+  so the exception comes at the deadline.
 - **`ExecuteListUntilDone(timeout)` on a command that never ends by itself** (`/tool/torch`) over WinBox native
   reads it until the timeout and throws `TikCommandAbortException`, as the binary API does. It returned one snapshot.
   For a snapshot, call `ExecuteList()`.
@@ -391,6 +391,19 @@ throws `TikConnectionLoginRefusedException` (a `TikConnectionLoginException`, wi
 Where RouterOS completes a unique word, or the prefix all candidates share, in place instead of listing,
 `CompleteCli` returns nothing and `CompleteCliRaw` returns the completed line. 4.x returned the terminal's echo as
 tokens.
+
+### Generic reads over a CLI connection say what the API says
+
+- `CreateCommand("/interface/print").ExecuteList()` carries every field, where it carried the summary columns.
+  Answers are larger, up to twice on `/interface`.
+- `/ping` and `/tool/traceroute` through `ExecuteList` read the terminal's table. `time` is `100us`, as on the API, not
+  `00:00:00.000100`, and the rows have no `.id`. `sent`, `received`, `packet-loss` and the round trips are on the last
+  row and on every twentieth; the API has them on every row.
+- A comment reading `no such item`, `error: x` or `failure: x` no longer fails the read of its table. `get` and a raw
+  command keep looking for those words, because one line has no shape to tell a value from a refusal.
+- A verb the library has no shape for goes out as `:put [/path verb inputs]` with its parameters, not as a print with
+  them dropped: `/ip/address/find` answers its ids.
+- A nag that will not go away over Telnet or SSH says the password must be changed, as on the MAC-layer transports.
 
 ### A CLI read the router refuses with a parse error throws `TikCommandTrapException`
 

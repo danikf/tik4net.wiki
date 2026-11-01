@@ -56,8 +56,11 @@ if (wasAborted)
   `TikCommandFatalException`; only its timeout is a `TikCommandAbortException`.
 * Off the binary API `ExecuteListUntilDone` is the transport's read of the command, and its timeout ends a read still
   running with `TikCommandAbortException`. On a CLI connection the cancel follows its `CancellationMode`: under
-  `Cooperative` (the default) the router's command is let run out first and the exception comes then, under
-  `AbandonAndClose` it comes at the deadline and the connection is closed.
+  `Cooperative` (the default) the read is interrupted with Ctrl-C and the exception comes at the deadline with the
+  connection usable, under `AbandonAndClose` it comes at the deadline and the connection is closed. `/tool/torch` reads
+  frames until then; `ExecuteList` of it answers one frame.
+* Over REST an abandoned `/tool/torch` leaves that user and address with no answer for about a minute, new connections
+  included. It is the router's session, not the client's. Give it a `duration` where the next request cannot wait.
 
 On **`net8.0`** the same two reads exist as `IAsyncEnumerable` — rows arrive as the router sends them.
 `ExecuteListUntilDoneAsync` runs on every transport with `AsyncCommands`: off the binary API it is the awaited list,

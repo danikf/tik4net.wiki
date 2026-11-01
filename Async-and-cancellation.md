@@ -95,7 +95,7 @@ using var connection = setup.CreateTelnetConnection();
 
 | `CancellationMode` | A token cancelled after sending |
 |---|---|
-| `Cooperative` (default) | the reply is drained, then `OperationCanceledException`; the connection stays usable |
+| `Cooperative` (default) | a read is interrupted with Ctrl-C, a write runs out; the reply is drained, then `OperationCanceledException`; the connection stays usable |
 | `AbandonAndClose` | the read is cut and **the connection is closed** — the next command throws `TikConnectionNotOpenException` |
 
 Transports with `CancelInFlight` ignore the setting.
