@@ -77,6 +77,8 @@ applied to the rows locally — the whole table is read. See [WinBox native](Win
   these transports must understand a row before they can translate it. The API would let the router judge it.
   API markers such as `.tag` are ignored.
 * **`.proplist`** returns only the listed fields everywhere; a name the menu does not have is ignored.
+* **An unformatted parameter of a `print`** is a filter, through `ExecuteScalar` as through `ExecuteList`, on every
+  transport. On the API, parameters that name one of `print`'s own arguments (`count-only`, `detail`, `from`, …) stay arguments.
 * **`ExecuteScalar`** reads a value from a `print` row, never with `get`. A `get` with no `value-name` returns the
   whole row as one string, on the API too — use `print` for a record.
 * **`unset` and `comment` exist only on menus that declare them** (`/ip firewall filter` has `unset`, `/interface`
