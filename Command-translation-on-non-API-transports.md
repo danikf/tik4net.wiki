@@ -56,13 +56,16 @@ The **last path segment is the verb**, and the method you call decides how its a
 |---|---|
 | `print` | `GET /rest/ip/address` (with filters: `POST …/print`) |
 | `add` | `PUT /rest/ip/address` |
-| `set` | `PATCH /rest/ip/address/*1`; a singleton `POST /rest/<path>/set` |
-| `remove` | `DELETE /rest/ip/address/*1` |
+| `get` | `GET /rest/ip/address/*1?.proplist=comment` |
+| `set` | `PATCH /rest/ip/address/*1`; a singleton or several rows `POST /rest/<path>/set` |
+| `remove` | `DELETE /rest/ip/address/*1`; by `numbers` `POST /rest/<path>/remove` |
 | `unset` | `POST /rest/ip/address/unset` with `{".id":"*1","value-name":"comment"}` |
 | other verbs, actions | `POST /rest/<path>` |
 
 A call that expects no rows (`ExecuteNonQuery`) POSTs its whole path as an action — that is what makes
-`connection.LogError(…)` (`/log/error`) work. See [REST connection](REST-connection).
+`connection.LogError(…)` (`/log/error`) work. A read of a path with no verb asks the router once per connection
+(`/console/inspect`) whether it is a menu or a command: `/ppp/profile` is read, `/tool/profile` is run. See
+[REST connection](REST-connection).
 
 ## On WinBox native
 
@@ -93,7 +96,7 @@ applied to the rows locally — the whole table is read. See [WinBox native](Win
 | RouterOS | What differs | What the translation does | Transports |
 |---|---|---|---|
 | 6.x | `print` has no `proplist=` | flags read as id lists | CLI |
-| before 7.1 | no REST | refused as `TikNoSuchCommandException` | REST |
+| before 7.1 | no REST | the open refuses with `TikConnectionProtocolMismatchException` | REST |
 | before ~7.10 | dates printed `jul/25/2026 10:24:52` | both forms read; a form every version takes is written | all |
 | before 7.13 | no `:serialize` | `as-value`; free-text fields read per row with `get` | CLI |
 | before 7.18 | no scriptable `/safe-mode` | a CLI unroll closes the connection; API and native Safe Mode need 7.18 | CLI, API, native |

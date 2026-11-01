@@ -5,6 +5,25 @@
 > Coming from 3.x? Start at
 > [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0).
 
+## 5.0.0-alpha4 (unreleased)
+
+- **Breaking: REST on RouterOS older than 7.1 fails at the open.** `Open` throws `TikConnectionProtocolMismatchException`,
+  and so does any answer to its probe that is not JSON. It used to succeed, with `TikNoSuchCommandException` on the first
+  command. See [REST connection](REST-connection#troubleshooting).
+- **REST:** a failed request is an error whatever its body: a 500 with no body read as an empty table, and a failed add
+  as a missing id. A 200 that is not rows (a proxy's page, malformed JSON) is `TikCommandUnexpectedResponseException`; it
+  read as no rows or escaped as a `JsonException`.
+- **REST:** non-ASCII text reads back as it was written, on every transport. A comment `ř` was sent as `\u0159`, which
+  RouterOS stores as one code-page byte, and that came back unreadable over REST and the API alike.
+  `ITikConnection.Encoding` now applies to REST too.
+- **REST:** `=name` parameters lose the `=`, `get number=` addresses the row (it read the whole table), an id holding `/`,
+  `?` or `#` is escaped in the URL (it addressed something else), `remove` and `unset` without `.id` are forwarded to
+  the router, and `set` on a list of ids no longer reports 404 for a change it applied.
+- **REST:** a read of a path with no verb asks the router whether it is a menu or a command, once per connection:
+  `/ppp/profile` is read and `/tool/profile` is run, and a command no list had heard of works.
+- **Entities:** `Save` clearing a field of a singleton sends no empty `.id`. The router answers `no such command`, on REST
+  too, where the client threw `InvalidOperationException`.
+
 ## 5.0.0-alpha3 (2026-10)
 
 Coming from `5.0.0-alpha2`? The entries marked **Breaking** are what to change; the

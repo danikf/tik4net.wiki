@@ -38,7 +38,8 @@ command language, so there is no low level. Those members are absent, so using t
   `AllowInvalidCertificate = true` or a `CertificateValidationCallback` — see
   [Certificate validation](API-connection#certificate-validation).
 * **`ConnectTimeout`** (15 s) bounds the open, a `GET /rest/system/resource` that checks connectivity and
-  credentials. A 401 there is a `TikConnectionLoginException`; no answer within the bound is a
+  credentials. A 401 there is a `TikConnectionLoginException`; an answer that is not JSON, such as RouterOS 6's HTML
+  page, is a `TikConnectionProtocolMismatchException`; no answer within the bound is a
   `TikConnectionLoginNoAnswerException`, and a port that refuses the connection is the `SocketException` itself, as on
   every transport (see [Exception handling](Exception-handling#hierarchy)).
 * **`ReceiveTimeout` / `SendTimeout`** (30 s) bound every later request; an expired one throws
@@ -64,7 +65,9 @@ command language, so there is no low level. Those members are absent, so using t
 
 ## Troubleshooting
 
-* **`TikNoSuchCommandException` on every call** — the router is older than 7.1 (its web server answers HTML).
+* **`TikConnectionProtocolMismatchException` from the open** — the router is older than 7.1 (its web server answers
+  HTML), or something other than RouterOS answers on that port.
+* **`TikCommandUnexpectedResponseException` on a read** — a 200 whose body is not rows, usually a proxy's page.
 * **Requests time out after a long monitor** — the router is still finishing it; see the limits above.
 * **`/user active` fills with `rest-api` rows that never disappear** — a RouterOS defect (7.16 – 7.24rc1): REST
   sessions are sometimes not released, nothing a client does removes them, and only a reboot clears them. See the

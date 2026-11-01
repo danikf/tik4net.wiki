@@ -27,7 +27,7 @@ upgraded rather than managed as it is.
 |---|---|
 | `Api` | any RouterOS with the API; both login forms ([API connection](API-connection#login)) |
 | `ApiSsl` | the `api-ssl` service with a certificate |
-| `Rest`, `RestSsl` | **RouterOS 7.1+** — older routers answer `TikNoSuchCommandException` |
+| `Rest`, `RestSsl` | **RouterOS 7.1+** — on an older router the open throws `TikConnectionProtocolMismatchException` |
 | `Telnet`, `Ssh` | any |
 | `WinboxCli` | RouterOS 6.43+ — the console needs the encrypted login |
 | `MacTelnet`, `WinboxCliMac`, `WinboxNativeMac` | RouterOS 6.43+ |
