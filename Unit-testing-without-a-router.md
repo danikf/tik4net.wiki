@@ -79,6 +79,30 @@ var conn = new TikFakeConnection { Capabilities = TikConnectionCapability.Crud }
   the branch where a transport lacks it.
 * `CancelInFlight` is not declared: the fake has no request in flight to abort.
 * Clear `SafeMode` to test the branch for a transport without Safe Mode (REST).
+* `Streaming` is not declared, and can be added on net8.0: `ExecuteListWithDurationAsync` and
+  `ExecuteListUntilDoneAsync` then stream the scripted rows and end as the binary API's do.
+* `MenuSchema` cannot be declared: the fake cannot describe a menu, so setting it throws `ArgumentException`.
+
+## It behaves as the binary API's command
+
+The fake's commands send the rows the binary API's own command sends, and read the scripted answer by the same rules,
+so an assertion written against the fake holds against a router:
+
+* **Rows.** An unformatted parameter is a filter on a read (`?disabled=yes`) and a value on a write
+  (`=disabled=yes`); `.tag` is sent as a tag; the client-side markers (`.cli-flags`, …) are not sent; a path gets its
+  leading `/`; `ExecuteList(fields)` and `ExecuteScalar(target)` add `=.proplist=…`.
+* **Answers.** A bare `!done` is `TikNoSuchItemException` after a read, `TikCommandEmptyResponseException` after any
+  other verb and `TikAddIdNotReadException` after an `add`; several rows where one is expected throw. A trap is the
+  exception a transport throws for its text, and ends a bounded read in `TikCommandAbortException`.
+* **A lost connection.** `WithFatal` answers with a `!fatal`: a read throws `TikCommandFatalException`,
+  `ExecuteNonQuery` takes it as success (a reboot ends the session that ran it), and a callback command reports it to
+  the error callback.
+* **One run at a time.** A second execute while a callback command runs throws `InvalidOperationException`.
+* **Open and closed.** After `Close()` or `Dispose()` a command throws `TikConnectionNotOpenException` and a running
+  callback ends in `onDone`; `Open` opens it again. `OnWriteRow` and `OnReadRow` fire for each row.
+
+The fake has no wire and nothing to wait for: a bounded read whose script never ends in `!done` returns its rows at
+once, as if its duration had passed.
 
 ## See also
 

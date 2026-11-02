@@ -35,7 +35,9 @@ Assert.AreEqual("*1", entry.Id);
 ### WithValue(tikFieldName, value)
 
 Sets any property by its **MikroTik field name** (the string in `[TikProperty("...")]`).
-Pass the typed C# value — not the wire string — so booleans are `true`/`false`, not `"yes"`/`"no"`:
+Pass the plain C# value the field holds — not the wire string — so booleans are `true`/`false`, not `"yes"`/`"no"`.
+A number is converted to the field's number type, and `null` leaves the field absent, as a router that does not print
+it:
 
 ```cs
 var addr = new IpAddress { Address = "10.0.0.1/24", Interface = "ether1" }
@@ -45,7 +47,7 @@ var addr = new IpAddress { Address = "10.0.0.1/24", Interface = "ether1" }
 ```
 
 If the field name does not exist on the entity, `ArgumentException` is thrown with a list of
-available field names to help diagnose typos.
+available field names to help diagnose typos; a value the field cannot hold throws `ArgumentException` naming the field.
 
 ## LoadAll / LoadList
 
@@ -69,6 +71,24 @@ Assert.IsTrue(addresses.First().Disabled == false);
 A property you did not assign is left out of the row, as a router leaves out a field it does not print, so it
 reads back [absent](TikField): `addresses.First().Comment == null` is true above.
 
+The read is answered as a router answers it. A filter selects the rows — `?name=value` by the field's wire text
+(`yes` and `true` are the same boolean), `?-name` when the field is not printed — and `.proplist` keeps the fields it
+names:
+
+```cs
+var conn = new TikFakeConnection()
+    .WithEntities(
+        new IpAddress { Address = "10.0.0.1/24", Interface = "ether1", Disabled = false }.WithId("*1"),
+        new IpAddress { Address = "10.0.0.2/24", Interface = "ether2", Disabled = true  }.WithId("*2"));
+
+var disabled = conn.LoadList<IpAddress>(conn.CreateParameter("disabled", "true"));
+Assert.AreEqual(1, disabled.Count());   // only *2
+```
+
+A read it cannot evaluate — the stack operators (`?#`), `?>`, `?<`, or a print argument that changes the rows
+(`count-only`, `from`, `where`) — throws `InvalidOperationException` rather than answer it wrongly. Script such a read
+with `WithResponse` ([Testing low-level API](Testing-low-level-API)).
+
 ## LoadSingle / LoadById
 
 ```cs
@@ -80,12 +100,15 @@ Assert.AreEqual("MyRouter", identity.Name);
 ```
 
 ```cs
-// LoadById calls /print with ?.id=*1 — register both /print and the filtered response
+// LoadById sends /print with ?.id=*2, and WithEntities answers it with the one row
 var conn = new TikFakeConnection()
-    .WithEntities(new IpAddress { Address = "10.0.0.1/24", Interface = "ether1" }.WithId("*1"));
+    .WithEntities(
+        new IpAddress { Address = "10.0.0.1/24", Interface = "ether1" }.WithId("*1"),
+        new IpAddress { Address = "10.0.0.2/24", Interface = "ether2" }.WithId("*2"));
 
-IpAddress addr = conn.LoadById<IpAddress>("*1");
-Assert.AreEqual("*1", addr.Id);
+IpAddress addr = conn.LoadById<IpAddress>("*2");
+Assert.AreEqual("*2", addr.Id);
+// An id no row has is TikNoSuchItemException, as on a router.
 ```
 
 ## Save — insert (new entity)
@@ -175,10 +198,9 @@ var conn = new TikFakeConnection()
 ITikCommand torchCmd = conn.LoadWithCallback<ToolTorch>(
     onLoadItemCallback:  item  => received.Add(item.Tx.ToString()),
     onExceptionCallback: error => Assert.Fail(error.Message),
-    conn.CreateParameter("interface", "ether1"),
-    conn.CreateParameter("port",      "any"));
+    onDoneCallback:      ()    => done.Set());
 
-done.Wait(TimeSpan.FromSeconds(2));
+Assert.IsTrue(done.Wait(TimeSpan.FromSeconds(2)));
 torchCmd.CancelAndJoin();
 
 CollectionAssert.AreEqual(new[] { "1000", "2000" }, received);

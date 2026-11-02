@@ -183,6 +183,32 @@ which matches the exact type, fails on such a message: name the subclass.
 raw facet. A test that asserted `Supports(TikConnectionCapability.RawCommand)` is false on a fresh fake clears the flag
 first.
 
+`TikFakeCommand` sends and reads what the binary API's own command does, so a test sees what a router-facing command
+produces:
+
+- **The rows it records are the API's.** An unformatted parameter of a read is a filter, `?disabled=yes` (it was
+  `=disabled=yes`); `.tag` is sent as `.tag=7`; the client-side markers (`.cli-flags`, …) are not sent; a path gets its
+  leading `/`; `ExecuteList(fields)` and `ExecuteScalar(target)` send `=.proplist=…`. An `AssertWasSent` written
+  against the old rows of a read is updated to the filter form.
+- **An answer means what it means on a router.** A bare `!done` is `TikNoSuchItemException` after a read,
+  `TikCommandEmptyResponseException` after another verb and `TikAddIdNotReadException` after `add`; a single-row read
+  with no row is `TikNoSuchItemException`; `ExecuteScalarOrDefault` throws on two rows and after an `add` with no id,
+  where it returned the default; a missing or doubled row under `ExecuteScalar(target)` is a tik4net exception, not
+  LINQ's `InvalidOperationException`. A trap ends `ExecuteListWithDuration` in `TikCommandAbortException`, and the
+  `out` overload reports it instead of throwing.
+- **`WithEntities` answers the read.** A filter selects the rows and `.proplist` keeps the fields it names, so
+  `LoadList` with a filter and `LoadById` among several rows return what a router would. A read it cannot evaluate
+  (`?#`, `?>`, `count-only`, …) throws `InvalidOperationException`; script that one with `WithResponse`.
+- **One run at a time.** A second execute, or a change of `CommandText`, while a callback command runs throws
+  `InvalidOperationException`, and so does a command with no text.
+- **The connection can be closed.** After `Close()` or `Dispose()` a command throws `TikConnectionNotOpenException`
+  and a running callback ends in `onDone`; `Open` opens it again. `OnReadRow` and `OnWriteRow` fire, and `Encoding`
+  defaults to UTF-8.
+- **`Capabilities` refuses `MenuSchema`**, which the fake cannot back, with `ArgumentException`. `Streaming` can be
+  added on net8.0.
+- **`WithValue` takes the plain value** (`.WithValue("dynamic", true)`), converting a number to the field's type;
+  it threw `ArgumentException` on every mapped field but `.id`.
+
 ### Values the library could not read
 
 `.Value` throws on an unparsed value; `GetValueOrDefault()` treats it as "no value". Where your code must not act on
