@@ -29,12 +29,17 @@ var items = MndpHelper.Discover(
 ```
 
 * It listens on the calling thread for the whole timeout, or until the first answer with `stopWhenFirstFound`.
+* There is one result per MAC: routers that share an IP — factory-default ones all announce `192.168.88.1` — are
+  each returned.
 * Several discoveries can run at once, in one process or several — they share the port.
 * An empty result usually means the host firewall dropped the broadcast; MNDP does not cross routers.
 
 ## Look up a router's MAC address by IP
 
 `FindMacByHost` is what the [MAC-layer transports](MAC-layer-transports) use to find a router's MAC. It returns the MAC as `AA:BB:CC:DD:EE:FF` — the same spelling `RouterMac` and `TikRouterAddress.FromMac` take, so the result can be handed straight to them — or `null` if the router is not found within the timeout (default 5 s).
+
+It always listens for the whole timeout, and when two routers announce the same IP it returns `null` rather than
+pick one: a MAC-layer session to the wrong router would write to it. Name the router by its MAC in that case.
 
 ```cs
 using tik4net.Mndp;
@@ -57,7 +62,7 @@ string? mac = MndpHelper.FindMacByHost("192.168.88.1", TimeSpan.FromSeconds(10))
 | Property | Description |
 |----------|-------------|
 | `Identity` | Router identity string |
-| `IPv4` | IPv4 address (`IPAddress`) |
+| `IPv4` | IPv4 address (`IPAddress`); `IPAddress.Any` (`0.0.0.0`) when none was announced |
 | `Mac` | MAC address as `"AA:BB:CC:DD:EE:FF"` |
 | `Version` | RouterOS version string |
 | `Platform` | Platform/board type |
@@ -66,6 +71,7 @@ string? mac = MndpHelper.FindMacByHost("192.168.88.1", TimeSpan.FromSeconds(10))
 | `IPv6` | IPv6 address string (when announced) |
 | `Unpack` | Unpack/compression flag announced by the router |
 | `InterfaceName` | Interface from which the MNDP reply was sent |
+| `IpDescription` | The IPv4 address, else the IPv6 address, else the MAC |
 | `Uptime` | Router uptime (`TimeSpan`) |
 
 ## See also

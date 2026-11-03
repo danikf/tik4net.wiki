@@ -50,7 +50,8 @@ var ping = connection.DescribeMenu("/tool").Arguments("ping");   // address, cou
 * **WinBox native** knows a window's fields, not the menu tree: `Commands` is empty, `Submenus`, `IsOrdered` and
   `UnsetFields` are `null`, and there is no `Description` or `ValueGrammar`. Prefer `DescribeMenu<TEntity>()`
   there — the field names then match the API's.
-* Each menu is asked once per connection. The CLI transports also keep the grammar on disk under
+* Each menu is asked once per connection, and each list the first time it is read; a read that fails (a timeout)
+  is asked again next time. `ToString()` asks nothing. The CLI transports also keep the grammar on disk under
   `CatalogCachePath`, per RouterOS build, so the next connection to the same build does not ask again — useful
   on RouterOS 6, where Tab completion is slow.
 * A menu the router does not have throws `TikNoSuchCommandException`; a transport without the `MenuSchema`

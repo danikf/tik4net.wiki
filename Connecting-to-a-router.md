@@ -75,7 +75,9 @@ using ITikConnection connection = setup.Create();   // the transport the string 
   `transport`, `host`, `user`, `password`; timeouts in seconds or as `00:00:15`. Exceptions: `DebugEnabled` is
   `debug`; a RoMON agent is `romon.host` / `romon.user` / `romon.password` / `romon.port`; `SshPrivateKey` and
   `CertificateValidationCallback` have no key — set them on the returned setup.
-* An unknown key, a repeated key or an unreadable value throws — nothing falls back to a default silently.
+* An unknown key, a key with its alias (`host` and `server`), `routerMac` with `romon.host`, or an unreadable value
+  throws — nothing falls back to a default silently. The same spelling twice (`host=a;host=b`) is ADO.NET's rule:
+  the last one wins.
 * `Create(TikConnectionType)` on such a setup overrides the string's transport.
 * `setup.ToString()` writes the setup back with passwords as `***` — safe to log.
 

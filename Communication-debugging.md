@@ -106,6 +106,15 @@ passed buffer is not retained after the call, so copy out (via `TikWireTrace.Esc
 The [MCP server](MCP-server)'s `traceLevel='bytes'` option is just this sink wrapped around one call, with a
 `--- WIRE TRACE (bytes) ---` section appended to the response.
 
+There is one sink per process. Nested captures restore the outer one; captures that overlap on different threads
+share it (the latest still open gets the events), so trace one command at a time. Closing a capture always
+uninstalls its own sink.
+
+**Review a trace before you paste it.** It leaves out the login credentials and the password words of the binary
+API (`=password=`, `=response=`, `=new-password=`, `=confirm-password=`) and the password a terminal transport
+types at login. It does not leave out other secrets a command carries — `=secret=`, a pre-shared key, a private
+key, a password typed into a terminal command.
+
 ## Entity reads
 
 To see what an O/R-mapper read met — values it could not parse, mapped fields no row carried, fields the router
