@@ -44,7 +44,7 @@ speaks something else ([Command translation](Command-translation-on-non-API-tran
 | `ExecuteScalarOrDefault()` | the value, or `null` | |
 | `ExecuteSingleRow()` | exactly one row; throws on zero or several | a singleton or a filtered read |
 | `ExecuteSingleRowOrDefault()` | one row or `null` | |
-| `ExecuteList()` | every row | reads |
+| `ExecuteList()` | every row; a `get` is one row named after its `value-name` (`ret`, the whole row as one string, without one), or none for a missing row, on every transport | reads |
 
 ```cs
 string id = add.ExecuteScalar();

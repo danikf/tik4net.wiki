@@ -58,14 +58,16 @@ transport — and returns the rows as JSON.
 | `host`, `username`, `password` | the router; or the whole connection as `connectionString` ([syntax](Connecting-to-a-router#from-a-connection-string)) |
 | `transport` | any `TikConnectionType`, default `Api` — `Ssh` is bundled |
 | `port`, `routerMac`, `allowInvalidCertificate` | `0` = default port; `routerMac` for the [MAC-layer transports](MAC-layer-transports) |
-| `executeMode` | `auto` (by verb) or `nonquery` — for actions such as `/system/script/run` that return nothing |
+| `executeMode` | `auto` (by verb) or `nonquery` — for actions such as `/system/script/run` that return nothing, which `auto` reads and the command transports refuse with `NotSupportedException` |
 | `traceLevel` | `off`, `words` (the words or lines exchanged), `bytes` (plus the byte/frame trace) |
-| `traceChannels` | with `bytes`: only these channels — `api.word`, `telnet.sock`, `mactelnet.udp`, `wbxcli.mepty`, `wbxtcp.frame`, `wbxtcp.sock` |
+| `traceChannels` | with `bytes`: only these channels. The set is open; the main ones are `api.word`, `rest.http`, `telnet.sock`, `ssh.pty`, `mactelnet.udp`, `login`, `wbxcli.mepty`, `wbxtcp.frame`, `wbxtcp.sock`, `wbx.codec`, `wbx.session`, `wbx.romon` and `cli.*` |
 | `includeRouterLog`, `routerLogTail` | append the router's `/log` lines written during the command (default cap 200) |
 | `romonAgentHost`, `romonAgentUsername`, `romonAgentPassword`, `romonAgentPort` | go through a [RoMON](RoMON-connection) agent; `host` is then the target's RoMON id |
 
-Returns a JSON array of rows, `OK (no data returned)` for a write, or `ERROR …` / `TRAP [code]: …` — followed by the
-trace sections you asked for. One-shot commands only: listen and streaming monitors are for the library itself.
+Returns a JSON array of rows, `OK (no data returned)` for a write, or `ERROR (<kind>): …` — followed by the trace
+sections you asked for. A `get` is one row named after its `value-name` (`[{"name": "CHR"}]`), or `ret` — the whole
+row as one string — without one; an `add` is `[{"ret": "*AB"}]`, the new `.id`. A call the client cancels cancels the
+running command. One-shot commands only: listen and streaming monitors are for the library itself.
 
 ### Traces
 
@@ -74,12 +76,14 @@ trace sections you asked for. One-shot commands only: listen and streaming monit
   the decoded WinBox messages on WinBox native.
 * **`bytes`** — additionally the byte- and frame-level trace of the whole call, login included, from
   [`TikWireTrace`](Communication-debugging#byteframe-level-wire-tracing-tikwiretrace): terminal pulls, frame chunks,
-  prompt and timeout decisions — where a hang or desync lives. One process-wide sink: run one `bytes` call at a time.
+  prompt and timeout decisions — where a hang or desync lives. One process-wide sink: a second `bytes` call while one
+  runs is refused (`another byte trace is running`).
 * **WinBox native** messages read `0x<key>=<type>:<value>`: `0xFF0001` the handler addressed, `0xFF0006` the command,
   `0xFF0008` the status (`0` = OK), `0xFE0002` the rows, low keys the fields before name mapping. One `print` may show
   several exchanges — references (an interface id) are resolved with extra reads.
-* **`includeRouterLog`** reads the router's log over a separate API connection (TCP 8728), never over the transport
-  under test, and keeps exactly the lines written during the command. Many actions log nothing.
+* **`includeRouterLog`** reads the router's log over a separate API connection (TCP 8728, or `port` when the
+  transport is `Api`), never over the transport under test and never into the byte trace, and keeps exactly the lines
+  written during the command. Many actions log nothing.
 
 ## `mikrotik_cli_complete`
 
@@ -103,8 +107,9 @@ Listens for MNDP announcements (UDP 5678) — the tool to use before you know a 
 mikrotik_discover(timeoutSeconds = 6, stopWhenFirstFound = false)
 ```
 
-Returns `{ timeoutSeconds, count, routers[] }`, each with `identity`, `ipv4`, `ipv6`, `mac`, `version`, `boardName`,
-`uptime`, `softwareId` and `interfaceName`. The `mac` is what the MAC-layer transports take. An empty result usually
+Returns `{ serverBuild, timeoutSeconds, count, routers[] }`, each with `identity`, `ipv4`, `ipv6`, `mac`, `version`,
+`platform`, `boardName`, `uptime`, `softwareId` (the RouterOS software id) and `interfaceName` (the router's interface
+the announcement left by). The `mac` is what the MAC-layer transports take. An empty result usually
 means the host firewall dropped the broadcast; MNDP does not cross routers. See [MNDP](MNDP).
 
 ## `mikrotik_romon_discover`

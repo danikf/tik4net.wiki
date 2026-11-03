@@ -86,8 +86,9 @@ applied to the rows locally — the whole table is read. See [WinBox native](Win
   whole row as one string, on the API too — use `print` for a record.
 * **`unset` and `comment` exist only on menus that declare them** (`/ip firewall filter` has `unset`, `/interface`
   does not) — on the API as well. Check with Tab completion before suspecting the translation.
-* **`get` on a missing row** returns an empty value over the API (the router answers the same as for an empty
-  field) but throws not-found on the CLI and REST.
+* **`get` on a missing row, or of a field the row leaves unset,** is not found on every transport: no rows from
+  `ExecuteList`, `TikNoSuchItemException` from `ExecuteScalar`. The API answers both with a bare `!done`, so they
+  cannot be told apart there.
 * **Binary file contents** (`/file` `contents` of an image) do not survive any transport intact; `contents` is for
   text files.
 

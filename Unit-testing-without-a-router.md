@@ -88,11 +88,12 @@ var conn = new TikFakeConnection { Capabilities = TikConnectionCapability.Crud }
 The fake's commands send the rows the binary API's own command sends, and read the scripted answer by the same rules,
 so an assertion written against the fake holds against a router:
 
-* **Rows.** An unformatted parameter is a filter on a read (`?disabled=yes`) and a value on a write
+* **Rows.** An unformatted parameter is a filter on a read (`?disabled=yes`) and a value on a write or a `get`
   (`=disabled=yes`); `.tag` is sent as a tag; the client-side markers (`.cli-flags`, …) are not sent; a path gets its
   leading `/`; `ExecuteList(fields)` and `ExecuteScalar(target)` add `=.proplist=…`.
 * **Answers.** A bare `!done` is `TikNoSuchItemException` after a read, `TikCommandEmptyResponseException` after any
-  other verb and `TikAddIdNotReadException` after an `add`; several rows where one is expected throw. A trap is the
+  other verb and `TikAddIdNotReadException` after an `add`; several rows where one is expected throw. `ExecuteList` of a
+  `get` reads a scripted `!done` with `=ret=` as one row named after its `value-name` (`ret` without one). A trap is the
   exception a transport throws for its text, and ends a bounded read in `TikCommandAbortException`.
 * **A lost connection.** `WithFatal` answers with a `!fatal`: a read throws `TikCommandFatalException`,
   `ExecuteNonQuery` takes it as success (a reboot ends the session that ran it), and a callback command reports it to
