@@ -110,7 +110,7 @@ using ITikCliConnection cli = new TikConnectionSetup(HOST, USER, PASS).CreateTel
 ```
 
 The type and `Supports` both answer what the **transport** implements, not what this router's version allows. A
-version floor — Safe Mode over the API or WinBox native needs RouterOS 7.18+, REST needs 7.1+ — shows up as an
+version floor — Safe Mode over the API needs RouterOS 7.18+, REST needs 7.1+ — shows up as an
 exception from the call; see [RouterOS versions](RouterOS-versions#what-each-transport-needs).
 
 ## Capabilities

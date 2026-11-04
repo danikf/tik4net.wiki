@@ -49,12 +49,14 @@ if (connection is ITikSafeModeConnection safe)
 | `Api`, `ApiSsl` | ✅ | ✅ | RouterOS 7.18+ |
 | `Telnet`, `MacTelnet`, `WinboxCli`, `WinboxCliMac` | ✅ (Ctrl+X, any RouterOS) | ✅ 7.18+; before that the unroll closes the connection | — |
 | `Ssh` | ✅ | ✅ 7.18+; before that the unroll closes the connection | — |
-| `WinboxNative`, `WinboxNativeMac` | ✅ | — the unroll closes the connection, which rolls back | RouterOS 7.18+ |
+| `WinboxNative`, `WinboxNativeMac` | ✅ | — the unroll closes the connection, which rolls back | — |
 | `Rest`, `RestSsl` | — | — | stateless: there is no session to bind Safe Mode to; the methods do not exist on `ITikRestConnection` |
 
 * Where the unroll cannot be done in place (a console transport on a router before 7.18, and WinBox native),
   `SafeModeUnroll()` closes the connection, which rolls back; `IsOpened` is `false` afterwards, so open a new one to
   continue.
+* `Supports(TikConnectionCapability.SafeMode)` answers for the transport, not for the router. Over `Api` and `ApiSsl`
+  a router before 7.18 refuses `SafeModeTake()` with `TikNoSuchCommandException`, whose message names the 7.18 floor.
 * A take while this connection holds Safe Mode, and a release or unroll while it holds none, do nothing and send
   nothing, on every transport.
 * Closing a console connection that holds Safe Mode rolls back, and waits up to 3 s for the router to end the session.

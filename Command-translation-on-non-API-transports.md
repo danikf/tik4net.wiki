@@ -100,7 +100,7 @@ applied to the rows locally — the whole table is read. See [WinBox native](Win
 | before 7.1 | no REST | the open refuses with `TikConnectionProtocolMismatchException` | REST |
 | before ~7.10 | dates printed `jul/25/2026 10:24:52` | both forms read; a form every version takes is written | all |
 | before 7.13 | no `:serialize` | `as-value`; free-text fields read per row with `get` | CLI |
-| before 7.18 | no scriptable `/safe-mode` | a CLI unroll closes the connection; API and native Safe Mode need 7.18 | CLI, API, native |
+| before 7.18 | no scriptable `/safe-mode` | a CLI unroll closes the connection; API Safe Mode needs 7.18 | CLI, API |
 | before 7.20 | no flags in `print as-value`; lowercase ids | flags read separately; ids upper-cased | CLI |
 
 None of it compares version numbers: each difference is written in a form every version accepts, or recognised from

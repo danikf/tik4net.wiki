@@ -38,8 +38,7 @@ using (ITikWinboxNativeConnection connection = setup.CreateWinboxNativeConnectio
 
 ## Router prerequisites
 
-None on a stock router — the `winbox` service is on by default. The user's group needs the `winbox` policy. Safe
-Mode over native needs RouterOS 7.18+.
+None on a stock router — the `winbox` service is on by default. The user's group needs the `winbox` policy.
 
 ## What you get: `ITikWinboxNativeConnection`
 

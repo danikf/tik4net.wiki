@@ -34,8 +34,8 @@ upgraded rather than managed as it is.
 | `WinboxNative` | any — 6.43+ logs in encrypted, older firmware with the legacy login; the router's own catalog is downloaded on connect |
 
 Two features have floors of their own:
-* [Safe Mode](Safe-Mode) over the API and WinBox native needs 7.18+ (the scriptable `/safe-mode`). Over the console
-  transports take and release work on any version, but an unroll that keeps the connection needs 7.18+ — before
+* [Safe Mode](Safe-Mode) over the API needs 7.18+ (the scriptable `/safe-mode`); WinBox native takes and releases it
+  on any version. Over the console transports take and release work on any version, but an unroll that keeps the connection needs 7.18+ — before
   that `SafeModeUnroll` closes the connection.
 * [Describing menus](Describing-menus) over the API and REST needs RouterOS 7.
 
