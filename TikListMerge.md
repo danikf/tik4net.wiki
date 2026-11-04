@@ -80,7 +80,7 @@ A field that is not a mapped property of the entity is refused with `ArgumentExc
 |---|---|---|
 | A list of an enum's members (`ConnectionState`, `TcpFlags`) | the members, in any order | RouterOS keeps these as a bitmask and prints its own order: `tcp-flags=!fin,syn` reads back `syn,!fin` |
 | Any other list (`DnsServer`, `DstPort`) | in order | the order can be configuration: the first DNS server a DHCP client gets is its primary |
-| A `string` field that holds a set (`Authentication`, `Policy`) | as text | the merge cannot see that it is a set, so spell it in the router's order or the row updates on every run |
+| A `string` field that holds several values | as text | the merge cannot see that it is a list, so spell it in the router's order or the row updates on every run |
 
 `==` on a `TikValueList` ignores order for every list. The merge is stricter on the second row, so two lists that
 are `==` can still be an update.

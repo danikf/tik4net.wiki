@@ -21,6 +21,14 @@
   the router, and `set` on a list of ids no longer reports 404 for a change it applied.
 - **REST:** a read of a path with no verb asks the router whether it is a menu or a command, once per connection:
   `/ppp/profile` is read and `/tool/profile` is run, and a command no list had heard of works.
+- **Breaking: the protocol, group and policy sets are enum lists.** PPP `Authentication`/`Allow`, `IpsecProfile.DhGroup`,
+  the script, scheduler and group `Policy`, and the wireless, CAPsMAN and wifi `AuthenticationTypes` and `DhGroups` were
+  `string`. The router prints them in its own order, so a merge of a value in any other order wrote it on every run; a
+  list of an enum's members compares by members. `L2tpClient.AuthMethod` is gone. See
+  [Upgrading from 4.x to 5.0](Upgrading-from-4.x-to-5.0#multi-value-fields-are-tikvaluelistt).
+- **Entities:** `SystemNtpClient` reads what RouterOS 6 prints: `PrimaryNtp`, `SecondaryNtp`, `ServerDnsNames`, and
+  the read-only `DynamicServers`, `PollInterval`, `ActiveServer`, `LastUpdateFrom`, `LastUpdateBefore` and
+  `LastAdjustment`.
 - **Entities:** `Save` clearing a field of a singleton sends no empty `.id`. The router answers `no such command`, on REST
   too, where the client threw `InvalidOperationException`.
 

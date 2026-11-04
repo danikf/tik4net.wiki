@@ -380,6 +380,29 @@ whose members take a `!` each: `new TikValueList<TikNegatableValue<string>>("inf
 assigned `"a,b"`, write `new TikValueList<string>("a", "b")`; where it compared a string, compare `.ToString()` or the
 items.
 
+The sets of protocols, groups and policies are lists of an enum's members, which a merge compares by members because
+the router prints them in its own order (`mschap2,pap` reads back `pap,mschap2`):
+
+| Property | 4.x | 5.0 |
+|---|---|---|
+| PPTP, L2TP, SSTP and PPPoE server `Authentication`, `SstpClient.Authentication`; `PptpClient`, `L2tpClient` and `InterfacePppoeClient` `Allow` | `string` | `TikValueList<PppAuthentication>` |
+| `IpsecProfile.DhGroup` | `string` | `TikValueList<IpsecDhGroup>` |
+| `SystemScript.Policy`, `SystemScheduler.Policy` | `string` | `TikValueList<SystemScriptPolicy>` |
+| `UserGroup.Policy` | `string` | `TikValueList<TikNegatableValue<UserPolicy>>`, a `!` per member |
+| `WirelessSecurityProfile.AuthenticationTypes`, `CapsManSecurity.AuthenticationTypes`, `CapsManConfiguration.SecurityAuthenticationTypes` | `string` | `TikValueList<WirelessAuthenticationType>` |
+| `WifiSecurity.AuthenticationTypes`, `WifiSecurity.DhGroups` | `string` | `TikValueList<WifiAuthenticationType>`, `TikValueList<WifiDhGroup>` |
+
+`L2tpClient.AuthMethod`, an enum no property used, is gone: use `PppAuthentication`. A group's policy reads every
+policy, the ones the group lacks negated (`read,write,test,!local,…`), and a `set` changes only the policies it names.
+Assigning a list of the granted ones alone keeps every other policy the group had, so deny a policy by negating its
+member:
+
+```cs
+var group = connection.LoadAll<UserGroup>().Single(g => g.Name.Value == "operators");
+group.Policy = group.Policy.Value!.Without(UserPolicy.Write).With(TikNegatableValue<UserPolicy>.Not(UserPolicy.Write));
+connection.Save(group);
+```
+
 An item cannot contain `,`: `new TikValueList<string>("a,b")` throws `ArgumentException`, because the router would
 read it as two items. A constant like that is warning **TIK003**, but a variable is caught only at run time, so check
 where each value you put into a list comes from. Text that may hold several values goes through

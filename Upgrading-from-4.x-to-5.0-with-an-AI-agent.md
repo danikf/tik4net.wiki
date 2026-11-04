@@ -185,6 +185,17 @@ entities, helper signatures) to `TikField<T>`, then continue with the `5.0.0-alp
 - **An empty value on a typed field reads `Absent`** (it read an assigned `null` on a duration, a rate, a pair or a hex
   number, and `Unparsed("")` on a number, an enum or a range). A `string` still reads `""`, a list the empty list, a
   presence flag `true`, and a `bool` not declared one stays `Unparsed("")`.
+- **The protocol, group and policy sets are enum lists** (were `string`): the servers' and `SstpClient`'s
+  `Authentication` and the clients' `Allow` → `TikValueList<PppAuthentication>`; `IpsecProfile.DhGroup` →
+  `TikValueList<IpsecDhGroup>`; `SystemScript.Policy` and `SystemScheduler.Policy` → `TikValueList<SystemScriptPolicy>`;
+  `UserGroup.Policy` → `TikValueList<TikNegatableValue<UserPolicy>>`; the wireless and CAPsMAN `AuthenticationTypes`
+  → `TikValueList<WirelessAuthenticationType>`; `WifiSecurity.AuthenticationTypes` and `DhGroups` →
+  `TikValueList<WifiAuthenticationType>` and `TikValueList<WifiDhGroup>`. Replace `"a,b"` with
+  `new TikValueList<…>(X.A, X.B)` and a string comparison with `.ToString()` or the items. `L2tpClient.AuthMethod` is
+  gone: use `PppAuthentication`. Search for every assignment to `UserGroup.Policy`: a `set` changes only the policies
+  it names, so code that assigned the granted ones alone to an existing group kept every other policy; rewrite it to
+  negate the policy it denies (`.Without(UserPolicy.X).With(TikNegatableValue<UserPolicy>.Not(UserPolicy.X))`) and
+  list each site in the report.
 - **`new TikEntityMetadata(type)` is internal:** use `TikEntityMetadataCache.GetMetadata<T>()`. A read of an accessor's
   `DefaultValue` becomes a read of the property's `TikPropertyAttribute`; `HasDefaultValue`, `UnsetOnDefault` and
   `IsNullable` are gone.
