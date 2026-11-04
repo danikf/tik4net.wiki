@@ -154,30 +154,33 @@ It is not a `TikConnectionLoginException`: an unreachable target is not a wrong 
   factory-default routers show the same prompt.
 * On a refused login exactly one password is sent, so the target's log gets one failure, not several.
 
-### RouterOS 7.25 agent, RouterOS 6 target: the SSH relay fails
+### RouterOS 7.25.0 agent, RouterOS 6 target: the SSH relay fails
 
-A RouterOS **7.25** agent cannot open `/tool romon ssh` to a RouterOS **6.49** target. This is a RouterOS
-incompatibility, not a tik4net one: the agent's own SSH client is affected, so `/system ssh-exec` from the same
-agent to the same router fails the same way over plain IP. The agent logs `packet not aligned`, `ssh-exec`
-reports `recvd invalid packet`, and tik4net raises `TikRomonRelayException` with `Reason = TargetUnreachable` and a
-message that quotes the agent: `the agent's SSH session to RoMON id … failed: packet not aligned`. `RomonDiscover` on
-the agent still lists the target.
+A RouterOS **7.25.0** agent cannot open `/tool romon ssh` to a RouterOS **6.49** target; **7.25.1 fixes it**, so
+upgrade the agent. This is a RouterOS incompatibility, not a tik4net one: the agent's own SSH client is affected, so
+`/system ssh-exec` from the same agent to the same router fails the same way over plain IP. The agent logs
+`packet not aligned`, `ssh-exec` reports `recvd invalid packet`, and tik4net raises `TikRomonRelayException` with
+`Reason = TargetUnreachable` and a message that quotes the agent: `the agent's SSH session to RoMON id … failed:
+packet not aligned`. `RomonDiscover` on the agent still lists the target.
 
 | Agent → target | `/tool romon ssh`, `/system ssh-exec` |
 |---|---|
-| 7.25 → 6.49.13, 7.25 → 6.49.21 | fails |
+| 7.25.0 → 6.49.13, 7.25.0 → 6.49.21 | fails |
+| 7.25.1 → 6.49.21 | works |
 | 7.21.5 → 6.49.13, 7.21.5 → 6.49.21 | works |
-| 7.25 → 7.21.5 | works |
+| 7.25.0 → 7.21.5, 7.25.1 → 7.21.5 | works |
 
 6.49.21, the 6.x release that rewrote the SSH service for the 2026 security fixes, does not change it.
 
 The two routers agree on algorithms (`diffie-hellman-group-exchange-sha256`, `rsa-sha2-256`, AES or 3DES,
 `hmac-sha1`), complete the key exchange, and the 6.49 target accepts the agent's first encrypted packet. The
 agent then rejects the target's well-formed reply. Changing `/ip ssh ciphers` on the agent or `strong-crypto` on
-the target does not help: a 6.49 server only offers `hmac-sha1` and `hmac-md5`, whatever the setting.
+the target does not help: a 6.49 server only offers `hmac-sha1` and `hmac-md5`, whatever the setting. The 7.25.1
+changelog names the cause: "ssh - fix packet alignment when SHA-1 is used".
 
-To reach a RouterOS 6 target from a 7.25 agent:
+To reach a RouterOS 6 target from a 7.25.0 agent:
 
+- upgrade the agent to 7.25.1 or later;
 - use a **WinBox transport** — the agent's WinBox relay is not affected;
 - or relay through an agent that runs RouterOS 7.21 or older;
 - or connect to the target directly — tik4net's own SSH client talks to RouterOS 6 without trouble.
