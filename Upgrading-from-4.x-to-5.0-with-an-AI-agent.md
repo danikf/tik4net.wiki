@@ -198,6 +198,19 @@ entities, helper signatures) to `TikField<T>`, then continue with the `5.0.0-alp
   (`group.Policy.Value!.Without(TikNegatableValue<UserPolicy>.Not(UserPolicy.X)).With(UserPolicy.X)`). A save of a group
   that was never loaded, with a `Policy`, throws `InvalidOperationException`; load it first. List each site in the
   report.
+- **The cipher, algorithm, method and rate sets are enum lists** (were `string`): `IpsecProposal.AuthAlgorithms` →
+  `TikValueList<IpsecAuthAlgorithm>`, `IpsecProposal.EncAlgorithms` → `TikValueList<IpsecProposalEncAlgorithm>`,
+  `IpsecProfile.EncAlgorithm` → `TikValueList<IpsecProfileEncAlgorithm>`, `HotspotServerProfile.LoginBy` →
+  `TikValueList<HotspotLoginMethod>`, `Radius.Service` → `TikValueList<RadiusService>`, `OspfInstance.Redistribute` →
+  `TikValueList<RoutingRedistribute>`, `BgpPeer.AddressFamilies` → `TikValueList<BgpAddressFamily>`, `OvpnServer.Auth`
+  and `Cipher` → `TikValueList<OvpnAuth>` and `TikValueList<OvpnCipher>`, the SSTP `Ciphers` →
+  `TikValueList<SstpCipher>`, `WifiSecurity.Encryption` → `TikValueList<WifiCipher>`, `WifiAccessList.Days` →
+  `TikValueList<WifiAccessListDay>`, the wireless security profile's `UnicastCiphers`/`GroupCiphers` and the CAPsMAN
+  `Encryption`/`SecurityEncryption` → `TikValueList<WirelessCipher>`, the wireless and CAPsMAN legacy rate lists →
+  `TikValueList<WirelessRate>`, their HT MCS lists → `TikValueList<WirelessHtMcs>`, `Certificate.KeyUsage` and
+  `TrustStore` → `TikValueList<CertificateKeyUsage>` and `TikValueList<CertificateTrustStore>`. `IpsecIdentity.EapMethods`,
+  `BgpConnection.Templates`, `OvpnServer.PushRoutes`/`PushRoutesIpv6` and the VHT MCS lists become
+  `TikValueList<string>`. Rewrite them as for the sets above.
 - **`new TikEntityMetadata(type)` is internal:** use `TikEntityMetadataCache.GetMetadata<T>()`. A read of an accessor's
   `DefaultValue` becomes a read of the property's `TikPropertyAttribute`; `HasDefaultValue`, `UnsetOnDefault` and
   `IsNullable` are gone.

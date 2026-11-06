@@ -391,6 +391,25 @@ the router prints them in its own order (`mschap2,pap` reads back `pap,mschap2`)
 | `UserGroup.Policy` | `string` | `TikValueList<TikNegatableValue<UserPolicy>>`, a `!` per member |
 | `WirelessSecurityProfile.AuthenticationTypes`, `CapsManSecurity.AuthenticationTypes`, `CapsManConfiguration.SecurityAuthenticationTypes` | `string` | `TikValueList<WirelessAuthenticationType>` |
 | `WifiSecurity.AuthenticationTypes`, `WifiSecurity.DhGroups` | `string` | `TikValueList<WifiAuthenticationType>`, `TikValueList<WifiDhGroup>` |
+| `IpsecProposal.AuthAlgorithms` | `string` | `TikValueList<IpsecAuthAlgorithm>` |
+| `IpsecProposal.EncAlgorithms` | `string` | `TikValueList<IpsecProposalEncAlgorithm>` |
+| `IpsecProfile.EncAlgorithm` | `string` | `TikValueList<IpsecProfileEncAlgorithm>` |
+| `HotspotServerProfile.LoginBy` | `string` | `TikValueList<HotspotLoginMethod>` |
+| `Radius.Service` | `string` | `TikValueList<RadiusService>` |
+| `OspfInstance.Redistribute` | `string` | `TikValueList<RoutingRedistribute>` |
+| `BgpPeer.AddressFamilies` | `string` | `TikValueList<BgpAddressFamily>` |
+| `OvpnServer.Auth`, `OvpnServer.Cipher` | `string` | `TikValueList<OvpnAuth>`, `TikValueList<OvpnCipher>` |
+| `SstpServer.Ciphers`, `SstpClient.Ciphers` | `string` | `TikValueList<SstpCipher>` |
+| `WifiSecurity.Encryption`, `WifiAccessList.Days` | `string` | `TikValueList<WifiCipher>`, `TikValueList<WifiAccessListDay>` |
+| `WirelessSecurityProfile.UnicastCiphers` and `GroupCiphers`, `CapsManSecurity.Encryption`, `CapsManConfiguration.SecurityEncryption` | `string` | `TikValueList<WirelessCipher>` |
+| `InterfaceWireless` `BasicRatesB`, `BasicRatesAG`, `SupportedRatesB`, `SupportedRatesAG`; `CapsManConfiguration` and `CapsManInterface` `RatesBasic`, `RatesSupported` | `string` | `TikValueList<WirelessRate>` |
+| `InterfaceWireless` `HtBasicMcs`, `HtSupportedMcs`; `CapsManConfiguration` and `CapsManInterface` `RatesHtBasicMcs`, `RatesHtSupportedMcs` | `string` | `TikValueList<WirelessHtMcs>` |
+| `Certificate.KeyUsage`, `Certificate.TrustStore` | `string` | `TikValueList<CertificateKeyUsage>`, `TikValueList<CertificateTrustStore>` |
+
+The lists whose order the router keeps are `TikValueList<string>`, compared in order: `IpsecIdentity.EapMethods` (the
+order the methods are tried), `BgpConnection.Templates`, `OvpnServer.PushRoutes` and `PushRoutesIpv6`, and the VHT MCS
+lists of `InterfaceWireless` (`VhtBasicMcs`, `VhtSupportedMcs`) and CAPsMAN (`RatesVhtBasicMcs`,
+`RatesVhtSupportedMcs`), one range per spatial stream.
 
 `L2tpClient.AuthMethod`, an enum no property used, is gone: use `PppAuthentication`. A group's policy reads every
 policy, the ones the group lacks negated (`read,write,test,!local,…`), and the value you assign is the group's whole

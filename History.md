@@ -26,6 +26,13 @@
   `string`. The router prints them in its own order, so a merge of a value in any other order wrote it on every run; a
   list of an enum's members compares by members. `L2tpClient.AuthMethod` is gone. See
   [Upgrading from 4.x to 5.0](Upgrading-from-4.x-to-5.0#multi-value-fields-are-tikvaluelistt).
+- **Breaking: the cipher, algorithm, method and rate sets are enum lists.** IPsec proposal and profile algorithms,
+  hotspot `LoginBy`, `Radius.Service`, OSPF `Redistribute`, `BgpPeer.AddressFamilies`, the OVPN server's `Auth`/`Cipher`,
+  the SSTP `Ciphers`, the wifi, wireless and CAPsMAN ciphers, wifi access-list `Days`, the wireless and CAPsMAN rate and
+  HT MCS lists, and the certificate's `KeyUsage`/`TrustStore` were `string`. The router prints them in its own order,
+  so a merge of a value in any other order wrote it on every run. The lists whose order it keeps
+  (`IpsecIdentity.EapMethods`, `BgpConnection.Templates`, the OVPN push routes, the VHT MCS lists) are
+  `TikValueList<string>`. See [Upgrading from 4.x to 5.0](Upgrading-from-4.x-to-5.0#multi-value-fields-are-tikvaluelistt).
 - **Entities:** `SystemNtpClient` reads what RouterOS 6 prints: `PrimaryNtp`, `SecondaryNtp`, `ServerDnsNames`, and
   the read-only `DynamicServers`, `PollInterval`, `ActiveServer`, `LastUpdateFrom`, `LastUpdateBefore` and
   `LastAdjustment`.
