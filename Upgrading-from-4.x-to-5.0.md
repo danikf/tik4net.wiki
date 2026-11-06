@@ -393,13 +393,15 @@ the router prints them in its own order (`mschap2,pap` reads back `pap,mschap2`)
 | `WifiSecurity.AuthenticationTypes`, `WifiSecurity.DhGroups` | `string` | `TikValueList<WifiAuthenticationType>`, `TikValueList<WifiDhGroup>` |
 
 `L2tpClient.AuthMethod`, an enum no property used, is gone: use `PppAuthentication`. A group's policy reads every
-policy, the ones the group lacks negated (`read,write,test,!local,…`), and a `set` changes only the policies it names.
-Assigning a list of the granted ones alone keeps every other policy the group had, so deny a policy by negating its
-member:
+policy, the ones the group lacks negated (`read,write,test,!local,…`), and the value you assign is the group's whole
+set: assigning the granted ones alone leaves the group with those and no other. RouterOS's own `set` changes only the
+policies it names, so the mapper sends every policy the loaded value had and yours leaves out as denied. That needs the
+loaded value: saving a group you never loaded (an entity you built and gave an `Id`) with a `Policy` throws
+`InvalidOperationException` before anything is sent.
 
 ```cs
 var group = connection.LoadAll<UserGroup>().Single(g => g.Name.Value == "operators");
-group.Policy = group.Policy.Value!.Without(UserPolicy.Write).With(TikNegatableValue<UserPolicy>.Not(UserPolicy.Write));
+group.Policy = new TikValueList<TikNegatableValue<UserPolicy>>(UserPolicy.Read, UserPolicy.Test);   // read and test, nothing else
 connection.Save(group);
 ```
 

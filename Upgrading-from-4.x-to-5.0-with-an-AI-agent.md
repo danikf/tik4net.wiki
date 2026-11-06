@@ -192,10 +192,12 @@ entities, helper signatures) to `TikField<T>`, then continue with the `5.0.0-alp
   → `TikValueList<WirelessAuthenticationType>`; `WifiSecurity.AuthenticationTypes` and `DhGroups` →
   `TikValueList<WifiAuthenticationType>` and `TikValueList<WifiDhGroup>`. Replace `"a,b"` with
   `new TikValueList<…>(X.A, X.B)` and a string comparison with `.ToString()` or the items. `L2tpClient.AuthMethod` is
-  gone: use `PppAuthentication`. Search for every assignment to `UserGroup.Policy`: a `set` changes only the policies
-  it names, so code that assigned the granted ones alone to an existing group kept every other policy; rewrite it to
-  negate the policy it denies (`.Without(UserPolicy.X).With(TikNegatableValue<UserPolicy>.Not(UserPolicy.X))`) and
-  list each site in the report.
+  gone: use `PppAuthentication`. Search for every assignment to `UserGroup.Policy`: the value is now the group's whole
+  set (the mapper denies every policy the loaded value had and the new one leaves out), so code that assigned only the
+  policies to ADD to an existing group now revokes the rest; rewrite it to add to the loaded value
+  (`group.Policy.Value!.Without(TikNegatableValue<UserPolicy>.Not(UserPolicy.X)).With(UserPolicy.X)`). A save of a group
+  that was never loaded, with a `Policy`, throws `InvalidOperationException`; load it first. List each site in the
+  report.
 - **`new TikEntityMetadata(type)` is internal:** use `TikEntityMetadataCache.GetMetadata<T>()`. A read of an accessor's
   `DefaultValue` becomes a read of the property's `TikPropertyAttribute`; `HasDefaultValue`, `UnsetOnDefault` and
   `IsNullable` are gone.

@@ -69,6 +69,7 @@ The rules every entity follows:
 | `IsSensitive` | the value is a secret — read with `show-sensitive` on the CLI transports |
 | `IsFreeText` | the value may contain `;`, `=` or line breaks (a script, file contents) — read through `:serialize to=json` on the CLI. Costs sub-second precision of durations, so mark only what needs it |
 | `SetKeepsUnnamedHalf` | on a list of `TikNegatableValue<T>` members, a text `set` replaces only the plain or only the negated members (`tcp-flags`) |
+| `SetKeepsUnnamedMembers` | on a list of `TikNegatableValue<T>` members that names every member, a text `set` changes only the members it names (a user group's `policy`) — an update then sends the left-out ones denied, and needs a loaded row |
 | `IsPresenceFlag` | a flag the API reports as a bare word (`fib=`) when set and leaves out otherwise |
 | `ChangesOnItsOwn` | the router changes the value by itself (`/system/clock` `time`) — a `FullUpdate` save then sends it only when you changed it |
 | `WinboxLabel` | to name the field for [WinBox native](WinBox-Native-connection) by its WinBox label (`"New Packet Mark"`) |
