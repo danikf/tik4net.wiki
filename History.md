@@ -41,6 +41,9 @@
 - **Entities:** `SystemNtpClient` reads what RouterOS 6 prints: `PrimaryNtp`, `SecondaryNtp`, `ServerDnsNames`, and
   the read-only `DynamicServers`, `PollInterval`, `ActiveServer`, `LastUpdateFrom`, `LastUpdateBefore` and
   `LastAdjustment`.
+- **MAC-layer transports:** a session the router drops while an `ExecuteWithCallback` runs ends that callback in
+  `errorCallback`. WinBox CLI over MAC reopened it as if it had gone idle, and the listen carried on unaware;
+  MAC-Telnet already reported it. See [MAC-layer transports](MAC-layer-transports#behaviour-to-know).
 - **Entities:** `Save` clearing a field of a singleton sends no empty `.id`. The router answers `no such command`, on REST
   too, where the client threw `InvalidOperationException`.
 
@@ -384,6 +387,25 @@ after 4.0 are too many for a minor version, so they ship as 5.0. Fixes for 4.0 c
   `host`, `username` and `password` are optional when it is given.
 
 5.0 also carries every 4.0.x fix below.
+
+## 4.0.4 (2026-11-07)
+
+Fixes on the 4.0 release train.
+
+- **Streaming reads:** a lost connection ends `ExecuteListUntilDoneAsync` and `ExecuteListWithDurationAsync` with
+  `TikCommandAbortException`, carrying the router's `!fatal` message, after the rows already delivered. The stream
+  ended as if complete, and a duration read as if its time had run out.
+- **Binary API:** a `!fatal` the router sends untagged or on another tag (its answer to `/quit`, for one) ends every
+  command in flight with the router's reason. A tagged command reported the EOF that followed instead,
+  "connection lost: TikEofException".
+- **Binary API:** a command that gave up on a receive timeout no longer leaves its tag open. The router's late answer
+  to it is dropped and counted in the next timeout's report; it was reported as a reply the client had failed to pair.
+- **Binary API:** a word length of 2³¹ bytes or more is refused with an `IOException` naming it; it was read as
+  negative and failed with an `ArgumentOutOfRangeException` from the buffer pool.
+- **MAC-Telnet:** a timed receive waits for a datagram before reading it. On Windows a UDP receive that times out
+  loses a datagram arriving at that moment, which the router then had to resend, or a lost acknowledgement or session
+  end cost a timeout.
+- `TikCommandTrapException.Code` is `"-1"`, never `null`, when the exception is built from a message alone.
 
 ## 4.0.3 (2026-10-24)
 
