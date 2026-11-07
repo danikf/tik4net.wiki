@@ -211,6 +211,10 @@ entities, helper signatures) to `TikField<T>`, then continue with the `5.0.0-alp
   `TrustStore` → `TikValueList<CertificateKeyUsage>` and `TikValueList<CertificateTrustStore>`. `IpsecIdentity.EapMethods`,
   `BgpConnection.Templates`, `OvpnServer.PushRoutes`/`PushRoutesIpv6` and the VHT MCS lists become
   `TikValueList<string>`. Rewrite them as for the sets above.
+- **The radio chain lists and the DHCP alert's MACs are lists** (were `string`): `WifiConfiguration.Chains`/`TxChains`,
+  `CapsManConfiguration.RxChains`/`TxChains` and `InterfaceWireless.HtRxchains`/`HtTxchains` → `TikValueList<int>`
+  (`"0,1"` becomes `new TikValueList<int>(0, 1)`), `DhcpServerAlert.ValidServer` → `TikValueList<string>`. A merge
+  compares them by members, so code that sorted the value to keep a merge from resending it can drop the sort.
 - **`new TikEntityMetadata(type)` is internal:** use `TikEntityMetadataCache.GetMetadata<T>()`. A read of an accessor's
   `DefaultValue` becomes a read of the property's `TikPropertyAttribute`; `HasDefaultValue`, `UnsetOnDefault` and
   `IsNullable` are gone.

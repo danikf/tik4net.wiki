@@ -411,6 +411,14 @@ order the methods are tried), `BgpConnection.Templates`, `OvpnServer.PushRoutes`
 lists of `InterfaceWireless` (`VhtBasicMcs`, `VhtSupportedMcs`) and CAPsMAN (`RatesVhtBasicMcs`,
 `RatesVhtSupportedMcs`), one range per spatial stream.
 
+The lists the router sorts whose members are numbers or addresses rather than words are declared
+`RouterSortsMembers`, so a merge compares them by members as well (`2,0,1` reads back `0,1,2`):
+
+| Property | 4.x | 5.0 |
+|---|---|---|
+| `WifiConfiguration.Chains`, `TxChains`; `CapsManConfiguration.RxChains`, `TxChains`; `InterfaceWireless.HtRxchains`, `HtTxchains` | `string` | `TikValueList<int>` |
+| `DhcpServerAlert.ValidServer` | `string` | `TikValueList<string>` |
+
 `L2tpClient.AuthMethod`, an enum no property used, is gone: use `PppAuthentication`. A group's policy reads every
 policy, the ones the group lacks negated (`read,write,test,!local,…`), and the value you assign is the group's whole
 set: assigning the granted ones alone leaves the group with those and no other. RouterOS's own `set` changes only the

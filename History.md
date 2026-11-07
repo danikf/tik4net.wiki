@@ -33,6 +33,11 @@
   so a merge of a value in any other order wrote it on every run. The lists whose order it keeps
   (`IpsecIdentity.EapMethods`, `BgpConnection.Templates`, the OVPN push routes, the VHT MCS lists) are
   `TikValueList<string>`. See [Upgrading from 4.x to 5.0](Upgrading-from-4.x-to-5.0#multi-value-fields-are-tikvaluelistt).
+- **Breaking: the radio chain lists and the DHCP alert's `ValidServer` are lists.** `WifiConfiguration.Chains`/`TxChains`,
+  `CapsManConfiguration.RxChains`/`TxChains` and `InterfaceWireless.HtRxchains`/`HtTxchains` are `TikValueList<int>`,
+  `DhcpServerAlert.ValidServer` is `TikValueList<string>` (were `string`). The router prints them sorted, so a merge of
+  a value in any other order wrote it on every run; the new `TikPropertyAttribute.RouterSortsMembers` makes a merge
+  compare such a list by its members, for any item type.
 - **Entities:** `SystemNtpClient` reads what RouterOS 6 prints: `PrimaryNtp`, `SecondaryNtp`, `ServerDnsNames`, and
   the read-only `DynamicServers`, `PollInterval`, `ActiveServer`, `LastUpdateFrom`, `LastUpdateBefore` and
   `LastAdjustment`.
