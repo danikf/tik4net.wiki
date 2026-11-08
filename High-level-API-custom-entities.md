@@ -48,7 +48,7 @@ The rules every entity follows:
 
 | Option | Set it when |
 |---|---|
-| `EntityPath` (constructor) | always — the menu in API notation, `/ip/firewall/mangle` |
+| `EntityPath` (the only constructor argument) | always — the menu in API notation, `/ip/firewall/mangle`; every other option is a named property |
 | `SupportedOperations` | the menu lacks some of `add` / `set` / `remove` / `move` — `TikEntityOperations.None` for a read-only table, `Remove` for `/ppp/active`. A verb the menu lacks is refused before sending |
 | `IsSingleton` | the menu holds one object (`/system/resource`): read with `LoadSingle`, saved without `.id` |
 | `IsOrdered` | position matters (`move` exists) — `SaveListDifferences` then applies the list order |

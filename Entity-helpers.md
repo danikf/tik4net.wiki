@@ -24,7 +24,8 @@ foreach (ToolPing reply in connection.Ping("10.0.0.1", 4))
 ```
 
 `ExecuteWol` takes the MAC either as a `string` or as a
-[`MacAddress`](Entity-value-types#macaddress); the interface is optional.
+[`MacAddress`](Entity-value-types#macaddress); the interface is optional. A null, empty or malformed MAC throws
+`ArgumentNullException` / `ArgumentException` before anything is sent.
 
 ### RoMON
 
@@ -117,7 +118,8 @@ RSA key management on `/ip/ipsec/key`, which is file-based rather than row-based
 ```cs
 using tik4net.Objects.Ip.Ipsec;
 
-connection.GenerateIpsecKey("peer-a");                       // key size defaults to 2048
+connection.GenerateIpsecKey("peer-a");                       // IpsecKeySize.Bits2048
+connection.GenerateIpsecKey("peer-c", IpsecKeySize.Bits4096); // or Bits8192: the sizes the router takes
 connection.ExportIpsecPublicKey("peer-a", "peer-a-pub.pem"); // writes to the router's file system
 connection.ImportIpsecKey("peer-b", "peer-b-pub.pem");       // optional passphrase for a private key
 ```

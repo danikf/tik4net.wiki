@@ -278,7 +278,9 @@ would be worse than losing the option.
 
 `tik4net.Objects.MacAddress` is the MAC in `00:00:00:00:00:00` form, with implicit conversions both
 ways, used by helpers such as [`ExecuteWol`](Entity-helpers#tools). It is a convenience type on the
-entity side, not one of the transport-divergence types above.
+entity side, not one of the transport-divergence types above. `new MacAddress()` is the zero MAC;
+`new MacAddress(text)` (and the conversion from `string`) throws `ArgumentException` for a null, empty or malformed
+text, and a null `MacAddress` converts to a null `string`.
 
 ## See also
 
