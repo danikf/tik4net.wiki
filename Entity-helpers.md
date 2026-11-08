@@ -4,6 +4,10 @@ The verbs that are not CRUD. Some RouterOS menus do more than hold rows — you 
 another, take a snapshot of a third — and those actions are extension methods on `ITikConnection`,
 grouped here by what you would be doing in WinBox rather than by which class they live on.
 
+They are spelled like CRUD. A verb on one row takes the row, as `connection.Save(entity)` does —
+`connection.Renew(client)`, `connection.Enable(package)`. A verb on a whole menu names the menu —
+`connection.FlushDnsCache()`, `connection.Ping(address, count)`.
+
 They all need `using tik4net.Objects;` plus the entity's own namespace. Entities that have helpers are
 marked ⁶ in the [entity reference](Entity-reference).
 
@@ -87,6 +91,26 @@ var p = connection.GetInterfacePppoeClientMonitorSnapshot("pppoe-out1");
 
 For a **continuous** stream — torch, or a monitor you keep open — see [Monitors and streaming](Monitors-and-streaming#running-monitors).
 
+## DHCP
+
+Verbs on one row of a DHCP menu. Load the row, then hand it to the verb, which addresses it by its `.id`:
+
+```cs
+using tik4net.Objects.Ip;
+using tik4net.Objects.Ip.DhcpServer;
+
+IpDhcpClient client = connection.LoadList<IpDhcpClient>().First();
+connection.Renew(client);     // /ip/dhcp-client/renew
+connection.Release(client);   // /ip/dhcp-client/release
+
+DhcpServerLease lease = connection.LoadList<DhcpServerLease>().First();
+connection.MakeStatic(lease);  // /ip/dhcp-server/lease/make-static
+connection.CheckStatus(lease); // /ip/dhcp-server/lease/check-status
+
+connection.ResetAlert(connection.LoadList<DhcpServerAlert>().First());  // /ip/dhcp-server/alert/reset-alert
+connection.ResetCounters(connection.LoadList<IpDhcpRelay>().First());   // /ip/dhcp-relay/reset-counters
+```
+
 ## Caches and snapshots
 
 ```cs
@@ -129,12 +153,29 @@ to get the result off the box.
 
 ## Writing your own
 
-A helper is a plain extension method that builds a command — nothing privileged:
+A helper is a plain extension method that builds a command — nothing privileged. Spell it the way the
+library's own are: the row as the argument for a verb on one row, the menu in the name for a verb on the
+whole menu, and no verbs on the entity class itself:
 
 ```cs
+[TikEntity("/my/menu")]
+public class MyMenu
+{
+    [TikProperty(".id", IsReadOnly = true, IsMandatory = true)]
+    public string? Id { get; private set; }
+}
+
 public static class MyMenuConnectionExtensions
 {
-    public static void DoTheThing(this ITikConnection connection, string name)
+    // a verb on one row: connection.Restart(row)
+    public static void Restart(this ITikConnection connection, MyMenu row)
+    {
+        connection.CreateCommandAndParameters("/my/menu/restart", TikSpecialProperties.Id, row.Id!)
+            .ExecuteNonQuery();
+    }
+
+    // a verb on the menu: connection.DoTheThingOnMyMenu(name)
+    public static void DoTheThingOnMyMenu(this ITikConnection connection, string name)
     {
         ITikCommand cmd = connection.CreateCommand("/my/menu/do-the-thing",
             connection.CreateParameter("name", name, TikCommandParameterFormat.NameValue));

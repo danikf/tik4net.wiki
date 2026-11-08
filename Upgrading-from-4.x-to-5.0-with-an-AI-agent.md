@@ -299,12 +299,34 @@ Other 5.0 changes to apply while here (search for each):
   `SystemPackage.BuildTime`, `User.LastLoggedIn`, `SystemScript.LastStarted`, `ToolNetwatch.Since`, `Log.Time`. Assign a
   `DateTime`; replace string parsing of these values with `.Value` (a `DateTime?`). Code that formatted a date for one
   of them assigns the `DateTime` instead — the mapper picks the spelling every RouterOS version accepts.
+- CS0618 on a verb on an entity class (the message names the replacement, starting "Use connection."): rewrite to
+  the extension, which sends the same command. Mechanical, no behaviour change:
+
+  | 4.x code | 5.0 code |
+  |---|---|
+  | `Log.Debug(connection, m)`, `Log.Info(…)`, `Log.Warning(…)` | `connection.LogDebug(m)`, `connection.LogInfo(m)`, `connection.LogWarning(m)` |
+  | `Log.WriteErrorMessage(connection, m)` | `connection.LogError(m)` |
+  | `DnsCache.Flush(connection)` | `connection.FlushDnsCache()` |
+  | `ToolPing.Execute(connection, address, count)` | `connection.Ping(address, count)` |
+  | `ToolTraceroute.Execute(connection, address)` | `connection.Traceroute(address)` |
+  | `client.Release(connection)`, `client.Renew(connection)` (`IpDhcpClient`) | `connection.Release(client)`, `connection.Renew(client)` |
+  | `lease.CheckStatus(connection)`, `lease.MakeStatic(connection)` (`DhcpServerLease`) | `connection.CheckStatus(lease)`, `connection.MakeStatic(lease)` |
+  | `alert.ResetAlert(connection)` (`DhcpServerAlert`) | `connection.ResetAlert(alert)` |
+  | `relay.ResetCounters(connection)` (`IpDhcpRelay`) | `connection.ResetCounters(relay)` |
+
 - CS0618 on `IpAccounting`, `AccountingSnapshot`, `AccountingUncounted` or `AccountingWebAccess`: RouterOS 7 has no
   `/ip/accounting`. Ask the user whether the code targets RouterOS 6; if it does, suppress the warning around the use
   (`#pragma warning disable CS0618`), otherwise the code never worked on RouterOS 7 and they decide what replaces it.
 - A read with a filter, where the field exists on one RouterOS version only: it now throws `TikUnknownFieldException` on
   the other. Do not catch and ignore it — choose the field the router has (`connection.DescribeMenu<T>().ReadableFields`)
   and tell the user where the code filters on a version-specific field.
+- CS0029 or CS0618 on `DhcpServerConfig.StoreLeasesDisk` / `StoreLeasesDiskType` (now `TikField<TikDuration?>`):
+  `StoreLeasesDiskType.Immediately` → `TikDuration.FromSpecial(TikDurationSpecial.Immediately)`, `.Never` →
+  `TikDuration.FromSpecial(TikDurationSpecial.Never)`, a string interval → `(TikDuration)"5m"`; a comparison with a word
+  → `.Value?.Special == TikDurationSpecial.Never`. In 4.x `StoreLeasesDiskType.Immediately` was the string `"never"`:
+  report each use so the user can confirm which one the code meant.
+- CS0618 on `GenerateIpsecKey(connection, name, "2048")` (the string key size): pass `IpsecKeySize.Bits2048`,
+  `Bits4096` or `Bits8192` for that number. A string that is none of those three never worked: report it.
 - CS0029 on `ConnectTimeout`, `ReceiveTimeout` or `SendTimeout` of a connection (`int` → `TimeSpan`): the number was
   milliseconds, so `= 5000` becomes `= TimeSpan.FromMilliseconds(5000)`, and a read of it in milliseconds is
   `.TotalMilliseconds`. Keep the value; do not round it to seconds.
@@ -379,6 +401,11 @@ when the entity is first used (`ArgumentException` naming the property and the f
 8. **Serialization:** if these entities are serialized (JSON caches, APIs), a `TikField<T>` needs the
    System.Text.Json converter shipped for net8.0+ (applied through the type's attribute; absent → `null`, unparsed →
    `{"$raw": …}`). Newtonsoft.Json and netstandard2.0 consumers have no converter: serialize `.Value`.
+9. **The positional `[TikEntity]` constructor is gone** (CS1729 on `[TikEntity(path, loadCommand, format, isReadOnly,
+   isOrdered, includeDetails, isSingleton)]`): keep the path and name the rest — `LoadCommand = …`,
+   `LoadDefaultParameterFormat = …`, `IsOrdered = …`, `IncludeDetails = …`, `IsSingleton = …`; `isReadOnly` `true` →
+   `SupportedOperations = TikEntityOperations.None`, `false` → nothing. Drop arguments that equal the default
+   (`"/print"`, `TikCommandParameterFormat.Filter`, `false`).
 
 After converting, build, then make every custom entity's metadata build once so a refused attribute surfaces now,
 not at the first load in production — e.g. a unit test calling
@@ -548,6 +575,11 @@ new TikValueList<|TikNegatableValue<[^>]*>\.Not\(|\.With\(|TikValueList<[^>]*>\.
       transport and on `TikFakeConnection` (4.x refused it only on the binary API; REST, the CLI transports and WinBox
       native sent a nameless word, and the fake accepted it).
       Report each call whose name is built at run time and can be empty.
+    - `new MacAddress(text)`, the `string` → `MacAddress` conversion, and `ExecuteWol(text)` with a null, empty or
+      whitespace MAC: now `ArgumentException` (`ArgumentNullException` for a null in `ExecuteWol`), nothing sent. 4.x
+      turned such text into `00:00:00:00:00:00` and woke that MAC. A null `MacAddress` now converts to a null
+      `string` (4.x: the zero MAC). Report each call whose MAC can be missing; where the zero MAC is meant, write
+      `new MacAddress()`.
     - the `onDoneCallback` of `ExecuteWithCallback(…)`, `LoadWithCallback(…)` (command and connection forms): now called
       only when the command ends without an error (it finished, or `Cancel()` stopped it), on every transport and on
       `TikFakeCommand`. 4.x called it after a router error on the binary API, and after any error on the other

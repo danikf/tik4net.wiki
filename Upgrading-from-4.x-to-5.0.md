@@ -231,6 +231,10 @@ Each of these was a wrong answer with no error in 4.x; 5.0 throws, or does what 
 - **A streamed read cut by a lost connection** (`ExecuteListUntilDoneAsync`, `ExecuteListWithDurationAsync`) throws
   `TikCommandAbortException` after the rows it delivered, instead of ending as if complete. A loop that ended
   quietly when the router went away now throws out of the `await foreach`.
+- **A missing MAC** (`new MacAddress(null)`, `new MacAddress("")`, the conversion from such a `string`) throws
+  `ArgumentException` instead of becoming `00:00:00:00:00:00`, so `connection.ExecuteWol("")` no longer wakes the zero
+  MAC; `ExecuteWol` throws `ArgumentNullException` / `ArgumentException` before sending anything. A null `MacAddress`
+  converts to a null `string`. Write `new MacAddress()` where the zero MAC is meant.
 - **A merge that would fail part-way on a missing verb** (`TikListMerge.Save`, `SaveAsync`): a merge that updates on
   a menu without `set`, or (with `ValidateWrites`) inserts a field the router does not take, is refused before its
   first command instead of after its deletes. `Simulate` refuses the same merge.
@@ -345,6 +349,10 @@ as the built-in entities.
   the load.
 - `TikField<T>` serializes with System.Text.Json on net8.0. Newtonsoft.Json and netstandard2.0 have no converter:
   serialize `.Value`.
+- The positional constructor `[TikEntity(path, loadCommand, format, isReadOnly, isOrdered, includeDetails,
+  isSingleton)]` is gone (CS1729). Name the options: `[TikEntity(path, LoadCommand = …, LoadDefaultParameterFormat = …,
+  IsOrdered = …, IncludeDetails = …, IsSingleton = …)]`, and `isReadOnly: true` becomes
+  `SupportedOperations = TikEntityOperations.None`. Leave out what was the default (`"/print"`, `Filter`, `false`).
 
 See [Custom entities](High-level-API-custom-entities).
 
@@ -551,6 +559,27 @@ length of time as `lease.LeaseTime.Value?.Value`.
 `DhcpServerLease.ExpiresAfter` were `TimeSpan`, which cannot hold a word the router prints in place of a length. Read the
 length of time as `resource.Uptime.Value?.Value`.
 
+### `DhcpServerConfig.StoreLeasesDisk` is a `TikDuration`
+
+The field holds an interval or the words `immediately` / `never`. `DhcpServerConfig.StoreLeasesDiskType` is obsolete
+(warning CS0618), and its constants no longer convert to the field (CS0029):
+
+| 4.x code | 5.0 code |
+|---|---|
+| `config.StoreLeasesDisk = DhcpServerConfig.StoreLeasesDiskType.Immediately` | `config.StoreLeasesDisk = TikDuration.FromSpecial(TikDurationSpecial.Immediately)` |
+| `config.StoreLeasesDisk = DhcpServerConfig.StoreLeasesDiskType.Never` | `config.StoreLeasesDisk = TikDuration.FromSpecial(TikDurationSpecial.Never)` |
+| `config.StoreLeasesDisk = "5m"` | `config.StoreLeasesDisk = (TikDuration)TimeSpan.FromMinutes(5)` (or `(TikDuration)"5m"`) |
+| `config.StoreLeasesDisk == "never"` | `config.StoreLeasesDisk.Value?.Special == TikDurationSpecial.Never` |
+
+In 4.x `StoreLeasesDiskType.Immediately` was the string `"never"`: code that assigned it turned storing off. Check
+what such code meant before rewriting it.
+
+### `GenerateIpsecKey` takes an `IpsecKeySize`
+
+The key size is `IpsecKeySize.Bits2048` (the default), `Bits4096` or `Bits8192` — the sizes the router takes.
+`GenerateIpsecKey(name, "4096")` still compiles with warning CS0618; write `GenerateIpsecKey(name, IpsecKeySize.Bits4096)`.
+`GenerateIpsecKey(name)` is unchanged.
+
 ### `TikTimeHelper` is gone
 
 | Was | Is |
@@ -643,6 +672,26 @@ The static `InterfaceMonitorTraffic.GetSnapshot(connection, name)`, `EthernetMon
 `InterfacePppoeClientMonitor.GetSnapshot(…)` are gone. Call the extension instead:
 `connection.GetInterfaceMonitorTrafficSnapshot(name)`, `GetEthernetMonitorSnapshot`,
 `GetInterfacePppoeClientMonitorSnapshot`. Same read, same result.
+
+### Domain verbs are connection extensions
+
+The verbs that lived on entity classes compile with warning CS0618 (a build that treats warnings as errors fails),
+naming their replacement. Each still sends the same command; only the spelling moves to a connection extension, as
+CRUD is spelled (`connection.Save(entity)`):
+
+| 4.x code | 5.0 code |
+|---|---|
+| `Log.Debug(connection, m)`, `Log.Info(…)`, `Log.Warning(…)` | `connection.LogDebug(m)`, `connection.LogInfo(m)`, `connection.LogWarning(m)` |
+| `Log.WriteErrorMessage(connection, m)` | `connection.LogError(m)` |
+| `DnsCache.Flush(connection)` | `connection.FlushDnsCache()` |
+| `ToolPing.Execute(connection, address, count)` | `connection.Ping(address, count)` |
+| `ToolTraceroute.Execute(connection, address)` | `connection.Traceroute(address)` |
+| `client.Release(connection)`, `client.Renew(connection)` (`IpDhcpClient`) | `connection.Release(client)`, `connection.Renew(client)` |
+| `lease.CheckStatus(connection)`, `lease.MakeStatic(connection)` (`DhcpServerLease`) | `connection.CheckStatus(lease)`, `connection.MakeStatic(lease)` |
+| `alert.ResetAlert(connection)` (`DhcpServerAlert`) | `connection.ResetAlert(alert)` |
+| `relay.ResetCounters(connection)` (`IpDhcpRelay`) | `connection.ResetCounters(relay)` |
+
+See [Entity helpers](Entity-helpers).
 
 ### `Guard` and `LinqEx` are internal
 
