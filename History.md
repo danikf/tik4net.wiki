@@ -7,6 +7,10 @@
 
 ## 5.0.0-alpha4 (unreleased)
 
+Coming from `5.0.0-alpha3`? The entries marked **Breaking** are what to change; the
+[upgrade guide](Upgrading-from-4.x-to-5.0) has each of them. Every fix of [4.0.4](#404-2026-11-07) is in this release
+too.
+
 - **Breaking: REST on RouterOS older than 7.1 fails at the open.** `Open` throws `TikConnectionProtocolMismatchException`,
   and so does any answer to its probe that is not JSON. It used to succeed, with `TikNoSuchCommandException` on the first
   command. See [REST connection](REST-connection#troubleshooting).
@@ -46,6 +50,151 @@
   MAC-Telnet already reported it. See [MAC-layer transports](MAC-layer-transports#behaviour-to-know).
 - **Entities:** `Save` clearing a field of a singleton sends no empty `.id`. The router answers `no such command`, on REST
   too, where the client threw `InvalidOperationException`.
+
+### Entities and the O/R mapper
+
+- **Breaking: every mapped property except `.id` is a `TikField<T?>`, your own entities included.** A plain property
+  is refused when the entity's metadata is built, naming the form to write. `UnsetOnDefault`, `TikEnumUnknown`,
+  `GetUnknownWord`, the `[Flags]` enum path and the accessor's `DefaultValue`, `HasDefaultValue` and `IsNullable` are
+  gone; the accessor's and metadata's constructors are internal. See
+  [Upgrading from 4.x to 5.0](Upgrading-from-4.x-to-5.0#your-own-entities).
+- **Breaking: `Parse` throws and `TryParse` does not, on every value type.** A word a type does not know is refused,
+  and a mapped field reads it as `Unparsed`; `TikDataRate.TryParseNumber` and `TikDuration.ParseTimeSpan` name the
+  narrower questions. An empty word reads Absent on a type that has no empty value. See
+  [Upgrading from 4.x to 5.0](Upgrading-from-4.x-to-5.0#parse-throws-and-tryparse-does-not-on-every-value-type).
+- **Breaking: `TikTimeHelper` is gone and `TimeSpan` is no wire type.** The three `Uptime` properties and
+  `DhcpServerLease.ExpiresAfter` are `TikDuration`; `48:00:00` reads `2d`, as the API prints it. See
+  [Upgrading from 4.x to 5.0](Upgrading-from-4.x-to-5.0#the-uptimes-and-a-leases-expiry-are-a-tikduration).
+- **Breaking: fields the router only reports have no public setter.** `InterfaceVlan.MacAddress` and `L2Mtu`,
+  `BridgePort.ExternalFdb`, `DhcpServerLease.SrcMacAddress`, `DhcpServerOption.RawValue`, `BgpPeer.RemoteId`,
+  `IpAddress.Dynamic` and `Invalid`, and every property of `SystemRouterboard`, `HotspotActive` and
+  `CapsManRegistrationTable`. An assignment fails to compile; it was dropped by `Save` or refused as "unknown
+  parameter". See [Upgrading from 4.x to 5.0](Upgrading-from-4.x-to-5.0#more-fields-the-router-only-reports-are-read-only).
+- **Breaking: `InterfaceEthernet.FlowControlAuto` is gone.** It was `[Obsolete(error)]` since 3.x, and RouterOS no
+  longer has the field.
+- **Breaking: an update of `UserGroup.Policy` denies what it leaves out.** RouterOS changes only the policies a set
+  names, so assigning the granted policies kept every other one the group had. The new
+  `TikPropertyAttribute.SetKeepsUnnamedMembers` sends the policies the loaded value had and the new one omits, negated;
+  an update of a group that was never loaded is refused before anything is sent.
+- **`Save`:** setting a loaded field back to Absent sends nothing (it went out as an empty value or an unset); an
+  assigned `null` on an entity this connection never loaded unsets the field (it was dropped); and after a partial
+  `.proplist` load, a field outside the list that you assign is sent (it was dropped).
+- **`TikListMerge`:** `Save`, `SaveAsync` and `Simulate` refuse a menu without the verb they need, and with
+  `ValidateWrites` a field the router does not take, before the first command, as `SaveListDifferences` does; a merge
+  used to delete rows and then fail. `Save` and `Simulate` return the rows on the router afterwards.
+- **Mapper:** `LoadWithDuration` rows are change-tracked, so a `Save` of one sends only what changed (it sent every
+  writable field). The sync loads, `Save`, `Delete`, `SaveListDifferences`, `Move` and `MoveToEnd` refuse a `null`
+  connection with `ArgumentNullException`. New: `connection.LoadWithCallback<T>(onItem, onError, onDone, filters)`.
+- `TikPath.Parent` of a one-segment path is the root `/`; it was the path itself.
+
+### Commands (every transport)
+
+- **Breaking: `CreateRawCommand` extends `ITikRawSentenceConnection`**, the facet `CallCommandSync` is on, not
+  `ITikConnection`, where it compiled on REST and WinBox native and threw at run time. A caller holding a plain
+  `ITikConnection` gets CS1929 and pattern-matches for the facet.
+- **Breaking: `onDone` means success.** `ExecuteWithCallback` and the callback loads call it only when the command ended
+  without an error, on every transport; the binary API called it after a trap, the other transports after any error.
+  A lost connection ends a monitor in `errorCallback` on the polled transports too. `Cancel()` still ends it in
+  `onDone`, and so does your own `Close()`, now on the binary API as well. See
+  [Monitors and streaming](Monitors-and-streaming).
+- **`ExecuteNonQuery` discards what the command prints**, as ADO.NET does, and throws only for a trap, a lost
+  connection or a timeout. The binary API threw `TikCommandUnexpectedResponseException` for any row, after the router
+  had run the command (a 29 MB `/system/package/update/download` was reported as failed), and WinBox native refused a
+  read verb without sending it.
+- **`ExecuteScalar()` with no target** reads a one-field row only; a row of more fields throws
+  `TikCommandUnexpectedResponseException` naming them. The binary API threw LINQ's `InvalidOperationException`, and the
+  other transports returned whichever field came first — WinBox native answered `/system/identity/print` with the
+  RouterOS version. `ExecuteScalar(target)` of a field the row lacks is `TikSentenceException`, or the default for
+  `ExecuteScalarOrDefault`, on the binary API as everywhere else.
+- **`ExecuteListUntilDone`** honours its timeout on every transport, and the async form runs on every async transport.
+  A trap is the classified exception (`TikNoSuchItemException`, …) and a lost connection a `TikCommandFatalException`;
+  the aborts of `ExecuteListWithDuration` and the streams carry the trap or the lost connection as `InnerException`.
+- **Parameters:** `ExecuteList(fields)` on a command with its own `.proplist` throws `ArgumentException` before
+  sending, and the binary API sends one comma-joined `.proplist` word. A `.proplist` added without a format is the
+  field list; the binary API sent it as a filter, and the router answered an empty table. An empty parameter name, and
+  an unpaired last name in `AddParameterAndValues` / `CreateCommandAndParameters`, throw `ArgumentException` on every
+  transport; the unpaired name was dropped without a word.
+- **A running command** refuses a second execute and a change of `CommandText` or `Connection` with
+  `InvalidOperationException` on every transport, as the binary API did. The `Connection` setter refuses a connection
+  the command cannot run on with `ArgumentException` (was `InvalidCastException`) and a `null` with
+  `ArgumentNullException`.
+- **Binary API:** a `get` answers its value in a row named after `value-name` (or `ret`, the whole row), as every other
+  transport does, and a sentence goes out in one write.
+- **Ping:** `ToolPing.Time` and the round trips read to the microsecond on every transport. `TikDuration` reads and
+  writes a `us` part; the API's `124us` was an unread word, the CLI's `00:00:00.000124` read `0s` on .NET Framework,
+  and WinBox native read the wire's microseconds as a bare number.
+- **Safe Mode:** over the binary API a router before 7.18 refuses it with the router's `TikNoSuchCommandException`,
+  naming the 7.18 floor. WinBox native holds Safe Mode on RouterOS 6 too, and its refused take or release is a
+  `TikCommandException`, not an internal exception.
+
+### CLI transports (Telnet, SSH, MAC-Telnet, WinBox CLI)
+
+- **A cancelled read is interrupted with Ctrl-C** under `Cooperative`: it ends at its deadline and the connection stays
+  in step. On RouterOS 6 a cancelled read used to wait out the 30 s deadline.
+- **A table read asks for `detail`**, as the API prints every field, and falls back where RouterOS refuses the word.
+  `/user/ssh-keys` carries its key.
+- **Row data is not an error:** a comment reading `no such item` failed the read, and `ExecuteScalarOrDefault`
+  returned the default. A `'='` inside a value of `print as-value` on RouterOS 6 (a script's source) no longer fails
+  every read of the menu.
+- **An `.id` filter on a name matches no row**, as on the API; RouterOS 7.25's CLI resolves the name and answered with
+  the row.
+- **Verbs:** a verb the library does not list goes out as `:put [/path verb inputs]` with its inputs (it lost them).
+  Torch keeps its interface; ping and traceroute read the API's time, without `.id`.
+- **Windowed reads:** a window the router refuses falls back to one command; a `/log` or `/file` window whose rows
+  rotate out between its `find` and its `print` is no longer refused as incomplete. `/log` over MAC-Telnet reads in
+  windows.
+- **The console flags join your login options:** `admin+t` goes out as `admin+tc`, not `admin+t+c`, which RouterOS
+  read as colour on. MAC-Telnet logs in with a name carrying options; it was refused as "incorrect username or
+  password".
+- **A session the router ends is reported at once, as a closed connection.** `/quit` on MAC-Telnet and WinBox CLI
+  waited out the 30 s receive deadline; a Telnet or SSH read cut off says the router closed the connection, not
+  "did not finish answering within 30000 ms"; SSH throws `TikConnectionReceiveTimeoutException` instead of a bare
+  `ObjectDisposedException`. The next command is refused before it is written.
+- **WinBox CLI:** a Safe Mode close ends when the router closes the terminal, about 300–450 ms sooner.
+
+### WinBox native
+
+- **A print carries the fields the API's print has**, on RouterOS 6 and 7: a window's record was decoded with the
+  keys of every window on its handler (`/ip/settings` reported 79 fields the API does not print), and
+  nonpublic slots, unset defaults and status tabs are left out. A field renamed between RouterOS versions is read and
+  filtered under this router's spelling.
+- **Writes refuse what the API refuses:** a field with no M2 key, or one the window marks read-only, throws
+  `TikCommandTrapException` "unknown parameter" (one was refused before sending, the other answered success and sent
+  nothing); a value that is not IPv4 on an IPv4 field, and an enum word on a numeric key, are refused instead of
+  writing an empty field. See
+  [Upgrading from 4.x to 5.0](Upgrading-from-4.x-to-5.0#winbox-native-a-write-naming-a-field-the-window-lacks-throws-tikcommandtrapexception).
+- **Fields:** `/interface/bridge` `admin-mac` writes and reads (it sent `auto-mac=yes`); a MAC like `2:3:4:5:6:7` is
+  `02:03:04:05:06:07` (it went out as three bytes); `/user` passwords are set on add and change; `/tool/ping` takes
+  `address=`; the CAPsMAN chain lists write; an empty MAC reads `""`.
+- **Monitors:** `ExecuteListUntilDone` reads a never-ending monitor until its timeout (it returned the first pass), and
+  the callback monitor ends after its `duration=`.
+- A move to a destination name no row has is `TikNoSuchItemException`; an interface-subtype add through
+  `ExecuteNonQuery` carries its type; `/ppp/aaa` and `/user/aaa` resolve on RouterOS 7.25.
+
+### MAC layer, RoMON and discovery
+
+- **A MAC-layer session takes only its own packets.** A datagram of another session on the segment was appended and
+  acknowledged, and its end closed a MAC-Telnet session; WinBox over MAC now sees the router ending the session.
+- **WinBox frames are checked against their HMAC**; a corrupted frame that padded correctly decrypted to garbage.
+- **RoMON:** a relay open cancelled while the agent connects to the target no longer leaves a session on the target;
+  a RouterOS 7.25.0 agent's SSH refusal of a 6.x target is quoted; an agent given by MAC alone is named by its MAC.
+- **MNDP:** `Discover` returns one result per MAC, so routers sharing an IP are each returned, and `FindMacByHost`
+  answers `null` when two routers announce the host's IP.
+- **Connection string:** `routerMac` with `romon.host` is refused, and an overflowing timeout is an
+  `ArgumentException`. `DescribeMenu` no longer remembers a failed ask until reconnect.
+
+### tik4net.testing, analyzers, MCP
+
+- **Breaking, for tests: `TikFakeCommand` behaves as the binary API's command.** A read's unformatted parameter is a
+  filter, an empty or doubled answer throws what a transport throws, a registered trap throws the classified exception
+  (`TikNoSuchItemException`), `Cancel()` ends in `onDone`, `WithValue` converts to the field's type, and the fake
+  declares `RawCommand`. See [Upgrading from 4.x to 5.0](Upgrading-from-4.x-to-5.0#test-doubles).
+- **Analyzers:** TIK002 covers `TikNegatableValue<T>`; TIK001 reports a `null` literal against a struct wrapper and
+  covers `TikValueList<T>`; TIK003 reads an array or collection initializer passed whole.
+- **tik4net.mcp:** `add` answers `[{"ret": "<id>"}]`, `mikrotik_call` honours the client's cancellation, and a second
+  byte trace while one runs is refused.
+- Every number and message is formatted with the invariant culture, and every integer the library parses is read
+  that way.
 
 ## 5.0.0-alpha3 (2026-10)
 
@@ -198,7 +347,7 @@ after 4.0 are too many for a minor version, so they ship as 5.0. Fixes for 4.0 c
   `Unparsed` and keeps the word (see [the entity value model](#the-entity-value-model)). A custom entity with a plain
   enum property can mark a member `[TikEnumUnknown]` (new): the property reads as that member and the router's word
   is kept — `entity.GetUnknownWord(nameof(...))`. A save writes that word back unchanged; an `Unknown` you assign
-  yourself throws. See [Custom entities](High-level-API-custom-entities#enums-on-plain-properties).
+  yourself throws. See [Entity value types](Entity-value-types#enums).
 - **A `string?` field the router did not print reads `null`, not `""`** — a field another RouterOS version does
   not have, or one a CLI print leaves out. A declared `DefaultValue` still fills in. Check for `null` where you
   used a string property directly (`Interface.DefaultName` is `null` on a bridge). An entity saved without being
