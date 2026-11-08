@@ -537,7 +537,7 @@ after 4.0 are too many for a minor version, so they ship as 5.0. Fixes for 4.0 c
 
 5.0 also carries every 4.0.x fix below.
 
-## 4.0.4 (2026-11-07)
+## 4.0.4 (2026-11-08)
 
 Fixes on the 4.0 release train.
 
@@ -554,7 +554,12 @@ Fixes on the 4.0 release train.
 - **MAC-Telnet:** a timed receive waits for a datagram before reading it. On Windows a UDP receive that times out
   loses a datagram arriving at that moment, which the router then had to resend, or a lost acknowledgement or session
   end cost a timeout.
+- **CLI transports (RouterOS 7.25):** a filter on `.id` whose value is not an id (`*` and hex digits), such as `LoadById` given a name, matches no row, as on the binary API.
+  RouterOS 7.25's CLI resolves a name there, so the read returned the named row.
 - `TikCommandTrapException.Code` is `"-1"`, never `null`, when the exception is built from a message alone.
+
+Tested on RouterOS 7.25.1. Known there: WinBox native (experimental on 4.0) reports `/ppp/aaa` and `/user/aaa` as not mapped,
+because 7.25 retitled their windows; 5.0 maps them.
 
 ## 4.0.3 (2026-10-24)
 
