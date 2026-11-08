@@ -91,6 +91,23 @@ var p = connection.GetInterfacePppoeClientMonitorSnapshot("pppoe-out1");
 
 For a **continuous** stream — torch, or a monitor you keep open — see [Monitors and streaming](Monitors-and-streaming#running-monitors).
 
+## Awaiting a helper
+
+A helper that waits for the router's answer has an awaitable twin taking a `CancellationToken`: `PingAsync`,
+`TracerouteAsync`, `RomonDiscoverAsync`, `RomonPingAsync`, `GetInterfaceMonitorTrafficSnapshotAsync`,
+`GetEthernetMonitorSnapshotAsync` and `GetInterfacePppoeClientMonitorSnapshotAsync`. Each sends the same command as
+its synchronous form and needs the `AsyncCommands` capability. The fire-and-forget verbs (the log writers,
+`FlushDnsCache`, the DHCP row verbs) have no twin.
+
+```cs
+using tik4net.Objects;
+using tik4net.Objects.Interface;
+using tik4net.Objects.Tool;
+
+IList<ToolPing> replies = await connection.PingAsync("10.0.0.1", 4, cancellationToken);
+InterfaceMonitorTraffic now = await connection.GetInterfaceMonitorTrafficSnapshotAsync("ether1", cancellationToken);
+```
+
 ## DHCP
 
 Verbs on one row of a DHCP menu. Load the row, then hand it to the verb, which addresses it by its `.id`:

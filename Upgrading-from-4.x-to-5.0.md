@@ -771,6 +771,10 @@ for transport-level output use [`TikWireTrace`](Communication-debugging#bytefram
   and `SocksifyService`. 4.x mapped only some of them; a raw command that set the others can become a property.
 - **`connection.LoadWithCallback<T>(onItem, onError, onDone, filters…)`** tells you when the load has ended, as the
   command-level `LoadWithCallback` already did. See [Monitors and streaming](Monitors-and-streaming#running-monitors).
+- **Typed async streams** (`net8.0`): `LoadWithDurationAsync<T>` and `LoadUntilDoneAsync<T>` return
+  `IAsyncEnumerable<T>`, on the connection and on a command. See [Monitors and streaming](Monitors-and-streaming#bounded-reads).
+- **Awaitable helpers:** `PingAsync`, `TracerouteAsync`, `RomonDiscoverAsync`, `RomonPingAsync` and the three
+  `Get…MonitorSnapshotAsync`. See [Entity helpers](Entity-helpers#awaiting-a-helper).
 
 ## Still stuck?
 

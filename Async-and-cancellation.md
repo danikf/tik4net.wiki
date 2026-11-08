@@ -33,6 +33,8 @@ await connection.SaveAsync(address, cancellationToken: cancellationToken);
 | [O/R mapper — write](High-level-API-CRUD) | `Save`, `Delete`, `DeleteAll`, `SaveListDifferences`, `Move`, `MoveToEnd` | the same names + `Async` |
 | [List merge](TikListMerge) | `merge.Save()` | `merge.SaveAsync()` |
 | Streaming (`net8.0`) | `ExecuteListWithDuration`, `ExecuteListUntilDone` | `…Async` as `IAsyncEnumerable` (`ExecuteListUntilDoneAsync` on every transport, streamed on the API) — see [Monitors and streaming](Monitors-and-streaming#bounded-reads) |
+| Typed streaming (`net8.0`) | `LoadWithDuration<T>` | `LoadWithDurationAsync<T>`, `LoadUntilDoneAsync<T>` as `IAsyncEnumerable<T>`, on the connection and on a command |
+| [Entity helpers](Entity-helpers) that wait for an answer | `Ping`, `Traceroute`, `RomonDiscover`, `RomonPing`, `Get…MonitorSnapshot` | the same names + `Async`; fire-and-forget verbs (`LogInfo`, `FlushDnsCache`, …) have none |
 
 * They are extension methods — `using tik4net;` for commands, `using tik4net.Objects;` for entities.
 * They throw what the synchronous form throws, plus `OperationCanceledException` when the token fires (never
@@ -50,7 +52,8 @@ var lan = await connection.LoadListAsync<IpAddress>(
 * `SaveAsync` has the optional `usedFieldsFilter` and `saveMode` of `Save`, so pass the token by name.
 * A list save (`SaveListDifferencesAsync`, `merge.SaveAsync`) is several commands with no transaction: the token is
   checked between them, and the ones already sent stay applied. Reload and run it again to finish.
-* `LoadWithDuration` has no async form.
+* `LoadWithDurationAsync` / `LoadUntilDoneAsync` also take the token before the parameters. A transport without the
+  capability they need throws from the call itself, not from the first `MoveNextAsync`.
 
 ## Which transports
 

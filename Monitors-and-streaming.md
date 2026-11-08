@@ -27,7 +27,8 @@ foreach (ToolPing reply in connection.Ping("10.0.0.1", 4))
 ```
 
 More of them — `Traceroute`, `GetEthernetMonitorSnapshot`, `RomonPing`, … — are on
-[Entity helpers](Entity-helpers).
+[Entity helpers](Entity-helpers). Each has an awaitable twin with a `CancellationToken` — `PingAsync`,
+`GetInterfaceMonitorTrafficSnapshotAsync`, … (see [Async and cancellation](Async-and-cancellation)).
 
 ## Bounded reads
 
@@ -39,6 +40,8 @@ Run a command, collect its rows for a while, and get them back as a list. `Execu
 | `ExecuteListWithDuration(duration)` | the duration is spent, or the command ends first; then sends `/cancel` | commands that never end by themselves (`torch`) |
 | `ExecuteListUntilDone(timeout)` | the router says `!done`; the timeout is a safety net | commands that end by themselves (`ping count=5`) |
 | `LoadWithDuration<T>(duration)` | as `ExecuteListWithDuration`, typed | |
+| `LoadWithDurationAsync<T>(duration)` (`net8.0`) | as `ExecuteListWithDurationAsync`, typed: an `IAsyncEnumerable<T>` | a typed monitor, row by row |
+| `LoadUntilDoneAsync<T>(timeout)` (`net8.0`) | as `ExecuteListUntilDoneAsync`, typed: an `IAsyncEnumerable<T>` | a typed finite command, row by row |
 
 ```cs
 var torch = connection.CreateCommand("/tool/torch",
@@ -75,6 +78,22 @@ await foreach (var row in torch.ExecuteListWithDurationAsync(TimeSpan.FromSecond
 
 * A router error or a lost connection ends the enumeration with `TikCommandAbortException`, after the rows already
   delivered, so a truncated read is never a complete one. Its `InnerException` is the cause, as above.
+
+The typed forms map each row into an entity as it arrives, and track it as any loaded entity, so a later `Save` sends
+only what changed. They are on the connection (token before the parameters, as in `LoadListAsync`) and on a command:
+
+```cs
+using tik4net.Objects;
+using tik4net.Objects.Interface;
+
+await foreach (InterfaceMonitorTraffic t in connection.LoadWithDurationAsync<InterfaceMonitorTraffic>(
+    TimeSpan.FromSeconds(10), cancellationToken, connection.CreateParameter("interface", "ether1")))
+    Console.WriteLine($"{t.RxBitsPerSecond} / {t.TxBitsPerSecond}");
+```
+
+* `LoadWithDurationAsync` needs `Streaming` and `LoadUntilDoneAsync` needs `AsyncCommands`, as the untyped reads do.
+  A transport without the capability throws `TikConnectionCapabilityNotSupportedException` from the call itself,
+  before anything is sent.
 
 ## Running monitors
 
