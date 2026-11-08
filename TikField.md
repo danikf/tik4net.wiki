@@ -283,6 +283,9 @@ Two field rules cover the cases where absence means something:
   known only at run time is the constructor's to refuse.
 * **`Value` throws on an unparsed value, `GetValueOrDefault()` does not.** Pick the one that fits: the throwing form
   for a value you act on, the tolerant one for display.
+* **A mapper call with a class that is not an entity.** `connection.LoadAll<MyDto>()` or `"abc".EntityToString()` on a
+  type without `[TikEntity]` compiles and throws `ArgumentException`. The compiler warns about it as **TIK004** — see
+  [Custom entities](High-level-API-custom-entities#compile-time-check-tik004).
 
 ## JSON
 

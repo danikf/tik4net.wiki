@@ -400,10 +400,15 @@ Search the whole codebase (production code and tests) for each item below. Fix i
 otherwise list it in your final report with file:line and the reason. **Do not skip this step even if the build is
 green** — none of these produce a compiler error.
 
-**The analyzer warnings (TIK001–TIK003) come only from the NuGet package**: `tik4net.analyzers.dll` ships in the
+**The analyzer warnings (TIK001–TIK004) come only from the NuGet package**: `tik4net.analyzers.dll` ships in the
 package under `analyzers/dotnet/cs/`, and a source `ProjectReference` to tik4net does not load it. Read them from a
 build that uses the package (the package leg of a conditional reference); on a source-only build, say in the report
 that no analyzer ran and rely on the search below.
+
+**TIK004** marks a mapper call with a type that has no `[TikEntity]` (`connection.LoadAll<MyDto>()`,
+`x.EntityToString()` on a non-entity). Such a call threw `ArgumentException` on 4.x as well, so it is a path that
+never ran: report each one with file:line and pass the entity class. Do not add `[TikEntity]` to a class that is not
+a RouterOS menu just to silence it.
 
 One search finds the candidates for points 1 and 2 (run it over production code and tests, then read each hit):
 
@@ -577,7 +582,7 @@ new TikValueList<|TikNegatableValue<[^>]*>\.Not\(|\.With\(|TikValueList<[^>]*>\.
 
 - Package versions changed and the version actually restored (or, for a source reference, the commit it is at and
   whether it matches the published version); files touched; compile errors fixed by pattern (counts).
-- Whether the analyzer ran (a package build) and which TIK001–TIK003 warnings it reported.
+- Whether the analyzer ran (a package build) and which TIK001–TIK004 warnings it reported.
 - Custom entities: which were converted; attributes removed.
 - Every step-5 finding: file:line, what it was, what you did or why you left it.
 - Anything you could not verify.

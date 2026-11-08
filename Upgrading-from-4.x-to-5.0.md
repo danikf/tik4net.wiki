@@ -111,6 +111,10 @@ null, so `IsNull` always fails and `IsNotNull` always passes, checking nothing. 
 `Assert.IsNull(entity.Prop.Value)` or `Assert.IsTrue(entity.Prop == null)`. The analyzer reports these calls (and
 xUnit's `Null`/`NotNull`) as warning **TIK002**, with a fix to `.Value`.
 
+A new warning, **TIK004**, marks a mapper call with a type that has no `[TikEntity]` — `connection.LoadAll<MyDto>()`,
+`"abc".EntityToString()`. 4.x compiled such a call too, and it threw `ArgumentException` when it ran: pass the entity
+class ([Custom entities](High-level-API-custom-entities#compile-time-check-tik004)).
+
 A flag the router prints only when it is set reads absent otherwise, and absent is not `false`: `x.Dynamic == false`
 matches no such row. Write `!x.Dynamic.GetValueOrDefault()`.
 

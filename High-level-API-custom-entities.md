@@ -151,6 +151,23 @@ TikTypeConverters.Register(new IPAddressConverter());   // once, at start-up
   `Ip/Firewall/FirewallFilter.cs` (ordered menu, large enum), `Log.cs` (read-only).
 * Reflection tests in CI check the conventions, so a wrong attribute fails the build rather than the first load.
 
+## Compile-time check: TIK004
+
+The mapper's generic methods accept any class with a parameterless constructor, so `connection.LoadAll<MyDto>()` on a
+class without `[TikEntity]` compiles and throws `ArgumentException` ("Entity class must be decorated by
+TikEntityAttribute attribute.") when it runs. The same goes for the extensions on any receiver: `"abc".EntityToString()`,
+`42.EnsureStrict()`. The analyzer in the tik4net package reports such a call as warning **TIK004**:
+
+* every public generic in `tik4net.Objects` and `tik4net.Testing` — `LoadAll`, `Save`, `CreateMerge`, `DescribeMenu`,
+  `EntityToString`, `EnsureStrict`, `TikEntityMetadataCache.GetMetadata`, `TikRouterOsRange.Has`, `WithEntities`, and
+  their async and command forms — whether the type is written out or inferred;
+* `[TikEntity]` on a base class counts: the attribute is inherited;
+* a type parameter of your own generic code (`Load<T>() => connection.LoadAll<T>()`) is not reported, since your
+  constraint decides; nor are the `TikChangeTracker` verbs, which are handed the metadata.
+
+Pass an entity class, or add `[TikEntity]` to the type. The analyzer runs only from the NuGet package; a source
+`ProjectReference` to tik4net does not load it.
+
 ## See also
 
 * [TikField](TikField) — what a property holds and what a save sends
