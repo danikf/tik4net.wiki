@@ -215,6 +215,9 @@ entities, helper signatures) to `TikField<T>`, then continue with the `5.0.0-alp
   `CapsManConfiguration.RxChains`/`TxChains` and `InterfaceWireless.HtRxchains`/`HtTxchains` → `TikValueList<int>`
   (`"0,1"` becomes `new TikValueList<int>(0, 1)`), `DhcpServerAlert.ValidServer` → `TikValueList<string>`. A merge
   compares them by members, so code that sorted the value to keep a merge from resending it can drop the sort.
+- **A dropped session under a running callback on `WinboxCliMac` ends in the error callback**; alpha3 logged in again
+  and the callback carried on. Search for `ExecuteWithCallback` / `LoadWithCallback` on that transport and report each
+  one that relied on surviving a drop.
 - **`new TikEntityMetadata(type)` is internal:** use `TikEntityMetadataCache.GetMetadata<T>()`. A read of an accessor's
   `DefaultValue` becomes a read of the property's `TikPropertyAttribute`; `HasDefaultValue`, `UnsetOnDefault` and
   `IsNullable` are gone.
@@ -547,6 +550,10 @@ new TikValueList<|TikNegatableValue<[^>]*>\.Not\(|\.With\(|TikValueList<[^>]*>\.
       callback too, or after `CancelAndJoin()`), and each test or wait that blocks on an `onDone` signal after an
       expected error (wait on the error callback instead, or on either). A lost connection is such an error on every
       transport; a CLI transport that closed the connection itself after a failed read called `onDone` in 4.x.
+    - a session the router drops under a running `ExecuteWithCallback(…)` / `LoadWithCallback(…)` on WinBox CLI over
+      MAC (`WinboxCliMac`): now ends it in the error callback, as on MAC-Telnet. 4.x logged in again and the callback
+      carried on. Report each callback on that transport whose code relied on surviving a drop (it must now restart
+      the command from the error callback).
     - closing the connection (`Close()` / `Dispose()`) under a running `ExecuteWithCallback(…)` / `LoadWithCallback(…)`
       on the binary API: now ends it in `onDone`, as on every other transport (4.x called neither callback). Report each
       `onDone` that assumes the command finished on its own rather than being stopped.

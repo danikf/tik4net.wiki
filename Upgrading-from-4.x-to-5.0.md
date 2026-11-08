@@ -307,6 +307,10 @@ Each of these was a wrong answer with no error in 4.x; 5.0 throws, or does what 
 - **A connection lost under `ExecuteWithCallback` / `LoadWithCallback` reaches the error callback**, on every
   transport. A CLI transport that closed the connection itself after a failed read (Telnet, when the router dropped
   the session) ended the command in `onDone`, as if the caller had closed it.
+- **A session the router drops under a running `ExecuteWithCallback` / `LoadWithCallback` on WinBox CLI over MAC**
+  ends the command in the error callback, as on MAC-Telnet. 4.x logged in again as if the session had gone idle, and
+  the callback carried on unaware, through an administrator removing the session too. A plain command still logs in
+  again after the router's idle logout. See [MAC-layer transports](MAC-layer-transports#behaviour-to-know).
 - **Closing the connection under a running `ExecuteWithCallback` / `LoadWithCallback` on the binary API ends it in
   `onDone`**, as `Cancel()` does and as on every other transport. The binary API called neither callback.
 - **`Cancel()` on a `TikFakeCommand` ends in `onDone`**, as on every transport; it called neither callback. A script
@@ -709,6 +713,9 @@ for transport-level output use [`TikWireTrace`](Communication-debugging#bytefram
   `TikPropertyAttribute.WinboxLabel` names a field for the WinBox native transport.
 - **`ExecuteListUntilDoneAsync`** runs on every transport that declares `AsyncCommands`; off the binary API it yields the
   awaited list (not streamed). It threw `TikConnectionCapabilityNotSupportedException` (`Streaming`) there.
+- **`FirewallNat` maps every matcher the router offers on NAT** (`DstAddressList`, `ConnectionMark`, `Limit`, `Time`,
+  …), declared as on `FirewallFilter`, and NAT's own `RandomisePorts`, `SameNotByDst`, `Socks5Server`, `Socks5Port`
+  and `SocksifyService`. 4.x mapped only some of them; a raw command that set the others can become a property.
 - **`connection.LoadWithCallback<T>(onItem, onError, onDone, filters…)`** tells you when the load has ended, as the
   command-level `LoadWithCallback` already did. See [Monitors and streaming](Monitors-and-streaming#running-monitors).
 
