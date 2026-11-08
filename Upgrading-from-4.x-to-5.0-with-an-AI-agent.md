@@ -1,6 +1,6 @@
 # Upgrading from 4.x to 5.0 with an AI agent
 
-> 🔷 **5.0 is in prerelease** (`5.0.0-alpha3`); 4.0 is the current stable release. See
+> 🔷 **5.0 is in prerelease** (`5.0.0-alpha4`); 4.0 is the current stable release. See
 > [History](History#500-alpha-2026-10) for the full list.
 
 If your project is worked on with an AI coding agent — Claude Code, GitHub Copilot, Cursor, Aider, and the like —
@@ -90,7 +90,7 @@ Other changes that follow from it:
 
 First look up the newest published 5.x version, prereleases included, at
 <https://api.nuget.org/v3-flatcontainer/tik4net/index.json> (the last `5.` entry), and use that **exact** version
-string (e.g. `5.0.0-alpha3`): a wildcard like `5.0.x` is not a version NuGet accepts, and a floating range skips
+string (e.g. `5.0.0-alpha4`): a wildcard like `5.0.x` is not a version NuGet accepts, and a floating range skips
 prereleases. A local build of tik4net master can differ from what is published; upgrade against the published package
 unless the user says otherwise.
 Change the `tik4net` package reference to that version (and `tik4net.testing` if used). Keep the reference form the
@@ -165,7 +165,7 @@ entities, helper signatures) to `TikField<T>`, then continue with the `5.0.0-alp
 - **`WinboxNativeMacConnection.DefaultPort` is 20561** (it read the inherited TCP 8291). Search for it; where it was
   meant as the TCP port, use `WinboxNativeConnection.DefaultPort`.
 
-**After `5.0.0-alpha3`:**
+**`5.0.0-alpha3` → `5.0.0-alpha4`:**
 
 - **Plain mapped properties are refused.** Every `[TikProperty]` except `.id` on the project's own entities is a
   `TikField<T?>` or `TikNegatableField<T?>`: do step 3. `.id` is a `string`. `UnsetOnDefault`, `[TikEnumUnknown]` and

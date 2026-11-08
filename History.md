@@ -5,7 +5,7 @@
 > Coming from 3.x? Start at
 > [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0).
 
-## 5.0.0-alpha4 (unreleased)
+## 5.0.0-alpha4 (2026-11)
 
 Coming from `5.0.0-alpha3`? The entries marked **Breaking** are what to change; the
 [upgrade guide](Upgrading-from-4.x-to-5.0) has each of them. Every fix of [4.0.4](#404-2026-11-07) is in this release
