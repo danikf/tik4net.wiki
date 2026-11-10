@@ -38,8 +38,9 @@ connection.
 * **A monitor may miss your own change.** On a serialized connection a `LoadListenWithCallback` shares the
   console with your commands, and a change made on the **same** connection can fall between two polls. Make it
   on a second connection.
-* **`Close()` does not wait** for a running command. The command fails with `TikConnectionNotOpenException`, and
-  whether the router ran it is unknown — treat an interrupted write as "maybe".
+* **`Close()` does not wait** for a running command. The command fails with a `TikConnectionException`, and
+  whether the router ran it is unknown — treat an interrupted write as "maybe". The same holds for a connection
+  lost under a write: a write fails unless the router answered it.
 * **[Safe Mode](Safe-Mode) is per connection**, not per command: take and release it from one thread; every
   command sent while it is held is part of it.
 * **Entities**: [change tracking](Change-tracking) is per connection and safe for different entities; saving the

@@ -95,9 +95,10 @@ so an assertion written against the fake holds against a router:
   other verb and `TikAddIdNotReadException` after an `add`; several rows where one is expected throw. `ExecuteList` of a
   `get` reads a scripted `!done` with `=ret=` as one row named after its `value-name` (`ret` without one). A trap is the
   exception a transport throws for its text, and ends a bounded read in `TikCommandAbortException`.
-* **A lost connection.** `WithFatal` answers with a `!fatal`: a read throws `TikCommandFatalException`,
-  `ExecuteNonQuery` takes it as success (a reboot ends the session that ran it), and a callback command reports it to
-  the error callback.
+* **The router ending the session.** `WithFatal` answers with the router's `!fatal`: a read throws
+  `TikCommandFatalException`, `ExecuteNonQuery` takes it as success (a reboot ends the session that ran it), and a
+  callback command reports it to the error callback. A connection *lost* under a write is not this: on the binary API
+  `ExecuteNonQuery` throws for it.
 * **One run at a time.** A second execute while a callback command runs throws `InvalidOperationException`.
 * **Open and closed.** After `Close()` or `Dispose()` a command throws `TikConnectionNotOpenException` and a running
   callback ends in `onDone`; `Open` opens it again. `OnWriteRow` and `OnReadRow` fire for each row.

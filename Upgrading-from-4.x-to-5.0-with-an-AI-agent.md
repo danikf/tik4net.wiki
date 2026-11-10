@@ -594,6 +594,12 @@ new TikValueList<|TikNegatableValue<[^>]*>\.Not\(|\.With\(|TikValueList<[^>]*>\.
     - closing the connection (`Close()` / `Dispose()`) under a running `ExecuteWithCallback(…)` / `LoadWithCallback(…)`
       on the binary API: now ends it in `onDone`, as on every other transport (4.x called neither callback). Report each
       `onDone` that assumes the command finished on its own rather than being stopped.
+    - `ExecuteNonQuery()` / `ExecuteNonQueryAsync()` (and so `Save`, `Delete`, `TikListMerge.Save` through the
+      mapper) on the binary API when the connection is closed on another thread or lost before the router answers:
+      now `TikConnectionNotOpenException` (close) or `TikCommandFatalException` with the cause as `InnerException`
+      (loss). 4.x returned as if the write had succeeded. A command after which the router ends the session itself
+      (`/system/reboot`) still succeeds. Report each write that can run while another thread closes the connection,
+      and each caller that treated a returned write as applied without re-reading it after a disconnect.
     - `Cancel()` on a `TikFakeCommand`: now ends in `onDone`, and a script without a `TikFakeDoneSentence` runs until it
       is cancelled. Report each fake-based test that counts `onDone` calls around a cancel, or joins such a command
       without cancelling it.

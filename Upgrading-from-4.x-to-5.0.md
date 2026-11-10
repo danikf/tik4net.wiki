@@ -323,6 +323,12 @@ Each of these was a wrong answer with no error in 4.x; 5.0 throws, or does what 
   `onDone`**, as `Cancel()` does and as on every other transport. The binary API called neither callback.
 - **`Cancel()` on a `TikFakeCommand` ends in `onDone`**, as on every transport; it called neither callback. A script
   without a `TikFakeDoneSentence` now runs until it is cancelled, as a monitor does.
+- **A write interrupted by `Close()` or a lost connection, on the binary API,** throws (`ExecuteNonQuery`,
+  `ExecuteNonQueryAsync`, and so `Save`, `Delete` and a merge through the mapper). 4.x reported it as success, as if the
+  router had run it: a `Close()` on another thread now throws `TikConnectionNotOpenException`, as on the other
+  transports, and a lost connection `TikCommandFatalException` with the cause as its `InnerException`. Whether the
+  router ran the write is not known either way. A command after which the router ends the session itself
+  (`/system/reboot`) is still a success.
 - **A session the router ends itself, on the binary API,** reaches every command in flight with the router's reason
   (`session terminated on request`), as the documentation already said. The router announces it with a `!fatal`
   that carries no tag, or another command's tag; those commands got "connection lost: TikEofException" from the
