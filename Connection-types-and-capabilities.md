@@ -58,6 +58,28 @@ using (ITikConnection connection = setup.Create(TikConnectionType.Ssh))   // or 
 Every transport also needs `read` (and `write` to change anything). If a login fails with a password you are sure of,
 check the policy first.
 
+## What crosses the network in clear
+
+| Transport | Password in transit | Session in transit | Router authenticated |
+|---|---|---|---|
+| `Api` | **clear** (RouterOS before 6.43: an MD5 challenge) | **clear** | no |
+| `ApiSsl` | inside TLS | encrypted | by certificate — the OS trust store or `CertificateFingerprint`; **no** with `AllowInvalidCertificate` |
+| `Rest` | **clear** (HTTP Basic) | **clear** | no |
+| `RestSsl` | inside TLS | encrypted | by certificate, as `ApiSsl` |
+| `Telnet` | **clear** | **clear** | no |
+| `Ssh` | inside SSH | encrypted | by host key only with `SshHostKeyFingerprint`; **no** without it |
+| `MacTelnet` | never sent (EC-SRP5) | **clear** | no |
+| `WinboxCli`, `WinboxCliMac`, `WinboxNativeMac` | never sent (EC-SRP5) | encrypted | by the password (EC-SRP5 proves the router knows it) |
+| `WinboxNative` | never sent (EC-SRP5) | encrypted | by the password; with `AllowLegacyWinboxLogin` on a pre-6.43 router: an MD5 challenge, session **clear**, no |
+
+* "Router authenticated: no" means that a man in the middle can pose as the router: on `Api`, `Rest` and `Telnet` it
+  reads the password anyway; on unpinned `Ssh` and on `ApiSsl` / `RestSsl` with `AllowInvalidCertificate` it receives
+  it.
+* Through a [RoMON](RoMON-connection) agent, the agent logs in to the target itself and sees the session in clear;
+  the leg to the agent is as private as the transport chosen for it.
+* Commands, values and the router's answers are in the session column: a secret you write (a PPP password, a Wi-Fi
+  key) crosses in clear wherever the session does.
+
 ## The typed connection interfaces — ask the compiler first
 
 Each transport's factory returns an interface that has exactly what that transport can do, so a missing

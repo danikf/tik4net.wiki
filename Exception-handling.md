@@ -156,6 +156,9 @@ successful write for a missing row.
 ## Notes
 
 * The exceptions are not `[Serializable]`; log them with `ToString()`.
+* **A command exception carries the command's parameters**, in its `Message` and in `ToString()`: a failed
+  `/ppp/secret/add` shows its `password=…`. Treat a logged exception like a [wire trace](Communication-debugging) —
+  review it before you paste it. Only the login password is kept out (`***`).
 * Cancelling a `CancellationToken` throws `OperationCanceledException`, never wrapped — see
   [Async and cancellation](Async-and-cancellation).
 

@@ -63,7 +63,7 @@ Diffie-Hellman cipher suites, which .NET does not support. To create a self-sign
 ```
 /certificate add name=mikrotik-CA common-name=mikrotik-CA key-usage=key-cert-sign,crl-sign
 /certificate sign mikrotik-CA ca-crl-host=192.168.88.1
-/certificate add name=api-ssl-server common-name=192.168.88.1
+/certificate add name=api-ssl-server common-name=192.168.88.1 subject-alt-name=IP:192.168.88.1
 /certificate sign api-ssl-server ca=mikrotik-CA
 /ip service set api-ssl disabled=no certificate=api-ssl-server
 ```
@@ -104,6 +104,11 @@ using ITikApiConnection connection = pinned.CreateApiSslConnection();
   certificate is trusted without accepting every other. It overrides `AllowInvalidCertificate`; a
   `CertificateValidationCallback` still wins over it. Read the fingerprint once over a path you trust; renewing the
   certificate changes it. Connection-string key: `certificateFingerprint=`.
+* **A router addressed by IP** passes the name check only if its certificate names that IP as a subject alternative
+  name (`subject-alt-name=IP:192.168.88.1` when it is created, as above); `common-name=` alone does not, and the
+  certificate is then rejected even when its CA is trusted. Add the SAN, or pin the certificate with
+  `CertificateFingerprint`, which ignores the name. `AllowInvalidCertificate` makes it open too, but accepts any
+  certificate, so the router is no longer authenticated.
 * Set them on the `TikConnectionSetup`. `ConnectionFactory.OpenConnection(ApiSsl, host, user, password)` has no
   way to pass them, so it always validates.
 * An untrusted certificate throws `TikConnectionSSLErrorException`; a certificate that does not match the pin throws
