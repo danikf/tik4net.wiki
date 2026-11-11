@@ -729,6 +729,14 @@ REST, WinBox native and the binary API it used to be a `TikCommandEmptyResponseE
 `NotSupportedException`; `IsOpened` is `false` afterwards. Over the binary API a take while Safe Mode is held, and a
 release or unroll while none is, send nothing, as on every other transport. See [Safe Mode](Safe-Mode#transport-support).
 
+### WinBox native: a router without EC-SRP5 is refused unless you opt in
+
+4.x fell back to the pre-6.43 MD5 login whenever the router did not answer EC-SRP5, or stayed silent, and that
+session is not encrypted. 5.0 fails the open instead (`TikConnectionLoginException`, naming EC-SRP5 and the option).
+Only routers before RouterOS 6.43 need the legacy login; for one, set `AllowLegacyWinboxLogin = true` (connection
+string `allowLegacyWinboxLogin=true`) and accept a session in clear. See
+[Routers before 6.43](WinBox-Native-connection#routers-before-643).
+
 ### `WinboxNativeMacConnection.DefaultPort` is 20561
 
 It read the inherited `WinboxNativeConnection.DefaultPort`, the TCP port 8291; it is the MAC layer's UDP 20561. Code

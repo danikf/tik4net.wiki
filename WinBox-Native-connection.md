@@ -61,6 +61,30 @@ members of its own:
 * Login retries, the 100-session limit and timeouts are those of every WinBox transport — see
   [The WinBox channel](WinBox-CLI-connection#the-winbox-channel).
 
+## Routers before 6.43
+
+WinBox logs in with EC-SRP5 and encrypts the session on RouterOS 6.43 and later. Older routers have only an MD5
+challenge–response login, and **the session after it is not encrypted**. tik4net uses it only when you ask:
+
+```cs
+using tik4net;
+using tik4net.WinboxNative;
+
+var setup = new TikConnectionSetup("192.168.88.1", "admin", "")
+{
+    AllowLegacyWinboxLogin = true,   // the session is in clear: a pre-6.43 router on a network you trust only
+};
+using ITikWinboxNativeConnection connection = setup.CreateWinboxNativeConnection();
+```
+
+* Without it, a router that does not answer the EC-SRP5 login — or stays silent — fails `Create` with
+  `TikConnectionLoginException` naming EC-SRP5 and this option. Nothing falls back on its own: an attacker who drops
+  the EC-SRP5 reply would otherwise turn the session into clear text.
+* With it, the same silence selects the clear-text login, so set it only for a router that needs it.
+* WinBox native over TCP only. The WinBox CLI transports cannot open a terminal on such a session, and the MAC-layer
+  transports have no legacy login. RouterOS before 6.43 is below the 6.49 tik4net supports.
+* Connection-string key: `allowLegacyWinboxLogin=true`.
+
 ## Session mappings
 
 When a path or field does not resolve, teach the connection, before it opens:

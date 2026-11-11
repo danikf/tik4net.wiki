@@ -125,6 +125,7 @@ honour them rather than log in some other way.
 | `ValidateWrites` | `false` | see [Describing menus](Describing-menus#validating-writes) |
 | `SshPrivateKey`, `SshPrivateKeyPassphrase` | `null` | `Ssh` — see [SSH connection](SSH-connection#authentication) |
 | `SshHostKeyFingerprint` | `null` (any host key) | `Ssh` — see [SSH connection](SSH-connection#the-routers-host-key) |
+| `AllowLegacyWinboxLogin` | `false` | `WinboxNative` — the unencrypted pre-6.43 login, see [WinBox native](WinBox-Native-connection#routers-before-643) |
 | `RomonAgentSetup` | `null` (direct) | CLI and WinBox transports — see [RoMON connection](RoMON-connection) |
 
 ```cs

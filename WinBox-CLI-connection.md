@@ -30,7 +30,8 @@ What follows applies to all four WinBox transports — WinBox CLI and [WinBox na
 over TCP and over the [MAC layer](MAC-layer-transports).
 
 * **Encrypted end to end** (EC-SRP5 login, AES session), with no certificate to manage. That needs RouterOS 6.43+;
-  on older firmware only WinBox native works, over the legacy MD5 login.
+  on older firmware the WinBox CLI transports cannot log in, and WinBox native only with
+  [`AllowLegacyWinboxLogin`](WinBox-Native-connection#routers-before-643), whose session is in clear.
 * **Login refusals are retried.** RouterOS refuses roughly 1 % of WinBox logins with correct credentials. The open
   makes up to three attempts, 100 ms apart, so you see nothing; a really wrong password ends in
   `TikConnectionLoginRefusedException` (a `TikConnectionLoginException`) about 200 ms later, and the router logs three
