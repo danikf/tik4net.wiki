@@ -40,7 +40,7 @@ On top of `ITikConnection` it has:
 * `CallCommandSync` / `CallCommandAsync` — [raw API sentences](Low-level-API);
 * `SafeModeTake` / `SafeModeRelease` / `SafeModeUnroll` — [Safe Mode](Safe-Mode);
 * `SendTagWithSyncCommand` — tagging, see [below](#several-threads-on-one-connection);
-* `AllowInvalidCertificate` / `CertificateValidationCallback` — [certificate validation](#certificate-validation).
+* `AllowInvalidCertificate` / `CertificateFingerprint` / `CertificateValidationCallback` — [certificate validation](#certificate-validation).
 
 Capabilities: every flag except the two WinBox-native ones — see the
 [capability matrix](Connection-types-and-capabilities#capability-matrix).
@@ -73,27 +73,42 @@ TLS 1.2 or 1.3 is negotiated by the operating system.
 ## Certificate validation
 
 By default the certificate is validated against the operating system's trust store, so **a self-signed
-router certificate is rejected**. Two options decide otherwise (they apply to `RestSsl` too):
+router certificate is rejected**. Three options decide otherwise (they apply to `RestSsl` too):
 
 ```cs
-var setup = new TikConnectionSetup(HOST, USER, PASS)
-{
-    AllowInvalidCertificate = true,     // accept any certificate
-};
-
 var pinned = new TikConnectionSetup(HOST, USER, PASS)
 {
-    // or decide yourself — pinning, a private CA; AllowInvalidCertificate is then ignored
-    CertificateValidationCallback = (sender, cert, chain, errors) =>
-        cert?.GetCertHashString() == expectedThumbprint,
+    // this certificate and no other: the router's /certificate print 'fingerprint'
+    CertificateFingerprint = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
 };
 
-using ITikApiConnection connection = setup.CreateApiSslConnection();
+var anyCertificate = new TikConnectionSetup(HOST, USER, PASS)
+{
+    AllowInvalidCertificate = true,     // accept any certificate: encrypted, but the router is not authenticated
+};
+
+var yourRule = new TikConnectionSetup(HOST, USER, PASS)
+{
+    // decide yourself — a private CA, a rule a fingerprint cannot state; the other two are then ignored
+    CertificateValidationCallback = (sender, cert, chain, errors) => errors == System.Net.Security.SslPolicyErrors.None,
+};
+
+using ITikApiConnection connection = pinned.CreateApiSslConnection();
 ```
 
+> 🆕 **New in 5.0:** `CertificateFingerprint`.
+
+* **`CertificateFingerprint`** is the SHA-256 of the router's certificate: 64 hex digits, colons optional, any case —
+  what `/certificate print` shows as `fingerprint` for the certificate on `/ip service` `api-ssl` (or `www-ssl` for
+  REST). With it, chain and name errors are ignored and the certificate must be exactly this one, so a self-signed
+  certificate is trusted without accepting every other. It overrides `AllowInvalidCertificate`; a
+  `CertificateValidationCallback` still wins over it. Read the fingerprint once over a path you trust; renewing the
+  certificate changes it. Connection-string key: `certificateFingerprint=`.
 * Set them on the `TikConnectionSetup`. `ConnectionFactory.OpenConnection(ApiSsl, host, user, password)` has no
   way to pass them, so it always validates.
-* An untrusted certificate throws `TikConnectionSSLErrorException`.
+* An untrusted certificate throws `TikConnectionSSLErrorException`; a certificate that does not match the pin throws
+  `TikConnectionHostKeyMismatchException` (with `ExpectedFingerprint` and `ActualFingerprint`), and nothing is sent; a
+  fingerprint not in the form above throws `ArgumentException` when it is set.
 
 ## Several threads on one connection
 
@@ -116,6 +131,7 @@ tagged. More in [Threading and concurrency](Threading-and-concurrency).
 | `TikConnectionProtocolMismatchException` naming port 8729 | `Api` pointed at the API-SSL port — use `ApiSsl` |
 | The same exception pointing at the certificate | `api-ssl` is on but has no certificate assigned |
 | `TikConnectionSSLErrorException` | TLS was negotiated but the certificate is not trusted — see [Certificate validation](#certificate-validation) |
+| `TikConnectionHostKeyMismatchException` | the certificate is not the one `CertificateFingerprint` pins: it was renewed, or something else answers in the router's place |
 | `TikConnectionLoginException` | the router refused the login — wrong user or password |
 | `TikConnectionLoginRefusedException` `not allowed (9)` from `Create` | the user's group lacks the `api` policy |
 | `SocketException` | nothing is listening there — service disabled or filtered |

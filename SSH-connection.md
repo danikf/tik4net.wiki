@@ -73,6 +73,34 @@ using ITikCliConnection connection = setup.CreateSshConnection();
 * `SshPrivateKey` is refused by every other transport and through a [RoMON agent](RoMON-connection). It has no
   connection-string key.
 
+## The router's host key
+
+> 🆕 **New in 5.0:** `SshHostKeyFingerprint`.
+
+**Without `SshHostKeyFingerprint`, SSH does not verify the router's host key**: the session is encrypted, but any
+host key is accepted, so a man in the middle on the path to the router receives the password. Pin the key:
+
+```cs
+using tik4net;
+using tik4net.Ssh;
+
+var setup = new TikConnectionSetup("192.168.88.1", "admin", "")
+{
+    SshHostKeyFingerprint = "SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU",
+};
+using ITikCliConnection connection = setup.CreateSshConnection();
+```
+
+* The value is what RouterOS 7 shows as `host-key-fingerprint` in `/ip ssh print`, and what `ssh-keygen -lf` prints
+  for the key: `SHA256:` and the base64 of the digest. The prefix may be left out. Read it once over a path you
+  trust (the router's own console, or the binary API over API-SSL).
+* A host key with another fingerprint throws `TikConnectionHostKeyMismatchException` (with `ExpectedFingerprint` and
+  `ActualFingerprint`) during the key exchange, **before the password or the key is sent**. A value not in this form
+  throws `ArgumentException` when it is set.
+* `/ip ssh regenerate-host-key`, and a reinstall, change the key.
+* Through a [RoMON agent](RoMON-connection) the SSH session is the agent's, so this pins the agent's host key.
+* Connection-string key: `sshHostKeyFingerprint=`. The other transports have no SSH host key and ignore it.
+
 ## Timeouts
 
 `ConnectTimeout` (15 s) bounds the connect and authentication; `ReceiveTimeout` (30 s) the shell start and every

@@ -116,7 +116,7 @@ honour them rather than log in some other way.
 | `SendTimeout` | 30 s | TCP transports; ignored by `Ssh` and the MAC-layer ones |
 | `Encoding` | UTF-8 | all — change it only for an old RouterOS 6 router that predates UTF-8 |
 | `DebugEnabled` | on when a debugger is attached | all — see [Communication debugging](Communication-debugging) |
-| `AllowInvalidCertificate`, `CertificateValidationCallback` | `false`, `null` | `ApiSsl`, `RestSsl` — see [API connection](API-connection#certificate-validation) |
+| `AllowInvalidCertificate`, `CertificateFingerprint`, `CertificateValidationCallback` | `false`, `null`, `null` | `ApiSsl`, `RestSsl` — see [API connection](API-connection#certificate-validation) |
 | `SendTagWithSyncCommand` | `true` | `Api`, `ApiSsl` — see [Threading](Threading-and-concurrency) |
 | `RouterMac` | from the address, else MNDP | MAC-layer transports — see [MAC-layer transports](MAC-layer-transports) |
 | `CancellationMode` | `Cooperative` | CLI transports — see [Async and cancellation](Async-and-cancellation#trading-the-connection-for-a-prompt-return) |
@@ -124,6 +124,7 @@ honour them rather than log in some other way.
 | `CatalogCachePath` | `%TEMP%\tik4net` | CLI and WinBox native — menu grammar / `.jg` catalog cache |
 | `ValidateWrites` | `false` | see [Describing menus](Describing-menus#validating-writes) |
 | `SshPrivateKey`, `SshPrivateKeyPassphrase` | `null` | `Ssh` — see [SSH connection](SSH-connection#authentication) |
+| `SshHostKeyFingerprint` | `null` (any host key) | `Ssh` — see [SSH connection](SSH-connection#the-routers-host-key) |
 | `RomonAgentSetup` | `null` (direct) | CLI and WinBox transports — see [RoMON connection](RoMON-connection) |
 
 ```cs

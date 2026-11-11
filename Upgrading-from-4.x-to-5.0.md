@@ -763,6 +763,13 @@ nothing; so does an argument a snapshot monitor does not take, which used to be 
 `TikCommandConnectionBase.TransportDiagnostic` was never invoked: a callback set there received nothing. Remove it;
 for transport-level output use [`TikWireTrace`](Communication-debugging#byteframe-level-wire-tracing-tikwiretrace).
 
+### A transport of your own: two facets gained a pin
+
+`ITikTlsConnection` has `CertificateFingerprint` and `ITikSshKeyConnection` has `SshHostKeyFingerprint` (both
+`string?`). A class of your own implementing either one no longer compiles until it adds the property; apply the pin
+in your handshake, or leave it unused where the class has no TLS / SSH, as the plain `Api` instance of `ApiConnection`
+does.
+
 ### A transport of your own: the lock is `CommandLock`
 
 `TikCommandConnectionBase`'s `protected readonly SemaphoreSlim _cmdLock` is the property
@@ -771,6 +778,10 @@ for transport-level output use [`TikWireTrace`](Communication-debugging#bytefram
 ## New in 5.0, nothing to migrate
 
 - **RoMON:** reach a router through a neighbouring MikroTik. See [RoMON connection](RoMON-connection).
+- **Pinning from configuration:** `SshHostKeyFingerprint` pins the router's SSH host key (4.x accepted any), and
+  `CertificateFingerprint` pins its API-SSL / REST-SSL certificate without a callback; both have connection-string
+  keys. See [SSH connection](SSH-connection#the-routers-host-key) and
+  [Certificate validation](API-connection#certificate-validation).
 - **Ordered lists:** `TikListMerge` and `SaveListDifferences` reorder with the fewest moves and create rows in place;
   the list writers have async twins. See [TikListMerge](TikListMerge).
 - **Renamed fields** read on both RouterOS versions (`TikPropertyAttribute.AlternateNames`), and

@@ -34,8 +34,9 @@ command language, so there is no low level. Those members are absent, so using t
 
 ## TLS and timeouts
 
-* **Certificate validation** works as on API-SSL: a self-signed certificate is rejected unless you set
-  `AllowInvalidCertificate = true` or a `CertificateValidationCallback` — see
+* **Certificate validation** works as on API-SSL: a self-signed certificate is rejected unless you pin it with
+  `CertificateFingerprint` (the `/certificate print` fingerprint of the `www-ssl` certificate), set
+  `AllowInvalidCertificate = true`, or set a `CertificateValidationCallback` — see
   [Certificate validation](API-connection#certificate-validation).
 * **`ConnectTimeout`** (15 s) bounds the open, a `GET /rest/system/resource` that checks connectivity and
   credentials. A 401 there is a `TikConnectionLoginException`; an answer that is not JSON, such as RouterOS 6's HTML

@@ -40,6 +40,7 @@ TikConnectionException                          (abstract) any error from a rout
 ├── TikConnectionResponseIncompleteException    an answer that is, or may be, missing rows
 ├── TikConnectionSessionClosedException         the session no longer answers; the command did not run
 ├── TikConnectionSSLErrorException              TLS negotiated, then failed (untrusted certificate, …)
+├── TikConnectionHostKeyMismatchException       the router's SSH host key or certificate is not the pinned one
 ├── TikConnectionProtocolMismatchException      the port does not speak this protocol
 ├── TikConnectionCapabilityNotSupportedException the transport lacks the feature
 ├── TikRomonRelayException                      the RoMON agent could not reach the target
@@ -95,6 +96,7 @@ from the router: `TikUnparsedValueException` (see [TikField](TikField#the-three-
 | `TikConnectionResponseIncompleteException` | (CLI) a read whose rows do not match the router's count, or a MAC-layer reply of 32 KiB or more delivered across packet loss | **retry the command**; for big tables prefer a transport not on the MAC layer — see [Large reads](MAC-layer-transports#large-reads) |
 | `TikConnectionSessionClosedException` | the session stopped answering, and the command **did not run** — MAC-layer session dropped (and not reopened: Safe Mode, a write on WinBox native), or two silent API commands in a row | open a new connection; the command can be retried safely |
 | `TikConnectionSSLErrorException` | the certificate is not trusted | see [Certificate validation](API-connection#certificate-validation) |
+| `TikConnectionHostKeyMismatchException` | the SSH host key or the TLS certificate is not the one `SshHostKeyFingerprint` / `CertificateFingerprint` pins: it changed, or something else answers in the router's place. Nothing was sent | do not retry; compare `ActualFingerprint` with what the router shows over a path you trust |
 | `TikConnectionProtocolMismatchException` | `Api` on the API-SSL port or the reverse; `ApiSsl` with no certificate on the router; `Rest` on a router older than 7.1, or where the port's answer is not JSON | see [API troubleshooting](API-connection#troubleshooting), [REST troubleshooting](REST-connection#troubleshooting) |
 | `TikConnectionCapabilityNotSupportedException` | a feature the transport does not declare (`Capability` says which) | check with `Supports` first — see [Capabilities](Connection-types-and-capabilities#checking-capabilities-at-runtime) |
 | `TikRomonRelayException`, `TikRomonRelayEndedException` | see [RoMON connection](RoMON-connection#when-it-fails) | |
