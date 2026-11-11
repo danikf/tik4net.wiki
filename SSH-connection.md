@@ -94,6 +94,8 @@ using ITikCliConnection connection = setup.CreateSshConnection();
 * The value is what RouterOS 7 shows as `host-key-fingerprint` in `/ip ssh print`, and what `ssh-keygen -lf` prints
   for the key: `SHA256:` and the base64 of the digest. The prefix may be left out. Read it once over a path you
   trust (the router's own console, or the binary API over API-SSL).
+* RouterOS 6 does not show it. `ssh-keyscan -t rsa 192.168.88.1 | ssh-keygen -lf -` prints it, from a machine whose
+  path to the router you trust.
 * A host key with another fingerprint throws `TikConnectionHostKeyMismatchException` (with `ExpectedFingerprint` and
   `ActualFingerprint`) during the key exchange, **before the password or the key is sent**. A value not in this form
   throws `ArgumentException` when it is set.
