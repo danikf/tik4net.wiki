@@ -129,7 +129,20 @@ torch.CancelAndJoin();
 * A monitor runs until it ends by itself, until you cancel it, or until the connection ends, however long it stays
   quiet: `ReceiveTimeout` does not apply to it. A lost connection reaches the error callback; on the binary API, TCP
   keepalive finds a router that went away without closing the socket, about two minutes after its last byte.
-* `Cancel()` asks the command to stop; `CancelAndJoin()` also waits until the reading thread has ended.
+* `Cancel()` asks the command to stop; `CancelAndJoin()` also waits until the reading thread has ended. Called from
+  one of the command's own callbacks (the callbacks run on that thread), `CancelAndJoin()` cancels and returns at once,
+  and the thread ends when the callback returns — so stopping after the first N rows is:
+
+  ```cs
+  int rows = 0;
+  ITikCommand ping = connection.CreateCommand("/ping", connection.CreateParameter("address", "10.0.0.1"));
+  ping.ExecuteWithCallback(row =>
+  {
+      Console.WriteLine(row.GetResponseField("time"));
+      if (++rows == 3)
+          ping.CancelAndJoin();
+  });
+  ```
 * `CancelAndJoin(TimeSpan)` bounds the wait: it returns `false` when the thread did not end in time, and throws
   `TikConnectionReceiveTimeoutException` when the router never answered the cancel.
 * Needs the `Listen` capability — every shipped transport has it.

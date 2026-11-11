@@ -784,6 +784,9 @@ for transport-level output use [`TikWireTrace`](Communication-debugging#bytefram
   command-level `LoadWithCallback` already did. See [Monitors and streaming](Monitors-and-streaming#running-monitors).
 - **Typed async streams** (`net8.0`): `LoadWithDurationAsync<T>` and `LoadUntilDoneAsync<T>` return
   `IAsyncEnumerable<T>`, on the connection and on a command. See [Monitors and streaming](Monitors-and-streaming#bounded-reads).
+- **`CancelAndJoin()` from a command's own callback** cancels and returns, on every transport and on
+  `TikFakeConnection`. 4.x joined the callback's own thread and never returned (`CancelAndJoin(TimeSpan)` returned
+  `false` after its budget).
 - **Awaitable helpers:** `PingAsync`, `TracerouteAsync`, `RomonDiscoverAsync`, `RomonPingAsync` and the three
   `Get…MonitorSnapshotAsync`. See [Entity helpers](Entity-helpers#awaiting-a-helper).
 
