@@ -784,6 +784,9 @@ for transport-level output use [`TikWireTrace`](Communication-debugging#bytefram
   command-level `LoadWithCallback` already did. See [Monitors and streaming](Monitors-and-streaming#running-monitors).
 - **Typed async streams** (`net8.0`): `LoadWithDurationAsync<T>` and `LoadUntilDoneAsync<T>` return
   `IAsyncEnumerable<T>`, on the connection and on a command. See [Monitors and streaming](Monitors-and-streaming#bounded-reads).
+- **`Cancel()` of a streaming `ping` / `traceroute` on a CLI transport** stops it at once (Ctrl-C) and frees the
+  console for the next command. 4.x stopped delivering rows but the router ran the command to its `count`, with the
+  console held the whole time.
 - **`CancelAndJoin()` from a command's own callback** cancels and returns, on every transport and on
   `TikFakeConnection`. 4.x joined the callback's own thread and never returned (`CancelAndJoin(TimeSpan)` returned
   `false` after its budget).

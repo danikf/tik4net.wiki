@@ -174,7 +174,7 @@ listen.CancelAndJoin();
 |---|---|
 | `Api`, `ApiSsl` | pushed by the router as they happen |
 | `WinboxNative`, `WinboxNativeMac` | monitors through the router's own WinBox windows (typed values); listen by re-reading and comparing |
-| CLI transports | a continuous monitor polls a one-shot snapshot; a finite one (`ping`, `traceroute`) streams its rows; `torch` has its own reader. Listen re-reads and compares |
+| CLI transports | a continuous monitor polls a one-shot snapshot; a finite one (`ping`, `traceroute`) streams its rows and holds the console while it runs — `Cancel()` interrupts it with Ctrl-C; `torch` has its own reader. Listen re-reads and compares |
 | `Rest`, `RestSsl` | listen re-reads and compares. **A monitor's rows arrive all at once when the command ends** — RouterOS buffers the whole HTTP response, so give it a `count` or `duration` |
 
 * Where listen is emulated, the table is read once **before** `LoadListenWithCallback` returns, so the call takes as
