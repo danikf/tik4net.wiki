@@ -121,7 +121,7 @@ honour them rather than log in some other way.
 | `RouterMac` | from the address, else MNDP | MAC-layer transports — see [MAC-layer transports](MAC-layer-transports) |
 | `CancellationMode` | `Cooperative` | CLI transports — see [Async and cancellation](Async-and-cancellation#trading-the-connection-for-a-prompt-return) |
 | `CliReadPageSize`, `CliFieldSeparator` | per transport | CLI transports — see [CLI transports](CLI-transports#options) |
-| `CatalogCachePath` | `%TEMP%\tik4net` | CLI and WinBox native — menu grammar / `.jg` catalog cache |
+| `CatalogCachePath` | `%LOCALAPPDATA%\tik4net`, `~/.local/share/tik4net` | CLI and WinBox native — menu grammar / `.jg` catalog cache |
 | `ValidateWrites` | `false` | see [Describing menus](Describing-menus#validating-writes) |
 | `SshPrivateKey`, `SshPrivateKeyPassphrase` | `null` | `Ssh` — see [SSH connection](SSH-connection#authentication) |
 | `SshHostKeyFingerprint` | `null` (any host key) | `Ssh` — see [SSH connection](SSH-connection#the-routers-host-key) |

@@ -127,10 +127,13 @@ The router's `.jg` catalog (about 1 MB) is fetched on the first connect and cach
 ```cs
 var setup = new TikConnectionSetup(HOST, USER, PASS)
 {
-    CatalogCachePath = @"C:\ProgramData\myapp\winbox-cache",   // default %TEMP%\tik4net; null = nothing on disk
+    CatalogCachePath = @"C:\ProgramData\myapp\winbox-cache",   // default %LOCALAPPDATA%\tik4net; null = nothing on disk
 };
 ```
 
+* The default is `tik4net` under the user's local application data: `%LOCALAPPDATA%\tik4net` on Windows,
+  `$XDG_DATA_HOME/tik4net` or `~/.local/share/tik4net` on Linux and macOS — a directory of the user's own, since the
+  catalog decides which M2 key a field is written to. MikroTik WinBox's own cache is not read or written.
 * A cold connect takes about ten seconds, a warm one a few hundred milliseconds.
 * Files are named by the router's version-stamped plugin names, so upgrades need no invalidation, routers on the
   same build share them, and deleting the directory is always safe.

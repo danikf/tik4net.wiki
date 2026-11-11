@@ -733,6 +733,16 @@ REST, WinBox native and the binary API it used to be a `TikCommandEmptyResponseE
 `NotSupportedException`; `IsOpened` is `false` afterwards. Over the binary API a take while Safe Mode is held, and a
 release or unroll while none is, send nothing, as on every other transport. See [Safe Mode](Safe-Mode#transport-support).
 
+### The catalog cache moved to local application data
+
+`TikConnectionSetup.DefaultCatalogCachePath` — where WinBox native keeps the router's `.jg` catalog and the terminal
+transports their menu grammar — is `tik4net` under the user's local application data on every OS: `%LOCALAPPDATA%\tik4net`
+on Windows, `$XDG_DATA_HOME/tik4net` or `~/.local/share/tik4net` on Linux and macOS. 4.x used the temporary
+directory, which on most Linux hosts is the shared `/tmp`, where another local user could plant files the transports
+trust. An existing `%TEMP%\tik4net` (or `/tmp/tik4net`) is left behind and not read; the first connection to each
+RouterOS build fetches the catalog again (about ten seconds on WinBox native). Delete the old directory when you like.
+A `CatalogCachePath` you set yourself is unchanged.
+
 ### WinBox native: a router without EC-SRP5 is refused unless you opt in
 
 4.x fell back to the pre-6.43 MD5 login whenever the router did not answer EC-SRP5, or stayed silent, and that

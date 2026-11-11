@@ -95,7 +95,7 @@ IReadOnlyList<string> values = connection.CompleteCli(completed);               
 | `CancellationMode` | `Cooperative` | `AbandonAndClose` cuts a cancelled read and closes the connection — see [Async and cancellation](Async-and-cancellation#trading-the-connection-for-a-prompt-return) |
 | `CliReadPageSize` | 100 on the MAC layer, off elsewhere | read big tables in windows of N rows; `0` = one command — see [MAC-layer transports](MAC-layer-transports#large-reads) |
 | `CliFieldSeparator` | `~^~` | the separator RouterOS 7 writes between values, so a value keeps its `;`; `null` reads plain `as-value` |
-| `CatalogCachePath` | `%TEMP%\tik4net` | where the menu grammar learned from the router is cached; `null` = nothing on disk |
+| `CatalogCachePath` | `%LOCALAPPDATA%\tik4net` (`~/.local/share/tik4net` on Linux and macOS) | where the menu grammar learned from the router is cached; `null` = nothing on disk |
 
 ```cs
 var setup = new TikConnectionSetup(HOST, USER, PASS)
