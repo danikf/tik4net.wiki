@@ -124,6 +124,10 @@ matches no such row. Write `!x.Dynamic.GetValueOrDefault()`.
 not `Jump`) and `""` for an absent value. That is harmless where both sides of a comparison are formatted the same
 way, such as a merge key. It matters where the text is stored, or compared with text made elsewhere.
 
+`entity.EntityToString()` prints a field marked `IsSensitive` (a PPP password, a Wi-Fi passphrase, a WireGuard
+private key, …) as `***` when it has a value, so the text is safe to log. 4.x printed the secret. Read the property
+itself where you need the value.
+
 ### Reads that relied on a default
 
 In 4.x a field the router did not print read as the type's default or the property's `DefaultValue`; now it reads

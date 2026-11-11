@@ -66,7 +66,7 @@ The rules every entity follows:
 | `IsReadOnly` | the router does not let you set the field |
 | `DefaultValue` | to document the router's default, spelled as the router spells it (`"no"`, not `"False"`) |
 | `AlternateNames` | another RouterOS version names the field differently (`address` / `available-from`) |
-| `IsSensitive` | the value is a secret — read with `show-sensitive` on the CLI transports |
+| `IsSensitive` | the value is a secret — read with `show-sensitive` on the CLI transports, and printed as `***` by `EntityToString()` |
 | `IsFreeText` | the value may contain `;`, `=` or line breaks (a script, file contents) — read through `:serialize to=json` on the CLI. Costs sub-second precision of durations, so mark only what needs it |
 | `SetBehaviour` | on a list of `TikNegatableValue<T>` members, a text `set` does not leave the list exactly as sent. `TikListSetBehaviour.KeepsUnnamedHalf`: it replaces only the plain or only the negated members (`tcp-flags`) — a write that would keep a half is refused on a text transport. `TikListSetBehaviour.KeepsUnnamedMembers`: the list names every member and a `set` changes only the members it names (a user group's `policy`) — an update then sends the left-out ones denied, and needs a loaded row. The default is `Exact` |
 | `RouterSortsMembers` | on a list (`TikValueList<T>`) the router keeps as a set and prints sorted, a duplicate once (the radio chain lists: `2,0,1` reads `0,1,2`) — a list merge then compares it by its members. Not needed on a list of an enum's members, which a merge already compares that way |
