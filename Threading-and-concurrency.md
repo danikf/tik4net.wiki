@@ -46,6 +46,12 @@ connection.
 * **Entities**: [change tracking](Change-tracking) is per connection and safe for different entities; saving the
   *same* entity object from two threads is not.
 * **`TikConnectionSetup`** has no locking: fill it in on one thread, then create connections from any.
+* **Configure a connection before sharing it.** `Encoding`, the timeouts, `DebugEnabled` and WinBox native's
+  `PathAlias` / `PathOverride` / `FieldOverride` are read by commands on other threads without a lock: set them on
+  one thread first.
+* **`OnReadRow` / `OnWriteRow` handlers run on transport threads, concurrently.** On the binary API a read row is
+  raised on the connection's reader thread while each caller raises its written rows on its own, so a handler sees
+  both directions interleaved, in no fixed order. Make it thread-safe and short.
 
 ## More connections are not faster
 
