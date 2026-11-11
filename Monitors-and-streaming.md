@@ -126,6 +126,9 @@ torch.CancelAndJoin();
   connection.LoadWithCallback<ToolTorch>(item => Console.WriteLine(item), error => Console.WriteLine(error),
       () => Console.WriteLine("done"), connection.CreateParameter("interface", "ether1"));
   ```
+* A monitor runs until it ends by itself, until you cancel it, or until the connection ends, however long it stays
+  quiet: `ReceiveTimeout` does not apply to it. A lost connection reaches the error callback; on the binary API, TCP
+  keepalive finds a router that went away without closing the socket, about two minutes after its last byte.
 * `Cancel()` asks the command to stop; `CancelAndJoin()` also waits until the reading thread has ended.
 * `CancelAndJoin(TimeSpan)` bounds the wait: it returns `false` when the thread did not end in time, and throws
   `TikConnectionReceiveTimeoutException` when the router never answered the cancel.
@@ -149,6 +152,7 @@ listen.CancelAndJoin();
 ```
 
 * Rows that already exist are not reported — only later changes.
+* It listens until you cancel it, however long the table stays unchanged.
 * Errors, including a failure of the first read, arrive in `onExceptionCallback`; the call itself does not throw.
 
 ## Per transport

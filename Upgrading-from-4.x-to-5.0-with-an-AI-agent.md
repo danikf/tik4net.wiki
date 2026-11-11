@@ -600,6 +600,10 @@ new TikValueList<|TikNegatableValue<[^>]*>\.Not\(|\.With\(|TikValueList<[^>]*>\.
       (loss). 4.x returned as if the write had succeeded. A command after which the router ends the session itself
       (`/system/reboot`) still succeeds. Report each write that can run while another thread closes the connection,
       and each caller that treated a returned write as applied without re-reading it after a disconnect.
+    - `ExecuteWithCallback(…)`, `LoadWithCallback(…)`, `LoadListenWithCallback(…)` on the binary API that stay quiet
+      longer than `ReceiveTimeout`: now keep running (4.x ended them with "connection lost while reading tag …" in the
+      error callback). Report each error callback that restarts a listen after that message (the restart is no longer
+      needed), and each `ReceiveTimeout` raised only to keep a monitor alive.
     - `Cancel()` on a `TikFakeCommand`: now ends in `onDone`, and a script without a `TikFakeDoneSentence` runs until it
       is cancelled. Report each fake-based test that counts `onDone` calls around a cancel, or joins such a command
       without cancelling it.

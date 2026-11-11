@@ -329,6 +329,11 @@ Each of these was a wrong answer with no error in 4.x; 5.0 throws, or does what 
   transports, and a lost connection `TikCommandFatalException` with the cause as its `InnerException`. Whether the
   router ran the write is not known either way. A command after which the router ends the session itself
   (`/system/reboot`) is still a success.
+- **A quiet monitor on the binary API keeps running** (`ExecuteWithCallback`, `LoadWithCallback`,
+  `LoadListenWithCallback`). 4.x ended a command that said nothing for `ReceiveTimeout` (30 s) — a `/listen` on a table
+  nobody changed — with "connection lost" in the error callback, and left it running on the router. It now runs until it
+  is cancelled or the connection ends, as on every other transport; a `ReceiveTimeout` raised only to keep a listen alive
+  can go back to its default.
 - **A session the router ends itself, on the binary API,** reaches every command in flight with the router's reason
   (`session terminated on request`), as the documentation already said. The router announces it with a `!fatal`
   that carries no tag, or another command's tag; those commands got "connection lost: TikEofException" from the
