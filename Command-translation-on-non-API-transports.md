@@ -45,6 +45,10 @@ The **last path segment is the verb**, and the method you call decides how its a
 * A read also prints the router's own row count, and a read that comes back short throws
   `TikConnectionResponseIncompleteException` instead of returning fewer rows.
 * On RouterOS 7 each row is read with `:serialize`, so values keep their `;`, quotes and line breaks.
+* A value is quoted unless it is a plain word, and inside the quotes every character outside printable ASCII is
+  typed as `\XX`, the hex escape of its bytes in the connection's `Encoding`: the console's line editor would act
+  on a control byte, or on a C1 byte inside a UTF-8 character such as `ě`, even there. A value therefore cannot
+  break out of its string. One thing it cannot carry: a TAB on RouterOS 7, which the router stores as spaces.
 * Secret fields are read with `show-sensitive`; free-text fields (file contents, scripts) through `:serialize to=json`.
 * A row addressed by **name** instead of `.id` is widened to `[find where .id=X or name=X]`.
 * Errors in the console text map to the API's exception types.

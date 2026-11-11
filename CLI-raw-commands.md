@@ -11,7 +11,10 @@
   way. What each call becomes on the wire is described in
   [Command translation on non-API transports](Command-translation-on-non-API-transports).
 * **the CLI's own native dialect, sent unchanged** — `:put [/ip address print as-value where interface=ether1]`,
-  exactly what you would type at the router's terminal. This page is about this one.
+  exactly what you would type at the router's terminal. This page is about this one. The one thing tik4net does
+  to such a line is how it types the inside of a quoted string: every character outside printable ASCII goes out
+  as its `\XX` escape, which the router reads as the same string
+  ([CLI tips and tricks](CLI-tips-and-tricks#values-in-a-write)).
 
 The native dialect works on all five CLI transports — `Telnet`, `Ssh`, `MacTelnet`, `WinboxCli` and
 `WinboxCliMac` — because all five end at the same RouterOS console. A line that works on one works on the
@@ -190,6 +193,7 @@ for you.
 | a filter matches **everything** | a field name the menu does not have, such as the other RouterOS version's name | check the name — [CLI tips and tricks](CLI-tips-and-tricks#ask-the-router) |
 | a field is missing | the summary columns; a secret without `show-sensitive`; counters without `stats` | `detail`, `show-sensitive`, a separate `stats` read |
 | a value reads back changed | `$` or `\` inside double quotes — substituted and unescaped by the router | escape them: `\$`, `\\` |
+| a TAB reads back as spaces | the line editor types a TAB as spaces; RouterOS 7 stores `\09` and `\t` as four | none over the CLI on 7.x; use the API |
 | a `set` or `remove` "succeeds" on a row that is gone | `[find …]` that matches nothing is not an error | address by `numbers=*N`, which answers `no such item (4)` |
 
 The full list, with the measurements behind it, is [CLI tips and tricks](CLI-tips-and-tricks).

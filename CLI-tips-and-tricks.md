@@ -60,8 +60,12 @@ concern: the translation applies these rules for you — see
 | `$` | `comment="price \$5"` | Inside double quotes `$name` is **substituted** — unescaped, `$5` silently becomes nothing. |
 | `\` | `comment="C:\\temp"` | `\t`, `\n` and others are escapes — `"C:\temp"` silently stores a TAB. |
 | `"` | `comment="say \"hi\""` | |
+| a control character (Ctrl-C, ESC, TAB, …) | `comment="a\03b"` | The console's line editor acts on it **inside quotes too**: Ctrl-C drops the line typed so far and the rest of the value runs as a new command; a TAB is stored as two spaces. `\XX` stores the byte. Uppercase digits only — `\1b` does not parse. |
+| a non-ASCII character | `comment="\C4\9B"` for `ě` in UTF-8 | Bytes 0x80–0x9F are C1 controls to the line editor (0x9B is a CSI), and UTF-8 is full of them: `ě` is `C4 9B`. Write the bytes as `\XX`. |
 
-Escape in the order `\` → `"` → `$`. There is no single-quote string form in RouterOS.
+Escape in the order `\` → `"` → `$`. There is no single-quote string form in RouterOS. tik4net types every
+character outside printable ASCII inside a quoted string as `\XX` for you, in raw commands too, in the
+connection's `Encoding`. A TAB still cannot be stored on RouterOS 7, where `\09` becomes four spaces.
 
 ## Actions, monitors and tools
 
