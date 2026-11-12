@@ -96,7 +96,7 @@ so an assertion written against the fake holds against a router:
   `get` reads a scripted `!done` with `=ret=` as one row named after its `value-name` (`ret` without one). A trap is the
   exception a transport throws for its text, and ends a bounded read in `TikCommandAbortException`.
 * **The router ending the session.** `WithFatal` answers with the router's `!fatal`: a read throws
-  `TikCommandFatalException`, `ExecuteNonQuery` takes it as success (a reboot ends the session that ran it), and a
+  `TikCommandFatalException`, `ExecuteNonQuery` takes it as success (`/quit` ends the session that ran it), and a
   callback command reports it to the error callback. A connection *lost* under a write is not this: on the binary API
   `ExecuteNonQuery` throws for it.
 * **One run at a time.** A second execute while a callback command runs throws `InvalidOperationException`.

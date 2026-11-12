@@ -332,7 +332,7 @@ Each of these was a wrong answer with no error in 4.x; 5.0 throws, or does what 
   router had run it: a `Close()` on another thread now throws `TikConnectionNotOpenException`, as on the other
   transports, and a lost connection `TikCommandFatalException` with the cause as its `InnerException`. Whether the
   router ran the write is not known either way. A command after which the router ends the session itself
-  (`/system/reboot`) is still a success.
+  (`/quit`) is still a success, and so is `/system/reboot`, which the router answers before it closes.
 - **A quiet monitor on the binary API keeps running** (`ExecuteWithCallback`, `LoadWithCallback`,
   `LoadListenWithCallback`). 4.x ended a command that said nothing for `ReceiveTimeout` (30 s) — a `/listen` on a table
   nobody changed — with "connection lost" in the error callback, and left it running on the router. It now runs until it
