@@ -5,10 +5,106 @@
 > Coming from 3.x? Start at
 > [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0).
 
+## 5.0.0-alpha5 (2026-11)
+
+Coming from `5.0.0-alpha4`? The entries marked **Breaking** are what to change; the
+[upgrade guide](Upgrading-from-4.x-to-5.0) has each of them, and
+[the AI-agent guide](Upgrading-from-4.x-to-5.0-with-an-AI-agent) lists them by prerelease, under "Already on a 5.0
+prerelease?".
+
+### Security
+
+- **CLI: a value cannot break out of its quoted string.** Before, a Ctrl-C or another control key inside a value made
+  RouterOS's line editor drop the line typed so far, and the rest of the value ran as a new command as the connection's
+  user. This held on all five CLI transports. Non-ASCII text such as `ě` did the same, because its second byte (0x9B)
+  is a control sequence to the editor.
+  - A control character is now written as a `\XX` escape, and non-ASCII text as its UTF-8 bytes. Both are stored as
+    written.
+  - A TAB cannot be stored over the CLI on RouterOS 7: it arrives as four spaces. Use the API to store one.
+- **Secrets stay out of messages and traces:**
+  - A failed API login's exception no longer contains the password.
+  - The WinBox CLI trace through RoMON no longer prints the terminal's password.
+  - `EntityToString()` prints a field marked `IsSensitive` (a PPP password, a Wi-Fi passphrase, a WireGuard private
+    key, …) as `***`.
+- **Pinning from configuration.**
+  - `SshHostKeyFingerprint` pins the router's SSH host key. Before, SSH accepted any host key.
+  - `CertificateFingerprint` pins the API-SSL / REST-SSL certificate without a callback.
+  - Both have connection-string keys, and a mismatch throws `TikConnectionHostKeyMismatchException`.
+
+  See [SSH connection](SSH-connection#the-routers-host-key) and
+  [Certificate validation](API-connection#certificate-validation).
+- **Breaking: WinBox native never falls back to the unencrypted pre-6.43 login on its own.** Before, a router that did
+  not answer EC-SRP5, or stayed silent, got the MD5 login, so a man in the middle could force a session in clear. Now
+  the open fails, naming the option: set `AllowLegacyWinboxLogin` (`allowLegacyWinboxLogin=true`) for a router before
+  RouterOS 6.43. A router over its WinBox session limit is reported as `WinboxSessionLimitException` and retried,
+  instead of "EC-SRP5 not supported".
+- **Breaking: the catalog cache is under local application data** (`%LOCALAPPDATA%\tik4net`, `~/.local/share/tik4net`).
+  It was in the temporary directory, which on Linux is the shared `/tmp`. The old directory is left behind, and the
+  first connection to each RouterOS build fetches the catalog again. See
+  [Upgrading from 4.x to 5.0](Upgrading-from-4.x-to-5.0#the-catalog-cache-moved-to-local-application-data).
+- **Docs:** [Connection types and capabilities](Connection-types-and-capabilities) has a table of what each transport
+  sends in clear.
+- **tik4net.mcp:** the router-log side channel (`includeRouterLog`) uses the call's own transport. Before, it used the
+  plain API even under an encrypted call.
+
+### Commands and monitors
+
+- **Breaking: a write the binary API cannot finish throws.** This covers `ExecuteNonQuery`, `ExecuteNonQueryAsync`,
+  and `Save`, `Delete` and a merge through the mapper. Before, they returned as if the router had run the write.
+  - A `Close()` on another thread throws `TikConnectionNotOpenException`.
+  - A lost connection throws `TikCommandFatalException`, with the cause as its `InnerException`.
+
+  `/system/reboot` still succeeds: the router answers it before it closes.
+- **A quiet binary-API monitor keeps running.** Before, a `/listen` that heard nothing for `ReceiveTimeout` ended with
+  "connection lost" and kept running on the router. It now runs until it is cancelled or the connection ends. The API
+  socket has TCP keepalive.
+- **`CancelAndJoin()` from a command's own callback** cancels and returns. Before, it never returned.
+- **CLI: `Cancel()` of a streaming `ping` or `traceroute` stops it at once** with Ctrl-C. Before, the router ran it to
+  its `count`, and the console was held the whole time.
+- **Binary API fixes:**
+  - `Close()` no longer throws or leaks the socket when the router does not answer `/quit`.
+  - A late `!done` no longer ends the next run of the same command.
+  - Cancelling an awaited command no longer leaves its reply behind for good.
+- **WinBox native:** a command in flight when `Close()` runs fails with `TikConnectionNotOpenException`. Before, it
+  failed with `ObjectDisposedException` or a `NullReferenceException`.
+- **CLI:** a stored U+009B reads back intact. Before, it was taken for a control sequence and dropped along with the
+  character after it.
+- **Async:** the typed streams `LoadWithDurationAsync<T>` and `LoadUntilDoneAsync<T>` (`IAsyncEnumerable<T>`, net8.0),
+  and the awaitable helpers `PingAsync`, `TracerouteAsync`, `RomonDiscoverAsync`, `RomonPingAsync` and the
+  `Get…MonitorSnapshotAsync` methods.
+- **Performance:** a binary-API read decodes 1000 rows in about a sixth of the CPU time, through a buffered reader and
+  a word split without a regex. The change tracker's snapshot takes about half the memory, and a long CLI read no
+  longer re-strips the whole answer on every poll.
+
+### Entities and the O/R mapper
+
+- **Breaking: the domain verbs are connection extensions.** For example, `lease.MakeStatic(connection)` becomes
+  `connection.MakeStatic(lease)`, and `ToolPing.Execute(connection, …)` becomes `connection.Ping(…)`. The old
+  spellings compile with CS0618. See
+  [Upgrading from 4.x to 5.0](Upgrading-from-4.x-to-5.0#domain-verbs-are-connection-extensions).
+- **Breaking: eleven more durations are `TikField<TikDuration?>`** (were `string`). They are `DnsCache.Ttl`, the
+  hotspot active times, `WirelessSecurityProfile.GroupKeyUpdate` and others; see
+  [Upgrading from 4.x to 5.0](Upgrading-from-4.x-to-5.0#eleven-more-durations-are-a-tikduration).
+- **Breaking: `DhcpServerConfig.StoreLeasesDisk` is a `TikDuration`.** `StoreLeasesDiskType` is obsolete. Its
+  `Immediately` constant was the string `"never"`.
+- **Breaking: `GenerateIpsecKey` takes an `IpsecKeySize`.** The string overload is obsolete.
+- **Breaking: a missing MAC throws.** `new MacAddress("")` and `ExecuteWol("")` throw `ArgumentException`. Before, the
+  text became `00:00:00:00:00:00`, and WoL woke that address.
+- **Breaking, for your own entities:**
+  - The positional `[TikEntity]` constructor is gone: name the options.
+  - `SetKeepsUnnamedHalf` and `SetKeepsUnnamedMembers` are one `SetBehaviour = TikListSetBehaviour.…`.
+- **`FirewallNat` maps every matcher the router offers on NAT** (47 shared with the filter table, such as
+  `DstAddressList`, `ConnectionMark` and `Limit`), plus NAT's own `RandomisePorts`, `SameNotByDst` and the SOCKS5
+  fields.
+- **Analyzers:** a new warning, TIK004, marks a mapper call with a type that has no `[TikEntity]`. Such a call compiles
+  and throws when it runs.
+- **Breaking, for a transport of your own:** `ITikTlsConnection` has `CertificateFingerprint` and
+  `ITikSshKeyConnection` has `SshHostKeyFingerprint`.
+
 ## 5.0.0-alpha4 (2026-11)
 
 Coming from `5.0.0-alpha3`? The entries marked **Breaking** are what to change; the
-[upgrade guide](Upgrading-from-4.x-to-5.0) has each of them. Every fix of [4.0.4](#404-2026-11-07) is in this release
+[upgrade guide](Upgrading-from-4.x-to-5.0) has each of them. Every fix of [4.0.4](#404-2026-11-08) is in this release
 too.
 
 - **Breaking: REST on RouterOS older than 7.1 fails at the open.** `Open` throws `TikConnectionProtocolMismatchException`,

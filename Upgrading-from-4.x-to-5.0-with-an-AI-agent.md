@@ -1,6 +1,6 @@
 # Upgrading from 4.x to 5.0 with an AI agent
 
-> 🔷 **5.0 is in prerelease** (`5.0.0-alpha4`); 4.0 is the current stable release. See
+> 🔷 **5.0 is in prerelease** (`5.0.0-alpha5`); 4.0 is the current stable release. See
 > [History](History#500-alpha-2026-10) for the full list.
 
 If your project is worked on with an AI coding agent — Claude Code, GitHub Copilot, Cursor, Aider, and the like —
@@ -90,7 +90,7 @@ Other changes that follow from it:
 
 First look up the newest published 5.x version, prereleases included, at
 <https://api.nuget.org/v3-flatcontainer/tik4net/index.json> (the last `5.` entry), and use that **exact** version
-string (e.g. `5.0.0-alpha4`): a wildcard like `5.0.x` is not a version NuGet accepts, and a floating range skips
+string (e.g. `5.0.0-alpha5`): a wildcard like `5.0.x` is not a version NuGet accepts, and a floating range skips
 prereleases. A local build of tik4net master can differ from what is published; upgrade against the published package
 unless the user says otherwise.
 Change the `tik4net` package reference to that version (and `tik4net.testing` if used). Keep the reference form the
@@ -221,6 +221,39 @@ entities, helper signatures) to `TikField<T>`, then continue with the `5.0.0-alp
 - **`new TikEntityMetadata(type)` is internal:** use `TikEntityMetadataCache.GetMetadata<T>()`. A read of an accessor's
   `DefaultValue` becomes a read of the property's `TikPropertyAttribute`; `HasDefaultValue`, `UnsetOnDefault` and
   `IsNullable` are gone.
+
+**`5.0.0-alpha4` → `5.0.0-alpha5`:**
+
+- **`SetKeepsUnnamedHalf` / `SetKeepsUnnamedMembers` are one `SetBehaviour`** on `[TikProperty]` (CS0246 or CS0117):
+  - `SetKeepsUnnamedHalf = true` → `SetBehaviour = TikListSetBehaviour.KeepsUnnamedHalf`;
+  - `SetKeepsUnnamedMembers = true` → `SetBehaviour = TikListSetBehaviour.KeepsUnnamedMembers`;
+  - delete either one where it was `false`.
+- **The positional `[TikEntity]` constructor is gone** (CS1729): do step 3's item 9.
+- **Eleven `string` durations are `TikField<TikDuration?>`** (CS0029 on an assignment, CS0019 on a string comparison):
+  - `IpDhcpServer.DelayThreshold`;
+  - `WirelessSecurityProfile.GroupKeyUpdate` and `RadiusMacCaching`;
+  - `HotspotUserProfile.StatusAutorefresh`;
+  - `WirelessRegistrationTable.LastActivity`;
+  - `HotspotActive.UpTime`, `IdleTime`, `SessionTimeLeft` and `IdleTimeout`;
+  - `DnsCache.Ttl` and `DnsCacheAll.Ttl`.
+
+  Assign `(TikDuration)"5m"`; read `x.Ttl.Value?.Value` for the `TimeSpan?`, and `.Value?.Special` for a word such as
+  `disabled`.
+- **The domain verbs on entity classes, `StoreLeasesDisk` and `GenerateIpsecKey(…, "2048")`** give CS0618 or CS0029:
+  apply the Step 2 patterns for them.
+- **A missing MAC throws** (`new MacAddress("")`, `ExecuteWol("")`); a write on the binary API that a `Close()` or a
+  lost connection interrupts throws; a quiet binary-API monitor keeps running past `ReceiveTimeout`. Do Step 5's items
+  for each one.
+- **`EntityToString()` prints an `IsSensitive` field as `***`.** Report each place that parsed a secret out of that
+  text.
+- **WinBox native refuses a router that does not answer EC-SRP5** (`TikConnectionLoginException`, naming
+  `AllowLegacyWinboxLogin`). Report each connection to a router before RouterOS 6.43; do not set the option on your
+  own, since it accepts a session in clear.
+- **The catalog cache is under local application data** (it was under the temporary directory). Report any code or
+  deployment script that pre-seeds, mounts or cleans `%TEMP%\tik4net` or `/tmp/tik4net`.
+- **A transport of your own implementing `ITikTlsConnection` or `ITikSshKeyConnection`** must add
+  `CertificateFingerprint` or `SshHostKeyFingerprint` (`string?`).
+- **New warning TIK004:** handle it as Step 5 says.
 
 [History](https://github.com/danikf/tik4net/wiki/History) lists each prerelease; its entries marked **Breaking** are
 the ones this section covers.

@@ -574,6 +574,21 @@ length of time as `lease.LeaseTime.Value?.Value`.
 `DhcpServerLease.ExpiresAfter` were `TimeSpan`, which cannot hold a word the router prints in place of a length. Read the
 length of time as `resource.Uptime.Value?.Value`.
 
+### Eleven more durations are a `TikDuration`
+
+These fields were `string` and are `TikField<TikDuration?>`:
+- `IpDhcpServer.DelayThreshold`;
+- `WirelessSecurityProfile.GroupKeyUpdate` and `RadiusMacCaching`;
+- `HotspotUserProfile.StatusAutorefresh`;
+- `WirelessRegistrationTable.LastActivity`;
+- `HotspotActive.UpTime`, `IdleTime`, `SessionTimeLeft` and `IdleTimeout`;
+- `DnsCache.Ttl` and `DnsCacheAll.Ttl`.
+
+Assign `(TikDuration)"5m"` or `(TikDuration)TimeSpan.FromMinutes(5)`, and read the length of time as
+`x.Ttl.Value?.Value`. A word the router prints in place of a length reads as `Special`: `radius-mac-caching=disabled`
+is `TikDurationSpecial.Disabled`. `SystemNtpClient.SystemOffset` stays a `string`, because the router writes it as a
+signed count of milliseconds with no unit.
+
 ### `DhcpServerConfig.StoreLeasesDisk` is a `TikDuration`
 
 The field holds an interval or the words `immediately` / `never`. `DhcpServerConfig.StoreLeasesDiskType` is obsolete

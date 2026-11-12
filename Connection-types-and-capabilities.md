@@ -114,17 +114,20 @@ The pieces those interfaces are made of, for pattern matching a connection chose
 | `ITikSafeModeConnection` | `SafeModeTake` / `Release` / `Unroll` / `Get` — [Safe Mode](Safe-Mode) |
 | `ITikTaggedConnection` | `SendTagWithSyncCommand` — [API only](API-connection#several-threads-on-one-connection) |
 | `ITikCliCompletion` | `CompleteCli` — the router's Tab completion |
-| `ITikTlsConnection` | `AllowInvalidCertificate`, `CertificateValidationCallback` |
+| `ITikTlsConnection` | `AllowInvalidCertificate`, `CertificateValidationCallback`, `CertificateFingerprint` |
 | `ITikMacLayerConnection` | `RouterMac` |
 | `ITikCancellationModeConnection` | `CancellationMode` |
 | `ITikCliPagedReadConnection`, `ITikCliFieldSeparatorConnection` | `CliReadPageSize`, `CliFieldSeparator` |
-| `ITikSshKeyConnection` | `SshPrivateKey` |
+| `ITikSshKeyConnection` | `SshPrivateKey`, `SshHostKeyFingerprint` |
 | `ITikCatalogCacheConnection` | `CatalogCachePath` |
+| `ITikWinboxLegacyLoginConnection` | `AllowLegacyWinboxLogin` — [routers before 6.43](WinBox-Native-connection#routers-before-643) |
 
-The last four are settings, and they are not on the typed interfaces: every CLI connection also implements
-`ITikCliPagedReadConnection`, `ITikCliFieldSeparatorConnection` and `ITikCatalogCacheConnection` (and the SSH one
-`ITikSshKeyConnection`), WinBox native `ITikCatalogCacheConnection`. `TikConnectionSetup` applies them when it creates
-the connection, so set them there. A caller who needs one afterwards casts:
+The last five are settings, and they are not on the typed interfaces:
+- every CLI connection also implements `ITikCliPagedReadConnection`, `ITikCliFieldSeparatorConnection` and
+  `ITikCatalogCacheConnection`, and the SSH one also `ITikSshKeyConnection`;
+- WinBox native implements `ITikCatalogCacheConnection` and `ITikWinboxLegacyLoginConnection`.
+
+`TikConnectionSetup` applies them when it creates the connection, so set them there. A caller who needs one afterwards casts:
 
 ```cs
 using ITikCliConnection cli = new TikConnectionSetup(HOST, USER, PASS).CreateTelnetConnection();
