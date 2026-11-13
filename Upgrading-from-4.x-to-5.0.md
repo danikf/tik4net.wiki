@@ -491,6 +491,16 @@ spelling: `TikNegatableField<int?>.Not(22)`, `TikValueList<TikPortRange>.Not(22,
 API, REST and the CLI, a `tcp-flags` update that would leave one half (plain or negated members) on the router is
 refused before sending — see [TikField](TikField#value-lists-tikvaluelistt).
 
+### A password that begins with `plain:`, `dpapi:`, `env:` or `file:`
+
+A password is now read through its prefix ([Keeping the password out of the configuration](Connecting-to-a-router#keeping-the-password-out-of-the-configuration)):
+in a connection string all four; in `new TikConnectionSetup(…)`, `new TikRomonAgentSetup(…)`, `ConnectionFactory`
+and `ITikConnection.Open(…)` `plain:` and `dpapi:`, while `env:` and `file:` throw `ArgumentException`. A password that
+really begins with one of them (case-insensitively) is written with `plain:` in front — `TikPassword.Plain(password)`
+does it. Pass a password a user typed through `TikPassword.Plain` so that nothing in it is read as a prefix. Any other
+password, `abc:def` included, is sent as before. A third-party `ITikConnection` opened by a setup receives the password
+itself, with `plain:` in front only in the case above.
+
 ### A refused or unreachable port throws `SocketException`
 
 `Telnet`, `Ssh`, `WinboxCli` and `WinboxNative` throw the `SocketException` itself, as the binary API always did,

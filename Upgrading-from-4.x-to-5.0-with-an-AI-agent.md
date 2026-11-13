@@ -391,6 +391,10 @@ Other 5.0 changes to apply while here (search for each):
   transport now. The row is on the router: look it up by a field the add set rather than repeating the add.
 - A `catch (NotSupportedException)` around `SafeModeUnroll()` over `WinboxNative` / `WinboxNativeMac`: the unroll now
   closes the connection, which rolls back. Check `IsOpened` afterwards and open a new connection to continue.
+- A password passed to `new TikConnectionSetup(…)`, `new TikRomonAgentSetup(…)`, `ConnectionFactory.OpenConnection(…)`
+  or `Open(…)` that a user typed, or that may begin with `plain:`, `dpapi:`, `env:` or `file:`: the prefix is now read
+  (`env:` / `file:` throw there). Wrap such a value in `TikPassword.Plain(…)`; a password from the project's own
+  configuration needs nothing.
 - A `catch (IOException)` around a REST open: a refused port is now the `SocketException`, a probe without an answer
   `TikConnectionLoginNoAnswerException` (a `TikConnectionLoginException`). Over the binary API, a receive timeout or
   reset during the login is now a `TikConnectionLoginException` wrapping it.

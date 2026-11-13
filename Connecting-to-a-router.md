@@ -81,6 +81,67 @@ using ITikConnection connection = setup.Create();   // the transport the string 
 * `Create(TikConnectionType)` on such a setup overrides the string's transport.
 * `setup.ToString()` writes the setup back with passwords as `***` — safe to log.
 
+### Keeping the password out of the configuration
+
+> 🆕 **New in 5.0.**
+
+`password` and `romon.password` can say where the password is instead of holding it:
+
+| Written as | The password is | Where |
+|---|---|---|
+| `dpapi:BASE64` | a Windows DPAPI blob, decrypted for the account (or machine) that made it | Windows |
+| `env:NAME` | the environment variable `NAME` (set but empty is the empty password) | everywhere |
+| `file:PATH` | a one-line UTF-8 file of at most 1 KiB; one trailing line break is removed | everywhere |
+| `plain:TEXT` | `TEXT` as it is — for a password that itself begins with a prefix | everywhere |
+| anything else | the value itself, `abc:def` included | everywhere |
+
+```cs
+// appsettings.json: "Router": "transport=ApiSsl;host=192.168.88.1;user=admin;password=env:ROUTER_PW"
+var setup = TikConnectionSetup.FromConnectionString("transport=ApiSsl;host=192.168.88.1;user=admin;password=env:ROUTER_PW");
+```
+
+* The prefix is case-insensitive (`DPAPI:` works). The password is read once, when the string is parsed, and
+  `setup.Password` holds the result. A variable that is not set, a file that is missing, too large or more than one
+  line, or a blob that does not decrypt throws `ArgumentException` naming the key — never the password or the blob.
+* **Containers:** `file:/run/secrets/router_pw` reads a Docker or Kubernetes secret. A key file or a multi-line
+  config is refused, so a mistyped path does not send one to the router as a password.
+* **CI:** `env:` with the pipeline's secret variable.
+* **Windows:** `dpapi:` with a blob only this Windows account (the service account, for a service) can decrypt. Make it
+  as that account:
+
+  ```cs
+  string value = TikPassword.ProtectWithDpapi("secret");   // "dpapi:AQAAANCMnd8B…"
+  ```
+
+  or with nothing installed, in PowerShell 7:
+
+  ```powershell
+  Add-Type -AssemblyName System.Security
+  'dpapi:' + [Convert]::ToBase64String([Security.Cryptography.ProtectedData]::Protect([Text.Encoding]::UTF8.GetBytes((Read-Host 'Password' -AsSecureString | ConvertFrom-SecureString -AsPlainText)), $null, 'CurrentUser'))
+  ```
+
+  `ProtectWithDpapi(password, machineScope: true)` (PowerShell: `'LocalMachine'`) lets any account on that machine
+  decrypt it: it then protects only against the file leaving the machine. Off Windows, `dpapi:` throws
+  `PlatformNotSupportedException`.
+
+What it protects against is a password readable in a file that is checked in, pasted into a ticket or read by another
+account. Code running as the same account can read it just as tik4net does.
+
+**Only the connection string reads `env:` and `file:`.** A password given to `new TikConnectionSetup(…)`,
+`new TikRomonAgentSetup(…)`, `ConnectionFactory.OpenConnection(…)` or `ITikConnection.Open(…)` is often typed by a user,
+and a user who could name a variable or a file — and the host the password goes to — could send its contents to their
+own server. There `plain:` and `dpapi:` are read, and `env:` / `file:` throw `ArgumentException`. When the value is your
+own configuration, read it yourself; when it is a user's input, wrap it so that nothing in it is read as a prefix:
+
+```cs
+var fromConfig = new TikConnectionSetup("192.168.88.1", "admin", TikPassword.Resolve("env:ROUTER_PW"));
+var fromUser = new TikConnectionSetup("192.168.88.1", "admin", TikPassword.Plain("what the user typed"));
+```
+
+A connection string that is input rather than configuration — a tenant's, a model's — is parsed with the prefixes it
+may use: `TikConnectionSetup.FromConnectionString(s, TikPasswordSources.None)` reads only `plain:` and unprefixed
+passwords; `TikPasswordSources.Dpapi`, `Environment` and `File` combine.
+
 ## Where the router is
 
 The first argument is a `TikRouterAddress`. A plain string converts and is read by its shape:

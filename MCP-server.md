@@ -64,6 +64,13 @@ transport — and returns the rows as JSON.
 | `includeRouterLog`, `routerLogTail` | append the router's `/log` lines written during the command (default cap 200) |
 | `romonAgentHost`, `romonAgentUsername`, `romonAgentPassword`, `romonAgentPort` | go through a [RoMON](RoMON-connection) agent; `host` is then the target's RoMON id |
 
+A password — the parameters, and `password` / `romon.password` in a `connectionString` — may be a
+[reference](Connecting-to-a-router#keeping-the-password-out-of-the-configuration) so that it never appears in the
+conversation: `env:TIK4NET_LAB_PW` (set in the server's `env` in `.mcp.json`) or `file:<any path>/TIK4NET_lab.txt`.
+Only a variable or a file **whose name starts with `TIK4NET_`** is read, and `dpapi:` not at all: the call is written by
+a model, which also picks the host, so a prompt injection could otherwise send any secret of this account to a server
+of its choosing.
+
 Returns a JSON array of rows, `OK (no data returned)` for a write, or `ERROR (<kind>): …` — followed by the trace
 sections you asked for. A `get` is one row named after its `value-name` (`[{"name": "CHR"}]`), or `ret` — the whole
 row as one string — without one; an `add` is `[{"ret": "*AB"}]`, the new `.id`. A call the client cancels cancels the

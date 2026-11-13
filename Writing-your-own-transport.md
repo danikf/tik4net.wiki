@@ -29,6 +29,11 @@ The `Open` and `OpenAsync` without a port are optional too. A built-in transport
 yours has none, so the base's versions throw `NotSupportedException` naming the override to write. Override both if
 your channel has a default.
 
+A password given to `Open` may be written with a [prefix](Connecting-to-a-router#keeping-the-password-out-of-the-configuration),
+as the built-in transports accept it. Start `Open` with `password = TikPassword.Resolve(password, TikPasswordSources.Dpapi)`
+to accept `plain:` and `dpapi:` as they do. A setup that opens your connection hands it the password itself, with
+`plain:` in front only when the password itself begins with a prefix.
+
 The optional hooks throw by default. That is deliberate: a transport that cannot genuinely await its I/O
 should not pretend to, so the default is "not supported" rather than a `Task.Run` wrapper around the
 synchronous hook.
