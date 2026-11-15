@@ -47,8 +47,9 @@ The path is the API spelling (`/ip/address`, slashes, no spaces); the menu's ent
 * **`[find …]` is a load.** The console's `find` selects rows by any condition; tik4net reads them with a filter and
   then writes each one by its `.id`. A filter is an exact match on one field per parameter, several parameters
   meaning *and* — the full query language is on [Low-level API](Low-level-API).
-* **A value in the console's spelling** (`1d`, `!22,8291`, `syn,!ack`) goes into a typed property through its type:
-  `(TikDuration)"1d"`, a [value list](Value-lists-and-negated-matchers) — see [TikField](TikField#writing).
+* **A value in the console's spelling** (`1d`, `!22,8291`, `syn,!ack`) goes into any typed property through
+  `Tik.Wire`: `server.LeaseTime = Tik.Wire("1d")`, `rule.DstPort = Tik.Wire("!22,8291")`. It is parsed for that
+  property and refused if the type cannot hold it — see [TikField](TikField#writing).
 * **A row number** (`set 3`) is the console's own; it does not exist outside one `print`. tik4net always addresses a
   row by its `.id`.
 * **Scripting and free text** need the console's own language: [CLI raw commands](CLI-raw-commands).
@@ -65,7 +66,7 @@ var entry = new FirewallAddressList { List = "blocked", Address = "10.20.30.40",
 connection.Save(entry);
 
 // /ip firewall address-list set [find list=blocked address=10.20.30.40] timeout=1d
-entry.Timeout = (TikDuration)"1d";
+entry.Timeout = Tik.Wire("1d");
 connection.Save(entry);
 
 // /ip firewall address-list remove [find list=blocked address=10.20.30.40]

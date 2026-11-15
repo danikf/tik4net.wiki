@@ -50,7 +50,8 @@ Console.WriteLine(flags.Contains(TikNegatableValue<FirewallTcpFlag>.Not(Firewall
 `Parse` reads a list the way the router writes it — items separated by `,`; a `!` in front of an item negates it on a
 list of `TikNegatableValue<T>` and is part of the item on any other — and refuses an item that is not a `T`; a word
 from another RouterOS version goes in as `TikValue<T>.FromWire`.
-A string does not convert to a list implicitly: C# applies one user-defined conversion per assignment, and the
+A string does not convert to a list implicitly — write `rule.DstPort = Tik.Wire("22,8291")`, which parses the text for
+the property, or `Parse`: C# applies one user-defined conversion per assignment, and the
 property's is the one from the list. A `!` on the whole list is not part of the list, so `Parse` refuses `!,syn`;
 write it as `TikValueList<T>.Not(list)`, or parse the whole field with `TikNegatableField<TikValueList<T>?>.Parse("!,syn")`.
 

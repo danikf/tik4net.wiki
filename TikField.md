@@ -84,8 +84,30 @@ rule.Disabled = true;
 rule.Comment = null;                                   // unsets the field on save
 ```
 
-A literal for a duration or rate property needs its type named, because C# applies one user-defined conversion,
-not two: `dhcpServer.LeaseTime = (TikDuration)"1d"`, `queue.MaxLimit = (TikRatePair)"1M/2M"`.
+**What you would type in the console** goes in through `Tik.Wire`, on every property: the text is parsed for the
+property it is assigned to, and a value its type cannot hold throws at the assignment.
+
+```cs
+using tik4net.Objects.Ip;
+using tik4net.Objects.Queue;
+
+var server = new IpDhcpServer { LeaseTime = Tik.Wire("1d") };        // TikField<TikDuration?>
+var queue  = new QueueSimple  { MaxLimit  = Tik.Wire("1M/2M") };     // TikField<TikRatePair?>
+var filter = new FirewallFilter
+{
+    DstPort  = Tik.Wire("!22,8291"),                                  // a negated list
+    TcpFlags = Tik.Wire("syn,!ack"),                                  // negated members
+    Action   = Tik.Wire("drop"),                                      // an enum, by the router's word
+};
+```
+
+The type still decides what a `!` means — the whole value on a negated matcher, one member on a list like
+`tcp-flags`, text on a `string?` field such as `comment`, and a `FormatException` anywhere else. A plain `string`
+literal also works where the property holds a `string`; anything else needs `Tik.Wire` or its type named
+(`(TikDuration)"1d"`), because C# applies one user-defined conversion per assignment, not two.
+`TikField<T>.Parse(text)` / `TryParse(text, out field)` are the same parsing as a method: `Parse` throws a
+`FormatException`, `TryParse` answers `false`, and either gives a `Present` field. A word the type has no member for is
+[`FromWire`](#the-routers-own-word-fromwire), which sends it as written instead.
 
 What a save sends:
 

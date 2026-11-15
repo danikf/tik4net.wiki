@@ -262,6 +262,8 @@ entities, helper signatures) to `TikField<T>`, then continue with the `5.0.0-alp
   (`var`, `foreach`, LINQ and an `IEnumerable<T>` variable all keep compiling), binary-breaking: rebuild every project
   that calls them. A `.ToList()` straight on the result only copies the list; drop it unless the code needs a copy of its
   own or calls a `List<T>`-only member on it (`FindIndex`, `Sort`, `RemoveAll`, `ForEach`). Change nothing else.
+- **New, nothing to change:** `Tik.Wire("…")` assigns the console's spelling to any property, and
+  `TikField<T>.Parse` / `TryParse` exist. Do not rewrite working `(TikDuration)"1d"` casts to it.
 - **`Create(TikConnectionType.Ssh)` needs no `Tik4NetSsh.Register()`**; without the package it throws
   `InvalidOperationException` (was `NotImplementedException`). Change a `catch (NotImplementedException)` around it.
 
