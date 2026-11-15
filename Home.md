@@ -27,7 +27,8 @@ using (ITikConnection connection = setup.Create(TikConnectionType.Api))   // or 
 {
     Console.WriteLine(connection.CreateCommand("/system/identity/print").ExecuteScalar());
 
-    connection.Save(new FirewallAddressList { Address = "10.20.30.40", List = "blocked" });
+    // Adds an entry to the address list "blocked"; remove it with /ip firewall address-list remove [find list=blocked]
+    connection.Save(new FirewallAddressList { Address = "10.20.30.40", List = "blocked", Comment = "tik4net quick start" });
 
     foreach (var entry in connection.LoadList<FirewallAddressList>(connection.CreateParameter("list", "blocked")))
         Console.WriteLine(entry.Address);

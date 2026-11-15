@@ -168,14 +168,16 @@ Module Program
         Using connection As ITikConnection = setup.Create(TikConnectionType.Api)
             Console.WriteLine("Identity: " & connection.CreateCommand("/system/identity/print").ExecuteScalar())
 
-            For Each log As Log In connection.LoadList(Of Log)()
-                Console.WriteLine("{0}[{1}]: {2}", log.Time, log.Topics, log.Message)
-            Next
-
-            connection.Save(New FirewallFilter() With {
-                .Chain = FirewallFilter.ChainType.Forward,
-                .Action = FirewallFilter.ActionType.Accept
+            ' Adds an entry to the address list "blocked"; remove it with /ip firewall address-list remove [find list=blocked]
+            connection.Save(New FirewallAddressList() With {
+                .Address = "10.20.30.40",
+                .List = "blocked",
+                .Comment = "tik4net quick start"
             })
+
+            For Each entry As FirewallAddressList In connection.LoadList(Of FirewallAddressList)(connection.CreateParameter("list", "blocked"))
+                Console.WriteLine(entry.Address)
+            Next
         End Using
     End Sub
 End Module
