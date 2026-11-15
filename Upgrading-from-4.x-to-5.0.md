@@ -822,6 +822,16 @@ does.
 `TikCommandConnectionBase`'s `protected readonly SemaphoreSlim _cmdLock` is the property
 `protected SemaphoreSlim CommandLock { get; }`. Rename the uses; nothing else about it changes.
 
+### The sync loads return `IList<TEntity>`
+
+`LoadAll`, `LoadList` and `LoadWithDuration` (on a connection, and `LoadList` / `LoadWithDuration` on an `ITikCommand`)
+return `IList<TEntity>`, as their async twins do; 4.x returned `IEnumerable<TEntity>`. The result was always a list
+read to its end before the call returned, and now says so: enumerating it again, or indexing it, sends nothing.
+
+Code that uses `var`, `foreach`, LINQ or an `IEnumerable<T>` variable compiles unchanged; rebuild, since the return
+type is part of the binary signature. A `.ToList()` straight after a load only copies the list and can go, unless
+the code calls a `List<T>`-only member on the result (`FindIndex`, `Sort`, `RemoveAll`).
+
 ### SSH needs no `Register()`
 
 Referencing `tik4net.ssh` is enough for `TikConnectionType.Ssh`: tik4net loads the package the first time the type is

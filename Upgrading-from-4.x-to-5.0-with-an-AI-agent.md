@@ -255,6 +255,16 @@ entities, helper signatures) to `TikField<T>`, then continue with the `5.0.0-alp
   `CertificateFingerprint` or `SshHostKeyFingerprint` (`string?`).
 - **New warning TIK004:** handle it as Step 5 says.
 
+**`5.0.0-alpha5` → the next prerelease:**
+
+- **The sync loads return `IList<TEntity>`**: `LoadAll`, `LoadList`, `LoadWithDuration` on a connection, and
+  `LoadList` / `LoadWithDuration` on an `ITikCommand` — the type the async twins already returned. Source-compatible
+  (`var`, `foreach`, LINQ and an `IEnumerable<T>` variable all keep compiling), binary-breaking: rebuild every project
+  that calls them. A `.ToList()` straight on the result only copies the list; drop it unless the code needs a copy of its
+  own or calls a `List<T>`-only member on it (`FindIndex`, `Sort`, `RemoveAll`, `ForEach`). Change nothing else.
+- **`Create(TikConnectionType.Ssh)` needs no `Tik4NetSsh.Register()`**; without the package it throws
+  `InvalidOperationException` (was `NotImplementedException`). Change a `catch (NotImplementedException)` around it.
+
 [History](https://github.com/danikf/tik4net/wiki/History) lists each prerelease; its entries marked **Breaking** are
 the ones this section covers.
 

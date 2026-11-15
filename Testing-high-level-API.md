@@ -61,7 +61,7 @@ var conn = new TikFakeConnection()
         new IpAddress { Address = "10.0.0.1/24", Interface = "ether1", Disabled = false }.WithId("*1"),
         new IpAddress { Address = "10.0.0.2/24", Interface = "ether2", Disabled = true  }.WithId("*2"));
 
-IEnumerable<IpAddress> addresses = conn.LoadAll<IpAddress>();
+IList<IpAddress> addresses = conn.LoadAll<IpAddress>();
 
 Assert.AreEqual(2, addresses.Count());
 Assert.AreEqual("10.0.0.1/24", addresses.First().Address.Value);   // compare the value, not the TikField

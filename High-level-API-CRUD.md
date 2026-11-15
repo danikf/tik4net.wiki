@@ -56,7 +56,7 @@ connection.Save(r);                 // /ip/firewall/filter/set =.id=*1 =comment=
 Keep a copy of the list as loaded, change the list, and save the difference:
 
 ```cs
-var list = connection.LoadList<FirewallAddressList>(connection.CreateParameter("list", "MY-LIST")).ToList();
+var list = connection.LoadList<FirewallAddressList>(connection.CreateParameter("list", "MY-LIST"));
 var original = list.CloneEntityList();
 
 list.RemoveAt(0);
@@ -80,7 +80,7 @@ and `raw`, bridge filter and NAT, `/routing/rule`, `/routing/filter/rule`, `/ip/
 `SaveListDifferences` also applies the **order of the list**:
 
 ```cs
-var rules = connection.LoadList<FirewallMangle>(connection.CreateParameter("chain", "prerouting")).ToList();
+var rules = connection.LoadList<FirewallMangle>(connection.CreateParameter("chain", "prerouting"));
 var backup = rules.CloneEntityList();
 
 rules.Insert(0, rules[2]);          // promote a rule to the top

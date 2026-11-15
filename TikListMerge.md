@@ -21,7 +21,7 @@ List<FirewallAddressList> expected = LoadItemsFromDatabase();      // what MY-LI
 
 using (ITikConnection connection = new TikConnectionSetup(HOST, USER, PASS).Create(TikConnectionType.Api))
 {
-    var onRouter = connection.LoadList<FirewallAddressList>(connection.CreateParameter("list", "MY-LIST")).ToList();
+    var onRouter = connection.LoadList<FirewallAddressList>(connection.CreateParameter("list", "MY-LIST"));
 
     connection.CreateMerge(expected, onRouter)
         .WithKey(a => a.Address.ToString())      // the same address = the same row
@@ -222,7 +222,7 @@ rules (a disabled `accept` with a recognisable comment at each end), and merge o
 Rows outside the section are never loaded, never compared, and never moved.
 
 ```cs
-var allMangles = tikConnection.LoadAll<FirewallMangle>().ToList();
+var allMangles = tikConnection.LoadAll<FirewallMangle>().ToList();   // List<T>: FindIndex below
 
 int first = allMangles.FindIndex(m => m.Comment == "MYAPP-START");
 int last  = allMangles.FindIndex(m => m.Comment == "MYAPP-END");
