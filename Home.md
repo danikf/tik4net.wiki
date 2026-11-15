@@ -67,7 +67,7 @@ All pages are in the sidebar; the same three API levels side by side are on
 * [Describing menus](Describing-menus) — `DescribeMenu` asks the router which commands, arguments and values a menu takes
 * [Connection string](Connecting-to-a-router#from-a-connection-string) — router, credentials and transport from configuration
 * [Passwords out of config files](Connecting-to-a-router#keeping-the-password-out-of-the-configuration) — `password=dpapi:…`, `env:…` or `file:…` instead of the password
-* [Negated matchers](TikField#negated-matchers) and [value lists](TikField#value-lists-tikvaluelistt) — `src-address=!10.0.0.0/8`, `dst-port=22,8291` as typed values
+* [Negated matchers](Value-lists-and-negated-matchers#negated-matchers) and [value lists](Value-lists-and-negated-matchers#value-lists-tikvaluelistt) — `src-address=!10.0.0.0/8`, `dst-port=22,8291` as typed values
 * [Compile-time checks](TikField#pitfalls) — analyzers TIK001–TIK003 catch `TikField` comparisons that can never match, and [TIK004](High-level-API-custom-entities#compile-time-check-tik004) a mapper call with a class that is not an entity
 * [SSH private-key login](SSH-connection#authentication)
 * [List sync with the fewest moves](TikListMerge) — ordered menus reordered with minimal moves

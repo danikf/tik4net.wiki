@@ -391,7 +391,7 @@ Coming from `5.0.0-alpha`? The entries marked **Breaking** are what to change; t
   (`"!,syn,!ack"`), a negated `tcp-flags` list displays as the router spells it (`!,syn`, not `!syn`), and on a plain
   list a `!` is part of the item in `TikValueList<T>.Parse` as it is on a load. In JSON a negated member is its
   spelling (`"!ack"`). TIK003's fix now splits a constant that holds a `!`. See
-  [TikField](TikField#negated-matchers).
+  [TikField](Value-lists-and-negated-matchers#negated-matchers).
 - **Breaking: a refused API login is a `TikConnectionLoginRefusedException`.** A user whose group lacks the `api`
   policy now gets it (`RouterMessage`
   `std failure: not allowed (9)`) from `Create` over `Api`/`ApiSsl`, like every other transport, instead of a
@@ -477,10 +477,10 @@ after 4.0 are too many for a minor version, so they ship as 5.0. Fixes for 4.0 c
   without regard to order; `TikValueList<T>.Parse("syn,!ack")` reads the router's spelling; `TikPortRange` is a
   port-list item and `TikNumberRange` a number-list item (`vlan-ids`, netwatch `http-codes`). `NegatableMembers` marks a list whose members carry
   their own `!`; `SetKeepsUnnamedHalf` and the `StructuredWrites` capability guard the one text write RouterOS merges
-  (`tcp-flags`). See [TikField](TikField#value-lists-tikvaluelistt).
+  (`tcp-flags`). See [TikField](Value-lists-and-negated-matchers#value-lists-tikvaluelistt).
 - **`TikValue<T>`** (new): one value as the router spells it, the value or the router's word, with its own `!`. A
   `TikField<T>` holds one; `TikValue<T>.Not(value)` and `TikValue<T>.FromWire(word)` write a negated value and a word
-  the type lacks. See [TikField](TikField#one-list-item-tikvaluet).
+  the type lacks. See [TikField](Value-lists-and-negated-matchers#one-list-item-tikvaluet).
 - **Breaking: every built-in entity property except `.id` is a `TikField<T?>`.** Reading a value takes `.Value` (or
   `GetValueOrDefault()` / `ValueOrDefault(x)`); a literal assigned to a duration or rate property needs a cast
   (`(TikDuration)"1m"`). Enums have no `Unknown` member any more — an unknown word reads `Unparsed`. `DefaultValue` on

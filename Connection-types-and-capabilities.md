@@ -152,7 +152,7 @@ exception from the call; see [RouterOS versions](RouterOS-versions#what-each-tra
 | `CancelInFlight` | a cancel after sending ends the wait at once and leaves the connection usable |
 | `MenuSchema` | [`DescribeMenu`](Describing-menus) |
 | `FieldLabels` | fields resolved by their WinBox labels — WinBox native only |
-| `StructuredWrites` | a field written as structured data, not as text — matters for `tcp-flags` ([TikField](TikField#value-lists-tikvaluelistt)); WinBox native only |
+| `StructuredWrites` | a field written as structured data, not as text — matters for `tcp-flags` ([TikField](Value-lists-and-negated-matchers#value-lists-tikvaluelistt)); WinBox native only |
 
 ## Capability matrix
 

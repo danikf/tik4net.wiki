@@ -115,11 +115,44 @@ API (`=password=`, `=response=`, `=new-password=`, `=confirm-password=`) and the
 types at login. It does not leave out other secrets a command carries — `=secret=`, a pre-shared key, a private
 key, a password typed into a terminal command.
 
-## Entity reads
+## Checking what a load met
 
-To see what an O/R-mapper read met — values it could not parse, mapped fields no row carried, fields the router
-sent that nothing maps — attach `connection.SetEntityDiagnostics(report => …)`. See
-[TikField → Every read, without asking](TikField#every-read-without-asking).
+What an O/R-mapper read met — values it could not parse, mapped fields no row carried, fields the
+router sent that nothing maps — is reported by the mapper itself, on request or for every read.
+
+A load does not fail on a value it could not read. Where your code must not act on such a value, a firewall action
+or a queue kind, say so after loading:
+
+```cs
+var rules = connection.LoadAll<FirewallMangle>().EnsureAllStrict();      // throws, naming every Unparsed field
+var identity = connection.LoadSingle<tik4net.Objects.System.SystemIdentity>().EnsureStrict();
+foreach (var item in identity.GetValueReport())                            // every field: state and raw word
+    Console.WriteLine(item);
+```
+
+`TikStrictness.Absent` also refuses a field the row did not carry, except the ones you name as allowed to be
+missing; `TikStrictness.UnknownListItems` refuses a list holding an item its type cannot hold.
+
+### Every read, without asking
+
+To see drift wherever it happens, not only where you check, attach a sink to the connection. It gets a
+`TikEntityReadReport` for every entity read that found something, and nothing for a clean one:
+
+```cs
+connection.SetEntityDiagnostics(report => Console.WriteLine(report));
+// IpRoute (/ip/route/print, 12 rows): absent from every row: routing-table; unmapped: routing-vrf
+```
+
+* `UnparsedFields`: values the property's type could not hold, with the router's word and how many rows had one.
+* `FieldsAbsentFromEveryRow`: mapped fields no row carried. A field this version does not have, or has renamed, or
+  prints only for some rows and none of these. Fields your own `.proplist` did not ask for are left out.
+* `UnmappedFields`: fields the router sent that no property maps. A renamed field appears here under its new name,
+  next to the old one in `FieldsAbsentFromEveryRow`. Empty on WinBox native, whose windows carry fields the API never
+  prints.
+
+A row delivered by a callback or a listen is reported on its own (`IsComplete` is `false`), so it has no
+"absent from every row". The sink runs on the loading thread before the load returns; an exception it throws is
+ignored. One sink per connection; `ClearEntityDiagnostics()` removes it.
 
 ## See also
 

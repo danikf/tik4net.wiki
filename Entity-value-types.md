@@ -244,7 +244,7 @@ or a `::`.
 
 One item of a port list (`dst-port=22,8291,1000-2000`) and of a number list (`vlan-ids=10,20-30`, netwatch
 `http-codes=200,300-399`): a single value or an inclusive range, which RouterOS spells `22` or `1000-2000` on every
-transport. They are the items of a [`TikValueList<T>`](TikField#value-lists-tikvaluelistt), and an `int` converts
+transport. They are the items of a [`TikValueList<T>`](Value-lists-and-negated-matchers#value-lists-tikvaluelistt), and an `int` converts
 to either, so a list reads as it is written:
 
 ```cs

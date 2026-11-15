@@ -489,7 +489,7 @@ spelling: `TikNegatableField<int?>.Not(22)`, `TikValueList<TikPortRange>.Not(22,
 
 `TikStrictness.UnknownFlagWords` is `UnknownListItems`, and a report item's `UnknownFlagWords` is `UnknownItems`. Over the
 API, REST and the CLI, a `tcp-flags` update that would leave one half (plain or negated members) on the router is
-refused before sending — see [TikField](TikField#value-lists-tikvaluelistt).
+refused before sending — see [TikField](Value-lists-and-negated-matchers#value-lists-tikvaluelistt).
 
 ### A password that begins with `plain:`, `dpapi:`, `env:` or `file:`
 

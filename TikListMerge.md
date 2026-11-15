@@ -105,6 +105,9 @@ var merge = tikConnection.CreateMerge(expectedQueues, onRouterQueues)
 
 ### A field's own merge rule - `Field(x => x.Foo, (expected, current) => ...)`
 
+Fields compare by the form the router would be sent, and "no value" — absent, or an assigned `null` — is one state,
+as it is for `== null`.
+
 By default a `Field` takes the expected row's value, so an expected row that does not carry the field
 (a `TikField<T>` in state `Absent`) **unsets** it on the router. That is right when your expected rows are complete
 (an absent `comment` means "no comment"). When they come from somewhere that may simply lack a field — another
@@ -369,5 +372,5 @@ private void UpdateMangles(ITikConnection tikConnection, IEnumerable<Customer> c
 ## See also
 
 * [Create, update, delete](High-level-API-CRUD#saving-a-list) — `SaveListDifferences`, matching by `.id` instead of a key
-* [TikField](TikField#merging-and-comparing-lists) — how absent values compare
+* [TikField](TikField#the-three-states) — how absent values compare
 * [Async and cancellation](Async-and-cancellation)

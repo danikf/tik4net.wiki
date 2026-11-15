@@ -44,7 +44,7 @@ public class Interface
 
 * The class name follows the path: `/ip/firewall/filter` → `tik4net.Objects.Ip.Firewall.FirewallFilter`.
 * Every property except `.id` is a [`TikField<T>`](TikField) — it knows whether the router printed the field. A
-  matcher RouterOS negates (`src-address=!10.0.0.0/8`) is a [`TikNegatableField<T>`](TikField#negated-matchers).
+  matcher RouterOS negates (`src-address=!10.0.0.0/8`) is a [`TikNegatableField<T>`](Value-lists-and-negated-matchers#negated-matchers).
   Read the value with `.Value`, `.GetValueOrDefault()` for the type's default, or `.ValueOrDefault(fallback)`.
 * Durations, rates and similar fields have [their own value types](Entity-value-types).
 

@@ -70,7 +70,7 @@ var main = connection.LoadList<IpRoute>(connection.CreateParameter(field, "main"
   (`unknown parameter`).
 * An enum value tik4net does not know is kept as the router's word (`Unparsed`) — a newer router never breaks a
   read, and a save leaves it as it was.
-* To require a field: `EnsureStrict(TikStrictness.Absent)` after the load ([TikField](TikField#checking-what-a-load-met)).
+* To require a field: `EnsureStrict(TikStrictness.Absent)` after the load ([TikField](Communication-debugging#checking-what-a-load-met)).
 
 ## Which releases have a menu or field
 
