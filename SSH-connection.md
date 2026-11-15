@@ -27,15 +27,17 @@ SSH ships as its own package because it depends on [SSH.NET](https://www.nuget.o
 dotnet add package tik4net.ssh
 ```
 
-* `setup.CreateSshConnection()` / `CreateSshConnectionAsync()` (namespace `tik4net.Ssh`) work as they are.
-* `setup.Create(TikConnectionType.Ssh)` and `ConnectionFactory` need the transport registered once at start-up:
+With the package referenced, `TikConnectionType.Ssh` works like any other value — through `setup.Create(…)`, a
+connection string's `transport=Ssh` and `ConnectionFactory` — as well as through `setup.CreateSshConnection()` /
+`CreateSshConnectionAsync()` (namespace `tik4net.Ssh`), which return the typed `ITikCliConnection`:
 
 ```cs
-using tik4net.Ssh;
-
-Tik4NetSsh.Register();
 using ITikConnection connection = new TikConnectionSetup(HOST, USER, PASS).Create(TikConnectionType.Ssh);
 ```
+
+tik4net finds the package by name the first time `Ssh` is asked for. Without it, `Create` throws
+`InvalidOperationException` naming the package. `Tik4NetSsh.Register()` does the same registration by hand, for an
+application that loads assemblies where a name cannot find them (a custom `AssemblyLoadContext`).
 
 ## Router prerequisites
 

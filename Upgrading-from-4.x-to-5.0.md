@@ -822,6 +822,14 @@ does.
 `TikCommandConnectionBase`'s `protected readonly SemaphoreSlim _cmdLock` is the property
 `protected SemaphoreSlim CommandLock { get; }`. Rename the uses; nothing else about it changes.
 
+### SSH needs no `Register()`
+
+Referencing `tik4net.ssh` is enough for `TikConnectionType.Ssh`: tik4net loads the package the first time the type is
+asked for. `Tik4NetSsh.Register()` still works and can stay. Without the package, `Create(TikConnectionType.Ssh)`
+throws `InvalidOperationException` naming it, where 4.x threw `NotImplementedException`; a value that is not a
+declared `TikConnectionType` is `InvalidOperationException` too. Change a `catch (NotImplementedException)` around
+`Create` to `InvalidOperationException`.
+
 ## New in 5.0, nothing to migrate
 
 - **RoMON:** reach a router through a neighbouring MikroTik. See [RoMON connection](RoMON-connection).

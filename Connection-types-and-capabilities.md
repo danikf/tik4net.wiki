@@ -20,7 +20,7 @@ using (ITikConnection connection = setup.Create(TikConnectionType.Ssh))   // or 
 | `Api` / `ApiSsl` | binary MikroTik API (TLS for `ApiSsl`) — the full feature set | TCP 8728 / 8729 | [API connection](API-connection) |
 | `Rest` / `RestSsl` | HTTP REST API, RouterOS 7.1+ | TCP 80 / 443 | [REST connection](REST-connection) |
 | `Telnet` | console over plain TCP | TCP 23 | [Telnet](Telnet-connection) |
-| `Ssh` | console over SSH (package `tik4net.ssh`) | TCP 22 | [SSH](SSH-connection) |
+| `Ssh` | console over SSH (package `tik4net.ssh`: reference it, nothing to register) | TCP 22 | [SSH](SSH-connection) |
 | `WinboxCli` | console over the encrypted WinBox channel | TCP 8291 | [WinBox CLI](WinBox-CLI-connection) |
 | `MacTelnet` | console over the MAC layer — no IP needed | UDP 20561 | [MAC-Telnet](MAC-Telnet-connection) |
 | `WinboxCliMac` | encrypted WinBox console over the MAC layer | UDP 20561 | [WinBox CLI over MAC](WinBox-CLI-MAC-connection) |

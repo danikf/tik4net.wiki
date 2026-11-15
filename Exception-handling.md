@@ -78,7 +78,8 @@ every transport.
 
 **A mistake in your own code or configuration** is a standard .NET exception, thrown before anything is sent:
 `ArgumentException` (an unreadable connection string or parameter row), `InvalidOperationException` (a setup that
-cannot work, such as a MAC-only address on an IP transport), `NotSupportedException` (a verb the transport cannot
+cannot work, such as a MAC-only address on an IP transport, or `TikConnectionType.Ssh` without the `tik4net.ssh`
+package), `NotSupportedException` (a verb the transport cannot
 perform, such as the help key on a terminal that has none).
 
 **A mapped value the property cannot hold** is the O/R mapper's own check, made when you read it, not an answer

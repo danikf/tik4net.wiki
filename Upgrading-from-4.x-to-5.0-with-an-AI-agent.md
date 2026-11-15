@@ -568,6 +568,9 @@ new TikValueList<|TikNegatableValue<[^>]*>\.Not\(|\.With\(|TikValueList<[^>]*>\.
     - `CreateCommandAndParameters(…)` / `AddParameterAndValues(…)` with an odd number of names and values: now
       `ArgumentException` (4.x silently dropped the last name). Count the arguments of every call; for a call that
       passes an array built at run time, trace where the array comes from.
+    - `catch (NotImplementedException)` around `Create(TikConnectionType.Ssh)` / `ConnectionFactory`: the refusal is
+      now `InvalidOperationException`, and only when the `tik4net.ssh` package is absent (referencing it is enough;
+      `Tik4NetSsh.Register()` is optional and may stay). Change the `catch`.
     - one `ITikCommand` executed again while it still runs (from another thread, or while its `ExecuteWithCallback`
       monitor is active), or its `CommandText` / `Connection` changed meanwhile: now `InvalidOperationException` on
       every transport (4.x refused it only on the binary API). Report each site; the fix is one command per

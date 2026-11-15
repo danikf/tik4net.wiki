@@ -121,7 +121,7 @@ var setup = new TikConnectionSetup(HOST, USER, PASS)
 using ITikConnection connection = setup.Create(TikConnectionType.WinboxCli);   // any of the 11
 ```
 
-`Ssh` through `setup.Create` also needs `tik4net.Ssh.Tik4NetSsh.Register()` once — see [SSH](SSH-connection#package).
+`Ssh` needs the `tik4net.ssh` package referenced — see [SSH](SSH-connection#package).
 
 ## What actually differs
 

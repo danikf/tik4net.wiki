@@ -54,8 +54,8 @@ connection.SafeModeTake();   // a member of ITikApiConnection — no cast, no ru
 
 * Every factory has an `…Async` twin taking a `CancellationToken`, as does `Create` (`CreateAsync`).
 * `setup.CreateUnopened(type)` gives you the configured connection without opening it.
-* `TikConnectionType.Ssh` through `setup.Create(…)` needs `tik4net.Ssh.Tik4NetSsh.Register()` once at
-  start-up; `CreateSshConnection()` does not.
+* `TikConnectionType.Ssh` needs the `tik4net.ssh` package referenced; nothing else. Without it, `setup.Create(…)`
+  throws `InvalidOperationException` naming the package.
 
 ## From a connection string
 
