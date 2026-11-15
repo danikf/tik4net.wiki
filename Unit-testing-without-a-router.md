@@ -89,7 +89,7 @@ The fake's commands send the rows the binary API's own command sends, and read t
 so an assertion written against the fake holds against a router:
 
 * **Rows.** An unformatted parameter is a filter on a read (`?disabled=yes`) and a value on a write or a `get`
-  (`=disabled=yes`); `.tag` is sent as a tag; the client-side markers (`.cli-flags`, …) are not sent; a path gets its
+  (`=disabled=yes`); `.tag` is sent as a tag; every parameter is recorded; a path gets its
   leading `/`; `ExecuteList(fields)` and `ExecuteScalar(target)` add `=.proplist=…`.
 * **Answers.** A bare `!done` is `TikNoSuchItemException` after a read, `TikCommandEmptyResponseException` after any
   other verb and `TikAddIdNotReadException` after an `add`; several rows where one is expected throw. `ExecuteList` of a

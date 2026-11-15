@@ -183,9 +183,10 @@ base keeps only the listed fields of the rows `RunPrint` returns, as the binary 
 harmless. `.tag` belongs to the binary API's multiplexing and can be
 ignored by any other transport.
 
-The O/R mapper also adds hints for tik4net's own transports to its reads: `.cli-stats`, `.cli-json`,
-`.cli-flags`, `.cli-sensitive` and `.winbox-labels`. Your transport never sees them — the base removes them before
-`RunPrint` and `RunPrintAsync` are called — so every parameter left in the descriptor can be forwarded as it is.
+Every parameter in the descriptor is a word for the router, so it can be forwarded as it is. What the O/R mapper
+tells tik4net's own transports about an entity (the CLI's stats read, `show-sensitive`, the flag fields, WinBox
+native's labels — see [Custom entities](High-level-API-custom-entities#how-the-options-reach-the-transports)) travels
+beside the parameters and never reaches your hooks. A descriptor you build yourself carries none either.
 
 Filters are the part to be careful with. A transport that drops a filter it cannot translate turns
 `LoadSingle` into "the first row of the whole table" — a wrong answer that looks right. Translate every

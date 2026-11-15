@@ -266,6 +266,10 @@ entities, helper signatures) to `TikField<T>`, then continue with the `5.0.0-alp
   `TikField<T>.Parse` / `TryParse` exist. Do not rewrite working `(TikDuration)"1d"` casts to it.
 - **`Create(TikConnectionType.Ssh)` needs no `Tik4NetSsh.Register()`**; without the package it throws
   `InvalidOperationException` (was `NotImplementedException`). Change a `catch (NotImplementedException)` around it.
+- **`TikSpecialProperties.CliStats` / `CliFlags` / `CliJson` / `CliSensitive` are obsolete errors** (CS0619): delete
+  the `AddParameter` / `CreateParameter` that names one; there is no replacement. A hand-built command loaded with
+  `command.LoadList<T>()` now gets the entity's counters, secrets and flags over the CLI transports; report such sites,
+  change nothing.
 
 [History](https://github.com/danikf/tik4net/wiki/History) lists each prerelease; its entries marked **Breaking** are
 the ones this section covers.

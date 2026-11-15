@@ -76,6 +76,33 @@ The rules every entity follows:
 | `MinRouterOs`, `MaxRouterOs` | the field is not in every RouterOS — documentation only |
 | `IsMandatory` | the `.id` only: a row without one fails the load. Refused on a `TikField<T>`, which reads `Absent` instead |
 
+## How the options reach the transports
+
+Most options mean the same on every transport. A few are facts that only some transports act on, and the mapper hands
+them over beside the command, never as a word the router sees. It works them out once per entity type:
+
+| Option | Acted on by | What it does there |
+|---|---|---|
+| `IncludeCliStats` | the CLI transports | a second `print stats` read, merged by `.id` |
+| `IsFreeText` | the CLI transports | the read goes through `:serialize to=json`; before RouterOS 7.13 each such field is read again row by row |
+| `IsSensitive` | the CLI transports | the print gets `show-sensitive` (RouterOS 7; RouterOS 6 prints secrets anyway) |
+| a `bool` that is `IsReadOnly`, or `disabled` | the CLI transports | before RouterOS 7.20 the flags are asked for by name, as `print as-value` leaves them out |
+| `WinboxLabel` | WinBox native | the field is resolved by its label in the router's catalog, on reads and writes |
+
+The binary API and REST act on none of them: they get the counters, secrets and flags in their one read.
+
+```
+[TikEntity] / [TikProperty]  ──►  the entity's hints, built once
+                                     ├─ a load (LoadAll, LoadList, LoadSingle, …)  →  all of them
+                                     └─ an add, set, unset or listen               →  the WinBox labels only
+command (its words)  +  hints  ──►  the CLI transports, WinBox native   (act on the hints)
+command (its words)            ──►  the binary API, REST, your own transport
+```
+
+A listen gets the labels only, so a polled listen over the CLI does not run the stats, secrets and flags reads on
+every poll. A command you build yourself and load with `command.LoadList<T>()` gets the same hints as
+`connection.LoadList<T>()`.
+
 ## Choosing a property type
 
 | The field holds | Declare |

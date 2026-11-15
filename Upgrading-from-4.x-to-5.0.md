@@ -195,7 +195,7 @@ first.
 produces:
 
 - **The rows it records are the API's.** An unformatted parameter of a read is a filter, `?disabled=yes` (it was
-  `=disabled=yes`); `.tag` is sent as `.tag=7`; the client-side markers (`.cli-flags`, …) are not sent; a path gets its
+  `=disabled=yes`); `.tag` is sent as `.tag=7`; every parameter is recorded; a path gets its
   leading `/`; `ExecuteList(fields)` and `ExecuteScalar(target)` send `=.proplist=…`. An `AssertWasSent` written
   against the old rows of a read is updated to the filter form.
 - **An answer means what it means on a router.** A bare `!done` is `TikNoSuchItemException` after a read,
@@ -839,6 +839,19 @@ asked for. `Tik4NetSsh.Register()` still works and can stay. Without the package
 throws `InvalidOperationException` naming it, where 4.x threw `NotImplementedException`; a value that is not a
 declared `TikConnectionType` is `InvalidOperationException` too. Change a `catch (NotImplementedException)` around
 `Create` to `InvalidOperationException`.
+
+### The CLI marker constants are gone
+
+`TikSpecialProperties.CliStats`, `CliFlags`, `CliJson` and `CliSensitive` are `[Obsolete]` as errors. The mapper no
+longer adds them as parameters: it hands the CLI transports what it takes from the entity's attributes
+(`IncludeCliStats`, `IsFreeText`, `IsSensitive`, the flag fields) beside the command, and nothing reads a parameter
+of those names any more. A command that added one by hand drops the `AddParameter` line; there is no replacement to
+call. A `TikFakeConnection` test that expected such a row to be missing now finds no such row, because nothing adds
+it.
+
+A command you build yourself and load with `command.LoadList<T>()` (or `LoadSingle`, `LoadWithDuration`, …) now reads
+over the CLI transports as `connection.LoadList<T>()` does: with the entity's counters, secrets and flags, which 4.x
+left out on that path. Over the binary API, REST and WinBox native nothing changes.
 
 ## New in 5.0, nothing to migrate
 
