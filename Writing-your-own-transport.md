@@ -183,6 +183,10 @@ base keeps only the listed fields of the rows `RunPrint` returns, as the binary 
 harmless. `.tag` belongs to the binary API's multiplexing and can be
 ignored by any other transport.
 
+The O/R mapper also adds hints for tik4net's own transports to its reads: `.cli-stats`, `.cli-json`,
+`.cli-flags`, `.cli-sensitive` and `.winbox-labels`. Your transport never sees them — the base removes them before
+`RunPrint` and `RunPrintAsync` are called — so every parameter left in the descriptor can be forwarded as it is.
+
 Filters are the part to be careful with. A transport that drops a filter it cannot translate turns
 `LoadSingle` into "the first row of the whole table" — a wrong answer that looks right. Translate every
 query form you accept, and throw for the rest.
