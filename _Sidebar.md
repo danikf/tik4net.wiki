@@ -2,6 +2,8 @@
 
 **Start**
 * [Getting started](Getting-started) — first project
+* [From the console to tik4net](From-the-console-to-tik4net) — what you type, what you call
+* [Building an application](Building-an-application) — a service, reconnecting, logging
 * [Library overview](How-to-use-tik4net-library)
 * [CRUD at all three levels](CRUD-examples-for-all-APIs)
 * [One task, every transport](One-task-on-every-transport-and-API-level)
@@ -32,7 +34,7 @@
 * [High-level API](High-level-API-with-O-R-mapper)
   * [Reading data](High-level-API-reading-data) · [Create, update, delete](High-level-API-CRUD)
   * [Change tracking](Change-tracking) · [List merge](TikListMerge)
-  * [TikField](TikField) · [Value types](Entity-value-types) · [Helpers](Entity-helpers)
+  * [TikField](TikField) · [Value lists & negated matchers](Value-lists-and-negated-matchers) · [Value types](Entity-value-types) · [Helpers](Entity-helpers)
   * [Entity reference](Entity-reference) — every covered menu
   * [Custom entities](High-level-API-custom-entities)
 
