@@ -106,6 +106,12 @@ so an assertion written against the fake holds against a router:
 The fake has no wire and nothing to wait for: a bounded read whose script never ends in `!done` returns its rows at
 once, as if its duration had passed.
 
+## Checking an entity against a router
+
+One class in the package does need a router: `TikEntityTransportCheck` reads an entity of yours over several live
+connections and names the option it is missing on each transport (a counter the CLI leaves out, a WinBox label). It
+only reads. See [Custom entities](High-level-API-custom-entities#checking-an-entity-on-every-transport).
+
 ## See also
 
 * [Communication debugging](Communication-debugging) — watching a real exchange: protocol words and raw wire bytes

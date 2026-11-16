@@ -103,6 +103,65 @@ A listen gets the labels only, so a polled listen over the CLI does not run the 
 every poll. A command you build yourself and load with `command.LoadList<T>()` gets the same hints as
 `connection.LoadList<T>()`.
 
+### Which options matter where
+
+* **Every transport:** `EntityPath`, `LoadCommand`, `LoadDefaultParameterFormat`, `SupportedOperations`, `IsOrdered`,
+  `IsSingleton`, `IncludeDetails`, `IncludeProplist`; `FieldName`, `AlternateNames`, `IsMandatory`, `DefaultValue`
+  (documentation only), `MinRouterOs` / `MaxRouterOs` (documentation only), and `IsReadOnly` for what `Save` sends.
+* **The CLI transports** (Telnet, SSH, MAC-Telnet, WinBox CLI): `IncludeCliStats`; `IsFreeText` and `IsSensitive`,
+  which describe the field (free text, a secret) and are acted on only there; `IsReadOnly` on a `bool`, which makes it
+  a flag read by name before RouterOS 7.20.
+* **WinBox native:** `WinboxLabel`.
+* **The binary API and REST:** `IsPresenceFlag` — so an entity written and tried over SSH can break over the API too.
+* **Writes only:** `SetBehaviour`, `ChangesOnItsOwn`, `RouterSortsMembers`.
+
+### If you leave it out
+
+Nothing throws: the field just reads differently on one transport. Attach [entity diagnostics](Communication-debugging#checking-what-a-load-met)
+and the report shows most of these; [the check below](#checking-an-entity-on-every-transport) finds them all.
+
+| Missing | What you see | Where | In the diagnostics report |
+|---|---|---|---|
+| `IncludeCliStats` | counters (`bytes`, `packets`, `rx-byte`) absent | the CLI transports | `FieldsAbsentFromEveryRow` |
+| `IsSensitive` | the secret absent | the CLI transports, RouterOS 7 | `FieldsAbsentFromEveryRow` |
+| `IsFreeText` | a value with `;`, quotes or a line break cut or split | the CLI transports | partly — fragments may be `UnmappedFields`, otherwise silently wrong |
+| `WinboxLabel` | the field read from the wrong WinBox field, or none | WinBox native | absent yes, a wrong field no |
+| `IsReadOnly` on a status flag (`running`) | the flag absent, and `Save` sends it | the CLI before RouterOS 7.20; every transport for `Save` | `FieldsAbsentFromEveryRow` |
+| `IsPresenceFlag` | a set flag reads `Unparsed("")` | the binary API, REST | `UnparsedFields` |
+
+### Checking an entity on every transport
+
+`TikEntityTransportCheck` in the [`tik4net.testing`](Unit-testing-without-a-router) package reads an entity over
+several connections, compares each with a reference, and names the option that fixes what differs. It needs live
+connections — unlike the rest of the package — and only reads, so it is safe against a production router.
+
+```cs
+using tik4net.Testing;
+
+using var api = setup.Create(TikConnectionType.Api);          // the reference
+using var ssh = setup.Create(TikConnectionType.Ssh);
+using var native = setup.Create(TikConnectionType.WinboxNative);
+
+var report = TikEntityTransportCheck.Compare<QueueSimple>(api, ssh, native);
+Console.WriteLine(report);
+report.ThrowIfAnyFinding();   // InvalidOperationException listing the findings, under any test framework
+```
+
+```
+QueueSimple /queue/simple — reference API, 12 rows
+  SSH            bytes            absent from every row  -> only on the CLI transports: IncludeCliStats = true on [TikEntity] (a counter), or IsSensitive = true on the property (a secret)
+  WinBox native  target           absent from every row  -> only on WinBox native: WinboxLabel = "<its WinBox label>" on the property
+```
+
+* Rows are paired by `.id`; a singleton is its one row; an entity without `.id` gets the presence findings only.
+* Presence is compared for every field; values only for writable fields that do not change on their own, and as typed
+  values (`10s` and `00:00:10` are equal). A secret's value is printed as `***`.
+* The suggestion comes from what differs and on which transport family, never from the field's name. A finding on the
+  reference only — absent or unparsed there and read by another transport — points the other way: `IsPresenceFlag`
+  when the binary API printed an empty word.
+* The reference can be any connection: a CLI-first author compares the API against SSH.
+* A read that fails on one transport is a finding; the reference's own failure throws.
+
 ## Choosing a property type
 
 | The field holds | Declare |
@@ -185,7 +244,8 @@ TikEntityAttribute attribute.") when it runs. The same goes for the extensions o
 `42.EnsureStrict()`. The analyzer in the tik4net package reports such a call as warning **TIK004**:
 
 * every public generic in `tik4net.Objects` and `tik4net.Testing` — `LoadAll`, `Save`, `CreateMerge`, `DescribeMenu`,
-  `EntityToString`, `EnsureStrict`, `TikEntityMetadataCache.GetMetadata`, `TikRouterOsRange.Has`, `WithEntities`, and
+  `EntityToString`, `EnsureStrict`, `TikEntityMetadataCache.GetMetadata`, `TikRouterOsRange.Has`, `WithEntities`,
+  `TikEntityTransportCheck.Compare`, and
   their async and command forms — whether the type is written out or inferred;
 * `[TikEntity]` on a base class counts: the attribute is inherited;
 * a type parameter of your own generic code (`Load<T>() => connection.LoadAll<T>()`) is not reported, since your
