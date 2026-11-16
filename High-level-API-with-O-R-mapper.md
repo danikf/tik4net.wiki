@@ -28,7 +28,7 @@ foreach (Interface iface in connection.LoadAll<Interface>())
 One class per RouterOS menu, one property per field. The class is wired to the router by attributes:
 
 ```cs
-[TikEntity("/interface", IncludeDetails = true)]
+[TikEntity("/interface")]
 public class Interface
 {
     [TikProperty(".id", IsReadOnly = true, IsMandatory = true)]

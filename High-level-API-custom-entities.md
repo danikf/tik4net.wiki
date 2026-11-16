@@ -52,7 +52,6 @@ The rules every entity follows:
 | `SupportedOperations` | the menu lacks some of `add` / `set` / `remove` / `move` — `TikEntityOperations.None` for a read-only table, `Remove` for `/ppp/active`. A verb the menu lacks is refused before sending |
 | `IsSingleton` | the menu holds one object (`/system/resource`): read with `LoadSingle`, saved without `.id` |
 | `IsOrdered` | position matters (`move` exists) — `SaveListDifferences` then applies the list order |
-| `IncludeDetails` | the menu shows more fields with `detail` |
 | `IncludeCliStats` | counters (bytes, packets) appear only in `print stats` — the CLI transports then read them with a second query |
 | `IncludeProplist` | fields should be requested explicitly with `.proplist` |
 | `LoadCommand`, `LoadDefaultParameterFormat` | the menu is read with another verb than `print`, or its parameters are not filters |
@@ -106,7 +105,7 @@ every poll. A command you build yourself and load with `command.LoadList<T>()` g
 ### Which options matter where
 
 * **Every transport:** `EntityPath`, `LoadCommand`, `LoadDefaultParameterFormat`, `SupportedOperations`, `IsOrdered`,
-  `IsSingleton`, `IncludeDetails`, `IncludeProplist`; `FieldName`, `AlternateNames`, `IsMandatory`, `DefaultValue`
+  `IsSingleton`, `IncludeProplist`; `FieldName`, `AlternateNames`, `IsMandatory`, `DefaultValue`
   (documentation only), `MinRouterOs` / `MaxRouterOs` (documentation only), and `IsReadOnly` for what `Save` sends.
 * **The CLI transports** (Telnet, SSH, MAC-Telnet, WinBox CLI): `IncludeCliStats`; `IsFreeText` and `IsSensitive`,
   which describe the field (free text, a secret) and are acted on only there; `IsReadOnly` on a `bool`, which makes it

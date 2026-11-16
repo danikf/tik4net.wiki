@@ -46,11 +46,6 @@ menu accepts. Whatever the markers say, the mapper refuses a verb the menu has n
 
 ## Notes shared by several entities
 
-**The `*-server` singletons** — `/interface/l2tp-server/server`, `/interface/ovpn-server/server`,
-`/interface/pptp-server/server`, `/interface/sstp-server/server` — are read **without** `=detail=`:
-RouterOS rejects it on them, and `print` answers `!empty`. Nothing to do on your side; it is why those
-entities look different if you read the source.
-
 **Wireless is two drivers, and the router decides which one it has.** `/interface/wireless`
 (`InterfaceWireless` and the `/interface/wireless/*` sub-menus) is the legacy driver;
 `/interface/wifi` is the current one. They are not interchangeable and which exists depends on the

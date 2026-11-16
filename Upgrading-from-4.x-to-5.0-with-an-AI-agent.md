@@ -368,6 +368,8 @@ Other 5.0 changes to apply while here (search for each):
 - CS0618 on `IpAccounting`, `AccountingSnapshot`, `AccountingUncounted` or `AccountingWebAccess`: RouterOS 7 has no
   `/ip/accounting`. Ask the user whether the code targets RouterOS 6; if it does, suppress the warning around the use
   (`#pragma warning disable CS0618`), otherwise the code never worked on RouterOS 7 and they decide what replaces it.
+- CS0618 on `IncludeDetails` (a custom `[TikEntity]`): delete the setting, without asking. No transport needs it,
+  and on a menu that refuses `detail` it made the load fail over the API.
 - A read with a filter, where the field exists on one RouterOS version only: it now throws `TikUnknownFieldException` on
   the other. Do not catch and ignore it — choose the field the router has (`connection.DescribeMenu<T>().ReadableFields`)
   and tell the user where the code filters on a version-specific field.
@@ -458,9 +460,9 @@ when the entity is first used (`ArgumentException` naming the property and the f
    `{"$raw": …}`). Newtonsoft.Json and netstandard2.0 consumers have no converter: serialize `.Value`.
 9. **The positional `[TikEntity]` constructor is gone** (CS1729 on `[TikEntity(path, loadCommand, format, isReadOnly,
    isOrdered, includeDetails, isSingleton)]`): keep the path and name the rest — `LoadCommand = …`,
-   `LoadDefaultParameterFormat = …`, `IsOrdered = …`, `IncludeDetails = …`, `IsSingleton = …`; `isReadOnly` `true` →
+   `LoadDefaultParameterFormat = …`, `IsOrdered = …`, `IsSingleton = …`; `isReadOnly` `true` →
    `SupportedOperations = TikEntityOperations.None`, `false` → nothing. Drop arguments that equal the default
-   (`"/print"`, `TikCommandParameterFormat.Filter`, `false`).
+   (`"/print"`, `TikCommandParameterFormat.Filter`, `false`), and `includeDetails` whatever its value.
 
 After converting, build, then make every custom entity's metadata build once so a refused attribute surfaces now,
 not at the first load in production — e.g. a unit test calling

@@ -366,8 +366,9 @@ as the built-in entities.
   serialize `.Value`.
 - The positional constructor `[TikEntity(path, loadCommand, format, isReadOnly, isOrdered, includeDetails,
   isSingleton)]` is gone (CS1729). Name the options: `[TikEntity(path, LoadCommand = …, LoadDefaultParameterFormat = …,
-  IsOrdered = …, IncludeDetails = …, IsSingleton = …)]`, and `isReadOnly: true` becomes
-  `SupportedOperations = TikEntityOperations.None`. Leave out what was the default (`"/print"`, `Filter`, `false`).
+  IsOrdered = …, IsSingleton = …)]`, and `isReadOnly: true` becomes
+  `SupportedOperations = TikEntityOperations.None`. Leave out what was the default (`"/print"`, `Filter`, `false`),
+  and `includeDetails` whatever its value (see [`IncludeDetails` is `[Obsolete]`](#includedetails-is-obsolete)).
 
 See [Custom entities](High-level-API-custom-entities).
 
@@ -674,6 +675,13 @@ from today prints only its time (`18:51:48`) and reads `Unparsed`, the text kept
 RouterOS 7 has no `/ip/accounting`, so they work on RouterOS 6 only, as `BgpPeer` does. Code that talks to
 RouterOS 6 keeps them and suppresses the warning (`#pragma warning disable CS0618`); a build that treats warnings
 as errors fails until it does.
+
+### `IncludeDetails` is `[Obsolete]`
+
+`IncludeDetails` compiles with warning CS0618 and no built-in entity sets it. No transport needs it:
+the binary API prints every field of a row with or without `=detail=`, the CLI transports add `detail` to a table
+read themselves, and REST and WinBox native ignore it. An entity that still sets it still sends the word, so on a
+menu that refuses `detail` (many singletons do) its load fails over the API. Delete the setting.
 
 ### A filter on a field the menu does not have throws
 

@@ -139,8 +139,8 @@ The task succeeds on every transport; what differs is the shape of the reply.
 * **Error handling written against `ITikTrapSentence` stops checking anything off the API** — the other transports
   throw instead. The ADO.NET-like level and the mapper are the portable way to handle errors.
 * **A raw console `print` shows the summary columns** (8 fields of an `/interface` row, 14 with `detail`; counters
-  need `print stats`). The O/R mapper is unaffected: entities declare `IncludeDetails` / `IncludeCliStats`, so a
-  typed `Interface` is complete everywhere.
+  need `print stats`). The O/R mapper is unaffected: the CLI transports add `detail` to its reads themselves and
+  entities declare `IncludeCliStats`, so a typed `Interface` is complete everywhere.
 
 ## See also
 
