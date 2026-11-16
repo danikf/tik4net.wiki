@@ -149,7 +149,7 @@ report.ThrowIfAnyFinding();   // InvalidOperationException listing the findings,
 
 ```
 QueueSimple /queue/simple — reference API, 12 rows
-  SSH            bytes            absent from every row  -> only on the CLI transports: IncludeCliStats = true on [TikEntity] (a counter), or IsSensitive = true on the property (a secret)
+  SSH            bytes            absent from every row  -> only on the CLI transports; measured: the stats read brings it back: IncludeCliStats = true on [TikEntity] (a counter)
   WinBox native  target           absent from every row  -> only on WinBox native: WinboxLabel = "<its WinBox label>" on the property
 ```
 
@@ -159,6 +159,11 @@ QueueSimple /queue/simple — reference API, 12 rows
 * The suggestion comes from what differs and on which transport family, never from the field's name. A finding on the
   reference only — absent or unparsed there and read by another transport — points the other way: `IsPresenceFlag`
   when the binary API printed an empty word.
+* A suggestion is measured where a read can settle it. A field missing only on a CLI transport is read again over
+  that connection with the stats read and with `show-sensitive`, and the option whose read brings it back is named
+  — at most two more reads per connection. A field missing only on WinBox native is looked for under another name:
+  a field the window sends that no property maps, with the reference's value on every paired row, is named as the
+  `WinboxLabel` to give.
 * The reference can be any connection: a CLI-first author compares the API against SSH.
 * A read that fails on one transport is a finding; the reference's own failure throws.
 
