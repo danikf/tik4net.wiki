@@ -5,6 +5,62 @@
 > Coming from 3.x? Start at
 > [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0).
 
+## 5.0.0-alpha6 (2026-11)
+
+Coming from `5.0.0-alpha5`? The entries marked **Breaking** are what to change; the
+[upgrade guide](Upgrading-from-4.x-to-5.0) has each of them, and
+[the AI-agent guide](Upgrading-from-4.x-to-5.0-with-an-AI-agent) lists them by prerelease.
+
+### Security
+
+- **Passwords by reference.** A password can name where it is instead of holding it: `dpapi:BASE64` (Windows DPAPI,
+  made by `TikPassword.ProtectWithDpapi`), `env:NAME`, `file:PATH` (one line, at most 1 KiB), and `plain:TEXT` for a
+  password that begins with one of these words. A connection string reads all four. The `TikConnectionSetup`
+  constructors and `Open` read only `plain:` and `dpapi:`, so a password a user types cannot read a variable or a file.
+  See [Keeping the password out of the configuration](Connecting-to-a-router#keeping-the-password-out-of-the-configuration).
+- **Breaking: a password that begins with `plain:`, `dpapi:`, `env:` or `file:`** is read as a reference. Write it as
+  `plain:` followed by the password; see
+  [Upgrading from 4.x to 5.0](Upgrading-from-4.x-to-5.0#a-password-that-begins-with-plain-dpapi-env-or-file).
+- **tik4net.mcp:** a password reads `env:` and `file:` only for a name that starts with `TIK4NET_`, and never `dpapi:`.
+
+### Connections and commands
+
+- **Breaking: `Create(TikConnectionType.Ssh)` needs no `Tik4NetSsh.Register()`.** Without the `tik4net.ssh` package it
+  throws `InvalidOperationException` naming the package. Before, it threw `NotImplementedException`.
+- **CLI:** a multi-byte character split across two received chunks reads intact on WinBox CLI, MAC-Telnet, Telnet and
+  SSH. Before, it read as two U+FFFD, about once in 25 reads of a non-ASCII file.
+
+### Entities and the O/R mapper
+
+- **Breaking: the sync loads return `IList<TEntity>`** (`LoadAll`, `LoadList`, `LoadWithDuration`), as their async twins
+  do. Source-compatible, binary-breaking: rebuild what calls them. See
+  [Upgrading from 4.x to 5.0](Upgrading-from-4.x-to-5.0#the-sync-loads-return-ilisttentity).
+- **`DeleteById<T>(id)` / `DeleteByIdAsync<T>(id)`** remove a row by its `.id` without loading it.
+- **`Tik.Wire("…")` and `TikField<T>.Parse` / `TryParse`** take the console's spelling: `rule.DstPort =
+  Tik.Wire("!22,8291")`. A value the property's type cannot hold is refused. See
+  [From the console to tik4net](From-the-console-to-tik4net).
+- **`IncludeDetails` is `[Obsolete]`** (CS0618). No transport needs it, and no built-in entity sets it. See
+  [Upgrading from 4.x to 5.0](Upgrading-from-4.x-to-5.0#includedetails-is-obsolete).
+- **Breaking: `TikSpecialProperties.CliStats`, `CliFlags`, `CliJson` and `CliSensitive` are obsolete errors.** What the
+  mapper tells the CLI transports about an entity is no longer a parameter of the command. A hand-built command loaded
+  with `command.LoadList<T>()` now reads over the CLI as `connection.LoadList<T>()` does, counters and secrets included.
+  See [Upgrading from 4.x to 5.0](Upgrading-from-4.x-to-5.0#the-cli-marker-constants-are-gone).
+- **For a transport of your own:** the mapper's client markers never reach it as words. See
+  [Writing your own transport](Writing-your-own-transport).
+- **Entity fixes:**
+  - `ToolNetwatch` reads `since`, `done-tests` and `failed-tests` over the CLI.
+  - WinBox native reads `/routing/bgp/connection` `remote.as` and `/file` `contents`.
+  - WinBox native `/ip/neighbor` reports `address4`.
+  - WinBox native `/ip/cloud` omits an empty `dns-name`, as the API does.
+
+### tik4net.testing and samples
+
+- **`TikEntityTransportCheck.Compare<TEntity>(reference, others…)`** reads an entity over several live connections and
+  names each field one transport misses, with the entity option that brings it back. See
+  [Checking an entity on every transport](High-level-API-custom-entities#checking-an-entity-on-every-transport).
+- **Samples:** a generic-host `service` command, with one long-lived connection that reconnects. See
+  [Building an application](Building-an-application).
+
 ## 5.0.0-alpha5 (2026-11)
 
 Coming from `5.0.0-alpha4`? The entries marked **Breaking** are what to change; the
