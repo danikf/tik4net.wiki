@@ -88,7 +88,20 @@ Other changes that follow from it:
 
 ## Step 1 — update the package
 
-First look up the newest published 5.x version, prereleases included, at
+**Before changing anything, record the build's warnings.** Build each project and configuration you will build in
+step 6 and save the list of warnings (code, file, line). The final report names only warnings that are **new** after
+the upgrade; a warning from a project that does not reference tik4net (an MSB3243 assembly conflict, say) is not the
+upgrade's. Judge a build by its exit code, not by its text: `dotnet` and MSBuild print in the machine's language, so
+"Build succeeded" may not appear (or set `DOTNET_CLI_UI_LANGUAGE=en` for the run).
+
+**Look for a second copy of tik4net.** Search every project the build compiles — sibling-repository
+`ProjectReference`s included — for another tik4net: a `PackageReference` on a different version, a `ProjectReference`
+to a tik4net checkout, or a `<Reference>` / `HintPath` to a `tik4net*.dll` (in `libs/`, `packages/`, a shared folder).
+Two versions in one output folder build and fail at run time (5.0's sync loads return `IList<T>`, so a 4.x-built
+assembly calling them throws `MissingMethodException`). Bring every copy to the same version, or report the ones you
+may not change.
+
+Then look up the newest published 5.x version, prereleases included, at
 <https://api.nuget.org/v3-flatcontainer/tik4net/index.json> (the last `5.` entry), and use that **exact** version
 string (e.g. `5.0.0-alpha6`): a wildcard like `5.0.x` is not a version NuGet accepts, and a floating range skips
 prereleases. A local build of tik4net master can differ from what is published; upgrade against the published package
@@ -101,7 +114,9 @@ the report.
 
 **A source reference** (`ProjectReference` to a tik4net checkout) has no version to change. Report the commit or tag
 the source is at (`git -C <tik4net checkout> log -1 --oneline`) and whether it matches the published version you
-looked up; upgrade the checkout only if the user says so.
+looked up: `git -C <tik4net checkout> describe --tags --exact-match` names `v<version>` (e.g. `v5.0.0-alpha6`) only
+when it does. Where the project builds against both (a conditional reference), a checkout on another commit means the
+two legs compile against different libraries — say so in the report. Upgrade the checkout only if the user says so.
 
 **Confirm what was restored.** A green build proves nothing about the version when nothing was rebuilt. After
 changing the reference, restore and build with `--no-incremental` (MSBuild: `/t:Rebuild`), then check the resolved
@@ -117,6 +132,11 @@ prereleases are left. Do step 1, build, and fix what the build reports with the 
 items below for every version newer than the one you started from, and go to step 6. Skip steps 3–5 unless the build
 fails in a way the items below do not explain, or the user asks for the full review.
 
+**A clean build does not finish this section.** Items marked *(compile)* show up as a build error or warning; items
+marked *(behaviour)* compile unchanged and mean something else at run time. Do the search each *(behaviour)* item
+names for every version you cross, even when the build is green, and put each search and its hits (or "none") in the
+report.
+
 **A local build of master from before `5.0.0-alpha`** (before 2026-10-04): the property type was called
 `TikValue<T>`; it is now `TikField<T>`, and `TikValue<T>` is the type of one **list item**. Code that only reads
 `.Value` / `.GetValueOrDefault()` keeps compiling. Rename an explicit `TikValue<T>` used as a *property* type (your own
@@ -124,68 +144,70 @@ entities, helper signatures) to `TikField<T>`, then continue with the `5.0.0-alp
 
 **`5.0.0-alpha` → `5.0.0-alpha2`:**
 
-- **Negation is in the type.** A property declared with `Negatable = true` (your own entities) is a
+- *(compile)* **Negation is in the type.** A property declared with `Negatable = true` (your own entities) is a
   `TikNegatableField<T>`; drop the option. `TikValue<T>.Not(x)` / `TikValue<T>.FromWire(w)` assigned to a field
   becomes `TikNegatableField<T>.Not(x)` / `TikField<T>.FromWire(w)`.
-- **Negated list members are their own item type.** `NegatableMembers = true` is gone: declare the list
+- *(compile)* **Negated list members are their own item type.** `NegatableMembers = true` is gone: declare the list
   `TikField<TikValueList<TikNegatableValue<T>>?>` and write a negated member as `TikNegatableValue<T>.Not(x)`
   (`"!debug"` for a string). `TcpFlags`, `Hotspot` and `SystemLogging.Topics` are such lists.
   `TikValue<T>.Not`, `TikValue<T>.IsNegated`, `WithoutNegation` and `TikValueList<T>.HasNegatedItems` are gone;
   `TikValue<T>.FromWire(w)` list items stay.
-- **A list item containing `,` throws `ArgumentException`** — at run time, so a clean build does not show it, and
+- *(behaviour)* **A list item containing `,` throws `ArgumentException`** — at run time, so a clean build does not show it, and
   warning TIK003 catches only a constant. Find every `new TikValueList<…>(x)`, `TikNegatableValue<…>.Not(x)`,
   `TikValue<…>.FromWire(x)` and `.With(x)` whose argument is not a constant, trace where `x` comes from (config,
   database, user input, another router field), and where it can hold several comma-separated values use
   `TikValueList<T>.Parse(x)` instead. List each site and its source in the report.
-- **A refused API login is a `TikConnectionLoginRefusedException`.** Over `Api` / `ApiSsl`, a user whose group lacks
+- *(behaviour)* **A refused API login is a `TikConnectionLoginRefusedException`.** Over `Api` / `ApiSsl`, a user whose group lacks
   the `api` policy (and any other `!trap` answering `/login`) used to surface as `TikCommandTrapException` from
   `Create` / `Open`. Search for `catch (TikCommandTrapException` around connection creation and catch
   `TikConnectionLoginException` (the base of the refused exception) there instead, or as well.
 
 **`5.0.0-alpha2` → `5.0.0-alpha3`:**
 
-- **An add without its `.id` throws `TikAddIdNotReadException` on every transport.** Search for
+- *(behaviour)* **An add without its `.id` throws `TikAddIdNotReadException` on every transport.** Search for
   `catch (TikCommandEmptyResponseException` around an add's `ExecuteScalar`, and for an add's `ExecuteScalarOrDefault`
   whose default is checked: both now see `TikAddIdNotReadException`. Handle it as *Exception handling* describes (look
   the row up by a field the add set; never retry the add).
-- **WinBox native's `SafeModeUnroll()` closes the connection** instead of throwing `NotSupportedException`. Search for
+- *(behaviour)* **WinBox native's `SafeModeUnroll()` closes the connection** instead of throwing `NotSupportedException`. Search for
   `catch (NotSupportedException` around it; after the call, check `IsOpened` and open a new connection to continue.
-- **One open-failure taxonomy.** A REST open to a port that refuses is a `SocketException` (was `IOException`), and
+- *(behaviour)* **One open-failure taxonomy.** A REST open to a port that refuses is a `SocketException` (was `IOException`), and
   one whose probe gets no answer is a `TikConnectionLoginNoAnswerException` (was `IOException`). Over the binary API a
   login failure that is neither a refusal nor a protocol mismatch (a receive timeout, a reset) is a
   `TikConnectionLoginException` wrapping it. Search for `catch (IOException` around REST opens.
-- **WinBox native's `configure` takes the interface.** A method group passed as `configure` to
+- *(compile)* **WinBox native's `configure` takes the interface.** A method group passed as `configure` to
   `CreateWinboxNativeConnection(Async)` / `CreateWinboxNativeMacConnection(Async)` whose parameter is
   `WinboxNativeConnection` / `WinboxNativeMacConnection` takes `ITikWinboxNativeConnection` /
   `ITikWinboxNativeMacConnection` instead; lambdas need nothing. A class of your own implementing
   `ITikWinboxNativeConnection` adds `PathAlias`, `PathOverride` and `FieldOverride`.
-- **`TransportDiagnostic` is gone** (it was never invoked). Delete every assignment to it; where the output was
+- *(compile)* **`TransportDiagnostic` is gone** (it was never invoked). Delete every assignment to it; where the output was
   wanted, use `TikWireTrace`.
-- **A transport of your own derived from `TikCommandConnectionBase`:** rename `_cmdLock` to `CommandLock`.
-- **`WinboxNativeMacConnection.DefaultPort` is 20561** (it read the inherited TCP 8291). Search for it; where it was
+- *(compile)* **A transport of your own derived from `TikCommandConnectionBase`:** rename `_cmdLock` to `CommandLock`.
+- *(behaviour)* **`WinboxNativeMacConnection.DefaultPort` is 20561** (it read the inherited TCP 8291). Search for it; where it was
   meant as the TCP port, use `WinboxNativeConnection.DefaultPort`.
+- *(compile)* **`CliConnectionBase` cannot be derived outside tik4net** (CS0122 on its constructor or members, CS0115 on
+  an `override` of `SafeModeTake` / `SafeModeRelease` / `SafeModeUnroll`): apply the Step 2 pattern for it.
 
 **`5.0.0-alpha3` → `5.0.0-alpha4`:**
 
-- **Plain mapped properties are refused.** Every `[TikProperty]` except `.id` on the project's own entities is a
+- *(behaviour)* **Plain mapped properties are refused.** Every `[TikProperty]` except `.id` on the project's own entities is a
   `TikField<T?>` or `TikNegatableField<T?>`: do step 3. `.id` is a `string`. `UnsetOnDefault`, `[TikEnumUnknown]` and
   `GetUnknownWord` are gone; a `[Flags]` enum or a `TimeSpan` as a field's value is refused.
-- **`TikTimeHelper` is gone.** `FromTikTimeToTimeSpan(x)` → `TikDuration.ParseTimeSpan(x)`; `FromTikTimeToSeconds(x)` →
+- *(compile)* **`TikTimeHelper` is gone.** `FromTikTimeToTimeSpan(x)` → `TikDuration.ParseTimeSpan(x)`; `FromTikTimeToSeconds(x)` →
   `TikDuration.ParseTimeSpan(x).TotalSeconds`, and check for a word first, since `none` read 0 and now throws;
   `ToTikTime(n)` → `TikDuration.FromTimeSpan(TimeSpan.FromSeconds(n)).ToString()`, where zero is `0s`, not `none`: a
   caller relying on `none` writes `TikDuration.FromSpecial(TikDurationSpecial.None)`.
-- **`Uptime` and `DhcpServerLease.ExpiresAfter` are `TikField<TikDuration?>`** (were `TimeSpan`): read
+- *(compile)* **`Uptime` and `DhcpServerLease.ExpiresAfter` are `TikField<TikDuration?>`** (were `TimeSpan`): read
   `x.Uptime.Value?.Value` for the `TimeSpan?`.
-- **`TryParse` means "`Parse` would not throw", on every value type.** Search for `TikDataRate.TryParse`: it is `true` for
+- *(behaviour)* **`TryParse` means "`Parse` would not throw", on every value type.** Search for `TikDataRate.TryParse`: it is `true` for
   `unlimited` now; where it asked "is this a number", call `TikDataRate.TryParseNumber(text, out long number)`.
-- **`TikDuration.Parse`, `TikDataRate.Parse`, `TikRatePair.Parse` and the implicit conversions from `string` throw
+- *(behaviour)* **`TikDuration.Parse`, `TikDataRate.Parse`, `TikRatePair.Parse` and the implicit conversions from `string` throw
   `FormatException` on a word the library does not know.** Search for code reading `Kind == TikValueKind.Unknown` after a
   read: such a word now reads `State == TikFieldState.Unparsed`, with the word in `RawValue`. To send one, write
   `TikDuration.FromToken(word)` or `TikDataRate.FromToken(word)`.
-- **An empty value on a typed field reads `Absent`** (it read an assigned `null` on a duration, a rate, a pair or a hex
+- *(behaviour)* **An empty value on a typed field reads `Absent`** (it read an assigned `null` on a duration, a rate, a pair or a hex
   number, and `Unparsed("")` on a number, an enum or a range). A `string` still reads `""`, a list the empty list, a
   presence flag `true`, and a `bool` not declared one stays `Unparsed("")`.
-- **The protocol, group and policy sets are enum lists** (were `string`): the servers' and `SstpClient`'s
+- *(compile, behaviour)* **The protocol, group and policy sets are enum lists** (were `string`): the servers' and `SstpClient`'s
   `Authentication` and the clients' `Allow` → `TikValueList<PppAuthentication>`; `IpsecProfile.DhGroup` →
   `TikValueList<IpsecDhGroup>`; `SystemScript.Policy` and `SystemScheduler.Policy` → `TikValueList<SystemScriptPolicy>`;
   `UserGroup.Policy` → `TikValueList<TikNegatableValue<UserPolicy>>`; the wireless and CAPsMAN `AuthenticationTypes`
@@ -198,7 +220,7 @@ entities, helper signatures) to `TikField<T>`, then continue with the `5.0.0-alp
   (`group.Policy.Value!.Without(TikNegatableValue<UserPolicy>.Not(UserPolicy.X)).With(UserPolicy.X)`). A save of a group
   that was never loaded, with a `Policy`, throws `InvalidOperationException`; load it first. List each site in the
   report.
-- **The cipher, algorithm, method and rate sets are enum lists** (were `string`): `IpsecProposal.AuthAlgorithms` →
+- *(compile)* **The cipher, algorithm, method and rate sets are enum lists** (were `string`): `IpsecProposal.AuthAlgorithms` →
   `TikValueList<IpsecAuthAlgorithm>`, `IpsecProposal.EncAlgorithms` → `TikValueList<IpsecProposalEncAlgorithm>`,
   `IpsecProfile.EncAlgorithm` → `TikValueList<IpsecProfileEncAlgorithm>`, `HotspotServerProfile.LoginBy` →
   `TikValueList<HotspotLoginMethod>`, `Radius.Service` → `TikValueList<RadiusService>`, `OspfInstance.Redistribute` →
@@ -211,25 +233,41 @@ entities, helper signatures) to `TikField<T>`, then continue with the `5.0.0-alp
   `TrustStore` → `TikValueList<CertificateKeyUsage>` and `TikValueList<CertificateTrustStore>`. `IpsecIdentity.EapMethods`,
   `BgpConnection.Templates`, `OvpnServer.PushRoutes`/`PushRoutesIpv6` and the VHT MCS lists become
   `TikValueList<string>`. Rewrite them as for the sets above.
-- **The radio chain lists and the DHCP alert's MACs are lists** (were `string`): `WifiConfiguration.Chains`/`TxChains`,
+- *(compile)* **The radio chain lists and the DHCP alert's MACs are lists** (were `string`): `WifiConfiguration.Chains`/`TxChains`,
   `CapsManConfiguration.RxChains`/`TxChains` and `InterfaceWireless.HtRxchains`/`HtTxchains` → `TikValueList<int>`
   (`"0,1"` becomes `new TikValueList<int>(0, 1)`), `DhcpServerAlert.ValidServer` → `TikValueList<string>`. A merge
   compares them by members, so code that sorted the value to keep a merge from resending it can drop the sort.
-- **A dropped session under a running callback on `WinboxCliMac` ends in the error callback**; alpha3 logged in again
+- *(behaviour)* **A dropped session under a running callback on `WinboxCliMac` ends in the error callback**; alpha3 logged in again
   and the callback carried on. Search for `ExecuteWithCallback` / `LoadWithCallback` on that transport and report each
   one that relied on surviving a drop.
-- **`new TikEntityMetadata(type)` is internal:** use `TikEntityMetadataCache.GetMetadata<T>()`. A read of an accessor's
+- *(compile)* **`new TikEntityMetadata(type)` is internal:** use `TikEntityMetadataCache.GetMetadata<T>()`. A read of an accessor's
   `DefaultValue` becomes a read of the property's `TikPropertyAttribute`; `HasDefaultValue`, `UnsetOnDefault` and
   `IsNullable` are gone.
+- *(compile)* **`CreateRawCommand` is on `ITikRawSentenceConnection`** (CS1929 on a plain `ITikConnection`): apply the
+  Step 2 pattern for it.
+- *(compile)* **`InterfaceEthernet.FlowControlAuto` is gone** (CS1061, CS0117 in an object initializer; it was an `[Obsolete(error)]` member already):
+  delete the use. RouterOS has no such field.
+- *(behaviour)* **REST on RouterOS before 7.1 fails at the open** with `TikConnectionProtocolMismatchException` (it
+  opened, and the first command threw `TikNoSuchCommandException`). Search for `TikConnectionType.Rest` /
+  `RestSsl` and for a `catch (TikNoSuchCommandException)` around the first command after a REST open; report each one
+  that can reach a RouterOS 6 router, and catch the open's exception there instead.
+- *(behaviour)* **`onDone` means success**: `ExecuteWithCallback` / `LoadWithCallback` call it only when the command
+  ended without an error (or by `Cancel()` / your own `Close()`). Search for every `onDone` / `onDoneCallback` argument
+  and handle it as Step 5 item 12 says.
+- *(behaviour)* **`TikFakeCommand` behaves as the binary API's command** (tests only): a read's unformatted parameter
+  is a filter, an empty or doubled answer throws, a registered trap throws the classified exception
+  (`TikNoSuchItemException`), `Cancel()` ends in `onDone`, `WithValue` converts to the field's type, and the fake
+  declares `RawCommand`. Run the tests that use `TikFakeConnection`; a newly red one usually asserted what the old fake
+  did, not what a router does — handle it as Step 5 item 7 says, and report each test you changed.
 
 **`5.0.0-alpha4` → `5.0.0-alpha5`:**
 
-- **`SetKeepsUnnamedHalf` / `SetKeepsUnnamedMembers` are one `SetBehaviour`** on `[TikProperty]` (CS0246 or CS0117):
+- *(compile)* **`SetKeepsUnnamedHalf` / `SetKeepsUnnamedMembers` are one `SetBehaviour`** on `[TikProperty]` (CS0246 or CS0117):
   - `SetKeepsUnnamedHalf = true` → `SetBehaviour = TikListSetBehaviour.KeepsUnnamedHalf`;
   - `SetKeepsUnnamedMembers = true` → `SetBehaviour = TikListSetBehaviour.KeepsUnnamedMembers`;
   - delete either one where it was `false`.
-- **The positional `[TikEntity]` constructor is gone** (CS1729): do step 3's item 9.
-- **Eleven `string` durations are `TikField<TikDuration?>`** (CS0029 on an assignment, CS0019 on a string comparison):
+- *(compile)* **The positional `[TikEntity]` constructor is gone** (CS1729): do step 3's item 9.
+- *(compile)* **Eleven `string` durations are `TikField<TikDuration?>`** (CS0029 on an assignment, CS0019 on a string comparison):
   - `IpDhcpServer.DelayThreshold`;
   - `WirelessSecurityProfile.GroupKeyUpdate` and `RadiusMacCaching`;
   - `HotspotUserProfile.StatusAutorefresh`;
@@ -239,25 +277,25 @@ entities, helper signatures) to `TikField<T>`, then continue with the `5.0.0-alp
 
   Assign `(TikDuration)"5m"`; read `x.Ttl.Value?.Value` for the `TimeSpan?`, and `.Value?.Special` for a word such as
   `disabled`.
-- **The domain verbs on entity classes, `StoreLeasesDisk` and `GenerateIpsecKey(…, "2048")`** give CS0618 or CS0029:
+- *(compile)* **The domain verbs on entity classes, `StoreLeasesDisk` and `GenerateIpsecKey(…, "2048")`** give CS0618 or CS0029:
   apply the Step 2 patterns for them.
-- **A missing MAC throws** (`new MacAddress("")`, `ExecuteWol("")`); a write on the binary API that a `Close()` or a
+- *(behaviour)* **A missing MAC throws** (`new MacAddress("")`, `ExecuteWol("")`); a write on the binary API that a `Close()` or a
   lost connection interrupts throws; a quiet binary-API monitor keeps running past `ReceiveTimeout`. Do Step 5's items
   for each one.
-- **`EntityToString()` prints an `IsSensitive` field as `***`.** Report each place that parsed a secret out of that
+- *(behaviour)* **`EntityToString()` prints an `IsSensitive` field as `***`.** Report each place that parsed a secret out of that
   text.
-- **WinBox native refuses a router that does not answer EC-SRP5** (`TikConnectionLoginException`, naming
+- *(behaviour)* **WinBox native refuses a router that does not answer EC-SRP5** (`TikConnectionLoginException`, naming
   `AllowLegacyWinboxLogin`). Report each connection to a router before RouterOS 6.43; do not set the option on your
   own, since it accepts a session in clear.
-- **The catalog cache is under local application data** (it was under the temporary directory). Report any code or
+- *(behaviour)* **The catalog cache is under local application data** (it was under the temporary directory). Report any code or
   deployment script that pre-seeds, mounts or cleans `%TEMP%\tik4net` or `/tmp/tik4net`.
-- **A transport of your own implementing `ITikTlsConnection` or `ITikSshKeyConnection`** must add
+- *(compile)* **A transport of your own implementing `ITikTlsConnection` or `ITikSshKeyConnection`** must add
   `CertificateFingerprint` or `SshHostKeyFingerprint` (`string?`).
-- **New warning TIK004:** handle it as Step 5 says.
+- *(compile)* **New warning TIK004:** handle it as Step 5 says.
 
 **`5.0.0-alpha5` → `5.0.0-alpha6`:**
 
-- **The sync loads return `IList<TEntity>`**: `LoadAll`, `LoadList`, `LoadWithDuration` on a connection, and
+- *(compile)* **The sync loads return `IList<TEntity>`**: `LoadAll`, `LoadList`, `LoadWithDuration` on a connection, and
   `LoadList` / `LoadWithDuration` on an `ITikCommand` — the type the async twins already returned. Source-compatible
   (`var`, `foreach`, LINQ and an `IEnumerable<T>` variable all keep compiling), binary-breaking: rebuild every project
   that calls them. A `.ToList()` straight on the result only copies the list; drop it unless the code needs a copy of its
@@ -266,15 +304,16 @@ entities, helper signatures) to `TikField<T>`, then continue with the `5.0.0-alp
   `TikField<T>.Parse` / `TryParse` exist. Do not rewrite working `(TikDuration)"1d"` casts to it.
 - **New, nothing to change:** `DeleteById<T>(id)` / `DeleteByIdAsync<T>(id)` remove a row by its `.id` without loading
   it. Do not rewrite working `Delete(entity)` calls to it.
-- **`Create(TikConnectionType.Ssh)` needs no `Tik4NetSsh.Register()`**; without the package it throws
+- *(behaviour)* **`Create(TikConnectionType.Ssh)` needs no `Tik4NetSsh.Register()`**; without the package it throws
   `InvalidOperationException` (was `NotImplementedException`). Change a `catch (NotImplementedException)` around it.
-- **`TikSpecialProperties.CliStats` / `CliFlags` / `CliJson` / `CliSensitive` are obsolete errors** (CS0619): delete
+- *(compile)* **`TikSpecialProperties.CliStats` / `CliFlags` / `CliJson` / `CliSensitive` are obsolete errors** (CS0619): delete
   the `AddParameter` / `CreateParameter` that names one; there is no replacement. A hand-built command loaded with
   `command.LoadList<T>()` now gets the entity's counters, secrets and flags over the CLI transports; report such sites,
   change nothing.
-- **CS0618 on `IncludeDetails`** in a custom `[TikEntity]`: apply the Step 2 pattern for it.
-- **A password beginning with `plain:`, `dpapi:`, `env:` or `file:` is read as a reference**: handle it as Step 2
-  says.
+- *(compile)* **CS0618 on `IncludeDetails`** in a custom `[TikEntity]`: apply the Step 2 pattern for it.
+- *(behaviour)* **A password beginning with `plain:`, `dpapi:`, `env:` or `file:` is read as a reference** (`env:` and
+  `file:` throw in a setup's constructor and `Open`). No build error marks it. Handle both sources as Step 2 says: wrap
+  a password a user types in `TikPassword.Plain(…)`, and check every configured password for the four prefixes.
 
 [History](https://github.com/danikf/tik4net/wiki/History) lists each prerelease; its entries marked **Breaking** are
 the ones this section covers.
@@ -415,9 +454,17 @@ Other 5.0 changes to apply while here (search for each):
 - A `catch (NotSupportedException)` around `SafeModeUnroll()` over `WinboxNative` / `WinboxNativeMac`: the unroll now
   closes the connection, which rolls back. Check `IsOpened` afterwards and open a new connection to continue.
 - A password passed to `new TikConnectionSetup(…)`, `new TikRomonAgentSetup(…)`, `ConnectionFactory.OpenConnection(…)`
-  or `Open(…)` that a user typed, or that may begin with `plain:`, `dpapi:`, `env:` or `file:`: the prefix is now read
-  (`env:` / `file:` throw there). Wrap such a value in `TikPassword.Plain(…)`; a password from the project's own
-  configuration needs nothing.
+  or `Open(…)`, or written into a connection string: a leading `plain:`, `dpapi:`, `env:` or `file:` (any case) is now
+  read as a reference (`env:` / `file:` throw outside a connection string). Find every such call and trace where its
+  password comes from:
+  - **typed by a user** (a login form, a prompt, a command-line argument): wrap it in `TikPassword.Plain(…)`, so that
+    nothing in it is read as a prefix;
+  - **from the project's configuration** (config files, settings, a database, secrets stores): check each stored value
+    for the four prefixes **without printing it** — report only the key's name and the prefix found, never the value.
+    Where a real password begins with one, write `plain:` in front of it in the configuration (or wrap the read in
+    `TikPassword.Plain(…)`); a value already written as a reference is meant as one and stays.
+  A configuration that wants `env:` / `file:` references in setup code too can pass
+  `TikPassword.Plain(TikPassword.Resolve(value))` — only on the user's request, since it reads variables and files.
 - A `catch (IOException)` around a REST open: a refused port is now the `SocketException`, a probe without an answer
   `TikConnectionLoginNoAnswerException` (a `TikConnectionLoginException`). Over the binary API, a receive timeout or
   reset during the login is now a `TikConnectionLoginException` wrapping it.
@@ -674,7 +721,8 @@ new TikValueList<|TikNegatableValue<[^>]*>\.Not\(|\.With\(|TikValueList<[^>]*>\.
 ## Step 6 — verify
 
 1. Build every project and configuration (both sides of any `ProjectReference`/`PackageReference` condition) with
-   `--no-incremental`, and confirm the restored tik4net version (step 1).
+   `--no-incremental`, and confirm the restored tik4net version (step 1). Judge each build by its exit code, and
+   compare its warnings with the list recorded in step 1.
 2. Run the tests; list the ones that only compile (need hardware or a database).
 3. If a merge/diff exists and a router is reachable, run it in **simulate** mode against unchanged data and report
    the insert/update/delete counts — they must be zero. Do not save without the user's approval.
@@ -686,7 +734,13 @@ new TikValueList<|TikNegatableValue<[^>]*>\.Not\(|\.With\(|TikValueList<[^>]*>\.
 ## Final report
 
 - Package versions changed and the version actually restored (or, for a source reference, the commit it is at and
-  whether it matches the published version); files touched; compile errors fixed by pattern (counts).
+  whether it matches the published version); any second copy of tik4net found (step 1); files touched; compile
+  errors fixed by pattern (counts).
+- Warnings that are new since the step-1 baseline, each with the project it is in; warnings that were already there
+  are not the upgrade's and are not listed.
+- Coming from a prerelease: each *(behaviour)* item's search and its hits, or "none".
+- Passwords (alpha6): each connection site and where its password comes from; each configured key whose value begins
+  with a prefix, by key name and prefix only.
 - Whether the analyzer ran (a package build) and which TIK001–TIK004 warnings it reported.
 - Custom entities: which were converted; attributes removed.
 - Every step-5 finding: file:line, what it was, what you did or why you left it.
