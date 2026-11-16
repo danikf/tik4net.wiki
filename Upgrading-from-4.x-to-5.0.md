@@ -858,6 +858,8 @@ left out on that path. Over the binary API, REST and WinBox native nothing chang
 - **The console's spelling for any property:** `rule.DstPort = Tik.Wire("!22,8291")`, `server.LeaseTime =
   Tik.Wire("1d")` parse the text for the property and refuse what its type cannot hold; `TikField<T>.Parse` /
   `TryParse` do the same as methods. The `(TikDuration)"1d"` casts keep working. See [TikField](TikField#writing).
+- **Delete by `.id`:** `connection.DeleteById<FirewallFilter>(id)` (and `DeleteByIdAsync`) removes a row whose `.id`
+  you hold, without loading it first. See [CRUD](High-level-API-CRUD).
 - **RoMON:** reach a router through a neighbouring MikroTik. See [RoMON connection](RoMON-connection).
 - **Pinning from configuration:** `SshHostKeyFingerprint` pins the router's SSH host key (4.x accepted any), and
   `CertificateFingerprint` pins its API-SSL / REST-SSL certificate without a callback; both have connection-string

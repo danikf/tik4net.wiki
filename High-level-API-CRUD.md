@@ -22,12 +22,17 @@ connection.Save(rule);              // set — sends only comment
 connection.Delete(rule);
 ```
 
+With only the `.id` in hand (stored earlier, or from a command's reply), `connection.DeleteById<FirewallFilter>(id)`
+sends the same `remove` without loading the row. The type argument names the menu; an `.id` no row has is refused
+by the router, as for `Delete`.
+
 ## The methods
 
 | Method | Does |
 |---|---|
 | `Save(entity)` | `add` when the entity has no `Id`, otherwise `set` (and `unset` for fields you set to `null`) |
 | `Delete(entity)` | `remove` by `.id` |
+| `DeleteById<T>(id)` | the same `remove`, for an `.id` you hold without loading the row |
 | `DeleteAll<T>()` | removes every row of the menu; returns how many |
 | `SaveListDifferences(modified, original)` | applies the difference between two lists — adds, sets, removes and, on ordered menus, moves |
 | `Move(entity, before)` / `MoveToEnd(entity)` | reorders a row in an ordered menu |
@@ -99,7 +104,7 @@ To move one row: `connection.Move(rule, ruleToPlaceItBefore)` or `connection.Mov
 
 ## Async variants
 
-`SaveAsync`, `DeleteAsync`, `DeleteAllAsync`, `SaveListDifferencesAsync`, `MoveAsync` and `MoveToEndAsync` send
+`SaveAsync`, `DeleteAsync`, `DeleteByIdAsync`, `DeleteAllAsync`, `SaveListDifferencesAsync`, `MoveAsync` and `MoveToEndAsync` send
 the same commands in the same order as their synchronous forms, and follow the same rules — an unchanged entity
 sends nothing, an add writes the new `.id` back.
 

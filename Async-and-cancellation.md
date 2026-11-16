@@ -30,7 +30,7 @@ await connection.SaveAsync(address, cancellationToken: cancellationToken);
 | [Low level](Low-level-API) | `CallCommandSync` | `CallCommandAsync` |
 | [ADO.NET-like](ADO.NET-like-API) | `ExecuteNonQuery`, `ExecuteScalar`, `ExecuteScalarOrDefault`, `ExecuteSingleRow`, `ExecuteSingleRowOrDefault`, `ExecuteList` | the same names + `Async` |
 | [O/R mapper — read](High-level-API-reading-data) | `LoadAll`, `LoadList`, `LoadSingle`, `LoadSingleOrDefault`, `LoadById`, `LoadByName` | the same names + `Async` |
-| [O/R mapper — write](High-level-API-CRUD) | `Save`, `Delete`, `DeleteAll`, `SaveListDifferences`, `Move`, `MoveToEnd` | the same names + `Async` |
+| [O/R mapper — write](High-level-API-CRUD) | `Save`, `Delete`, `DeleteById`, `DeleteAll`, `SaveListDifferences`, `Move`, `MoveToEnd` | the same names + `Async` |
 | [List merge](TikListMerge) | `merge.Save()` | `merge.SaveAsync()` |
 | Streaming (`net8.0`) | `ExecuteListWithDuration`, `ExecuteListUntilDone` | `…Async` as `IAsyncEnumerable` (`ExecuteListUntilDoneAsync` on every transport, streamed on the API) — see [Monitors and streaming](Monitors-and-streaming#bounded-reads) |
 | Typed streaming (`net8.0`) | `LoadWithDuration<T>` | `LoadWithDurationAsync<T>`, `LoadUntilDoneAsync<T>` as `IAsyncEnumerable<T>`, on the connection and on a command |

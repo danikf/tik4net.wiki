@@ -264,6 +264,8 @@ entities, helper signatures) to `TikField<T>`, then continue with the `5.0.0-alp
   own or calls a `List<T>`-only member on it (`FindIndex`, `Sort`, `RemoveAll`, `ForEach`). Change nothing else.
 - **New, nothing to change:** `Tik.Wire("…")` assigns the console's spelling to any property, and
   `TikField<T>.Parse` / `TryParse` exist. Do not rewrite working `(TikDuration)"1d"` casts to it.
+- **New, nothing to change:** `DeleteById<T>(id)` / `DeleteByIdAsync<T>(id)` remove a row by its `.id` without loading
+  it. Do not rewrite working `Delete(entity)` calls to it.
 - **`Create(TikConnectionType.Ssh)` needs no `Tik4NetSsh.Register()`**; without the package it throws
   `InvalidOperationException` (was `NotImplementedException`). Change a `catch (NotImplementedException)` around it.
 - **`TikSpecialProperties.CliStats` / `CliFlags` / `CliJson` / `CliSensitive` are obsolete errors** (CS0619): delete
