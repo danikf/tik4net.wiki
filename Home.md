@@ -60,7 +60,7 @@ All pages are in the sidebar; the same three API levels side by side are on
 
 ## What's new
 
-**5.0** — prerelease, `5.0.0-alpha6` on NuGet ([Upgrading from 4.x](Upgrading-from-4.x-to-5.0)):
+**5.0** — prerelease, `5.0.0-beta` on NuGet ([Upgrading from 4.x](Upgrading-from-4.x-to-5.0)):
 * [RoMON](RoMON-connection) — reach a router through a neighbouring one, over any CLI or WinBox transport
 * One codebase from RouterOS 6.49 to 7.25 — [RouterOS versions](RouterOS-versions)
 * [TikField](TikField) — a property knows whether the router printed the field, and never invents a default

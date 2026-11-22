@@ -5,6 +5,11 @@
 > Coming from 3.x? Start at
 > [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0).
 
+## 5.0.0-beta (2026-11)
+
+The first 5.0 beta. The code is the same as `5.0.0-alpha6`, so coming from it you change only the version string.
+It is tested on RouterOS 7.25.1.
+
 ## 5.0.0-alpha6 (2026-11)
 
 Coming from `5.0.0-alpha5`? The entries marked **Breaking** are what to change; the
