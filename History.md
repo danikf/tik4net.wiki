@@ -5,9 +5,9 @@
 > Coming from 3.x? Start at
 > [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0).
 
-## 5.0.0-beta (2026-11)
+## 5.0.0-beta (not yet released)
 
-The first 5.0 beta, tested on RouterOS 7.25.1. Coming from `5.0.0-alpha6`, nothing fails to compile; two behaviours
+The first 5.0 beta, tested on RouterOS 7.25.2. Coming from `5.0.0-alpha6`, nothing fails to compile; two behaviours
 changed, each from a wrong answer to an error.
 
 ### Connections and commands
