@@ -7,8 +7,26 @@
 
 ## 5.0.0-beta (2026-11)
 
-The first 5.0 beta. The code is the same as `5.0.0-alpha6`, so coming from it you change only the version string.
-It is tested on RouterOS 7.25.1.
+The first 5.0 beta, tested on RouterOS 7.25.1. Coming from `5.0.0-alpha6`, nothing fails to compile; two behaviours
+changed, each from a wrong answer to an error.
+
+### Connections and commands
+
+- **Breaking: a callback that throws ends its monitor, the same way on every transport.** An exception from the row
+  callback of `ExecuteWithCallback` stops the command as `Cancel()` does, no further row is delivered, and the error
+  callback receives it: as a trap whose message begins `The row callback threw` from `ExecuteWithCallback`, as your own
+  exception from `LoadWithCallback` / `LoadListenWithCallback`. An exception from the error or done callback is caught.
+  Before, the binary API swallowed the exception and kept delivering rows, a CLI `ping` left the terminal mid-command for
+  the next command to misread, and on the polled transports a throwing error or done callback ended the process. See
+  [Monitors and streaming](Monitors-and-streaming#running-monitors).
+- **Breaking: WinBox native fails an open whose `.jg` catalog cannot be read**, with `TikConnectionLoginException`,
+  after trying again on a new session. Before, the connection opened on built-in names alone, where counters read `0`
+  and monitors were unknown: wrong values rather than errors. See [WinBox native](WinBox-Native-connection#catalog-cache).
+
+### Packages
+
+- **`tik4net.ssh` and `tik4net.testing` depend on exactly their own version of `tik4net`.** They are built against its
+  internals, which a newer `tik4net` may change; update the three packages together.
 
 ## 5.0.0-alpha6 (2026-11)
 

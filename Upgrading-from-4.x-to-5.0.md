@@ -232,6 +232,14 @@ var rules = connection.LoadAll<FirewallMangle>().EnsureAllStrict();
 
 Each of these was a wrong answer with no error in 4.x; 5.0 throws, or does what the documentation already said.
 
+- **A row callback that throws** (`ExecuteWithCallback`, `LoadWithCallback`, `LoadListenWithCallback`) stops the
+  command and reaches the error callback, on every transport. On the binary API 4.x swallowed the exception and went on
+  delivering rows; a callback that must survive a bad row catches inside itself. See
+  [Monitors and streaming](Monitors-and-streaming#running-monitors).
+- **A WinBox native open whose `.jg` catalog cannot be read** throws `TikConnectionLoginException` instead of opening
+  on built-in names alone, where counters read `0` and monitors were unknown. A `CatalogHandlerCount == 0` check after
+  the open can go.
+
 - **A streamed read cut by a lost connection** (`ExecuteListUntilDoneAsync`, `ExecuteListWithDurationAsync`) throws
   `TikCommandAbortException` after the rows it delivered, instead of ending as if complete. A loop that ended
   quietly when the router went away now throws out of the `await foreach`.

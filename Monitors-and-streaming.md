@@ -117,6 +117,12 @@ torch.CancelAndJoin();
 * `LoadWithCallback<T>` gives typed entities; `command.ExecuteWithCallback(row => …)` gives raw rows.
 * The error callback receives the router's error as the specific trap type (`TikNoSuchItemException`,
   `TikNoSuchCommandException`, … or `TikCommandTrapException`), as every other read throws it.
+* **A callback that throws** ends the monitor, the same way on every transport and on `TikFakeConnection`. An
+  exception from the row callback stops the command as `Cancel()` does, so the connection stays usable; no further row
+  is delivered, and the error callback receives your exception (from `ExecuteWithCallback`, a trap whose message begins
+  `The row callback threw` and names it). `onDone` is not called. An exception from the error callback or from `onDone`
+  is caught, since the monitor has ended; the wire trace's `callback` channel records it. A callback that must survive a
+  bad row catches inside itself.
 * To be told when a load has ended, pass an `onDone` callback. It runs once when the load ends without an error:
   after the last row, or when `Cancel()` or your own `Close()` of the connection stopped it. After an error — the
   router's, or a lost connection — only the error callback runs, so cleanup that must run on every ending goes in

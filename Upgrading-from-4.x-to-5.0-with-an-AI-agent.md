@@ -315,7 +315,18 @@ entities, helper signatures) to `TikField<T>`, then continue with the `5.0.0-alp
   `file:` throw in a setup's constructor and `Open`). No build error marks it. Handle both sources as Step 2 says: wrap
   a password a user types in `TikPassword.Plain(…)`, and check every configured password for the four prefixes.
 
-**`5.0.0-alpha6` → `5.0.0-beta`:** nothing to change; change only the version string.
+**`5.0.0-alpha6` → `5.0.0-beta`:**
+
+- *(behaviour)* **A callback that throws ends its monitor on every transport** (`ExecuteWithCallback`,
+  `LoadWithCallback`, `LoadListenWithCallback`): the command is stopped, no later row is delivered, and the error
+  callback receives the exception. Search for the three calls. Where the row callback can throw and the code expects
+  the monitor to go on (the binary API used to swallow the exception), report the site and suggest catching inside the
+  callback; change nothing else.
+- *(behaviour)* **WinBox native fails an open whose `.jg` catalog cannot be read** (`TikConnectionLoginException`).
+  Search for `CatalogHandlerCount`: a check for `0` after an open is dead code now. Report it; remove it only if the
+  user agrees.
+- **Packages:** update `tik4net`, `tik4net.ssh` and `tik4net.testing` to the same version; the two satellites accept no
+  other.
 
 [History](https://github.com/danikf/tik4net/wiki/History) lists each prerelease; its entries marked **Breaking** are
 the ones this section covers.
@@ -719,6 +730,13 @@ new TikValueList<|TikNegatableValue<[^>]*>\.Not\(|\.With\(|TikValueList<[^>]*>\.
     - `Cancel()` on a `TikFakeCommand`: now ends in `onDone`, and a script without a `TikFakeDoneSentence` runs until it
       is cancelled. Report each fake-based test that counts `onDone` calls around a cancel, or joins such a command
       without cancelling it.
+    - a row callback of `ExecuteWithCallback(…)`, `LoadWithCallback(…)` or `LoadListenWithCallback(…)` that throws: now
+      stops the command and reaches the error callback, on every transport and on `TikFakeCommand`. 4.x swallowed it on
+      the binary API and delivered the next row. Report each callback that can throw and whose code expects the monitor
+      to go on.
+    - a WinBox native open (`WinboxNative`, `WinboxNativeMac`) whose `.jg` catalog cannot be read: now
+      `TikConnectionLoginException`. 4.x opened on built-in names alone, where counters read `0`. Report each
+      `CatalogHandlerCount == 0` check (dead code now).
 
 ## Step 6 — verify
 

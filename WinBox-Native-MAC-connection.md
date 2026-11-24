@@ -44,9 +44,9 @@ The user's group needs the `winbox` policy.
 ## Specific to the MAC layer
 
 * **The router's `.jg` catalog is loaded over the MAC layer** when the connection opens, which takes longer than
-  over TCP and may not finish on a lossy link — the built-in names then still resolve the common menus. A warm
-  [catalog cache](WinBox-Native-connection#catalog-cache) (shared with the TCP transport) removes the cost; check
-  `CatalogHandlerCount` to see whether the full catalog loaded.
+  over TCP and may not finish on a lossy link. The open then tries again on a new session, starting from what it has
+  already fetched, and fails with `TikConnectionLoginException` if the catalog still cannot be read. A warm
+  [catalog cache](WinBox-Native-connection#catalog-cache) (shared with the TCP transport) removes the cost.
 * **Concurrent commands** work as over TCP, but one lost packet holds up everything behind it.
 * **A dropped idle session** is reopened for **reads** only; a write on it throws
   `TikConnectionSessionClosedException`, meaning it did not run — see

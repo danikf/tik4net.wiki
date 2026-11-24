@@ -48,7 +48,7 @@ members of its own:
 | Member | Use |
 |---|---|
 | `UseGuiNames` | accept WinBox's screen names for paths and fields — see [GUI-like syntax](WinBox-Native-GUI-syntax) |
-| `CatalogHandlerCount` | how many handlers the router's catalog supplied; `0` means it did not load — see [Catalog cache](#catalog-cache) |
+| `CatalogHandlerCount` | how many field maps the router's catalog supplied — see [Catalog cache](#catalog-cache) |
 | `PathAlias(apiPath, winboxMenuPath)` | map an API path to the labels of its WinBox window — see [Session mappings](#session-mappings) |
 | `PathOverride(apiPath, handler)` | pin an API path to an M2 handler number — the escape hatch when no label works |
 | `FieldOverride(apiPath, apiName, key)` | pin one field of a path to its M2 key |
@@ -139,9 +139,12 @@ var setup = new TikConnectionSetup(HOST, USER, PASS)
   same build share them, and deleting the directory is always safe.
 * Which plugins exist is asked on every connect (it depends on the installed packages). A path whose package is not
   installed throws `TikNoSuchCommandException`, as the router would.
-* **Check that it loaded.** A connection whose catalog failed still opens, but on built-in names only — and then
-  counters read `0` and monitors are unknown, **wrong values rather than errors**. Treat
-  `connection.CatalogHandlerCount == 0` as a degraded connection and reopen it.
+* **An open needs the catalog.** One the router cannot deliver — no plugin list and none remembered, nothing that
+  parses, or a session that stops answering during the fetch — fails the open with `TikConnectionLoginException`
+  naming the reason, after the connection has tried again on a new session; what it fetched before is cached, so each
+  attempt starts further on. A connection never opens on built-in names alone, where counters would read `0` and
+  monitors would be unknown. A plugin that arrives and does not parse is left out; the wire trace's `wbx.catalog`
+  channel names it.
 
 ## What works
 
