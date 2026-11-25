@@ -47,6 +47,8 @@ three behaviours changed, each from a wrong answer to an error, and `DebugEnable
   `DefaultPort` constant. `TikConnectionType.Telnet.DefaultPort()` gives the default port of every type, API and REST
   included, which had none. `TikConnectionBase` and `TikCommandConnectionBase`, the base for a transport of your own,
   stay public. See [Upgrading from 4.x to 5.0](Upgrading-from-4.x-to-5.0#the-transport-classes-are-internal).
+- **`TikCommandTrapException.Code` and `CodeDescription` are declared `string`**, as documented (never `null`); they were
+  `string?`, so nullable-enabled code no longer needs a `!` or `??` on them.
 - **Breaking: `TikField<T>.ValueOrDefault(x)` is `GetValueOrDefault(x)`**, an extension beside `GetValueOrDefault()` as on
   `Nullable<T>`, on `TikNegatableField<T>` too; `ValueOrDefault` is an obsolete error naming it. The fallback is returned
   for an assigned `null` as well, and the result is not nullable. See
