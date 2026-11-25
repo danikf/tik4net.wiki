@@ -27,7 +27,7 @@ var queues = connection.LoadAll<QueueTree>();
   [Change tracking](Change-tracking).
 
 ```cs
-using tik4net.Objects.System;
+using tik4net.Objects.TikSystem;
 using tik4net.Objects.Ip.Firewall;
 
 var resource = connection.LoadSingle<SystemResource>();            // a singleton menu: one row

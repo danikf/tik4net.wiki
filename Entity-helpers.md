@@ -142,7 +142,7 @@ previous reading.
 ## Packages
 
 ```cs
-using tik4net.Objects.System;
+using tik4net.Objects.TikSystem;
 
 SystemPackage wireless = connection.LoadList<SystemPackage>()
     .Single(p => p.Name == "wireless");

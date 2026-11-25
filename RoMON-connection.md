@@ -18,7 +18,7 @@ runs on the target, unchanged.
 ```cs
 using tik4net;
 using tik4net.Objects;
-using tik4net.Objects.System;
+using tik4net.Objects.TikSystem;
 
 var agentSetup = new TikRomonAgentSetup("192.168.88.1", "admin", "agent-password");
 

@@ -327,6 +327,9 @@ entities, helper signatures) to `TikField<T>`, then continue with the `5.0.0-alp
 - *(behaviour)* **WinBox native fails an open whose `.jg` catalog cannot be read** (`TikConnectionLoginException`).
   Search for `CatalogHandlerCount`: a check for `0` after an open is dead code now. Report it; remove it only if the
   user agrees.
+- *(compile)* **`tik4net.Objects.System` is `tik4net.Objects.TikSystem`** (CS0234 / CS0246): apply the Step 2 pattern.
+- *(compile)* **`SafeModeGet()` is the property `IsSafeModeHeld`** (CS1061), and `TikFakeConnection.SafeModeActive` is
+  `IsSafeModeHeld` too: apply the Step 2 pattern.
 - **Packages:** update `tik4net`, `tik4net.ssh` and `tik4net.testing` to the same version; the two satellites accept no
   other.
 
@@ -427,6 +430,11 @@ Other 5.0 changes to apply while here (search for each):
   (`#pragma warning disable CS0618`), otherwise the code never worked on RouterOS 7 and they decide what replaces it.
 - CS0618 on `IncludeDetails` (a custom `[TikEntity]`): delete the setting, without asking. No transport needs it,
   and on a menu that refuses `detail` it made the load fail over the API.
+- CS0234 / CS0246 on `tik4net.Objects.System`: replace it with `tik4net.Objects.TikSystem` everywhere (the `using`
+  and any fully qualified name), without asking. Where the codebase's own code under a `tik4net.Objects.*` namespace
+  wrote `global::System.` for that reason, the prefix may go; leave it if unsure, it still compiles.
+- CS1061 on `SafeModeGet`: `x.SafeModeGet()` → `x.IsSafeModeHeld`, and `fake.SafeModeActive` → `fake.IsSafeModeHeld`,
+  without asking.
 - CS0618 on a `ConnectionFactory` member: rewrite the call as the warning says, without asking —
   `OpenConnection(type, host, user, pass)` → `new TikConnectionSetup(host, user, pass).Create(type)` (a port →
   `{ Port = port }`), `OpenConnection(type, setup)` → `setup.Create(type)`, `CreateConnection(type, setup)` →

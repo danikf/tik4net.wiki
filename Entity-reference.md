@@ -12,7 +12,7 @@ You usually do not need the table. The path is the name, and the menu is the nam
 |---|---|
 | `/interface/vlan` | `tik4net.Objects.Interface.InterfaceVlan` |
 | `/ip/firewall/filter` | `tik4net.Objects.Ip.Firewall.FirewallFilter` |
-| `/system/resource` | `tik4net.Objects.System.SystemResource` |
+| `/system/resource` | `tik4net.Objects.TikSystem.SystemResource` |
 | `/queue/simple` | `tik4net.Objects.Queue.QueueSimple` |
 
 Where the menu already repeats itself the prefix is dropped once — hence `FirewallFilter` rather than
@@ -115,7 +115,7 @@ Namespace `tik4net.Objects.Certificate`.
 
 ### /file
 
-Namespace `tik4net.Objects.System`.
+Namespace `tik4net.Objects.TikSystem`.
 
 | RouterOS path | Class | |
 |---|---|---|
@@ -316,7 +316,7 @@ Namespace `tik4net.Objects.Snmp`.
 
 ### /system
 
-Namespace `tik4net.Objects.System`.
+Namespace `tik4net.Objects.TikSystem`.
 
 | RouterOS path | Class | |
 |---|---|---|

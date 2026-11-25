@@ -12,7 +12,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using tik4net;
 using tik4net.Objects;
-using tik4net.Objects.System;
+using tik4net.Objects.TikSystem;
 
 // one setup for the application, from configuration; the password is a reference, not the password
 var setup = TikConnectionSetup.FromConnectionString("transport=Api;host=192.168.88.1;user=monitor;password=env:ROUTER_PW");

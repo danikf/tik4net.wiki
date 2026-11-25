@@ -128,7 +128,7 @@ or a queue kind, say so after loading:
 
 ```cs
 var rules = connection.LoadAll<FirewallMangle>().EnsureAllStrict();      // throws, naming every Unparsed field
-var identity = connection.LoadSingle<tik4net.Objects.System.SystemIdentity>().EnsureStrict();
+var identity = connection.LoadSingle<tik4net.Objects.TikSystem.SystemIdentity>().EnsureStrict();
 foreach (var item in identity.GetValueReport())                            // every field: state and raw word
     Console.WriteLine(item);
 ```

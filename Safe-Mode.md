@@ -31,7 +31,7 @@ using (ITikApiConnection connection = new TikConnectionSetup(HOST, USER, PASS).C
 | `SafeModeTake()` | enter Safe Mode, bound to this connection |
 | `SafeModeRelease()` | keep the changes and leave Safe Mode (commit) |
 | `SafeModeUnroll()` | discard the changes now (rollback) |
-| `SafeModeGet()` | whether **this connection** holds Safe Mode (tracked by the client) |
+| `IsSafeModeHeld` | whether **this connection** holds Safe Mode (tracked by the client) |
 
 The methods are on `ITikSafeModeConnection`, which `ITikApiConnection`, `ITikCliConnection` and the WinBox-native
 interfaces include — so a typed factory gives them to you directly. For a connection chosen at run time:
@@ -92,7 +92,7 @@ try
 }
 finally
 {
-    if (connection.SafeModeGet())              // an exception slipped through
+    if (connection.IsSafeModeHeld)            // an exception slipped through
         connection.SafeModeUnroll();
 }
 ```

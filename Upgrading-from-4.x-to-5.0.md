@@ -90,6 +90,8 @@ normal.
 | CS1501 on `GetValueOrDefault()` | `x.Rx.GetValueOrDefault()` in a file without `using tik4net.Objects;` | add the `using`. The message names .NET's dictionary overload, the only one in scope |
 | CS1503 on a conditional argument | `Foo(flag ? t.Rx : t.Tx)` | `flag ? t.Rx.GetValueOrDefault() : t.Tx.GetValueOrDefault()` |
 | CS1929 on `CreateRawCommand` | `connection.CreateRawCommand(…)` on a plain `ITikConnection` | hold the typed connection (`ITikApiConnection`, `ITikCliConnection`), or `if (connection is ITikRawSentenceConnection raw) raw.CreateRawCommand(…)`: it hangs off the same facet as `CallCommandSync`, so REST and WinBox native, which have no raw level, no longer compile it |
+| CS0234, CS0246 | `using tik4net.Objects.System;`, `tik4net.Objects.System.SystemResource` | `tik4net.Objects.TikSystem`: see [the namespace](#the-system-entities-are-in-tik4netobjectstiksystem) |
+| CS1061 on `SafeModeGet` | `if (connection.SafeModeGet())` | `if (connection.IsSafeModeHeld)` |
 | CS1929 on `CreateRawCommand` | `myTransport.CreateRawCommand(…)` on your own `TikCommandConnectionBase` transport that declares `RawCommand` | implement `ITikRawSentenceConnection` on it (`CallCommandSync` / `CallCommandAsync`, the raw sentence level): the flag and the facet go together, see [Writing your own transport](Writing-your-own-transport#capabilities) |
 
 `x.Disabled.GetValueOrDefault()`, written for a 4.x `bool?`, compiles unchanged and keeps its meaning.
@@ -562,6 +564,17 @@ anything is sent. Such a name was typed into the terminal unquoted, where a `;` 
 The class is `tik4net.TikConnectionCommandExtensions`; it was the mapper's `tik4net.Objects.TikConnectionExtensions`.
 A call written as an extension method recompiles unchanged. Rebuild an assembly compiled against 4.x that calls them,
 and rename an explicit `TikConnectionExtensions.ExecuteNonQuery(connection, …)`.
+
+### The `/system` entities are in `tik4net.Objects.TikSystem`
+
+`SystemResource`, `SystemIdentity`, `SystemScript` and the other `/system/*` entities moved from
+`tik4net.Objects.System`: a namespace of that name hid .NET's `System` inside every `tik4net.Objects.*` namespace.
+Rename the `using`. Entities of your own in a `tik4net.Objects.*` namespace no longer need `global::System`.
+
+### Safe Mode: `SafeModeGet()` is `IsSafeModeHeld`
+
+The question is a property, `ITikSafeModeConnection.IsSafeModeHeld`, with the same answer: whether this connection
+holds Safe Mode, as the client tracks it. On `TikFakeConnection` it replaces `SafeModeActive` too.
 
 ### The typed CLI and WinBox native connections carry their settings
 

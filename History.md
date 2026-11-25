@@ -7,9 +7,9 @@
 
 ## 5.0.0-beta (not yet released)
 
-The first 5.0 beta, tested on RouterOS 7.25.2. Coming from `5.0.0-alpha6`, nothing fails to compile, though
-`ConnectionFactory` now draws an obsolete warning; three behaviours changed, each from a wrong answer to an error, and
-`DebugEnabled` traces in the shipped package.
+The first 5.0 beta, tested on RouterOS 7.25.2. Coming from `5.0.0-alpha6`, two renames fail to compile (the
+`tik4net.Objects.TikSystem` namespace and `IsSafeModeHeld`), and `ConnectionFactory` now draws an obsolete warning;
+three behaviours changed, each from a wrong answer to an error, and `DebugEnabled` traces in the shipped package.
 
 ### Connections and commands
 
@@ -39,6 +39,14 @@ The first 5.0 beta, tested on RouterOS 7.25.2. Coming from `5.0.0-alpha6`, nothi
 - **`ConnectionFactory`'s create and open members are `[Obsolete]`**, as warning CS0618 naming the
   `TikConnectionSetup` call that replaces each one; they behave as before. `RegisterConnectionFactory` is not obsolete.
   See [Connecting to a router](Connecting-to-a-router#connectionfactory).
+- **Breaking: `ITikSafeModeConnection.SafeModeGet()` is the property `IsSafeModeHeld`.** It answers from the client's
+  own bookkeeping, as before; `TikFakeConnection.SafeModeActive` is the same property. See [Safe Mode](Safe-Mode).
+
+### Entities and the O/R mapper
+
+- **Breaking: the `/system/*` entities are in `tik4net.Objects.TikSystem`** (was `tik4net.Objects.System`). A
+  namespace called `System` inside `tik4net.Objects` hid .NET's `System` in every `tik4net.Objects.*` namespace, so
+  code there, your own entities included, had to write `global::System`. Rename the `using`.
 
 ### Packages
 
