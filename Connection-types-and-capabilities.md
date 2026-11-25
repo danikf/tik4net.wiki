@@ -99,9 +99,9 @@ IReadOnlyList<string> words = cli.CompleteCli("/interface ");
 |---|---|---|
 | `ITikApiConnection` | `Api`, `ApiSsl` | raw sentences, Safe Mode, tagging, TLS options |
 | `ITikRestConnection` | `Rest`, `RestSsl` | TLS options |
-| `ITikCliConnection` | `Telnet`, `Ssh`, `WinboxCli` | raw console lines, Safe Mode, cancellation mode, Tab completion |
+| `ITikCliConnection` | `Telnet`, `Ssh`, `WinboxCli` | raw console lines, Safe Mode, cancellation mode, Tab completion, `CliReadPageSize`, `CliFieldSeparator`, `CatalogCachePath` |
 | `ITikMacCliConnection` | `MacTelnet`, `WinboxCliMac` | `ITikCliConnection` + `RouterMac` |
-| `ITikWinboxNativeConnection` | `WinboxNative` | Safe Mode, `UseGuiNames`, `CatalogHandlerCount` |
+| `ITikWinboxNativeConnection` | `WinboxNative` | Safe Mode, `UseGuiNames`, `CatalogHandlerCount`, the name mappings (`PathAlias`, `PathOverride`, `FieldOverride`), `CatalogCachePath`, `AllowLegacyWinboxLogin` |
 | `ITikWinboxNativeMacConnection` | `WinboxNativeMac` | `ITikWinboxNativeConnection` + `RouterMac` |
 
 ### The facets
@@ -122,17 +122,16 @@ The pieces those interfaces are made of, for pattern matching a connection chose
 | `ITikCatalogCacheConnection` | `CatalogCachePath` |
 | `ITikWinboxLegacyLoginConnection` | `AllowLegacyWinboxLogin` — [routers before 6.43](WinBox-Native-connection#routers-before-643) |
 
-The last five are settings, and they are not on the typed interfaces:
-- every CLI connection also implements `ITikCliPagedReadConnection`, `ITikCliFieldSeparatorConnection` and
-  `ITikCatalogCacheConnection`, and the SSH one also `ITikSshKeyConnection`;
-- WinBox native implements `ITikCatalogCacheConnection` and `ITikWinboxLegacyLoginConnection`.
-
-`TikConnectionSetup` applies them when it creates the connection, so set them there. A caller who needs one afterwards casts:
+The last five are settings. `TikConnectionSetup` applies them when it creates the connection, so set them there; the
+typed interfaces carry those of their family as members, for a caller who changes one afterwards:
 
 ```cs
 using ITikCliConnection cli = new TikConnectionSetup(HOST, USER, PASS).CreateTelnetConnection();
-((ITikCliPagedReadConnection)cli).CliReadPageSize = 50;
+cli.CliReadPageSize = 50;                            // a member — no cast
 ```
+
+The SSH key (`ITikSshKeyConnection`) is the exception: only SSH has one, it takes effect at `Open`, and it is set
+through `TikConnectionSetup`.
 
 The type and `Supports` both answer what the **transport** implements, not what this router's version allows. A
 version floor — Safe Mode over the API needs RouterOS 7.18+, REST needs 7.1+ — shows up as an

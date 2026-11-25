@@ -551,6 +551,26 @@ tokens.
 4.x reported it as an incomplete read to retry, which could never succeed. The exception carries the router's
 message.
 
+### A CLI name that is not a RouterOS name is refused
+
+Over Telnet, SSH, MAC-Telnet and the WinBox CLI transports, a parameter name, a filter name or a path segment holding a
+character outside letters, digits, `-`, `.` and `_` (and `/` inside a field name) throws `ArgumentException` before
+anything is sent. Such a name was typed into the terminal unquoted, where a `;` or a `]` in it changed the command.
+
+### `connection.ExecuteNonQuery(text)` and `ExecuteScalar(text)` live in `tik4net.dll`
+
+The class is `tik4net.TikConnectionCommandExtensions`; it was the mapper's `tik4net.Objects.TikConnectionExtensions`.
+A call written as an extension method recompiles unchanged. Rebuild an assembly compiled against 4.x that calls them,
+and rename an explicit `TikConnectionExtensions.ExecuteNonQuery(connection, …)`.
+
+### The typed CLI and WinBox native connections carry their settings
+
+`ITikCliConnection` now includes `ITikCliPagedReadConnection`, `ITikCliFieldSeparatorConnection` and
+`ITikCatalogCacheConnection`; `ITikWinboxNativeConnection` includes `ITikCatalogCacheConnection` and
+`ITikWinboxLegacyLoginConnection`. A cast such as `((ITikCliPagedReadConnection)cli).CliReadPageSize` still compiles
+and is no longer needed. A class of your own that implements `ITikCliConnection` or `ITikWinboxNativeConnection` must
+add the new properties.
+
 ### `OvpnServer` is a list entity
 
 `/interface/ovpn-server/server` holds several named servers on current RouterOS 7. `OvpnServer` has an `Id`, and is

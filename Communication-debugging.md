@@ -8,10 +8,12 @@ all, see [Unit testing without a router](Unit-testing-without-a-router) instead.
 
 ## Watching the exchange (`OnReadRow` / `OnWriteRow`)
 
-When a debugger is attached the complete communication is written to the Output window —
-`ITikConnection.DebugEnabled` defaults to `Debugger.IsAttached`, and `TikConnectionSetup.DebugEnabled`
-overrides it. Each line starts with the transport's name and the direction: `API>> /system/identity/print`,
-`MAC-Telnet<< …`.
+When a debugger is attached the complete communication is written through `System.Diagnostics.Trace`, which
+shows it in the Output window — `ITikConnection.DebugEnabled` defaults to `Debugger.IsAttached`, and
+`TikConnectionSetup.DebugEnabled` (or `debug=true` in a connection string) overrides it. Any `TraceListener` your
+application adds receives the same lines. Each line starts with the transport's name and the direction:
+`API>> /system/identity/print`, `MAC-Telnet<< …`. The login password of the binary API is written as
+`=password=<redacted>`.
 
 To handle the traffic yourself, hook **OnWriteRow** and **OnReadRow** on the **ITikConnection** object.
 <!-- no-compile: a handler declaration shown together with the line that hooks it up -->
@@ -27,9 +29,10 @@ To handle the traffic yourself, hook **OnWriteRow** and **OnReadRow** on the **I
 ```
 
 > ⚠️ **On the binary API these events carry your login password in clear text** — the login is an ordinary
-> sentence. Do not write such a trace to a log file, crash report or bug tracker unfiltered, and do not leave
-> `DebugEnabled` on while debug output is persisted. The other transports do not pass credentials through these
-> events, and [`TikWireTrace`](#byteframe-level-wire-tracing-tikwiretrace) redacts them.
+> sentence. Do not write such a trace to a log file, crash report or bug tracker unfiltered. The `DebugEnabled`
+> trace and [`TikWireTrace`](#byteframe-level-wire-tracing-tikwiretrace) redact the login credential; neither
+> redacts other secrets a command sends (`=secret=`, a pre-shared key), so do not leave `DebugEnabled` on while
+> trace output is persisted. The other transports do not pass login credentials through these events.
 
 The same **OnReadRow / OnWriteRow** events back the [MCP server](MCP-server)'s `traceLevel='words'` option
 (also reachable as the legacy `includeRawTrace=true`), which renders the raw words for **every** transport

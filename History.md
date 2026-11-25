@@ -7,8 +7,8 @@
 
 ## 5.0.0-beta (not yet released)
 
-The first 5.0 beta, tested on RouterOS 7.25.2. Coming from `5.0.0-alpha6`, nothing fails to compile; two behaviours
-changed, each from a wrong answer to an error.
+The first 5.0 beta, tested on RouterOS 7.25.2. Coming from `5.0.0-alpha6`, nothing fails to compile; three behaviours
+changed, each from a wrong answer to an error, and `DebugEnabled` traces in the shipped package.
 
 ### Connections and commands
 
@@ -22,6 +22,19 @@ changed, each from a wrong answer to an error.
 - **Breaking: WinBox native fails an open whose `.jg` catalog cannot be read**, with `TikConnectionLoginException`,
   after trying again on a new session. Before, the connection opened on built-in names alone, where counters read `0`
   and monitors were unknown: wrong values rather than errors. See [WinBox native](WinBox-Native-connection#catalog-cache).
+- **Breaking: the CLI transports refuse a parameter name or path segment the CLI would read as more than one word**,
+  with `ArgumentException`. A RouterOS name is letters, digits, `-`, `.` and `_` (a field name may also hold `/`, as
+  `basic-rates-a/g` does); a name such as `comment]; /system reboot` was typed into the terminal as it was, where the
+  binary API sends it as one inert word. A row id that is not `*` and hex digits is quoted, as a value is.
+- **`DebugEnabled` writes its trace through `System.Diagnostics.Trace`**, so it works in the shipped (Release) package,
+  where it wrote nothing. The login password of the binary API is written as `=password=<redacted>`. See
+  [Communication debugging](Communication-debugging).
+- **The typed connections carry their settings.** `ITikCliConnection` has `CliReadPageSize`, `CliFieldSeparator` and
+  `CatalogCachePath`; `ITikWinboxNativeConnection` has `CatalogCachePath` and `AllowLegacyWinboxLogin`. They needed a
+  cast to a facet interface before. See [Connection types and capabilities](Connection-types-and-capabilities#the-facets).
+- **`connection.ExecuteNonQuery(text)` and `connection.ExecuteScalar(text)` are in `tik4net.dll`**, in
+  `TikConnectionCommandExtensions`, and no longer draw the O/R mapper's trimming and AOT warnings (IL2026, IL3050). Code
+  recompiles unchanged; an assembly built against an alpha calls them by their old class and must be rebuilt.
 
 ### Packages
 
