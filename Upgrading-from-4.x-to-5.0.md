@@ -92,6 +92,7 @@ normal.
 | CS1929 on `CreateRawCommand` | `connection.CreateRawCommand(…)` on a plain `ITikConnection` | hold the typed connection (`ITikApiConnection`, `ITikCliConnection`), or `if (connection is ITikRawSentenceConnection raw) raw.CreateRawCommand(…)`: it hangs off the same facet as `CallCommandSync`, so REST and WinBox native, which have no raw level, no longer compile it |
 | CS0234, CS0246 | `using tik4net.Objects.System;`, `tik4net.Objects.System.SystemResource` | `tik4net.Objects.TikSystem`: see [the namespace](#the-system-entities-are-in-tik4netobjectstiksystem) |
 | CS1061 on `SafeModeGet` | `if (connection.SafeModeGet())` | `if (connection.IsSafeModeHeld)` |
+| CS0122 on a transport class | `TelnetConnection.DefaultPort`, `WinboxNativeConnection` as a type | `TikConnectionType.Telnet.DefaultPort()`; the typed interface: see [the transport classes](#the-transport-classes-are-internal) |
 | CS1929 on `CreateRawCommand` | `myTransport.CreateRawCommand(…)` on your own `TikCommandConnectionBase` transport that declares `RawCommand` | implement `ITikRawSentenceConnection` on it (`CallCommandSync` / `CallCommandAsync`, the raw sentence level): the flag and the facet go together, see [Writing your own transport](Writing-your-own-transport#capabilities) |
 
 `x.Disabled.GetValueOrDefault()`, written for a 4.x `bool?`, compiles unchanged and keeps its meaning.
@@ -795,6 +796,22 @@ See [Entity helpers](Entity-helpers).
 The argument checks (`Guard.ArgumentNotNull`, …) and `ToDictionaryEx` were public helpers in the `tik4net` namespace,
 not part of the router API. Use your own checks and `Enumerable.ToDictionary`.
 
+### The transport classes are internal
+
+`TelnetConnection`, `RestConnection`, `MacTelnetConnection`, `WinboxCliConnection`, `WinboxCliMacConnection`,
+`WinboxNativeConnection`, `WinboxNativeMacConnection`, `SshConnection` and their base `CliConnectionBase` are internal,
+as `ApiConnection` was. A connection is created by `TikConnectionSetup` and held as its typed interface:
+
+| 4.x code | 5.0 code |
+|---|---|
+| `TelnetConnection.DefaultPort` (and the other transports') | `TikConnectionType.Telnet.DefaultPort()` — every type has one, the API's 8728 and REST's 80 included |
+| a variable, parameter or cast of `WinboxNativeConnection`, `TelnetConnection`, … | `ITikWinboxNativeConnection`, `ITikCliConnection`, `ITikMacCliConnection`, `ITikRestConnection`, … ([Connection types and capabilities](Connection-types-and-capabilities)) |
+| `connection is TelnetConnection` | `connection is ITikCliConnection` for what it can do; for which transport it is, keep the `TikConnectionType` the code created it with |
+
+The interfaces carry every member the classes had; the documentation that lived on the classes, such as the rules of
+`UseGuiNames` and each transport's thread safety, is on the interfaces. `TikConnectionBase` and
+`TikCommandConnectionBase`, the base for [a transport of your own](Writing-your-own-transport), stay public.
+
 ### `CliConnectionBase` cannot be derived outside tik4net
 
 Its constructor and its subclass members are `private protected`, and `SafeModeTake`, `SafeModeRelease` and
@@ -833,10 +850,11 @@ Only routers before RouterOS 6.43 need the legacy login; for one, set `AllowLega
 string `allowLegacyWinboxLogin=true`) and accept a session in clear. See
 [Routers before 6.43](WinBox-Native-connection#routers-before-643).
 
-### `WinboxNativeMacConnection.DefaultPort` is 20561
+### The WinBox native MAC transport's default port is 20561
 
-It read the inherited `WinboxNativeConnection.DefaultPort`, the TCP port 8291; it is the MAC layer's UDP 20561. Code
-that used it as a TCP port for the MAC transport reads `WinboxNativeConnection.DefaultPort` instead.
+`WinboxNativeMacConnection.DefaultPort` read the inherited TCP port 8291. The class is
+[internal now](#the-transport-classes-are-internal): `TikConnectionType.WinboxNativeMac.DefaultPort()` is the MAC
+layer's UDP 20561, and `TikConnectionType.WinboxNative.DefaultPort()` the TCP 8291.
 
 ### WinBox native's `configure` callback takes the interface
 

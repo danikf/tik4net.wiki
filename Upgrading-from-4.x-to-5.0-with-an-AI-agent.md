@@ -182,8 +182,9 @@ entities, helper signatures) to `TikField<T>`, then continue with the `5.0.0-alp
 - *(compile)* **`TransportDiagnostic` is gone** (it was never invoked). Delete every assignment to it; where the output was
   wanted, use `TikWireTrace`.
 - *(compile)* **A transport of your own derived from `TikCommandConnectionBase`:** rename `_cmdLock` to `CommandLock`.
-- *(behaviour)* **`WinboxNativeMacConnection.DefaultPort` is 20561** (it read the inherited TCP 8291). Search for it; where it was
-  meant as the TCP port, use `WinboxNativeConnection.DefaultPort`.
+- *(compile)* **`WinboxNativeMacConnection.DefaultPort`** no longer compiles (the class is internal, see
+  `5.0.0-alpha6` → `5.0.0-beta`); where it was meant as the TCP port, use `TikConnectionType.WinboxNative.DefaultPort()`,
+  otherwise `TikConnectionType.WinboxNativeMac.DefaultPort()` (UDP 20561).
 - *(compile)* **`CliConnectionBase` cannot be derived outside tik4net** (CS0122 on its constructor or members, CS0115 on
   an `override` of `SafeModeTake` / `SafeModeRelease` / `SafeModeUnroll`): apply the Step 2 pattern for it.
 
@@ -330,6 +331,9 @@ entities, helper signatures) to `TikField<T>`, then continue with the `5.0.0-alp
 - *(compile)* **`tik4net.Objects.System` is `tik4net.Objects.TikSystem`** (CS0234 / CS0246): apply the Step 2 pattern.
 - *(compile)* **`SafeModeGet()` is the property `IsSafeModeHeld`** (CS1061), and `TikFakeConnection.SafeModeActive` is
   `IsSafeModeHeld` too: apply the Step 2 pattern.
+- *(compile)* **The transport classes are internal** (CS0122 on `TelnetConnection`, `RestConnection`,
+  `MacTelnetConnection`, `WinboxCli(Mac)Connection`, `WinboxNative(Mac)Connection`, `SshConnection`, `CliConnectionBase`):
+  apply the Step 2 pattern.
 - **Packages:** update `tik4net`, `tik4net.ssh` and `tik4net.testing` to the same version; the two satellites accept no
   other.
 
@@ -435,6 +439,14 @@ Other 5.0 changes to apply while here (search for each):
   wrote `global::System.` for that reason, the prefix may go; leave it if unsure, it still compiles.
 - CS1061 on `SafeModeGet`: `x.SafeModeGet()` → `x.IsSafeModeHeld`, and `fake.SafeModeActive` → `fake.IsSafeModeHeld`,
   without asking.
+- CS0122 on a transport class (`TelnetConnection`, `RestConnection`, `MacTelnetConnection`, `WinboxCliConnection`,
+  `WinboxCliMacConnection`, `WinboxNativeConnection`, `WinboxNativeMacConnection`, `SshConnection`), without asking:
+  `XConnection.DefaultPort` → `TikConnectionType.X.DefaultPort()` (same value; for `WinboxNativeMacConnection` see the
+  `5.0.0-alpha3` item); a variable, parameter, field or cast of the class → its typed interface (`ITikCliConnection` for
+  Telnet, SSH and WinBox CLI, `ITikMacCliConnection` for MAC-Telnet and WinBox CLI over MAC, `ITikRestConnection`,
+  `ITikWinboxNativeConnection`, `ITikWinboxNativeMacConnection`). `x is TelnetConnection` asks which transport it is:
+  report the site and ask the user, since no public member answers that; where the code only needs what the
+  transport can do, `x is ITikCliConnection` replaces it. A class deriving from `CliConnectionBase` has its own item below.
 - CS0618 on a `ConnectionFactory` member: rewrite the call as the warning says, without asking —
   `OpenConnection(type, host, user, pass)` → `new TikConnectionSetup(host, user, pass).Create(type)` (a port →
   `{ Port = port }`), `OpenConnection(type, setup)` → `setup.Create(type)`, `CreateConnection(type, setup)` →

@@ -8,7 +8,8 @@
 ## 5.0.0-beta (not yet released)
 
 The first 5.0 beta, tested on RouterOS 7.25.2. Coming from `5.0.0-alpha6`, two renames fail to compile (the
-`tik4net.Objects.TikSystem` namespace and `IsSafeModeHeld`), and `ConnectionFactory` now draws an obsolete warning;
+`tik4net.Objects.TikSystem` namespace and `IsSafeModeHeld`), so does code that names a transport class, which is
+internal now, and `ConnectionFactory` now draws an obsolete warning;
 three behaviours changed, each from a wrong answer to an error, and `DebugEnabled` traces in the shipped package.
 
 ### Connections and commands
@@ -39,6 +40,12 @@ three behaviours changed, each from a wrong answer to an error, and `DebugEnable
 - **`ConnectionFactory`'s create and open members are `[Obsolete]`**, as warning CS0618 naming the
   `TikConnectionSetup` call that replaces each one; they behave as before. `RegisterConnectionFactory` is not obsolete.
   See [Connecting to a router](Connecting-to-a-router#connectionfactory).
+- **Breaking: the transport classes are internal** (`TelnetConnection`, `RestConnection`, `MacTelnetConnection`,
+  the four WinBox ones, `SshConnection`, and their base `CliConnectionBase`); `ApiConnection` already was. Their
+  constructors were internal, so nothing could create one, and beyond their interfaces they carried only a
+  `DefaultPort` constant. `TikConnectionType.Telnet.DefaultPort()` gives the default port of every type, API and REST
+  included, which had none. `TikConnectionBase` and `TikCommandConnectionBase`, the base for a transport of your own,
+  stay public. See [Upgrading from 4.x to 5.0](Upgrading-from-4.x-to-5.0#the-transport-classes-are-internal).
 - **Breaking: `ITikSafeModeConnection.SafeModeGet()` is the property `IsSafeModeHeld`.** It answers from the client's
   own bookkeeping, as before; `TikFakeConnection.SafeModeActive` is the same property. See [Safe Mode](Safe-Mode).
 
