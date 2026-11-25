@@ -711,6 +711,14 @@ the binary API prints every field of a row with or without `=detail=`, the CLI t
 read themselves, and REST and WinBox native ignore it. An entity that still sets it still sends the word, so on a
 menu that refuses `detail` (many singletons do) its load fails over the API. Delete the setting.
 
+### `ConnectionFactory`'s create and open members are `[Obsolete]`
+
+`ConnectionFactory.OpenConnection`, `OpenConnectionAsync` and `CreateConnection` compile with warning CS0618 and
+behave as before. `TikConnectionSetup` is the one entry point, and each warning names the call that replaces the
+member: `ConnectionFactory.OpenConnection(type, host, user, pass)` is
+`new TikConnectionSetup(host, user, pass).Create(type)`. The full table is in
+[Connecting to a router](Connecting-to-a-router#connectionfactory). `RegisterConnectionFactory` is not obsolete.
+
 ### A filter on a field the menu does not have throws
 
 `TikUnknownFieldException` (`Use` = `Filter`, the names in `Fields`) replaces the transport's own answer, which was no

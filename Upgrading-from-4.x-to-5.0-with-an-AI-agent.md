@@ -311,6 +311,8 @@ entities, helper signatures) to `TikField<T>`, then continue with the `5.0.0-alp
   `command.LoadList<T>()` now gets the entity's counters, secrets and flags over the CLI transports; report such sites,
   change nothing.
 - *(compile)* **CS0618 on `IncludeDetails`** in a custom `[TikEntity]`: apply the Step 2 pattern for it.
+- *(compile)* **CS0618 on `ConnectionFactory.OpenConnection` / `OpenConnectionAsync` / `CreateConnection`**: apply the
+  Step 2 pattern for it.
 - *(behaviour)* **A password beginning with `plain:`, `dpapi:`, `env:` or `file:` is read as a reference** (`env:` and
   `file:` throw in a setup's constructor and `Open`). No build error marks it. Handle both sources as Step 2 says: wrap
   a password a user types in `TikPassword.Plain(…)`, and check every configured password for the four prefixes.
@@ -425,6 +427,12 @@ Other 5.0 changes to apply while here (search for each):
   (`#pragma warning disable CS0618`), otherwise the code never worked on RouterOS 7 and they decide what replaces it.
 - CS0618 on `IncludeDetails` (a custom `[TikEntity]`): delete the setting, without asking. No transport needs it,
   and on a menu that refuses `detail` it made the load fail over the API.
+- CS0618 on a `ConnectionFactory` member: rewrite the call as the warning says, without asking —
+  `OpenConnection(type, host, user, pass)` → `new TikConnectionSetup(host, user, pass).Create(type)` (a port →
+  `{ Port = port }`), `OpenConnection(type, setup)` → `setup.Create(type)`, `CreateConnection(type, setup)` →
+  `setup.CreateUnopened(type)`, the `Async` overloads → `CreateAsync`. `CreateConnection(type)` followed by
+  `connection.Open(host, user, pass)` becomes `setup.CreateUnopened(type)` and `setup.Open(connection)`; options set on the
+  connection between the two stay where they are. Leave `RegisterConnectionFactory` alone: it is not obsolete.
 - A read with a filter, where the field exists on one RouterOS version only: it now throws `TikUnknownFieldException` on
   the other. Do not catch and ignore it — choose the field the router has (`connection.DescribeMenu<T>().ReadableFields`)
   and tell the user where the code filters on a version-specific field.

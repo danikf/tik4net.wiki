@@ -109,8 +109,8 @@ using ITikApiConnection connection = pinned.CreateApiSslConnection();
   certificate is then rejected even when its CA is trusted. Add the SAN, or pin the certificate with
   `CertificateFingerprint`, which ignores the name. `AllowInvalidCertificate` makes it open too, but accepts any
   certificate, so the router is no longer authenticated.
-* Set them on the `TikConnectionSetup`. `ConnectionFactory.OpenConnection(ApiSsl, host, user, password)` has no
-  way to pass them, so it always validates.
+* Set them on the `TikConnectionSetup`. The obsolete `ConnectionFactory.OpenConnection(ApiSsl, host, user, password)`
+  has no way to pass them, so it always validates.
 * An untrusted certificate throws `TikConnectionSSLErrorException`; a certificate that does not match the pin throws
   `TikConnectionHostKeyMismatchException` (with `ExpectedFingerprint` and `ActualFingerprint`), and nothing is sent; a
   fingerprint not in the form above throws `ArgumentException` when it is set.

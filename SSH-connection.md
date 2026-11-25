@@ -27,8 +27,8 @@ SSH ships as its own package because it depends on [SSH.NET](https://www.nuget.o
 dotnet add package tik4net.ssh
 ```
 
-With the package referenced, `TikConnectionType.Ssh` works like any other value — through `setup.Create(…)`, a
-connection string's `transport=Ssh` and `ConnectionFactory` — as well as through `setup.CreateSshConnection()` /
+With the package referenced, `TikConnectionType.Ssh` works like any other value — through `setup.Create(…)` and a
+connection string's `transport=Ssh` — as well as through `setup.CreateSshConnection()` /
 `CreateSshConnectionAsync()` (namespace `tik4net.Ssh`), which return the typed `ITikCliConnection`:
 
 ```cs

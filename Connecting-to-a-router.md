@@ -210,14 +210,26 @@ using ITikConnection connection = await setup.CreateAsync(TikConnectionType.Api,
 
 ## `ConnectionFactory`
 
-The older entry point, kept for existing code. It builds a `TikConnectionSetup` internally:
+The older entry point, kept for existing code. It builds a `TikConnectionSetup` internally, and its create and
+open members are `[Obsolete]` since 5.0, as a warning rather than an error: existing code still compiles and
+behaves as before. Each warning names the call that replaces the member:
+
+| `ConnectionFactory` | `TikConnectionSetup` |
+|---|---|
+| `OpenConnection(type, host, user, pass)` | `new TikConnectionSetup(host, user, pass).Create(type)` |
+| `OpenConnection(type, host, port, user, pass)` | the same with `{ Port = port }` |
+| `OpenConnection(type, setup)` | `setup.Create(type)` |
+| `CreateConnection(type, setup)` | `setup.CreateUnopened(type)` |
+| `CreateConnection(type)`, then `connection.Open(host, user, pass)` | `setup.CreateUnopened(type)`, then `setup.Open(connection)` |
+| `…Async` overloads | `CreateAsync` / `OpenAsync` |
 
 ```cs
-using ITikConnection connection = ConnectionFactory.OpenConnection(TikConnectionType.Api, HOST, USER, PASS);
+var setup = new TikConnectionSetup(HOST, USER, PASS);
+using ITikConnection connection = setup.Create(TikConnectionType.Api);
 ```
 
-The host/user/password overloads cannot carry options; `OpenConnection(type, setup)` can. In new code call
-`setup.Create(type)` directly.
+`ConnectionFactory.RegisterConnectionFactory` is not obsolete; see
+[Writing your own transport](Writing-your-own-transport) for what it is for.
 
 ## Platform notes
 

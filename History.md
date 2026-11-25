@@ -7,8 +7,9 @@
 
 ## 5.0.0-beta (not yet released)
 
-The first 5.0 beta, tested on RouterOS 7.25.2. Coming from `5.0.0-alpha6`, nothing fails to compile; three behaviours
-changed, each from a wrong answer to an error, and `DebugEnabled` traces in the shipped package.
+The first 5.0 beta, tested on RouterOS 7.25.2. Coming from `5.0.0-alpha6`, nothing fails to compile, though
+`ConnectionFactory` now draws an obsolete warning; three behaviours changed, each from a wrong answer to an error, and
+`DebugEnabled` traces in the shipped package.
 
 ### Connections and commands
 
@@ -35,6 +36,9 @@ changed, each from a wrong answer to an error, and `DebugEnabled` traces in the 
 - **`connection.ExecuteNonQuery(text)` and `connection.ExecuteScalar(text)` are in `tik4net.dll`**, in
   `TikConnectionCommandExtensions`, and no longer draw the O/R mapper's trimming and AOT warnings (IL2026, IL3050). Code
   recompiles unchanged; an assembly built against an alpha calls them by their old class and must be rebuilt.
+- **`ConnectionFactory`'s create and open members are `[Obsolete]`**, as warning CS0618 naming the
+  `TikConnectionSetup` call that replaces each one; they behave as before. `RegisterConnectionFactory` is not obsolete.
+  See [Connecting to a router](Connecting-to-a-router#connectionfactory).
 
 ### Packages
 
