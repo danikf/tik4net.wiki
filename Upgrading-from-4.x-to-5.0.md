@@ -745,7 +745,18 @@ RouterOS version lacks now has to pick the field the router has — see
 
 `ITikConnection.ConnectTimeout`, `ReceiveTimeout` and `SendTimeout` were `int` milliseconds; they are `TimeSpan`, as on
 `TikConnectionSetup`. `connection.ReceiveTimeout = 5000` becomes `connection.ReceiveTimeout = TimeSpan.FromSeconds(5)`.
-`TimeSpan.Zero` still means no bound where it did before.
+A timeout of `0` or less, which meant no bound, becomes `Timeout.InfiniteTimeSpan`: a connection and setup timeout is
+positive or infinite, as `HttpClient.Timeout` is, and zero or another negative span throws `ArgumentOutOfRangeException`
+([below](#a-connection-timeout-of-zero-throws)).
+
+### A connection timeout of zero throws
+
+`ConnectTimeout`, `ReceiveTimeout` and `SendTimeout`, on the connection, on `TikConnectionSetup` and on
+`TikFakeConnection`, take a positive span of at most `Int32.MaxValue` milliseconds, or `Timeout.InfiniteTimeSpan` for no
+bound of their own. `TimeSpan.Zero` and negative spans meant no bound; they throw `ArgumentOutOfRangeException` now, and
+so does a span the setter used to shorten to `Int32.MaxValue` milliseconds (`TimeSpan.MaxValue`), so the getter returns
+what was set. In a connection string, `connectTimeout=0` throws `ArgumentException`; write `connectTimeout=infinite`.
+`TikFakeConnection`'s `ReceiveTimeout` and `SendTimeout` default to 30 s, as every transport's do; they were zero.
 
 ### Command durations and timeouts are a `TimeSpan`
 

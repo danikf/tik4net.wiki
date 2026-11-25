@@ -9,7 +9,7 @@
 
 The first 5.0 beta, tested on RouterOS 7.25.2. Coming from `5.0.0-alpha6`, two renames fail to compile (the
 `tik4net.Objects.TikSystem` namespace and `IsSafeModeHeld`), so does code that names a transport class, which is
-internal now, and `ConnectionFactory` now draws an obsolete warning;
+internal now, and `ConnectionFactory` now draws an obsolete warning; a connection timeout of zero throws;
 three behaviours changed, each from a wrong answer to an error, and `DebugEnabled` traces in the shipped package.
 
 ### Connections and commands
@@ -46,6 +46,12 @@ three behaviours changed, each from a wrong answer to an error, and `DebugEnable
   `DefaultPort` constant. `TikConnectionType.Telnet.DefaultPort()` gives the default port of every type, API and REST
   included, which had none. `TikConnectionBase` and `TikCommandConnectionBase`, the base for a transport of your own,
   stay public. See [Upgrading from 4.x to 5.0](Upgrading-from-4.x-to-5.0#the-transport-classes-are-internal).
+- **Breaking: a connection timeout is positive or `Timeout.InfiniteTimeSpan`.** `ConnectTimeout`, `ReceiveTimeout`
+  and `SendTimeout` throw `ArgumentOutOfRangeException` for zero, another negative span or more than `Int32.MaxValue`
+  milliseconds, on the connection, the setup and `TikFakeConnection`, as `HttpClient.Timeout` does and as
+  `CancelAndJoin` already did. Zero and negative meant no bound, and `TimeSpan.MaxValue` was shortened. A connection
+  string writes `infinite`. `TikFakeConnection`'s receive and send timeouts default to 30 s; they were zero. See
+  [Upgrading from 4.x to 5.0](Upgrading-from-4.x-to-5.0#a-connection-timeout-of-zero-throws).
 - **Breaking: `ITikSafeModeConnection.SafeModeGet()` is the property `IsSafeModeHeld`.** It answers from the client's
   own bookkeeping, as before; `TikFakeConnection.SafeModeActive` is the same property. See [Safe Mode](Safe-Mode).
 

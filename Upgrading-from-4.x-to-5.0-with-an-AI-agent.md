@@ -331,6 +331,12 @@ entities, helper signatures) to `TikField<T>`, then continue with the `5.0.0-alp
 - *(compile)* **`tik4net.Objects.System` is `tik4net.Objects.TikSystem`** (CS0234 / CS0246): apply the Step 2 pattern.
 - *(compile)* **`SafeModeGet()` is the property `IsSafeModeHeld`** (CS1061), and `TikFakeConnection.SafeModeActive` is
   `IsSafeModeHeld` too: apply the Step 2 pattern.
+- *(behaviour)* **A connection timeout of zero or less throws** `ArgumentOutOfRangeException` (`ConnectTimeout`,
+  `ReceiveTimeout`, `SendTimeout` on the connection, the setup and `TikFakeConnection`; also `TimeSpan.MaxValue`). Search
+  for those three assigned `TimeSpan.Zero`, a negative span, `TimeSpan.MaxValue` or a computed span, and for
+  `connectTimeout=0` / `receiveTimeout=0` / `sendTimeout=0` in connection strings and configuration. Rewrite a literal
+  zero or negative to `Timeout.InfiniteTimeSpan` (`infinite` in a connection string) and `TimeSpan.MaxValue` to
+  `Timeout.InfiniteTimeSpan`, without asking; report a computed value that may reach zero.
 - *(compile)* **The transport classes are internal** (CS0122 on `TelnetConnection`, `RestConnection`,
   `MacTelnetConnection`, `WinboxCli(Mac)Connection`, `WinboxNative(Mac)Connection`, `SshConnection`, `CliConnectionBase`):
   apply the Step 2 pattern.
@@ -465,7 +471,8 @@ Other 5.0 changes to apply while here (search for each):
   `Bits4096` or `Bits8192` for that number. A string that is none of those three never worked: report it.
 - CS0029 on `ConnectTimeout`, `ReceiveTimeout` or `SendTimeout` of a connection (`int` → `TimeSpan`): the number was
   milliseconds, so `= 5000` becomes `= TimeSpan.FromMilliseconds(5000)`, and a read of it in milliseconds is
-  `.TotalMilliseconds`. Keep the value; do not round it to seconds.
+  `.TotalMilliseconds`. Keep the value; do not round it to seconds. `= 0` or a negative number meant no bound: write
+  `= Timeout.InfiniteTimeSpan` (`TimeSpan.FromMilliseconds(0)` throws).
 - CS1503 (CS1929 for `connection.LoadWithDuration<T>(n)`) on `CancelAndJoin(n)` (milliseconds), `ExecuteListWithDuration(n)` / `ExecuteListWithDurationAsync(n)` /
   `LoadWithDuration<T>(n)` / `RomonDiscover(n)` (seconds), CS1739 on `ExecuteListUntilDone(timeoutSec: n)` /
   `ExecuteListUntilDoneAsync(timeoutSec: n)` (seconds): pass `TimeSpan.FromMilliseconds(n)` or

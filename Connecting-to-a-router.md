@@ -72,7 +72,7 @@ using ITikConnection connection = setup.Create();   // the transport the string 
 
 * ADO.NET syntax: `key=value;…`, keys case-insensitive, a value holding `;` or `=` is quoted.
 * Keys are the options below, camel-cased (`connectTimeout`, `routerMac`, `cancellationMode`, …), plus
-  `transport`, `host`, `user`, `password`; timeouts in seconds or as `00:00:15`. Exceptions: `DebugEnabled` is
+  `transport`, `host`, `user`, `password`; timeouts in seconds, as `00:00:15`, or `infinite`. Exceptions: `DebugEnabled` is
   `debug`; a RoMON agent is `romon.host` / `romon.user` / `romon.password` / `romon.port`; `SshPrivateKey` and
   `CertificateValidationCallback` have no key — set them on the returned setup.
 * An unknown key, a key with its alias (`host` and `server`), `routerMac` with `romon.host`, or an unreadable value
@@ -172,7 +172,7 @@ honour them rather than log in some other way.
 | Option | Default | Applies to |
 |---|---|---|
 | `Port` | the transport's own | all |
-| `ConnectTimeout` | 15 s | all — connect and login; not MNDP discovery, nor WinBox native's catalog load after login. ≤ 0: no bound of its own — the OS bounds the TCP connect and `ReceiveTimeout` the login |
+| `ConnectTimeout` | 15 s | all — connect and login; not MNDP discovery, nor WinBox native's catalog load after login. `Timeout.InfiniteTimeSpan`: no bound of its own — the OS bounds the TCP connect and `ReceiveTimeout` the login |
 | `ReceiveTimeout` | 30 s | all — waiting for a reply |
 | `SendTimeout` | 30 s | TCP transports; ignored by `Ssh` and the MAC-layer ones |
 | `Encoding` | UTF-8 | all — change it only for an old RouterOS 6 router that predates UTF-8 |
@@ -188,6 +188,9 @@ honour them rather than log in some other way.
 | `SshHostKeyFingerprint` | `null` (any host key) | `Ssh` — see [SSH connection](SSH-connection#the-routers-host-key) |
 | `AllowLegacyWinboxLogin` | `false` | `WinboxNative` — the unencrypted pre-6.43 login, see [WinBox native](WinBox-Native-connection#routers-before-643) |
 | `RomonAgentSetup` | `null` (direct) | CLI and WinBox transports — see [RoMON connection](RoMON-connection) |
+
+A timeout is positive, or `Timeout.InfiniteTimeSpan` for no bound of its own, as `HttpClient.Timeout` is; zero, another
+negative span or one longer than `Int32.MaxValue` milliseconds throws `ArgumentOutOfRangeException` from the setter.
 
 ```cs
 var setup = new TikConnectionSetup(HOST, USER, PASS)
