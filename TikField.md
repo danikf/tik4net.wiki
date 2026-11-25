@@ -55,10 +55,11 @@ property.
 |---|---|
 | the value, `null` when absent | `rule.Comment.Value` (throws on an unparsed value rather than invent one) |
 | the value, or the type's default | `rule.Disabled.GetValueOrDefault()`: `false` / `0` for a value type, `null` for a reference type, as on `Nullable<T>`. Never throws |
-| the value, or your own fallback | `email.Port.Value ?? 25`, or `ValueOrDefault(25)` |
+| the value, or your own fallback | `email.Port.GetValueOrDefault(25)`: the fallback when absent, unparsed or an assigned `null`, as `Nullable<T>.GetValueOrDefault(T)`; the result is not nullable (`string s = rule.Comment.GetValueOrDefault("")`) |
 | to branch on having a value | `rule.Comment.TryGetValue(out var text)` |
 | to compare | `rule.Action == FirewallMangle.ActionType.Jump`: true only for a present, equal value |
 | "has no value" | `rule.Comment == null`: absent, or an assigned `null`. An unparsed value is never `null` |
+| two fields' values | `a.Comment.Value == b.Comment.Value`. `a.Comment == b.Comment` compares the whole field — state, value and word — so an absent field and an assigned `null` differ there, though both are `== null`: a save sends the second and not the first |
 | the router's spelling | `rule.Action.ToString()`: `jump`, not `Jump`; `""` when absent |
 | why there is no value | `rule.Action.State`, and `rule.Action.RawValue` for an unparsed word |
 

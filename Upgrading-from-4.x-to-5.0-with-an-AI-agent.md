@@ -61,7 +61,7 @@ A `TikField<T>` knows whether the router printed the field:
   e.g. an enum member this tik4net version does not know). `RawValue` holds that word.
 - `.Value` — the value; `null` when absent; **throws `TikUnparsedValueException`** when unparsed.
 - `.GetValueOrDefault()` — like `Nullable<T>`: `false`/`0` for a value type, `null` for a reference type. Never throws.
-- `.ValueOrDefault(fallback)`, `.TryGetValue(out v)` — tolerant forms.
+- `.GetValueOrDefault(fallback)`, `.TryGetValue(out v)` — tolerant forms.
 - `== x` compares a present value; `== null` means "has no value". `ToString()` is the router's own spelling
   (`jump`, not `Jump`; `""` when absent).
 - Assignment is implicit: `rule.Comment = "x"`, `rule.Disabled = true`, `row.Interface = null` all compile.
@@ -337,6 +337,9 @@ entities, helper signatures) to `TikField<T>`, then continue with the `5.0.0-alp
   `connectTimeout=0` / `receiveTimeout=0` / `sendTimeout=0` in connection strings and configuration. Rewrite a literal
   zero or negative to `Timeout.InfiniteTimeSpan` (`infinite` in a connection string) and `TimeSpan.MaxValue` to
   `Timeout.InfiniteTimeSpan`, without asking; report a computed value that may reach zero.
+- *(compile)* **`ValueOrDefault(x)` is an obsolete error** (CS0619): write `GetValueOrDefault(x)`, without asking. It returns
+  `x` for an assigned `null` too, where `ValueOrDefault` returned the `null`: where the code relied on telling an
+  assigned `null` from the fallback, report the site.
 - *(compile)* **The transport classes are internal** (CS0122 on `TelnetConnection`, `RestConnection`,
   `MacTelnetConnection`, `WinboxCli(Mac)Connection`, `WinboxNative(Mac)Connection`, `SshConnection`, `CliConnectionBase`):
   apply the Step 2 pattern.
@@ -363,7 +366,7 @@ next one, and a project whose dependency failed is not compiled at all, so expec
 | CS1503, CS0029 | a property passed as / assigned to a non-nullable `long`, `int`, `bool` (a 4.x non-nullable property, e.g. torch `Tx`) | `.GetValueOrDefault()` — absent reads 0/false as in 4.x; `.Value` is `long?` and fails again |
 | CS1503 | `string.Equals(r.Chain, x, …)`, `string.IsNullOrEmpty(r.Comment)`, `Regex.IsMatch(r.Comment)` | `r.Chain.Value`, … |
 | CS1929, CS1061, CS0411 | a string member on the property: `r.Comment.StartsWith(…)`, `.Replace(…)`, `.Trim()` | `r.Comment.Value?.StartsWith(…) == true`, or `(r.Comment.Value ?? "")` where 4.x relied on a non-null string |
-| CS0019 | `x.Disabled ?? false`, `r.Comment ?? ""` | `x.Disabled.GetValueOrDefault()`, `r.Comment.Value ?? ""` (`ValueOrDefault("")` returns `string?`: CS8600 in nullable-enabled code) |
+| CS0019 | `x.Disabled ?? false`, `r.Comment ?? ""` | `x.Disabled.GetValueOrDefault()`, `r.Comment.GetValueOrDefault("")` |
 | CS0029 | `list.FirstOrDefault()?.Interface ?? throw …` | `list.FirstOrDefault()?.Interface.Value ?? throw …` |
 | CS0023 | `!a.Invalid` (4.x non-nullable `bool`) | `!a.Invalid.GetValueOrDefault()` |
 | CS0029 | `if (addr.Disabled)`, `bool b = addr.Disabled` | `addr.Disabled == true` (absent/unparsed is not true), or `.GetValueOrDefault()` |
@@ -552,7 +555,7 @@ when the entity is first used (`ArgumentException` naming the property and the f
    failing the load. Nothing to change in the converter.
 7. **Helper members** on the entity (computed properties, `ToString()` overrides, parsing helpers over a mapped
    property) then fail to compile — fix them with the step-2 table. Where a helper parsed a string field, read it
-   with `.ValueOrDefault(null)` / `.Value` and keep its null handling.
+   with `.Value` and keep its null handling, or `.GetValueOrDefault("")` where it treated null as empty.
 8. **Serialization:** if these entities are serialized (JSON caches, APIs), a `TikField<T>` needs the
    System.Text.Json converter shipped for net8.0+ (applied through the type's attribute; absent → `null`, unparsed →
    `{"$raw": …}`). Newtonsoft.Json and netstandard2.0 consumers have no converter: serialize `.Value`.
@@ -624,7 +627,7 @@ new TikValueList<|TikNegatableValue<[^>]*>\.Not\(|\.With\(|TikValueList<[^>]*>\.
    elsewhere** (stored keys, config files, log parsers).
 3. **Reads that relied on a default.** In 4.x a field the router did not print read as the type default or as the
    property's `DefaultValue`; now it reads absent. Look for reads of fields that the router prints only sometimes,
-   and make the default explicit: `.ValueOrDefault(x)` / `.GetValueOrDefault()`.
+   and make the default explicit: `.GetValueOrDefault(x)` / `.GetValueOrDefault()`.
 4. **Expected rows in a merge or diff (the important one).** Where the code builds entities in memory and compares
    them with rows loaded from the router (`CreateMerge`, `SaveListDifferences`, own diffing), check every assigned
    property: **does the router actually print that field for this kind of row?** A value the router keeps silent

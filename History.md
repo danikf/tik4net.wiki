@@ -9,7 +9,8 @@
 
 The first 5.0 beta, tested on RouterOS 7.25.2. Coming from `5.0.0-alpha6`, two renames fail to compile (the
 `tik4net.Objects.TikSystem` namespace and `IsSafeModeHeld`), so does code that names a transport class, which is
-internal now, and `ConnectionFactory` now draws an obsolete warning; a connection timeout of zero throws;
+internal now, and `ValueOrDefault`, now `GetValueOrDefault(fallback)`; `ConnectionFactory` draws an obsolete warning; a
+connection timeout of zero throws;
 three behaviours changed, each from a wrong answer to an error, and `DebugEnabled` traces in the shipped package.
 
 ### Connections and commands
@@ -46,6 +47,10 @@ three behaviours changed, each from a wrong answer to an error, and `DebugEnable
   `DefaultPort` constant. `TikConnectionType.Telnet.DefaultPort()` gives the default port of every type, API and REST
   included, which had none. `TikConnectionBase` and `TikCommandConnectionBase`, the base for a transport of your own,
   stay public. See [Upgrading from 4.x to 5.0](Upgrading-from-4.x-to-5.0#the-transport-classes-are-internal).
+- **Breaking: `TikField<T>.ValueOrDefault(x)` is `GetValueOrDefault(x)`**, an extension beside `GetValueOrDefault()` as on
+  `Nullable<T>`, on `TikNegatableField<T>` too; `ValueOrDefault` is an obsolete error naming it. The fallback is returned
+  for an assigned `null` as well, and the result is not nullable. See
+  [Upgrading from 4.x to 5.0](Upgrading-from-4.x-to-5.0#valueordefault-is-getvalueordefaultfallback).
 - **Breaking: a connection timeout is positive or `Timeout.InfiniteTimeSpan`.** `ConnectTimeout`, `ReceiveTimeout`
   and `SendTimeout` throw `ArgumentOutOfRangeException` for zero, another negative span or more than `Int32.MaxValue`
   milliseconds, on the connection, the setup and `TikFakeConnection`, as `HttpClient.Timeout` does and as

@@ -76,7 +76,7 @@ normal.
 | CS1503, CS0029 | a property passed as or assigned to a non-nullable `long`, `int`, `bool` (a 4.x non-nullable property such as torch `Tx`) | `.GetValueOrDefault()`: absent reads `0`/`false`, as in 4.x. `.Value` is `long?` and fails again |
 | CS1503 | `string.Equals(r.Chain, x, …)`, `string.IsNullOrEmpty(r.Comment)` | `r.Chain.Value`, `r.Comment.Value` |
 | CS1929, CS1061, CS0411 | a string member on the property: `r.Comment.StartsWith(…)`, `.Replace(…)`, `.Trim()` | `r.Comment.Value?.StartsWith(…) == true`, or `(r.Comment.Value ?? "")` where 4.x relied on a non-null string |
-| CS0019 | `x.Disabled ?? false`, `r.Comment ?? ""` | `x.Disabled.GetValueOrDefault()`, `r.Comment.Value ?? ""` (`ValueOrDefault("")` returns `string?`, a nullable warning in nullable-enabled code) |
+| CS0019 | `x.Disabled ?? false`, `r.Comment ?? ""` | `x.Disabled.GetValueOrDefault()`, `r.Comment.GetValueOrDefault("")` |
 | CS0029 | `list.FirstOrDefault()?.Interface ?? throw …` | `list.FirstOrDefault()?.Interface.Value ?? throw …` |
 | CS0023 | `!a.Invalid` (a 4.x non-nullable `bool`) | `!a.Invalid.GetValueOrDefault()` |
 | CS0029 | `if (addr.Disabled)` | `addr.Disabled == true` (absent and unparsed are not true) |
@@ -92,6 +92,7 @@ normal.
 | CS1929 on `CreateRawCommand` | `connection.CreateRawCommand(…)` on a plain `ITikConnection` | hold the typed connection (`ITikApiConnection`, `ITikCliConnection`), or `if (connection is ITikRawSentenceConnection raw) raw.CreateRawCommand(…)`: it hangs off the same facet as `CallCommandSync`, so REST and WinBox native, which have no raw level, no longer compile it |
 | CS0234, CS0246 | `using tik4net.Objects.System;`, `tik4net.Objects.System.SystemResource` | `tik4net.Objects.TikSystem`: see [the namespace](#the-system-entities-are-in-tik4netobjectstiksystem) |
 | CS1061 on `SafeModeGet` | `if (connection.SafeModeGet())` | `if (connection.IsSafeModeHeld)` |
+| CS0619 on `ValueOrDefault` | `r.Comment.ValueOrDefault("")` (a 5.0 prerelease) | `r.Comment.GetValueOrDefault("")`: see [below](#valueordefault-is-getvalueordefaultfallback) |
 | CS0122 on a transport class | `TelnetConnection.DefaultPort`, `WinboxNativeConnection` as a type | `TikConnectionType.Telnet.DefaultPort()`; the typed interface: see [the transport classes](#the-transport-classes-are-internal) |
 | CS1929 on `CreateRawCommand` | `myTransport.CreateRawCommand(…)` on your own `TikCommandConnectionBase` transport that declares `RawCommand` | implement `ITikRawSentenceConnection` on it (`CallCommandSync` / `CallCommandAsync`, the raw sentence level): the flag and the facet go together, see [Writing your own transport](Writing-your-own-transport#capabilities) |
 
@@ -806,6 +807,13 @@ See [Entity helpers](Entity-helpers).
 
 The argument checks (`Guard.ArgumentNotNull`, …) and `ToDictionaryEx` were public helpers in the `tik4net` namespace,
 not part of the router API. Use your own checks and `Enumerable.ToDictionary`.
+
+### `ValueOrDefault` is `GetValueOrDefault(fallback)`
+
+The 5.0 prereleases read a field with a fallback as `ValueOrDefault(x)`; it is an obsolete error now, naming
+`GetValueOrDefault(x)`, which `TikField<T>` and `TikNegatableField<T>` have beside `GetValueOrDefault()`, as `Nullable<T>`
+has both. It returns the fallback for an assigned `null` too, where `ValueOrDefault` returned the `null`, and its result is
+not nullable: `string s = rule.Comment.GetValueOrDefault("")` raises no nullable warning.
 
 ### The transport classes are internal
 
