@@ -40,8 +40,8 @@ The path is the API spelling (`/ip/address`, slashes, no spaces); the menu's ent
 | `/ip firewall address-list remove [find list=blocked]` | `LoadList` with the filter, then `Delete` each | `print` with the filter, then `remove` each `.id` |
 | `/interface monitor-traffic ether1 once` | `connection.GetInterfaceMonitorTrafficSnapshot("ether1")` | — |
 | `/ping 10.0.0.1 count=4` | `connection.Ping("10.0.0.1", 4)` | — |
-| `/tool torch ether1` (runs until Ctrl+C) | `LoadWithCallback<ToolTorch>(…)`, stopped by cancelling | `ExecuteWithCallback(…)` then `Cancel()` |
-| `/ip address listen` | `LoadListenWithCallback<IpAddress>(…)` | `/ip/address/listen` with `ExecuteWithCallback` |
+| `/tool torch ether1` (runs until Ctrl+C) | `LoadWithCallbackAsync<ToolTorch>(…, token)`, stopped by cancelling the token | `ExecuteWithCallbackAsync(…, token)`, stopped by cancelling the token |
+| `/ip address listen` | `LoadListenWithCallbackAsync<IpAddress>(…)` | `/ip/address/listen` with `ExecuteWithCallbackAsync` |
 | `/export`, `:foreach …`, any script | — | the line itself, on a CLI transport: `cli.CreateRawCommand("/export").ExecuteScalar()` |
 
 * **`[find …]` is a load.** The console's `find` selects rows by any condition; tik4net reads them with a filter and

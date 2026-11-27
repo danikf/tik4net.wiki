@@ -58,9 +58,9 @@ using ITikMacCliConnection connection = new TikConnectionSetup("192.168.88.1", "
     `TikConnectionSessionClosedException`, which means the write did not run.
   * Inside [Safe Mode](Safe-Mode) nothing is resent — losing the session is what rolls your changes back — and you
     get `TikConnectionSessionClosedException`.
-  * While an `ExecuteWithCallback` runs nothing is reopened either: its polls keep the session busy, so a drop
-    under it (an administrator removing the session, say) is a lost connection. The callback's `errorCallback`
-    gets it, and so does any other command on the connection meanwhile.
+  * While an `ExecuteWithCallbackAsync` runs nothing is reopened either: its polls keep the session busy, so a drop
+    under it (an administrator removing the session, say) is a lost connection. Its task faults with
+    `TikCommandFatalException`, and so does any other command on the connection meanwhile.
 * **Login refusals are retried**, as on every WinBox transport — see [The WinBox channel](WinBox-CLI-connection#the-winbox-channel).
   A router that never answers the handshake ends in `TikConnectionLoginNoAnswerException`.
 * **Slower than TCP.** Every packet is acknowledged and one lost packet holds up everything behind it. Prefer an

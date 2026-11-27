@@ -65,8 +65,8 @@ var ethOrWlan = cmd.LoadList<tik4net.Objects.Interface.Interface>();
 
 ## Running and live reads
 
-Commands that keep producing rows — torch, `monitor-traffic`, `/listen` — are loaded with `LoadWithCallback`,
-`LoadListenWithCallback` and `LoadWithDuration`. They are on [Monitors and streaming](Monitors-and-streaming).
+Commands that keep producing rows — torch, `monitor-traffic`, `/listen` — are loaded with `LoadWithCallbackAsync`,
+`LoadListenWithCallbackAsync` and `LoadWithDuration`. They are on [Monitors and streaming](Monitors-and-streaming).
 
 ## See also
 

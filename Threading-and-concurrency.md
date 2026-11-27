@@ -35,7 +35,7 @@ connection.
 
 ## On every transport
 
-* **A monitor may miss your own change.** On a serialized connection a `LoadListenWithCallback` shares the
+* **A monitor may miss your own change.** On a serialized connection a `LoadListenWithCallbackAsync` shares the
   console with your commands, and a change made on the **same** connection can fall between two polls. Make it
   on a second connection.
 * **`Close()` does not wait** for a running command. The command fails with a `TikConnectionException`, and

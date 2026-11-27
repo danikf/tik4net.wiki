@@ -44,7 +44,7 @@ speaks something else ([Command translation](Command-translation-on-non-API-tran
 | `ExecuteScalarOrDefault()` | the value, or `null` | |
 | `ExecuteSingleRow()` | exactly one row; throws on zero or several | a singleton or a filtered read |
 | `ExecuteSingleRowOrDefault()` | one row or `null` | |
-| `ExecuteList()` | every row; a `get` is one row named after its `value-name` (`ret`, the whole row as one string, without one), or none for a missing row, on every transport | reads |
+| `ExecuteList()` | every row, as an `IList`; a `get` is one row named after its `value-name` (`ret`, the whole row as one string, without one), or none for a missing row, on every transport | reads |
 
 ```cs
 string id = add.ExecuteScalar();
@@ -61,7 +61,7 @@ foreach (ITikReSentence row in connection.CreateCommand("/ip/address/print").Exe
 * Read a field with `GetResponseField(name)` (throws when absent), `TryGetResponseField` or
   `GetResponseFieldOrDefault(name, null)`; the id with `GetId()`.
 * Every method has an `…Async` form — see [Async and cancellation](Async-and-cancellation).
-* Commands that keep producing rows (torch, monitor, listen) use `ExecuteWithCallback` or
+* Commands that keep producing rows (torch, monitor, listen) use `ExecuteWithCallbackAsync` or
   `ExecuteListWithDuration` — see [Monitors and streaming](Monitors-and-streaming).
 
 ## Parameters: filter or name-value

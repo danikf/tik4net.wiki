@@ -117,17 +117,16 @@ ITikReSentence row = conn.CreateCommand("/system/resource/print").ExecuteSingleR
 Assert.AreEqual("12", row.GetResponseField("cpu-load"));
 ```
 
-## ExecuteWithCallback
+## ExecuteWithCallbackAsync
 
-Async commands (torch, listen, …) run on a background thread. (`TikFakeCommand.ExecuteWithCallback` is built on
+Monitors (torch, listen, …) run on a background thread. (`TikFakeCommand.ExecuteWithCallbackAsync` is built on
 an `internal CallCommandAsync` helper, exactly as `ApiCommand`/`ApiConnection` build it — see
 [Low-level API](Upgrading-from-3.x-to-4.0#callcommandasync-means-something-else-now); that helper is not public API, so your code
-should call `ExecuteWithCallback`.) Register the sentences exactly as for sync — they will be delivered via
+should call `ExecuteWithCallbackAsync`.) Register the sentences exactly as for sync — they will be delivered via
 callback:
 
 ```cs
 var received = new List<string>();
-var done = new ManualResetEventSlim(false);
 
 var conn = new TikFakeConnection()
     .WithResponse(
@@ -142,19 +141,16 @@ var conn = new TikFakeConnection()
 ITikCommand torchCmd = conn.CreateCommand("/tool/torch",
     conn.CreateParameter("interface", "ether1"));
 
-torchCmd.ExecuteWithCallback(
-    oneResponseCallback: re    => received.Add(re.GetResponseField("tx")),
-    onDoneCallback:      ()    => done.Set());
-
-done.Wait(TimeSpan.FromSeconds(2));
+await torchCmd.ExecuteWithCallbackAsync(re => received.Add(re.GetResponseField("tx")));
 CollectionAssert.AreEqual(new[] { "1000", "2000" }, received);
 ```
 
-A trap registered with `WithTrap` reaches the error callback, and `onDoneCallback` is not called after it, as on every
-transport. A test of the error path waits on the error callback, or until `IsRunning` is false.
+A trap registered with `WithTrap` faults the task with the classified trap type, as on every transport, so a test of
+the error path awaits the task inside `Assert.ThrowsExceptionAsync`.
 
 A script that stops short of a `TikFakeDoneSentence` is a monitor that is still running: the command keeps
-`IsRunning` true until `Cancel()`, and the cancel ends it in `onDoneCallback`, as a cancel does on every transport.
+`IsRunning` true until its token is cancelled, and the cancel ends the task as cancelled, as a cancel does on every
+transport.
 
 ## Trap → exception
 

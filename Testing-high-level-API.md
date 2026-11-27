@@ -184,24 +184,18 @@ conn.AssertWasSent("/ip/address/remove"); // *2 deleted
 conn.AssertWasSent("/ip/address/add");    // new entry added
 ```
 
-## LoadWithCallback (streaming)
+## LoadWithCallbackAsync (streaming)
 
 ```cs
 var received = new List<string>();
-var done = new ManualResetEventSlim(false);
 
 var conn = new TikFakeConnection()
     .WithEntities(
         new ToolTorch().WithValue("tx", 1000L).WithValue("rx", 500L),
         new ToolTorch().WithValue("tx", 2000L).WithValue("rx", 800L));
 
-ITikCommand torchCmd = conn.LoadWithCallback<ToolTorch>(
-    onLoadItemCallback:  item  => received.Add(item.Tx.ToString()),
-    onExceptionCallback: error => Assert.Fail(error.Message),
-    onDoneCallback:      ()    => done.Set());
-
-Assert.IsTrue(done.Wait(TimeSpan.FromSeconds(2)));
-torchCmd.CancelAndJoin();
+// The scripted rows end in !done, so the task completes; a router error would fault it.
+await conn.LoadWithCallbackAsync<ToolTorch>(item => received.Add(item.Tx.ToString()));
 
 CollectionAssert.AreEqual(new[] { "1000", "2000" }, received);
 ```

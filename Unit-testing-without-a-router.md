@@ -31,7 +31,7 @@ Assert.AreEqual(1, list.Count());
 The fake works at all three levels, and each has its own page of recipes:
 
 * [Testing low-level API](Testing-low-level-API) — `CallCommandSync`, raw sentences
-* [Testing mid-level API](Testing-mid-level-API) — `ITikCommand.ExecuteList`, `ExecuteScalar`, `ExecuteWithCallback`, …
+* [Testing mid-level API](Testing-mid-level-API) — `ITikCommand.ExecuteList`, `ExecuteScalar`, `ExecuteWithCallbackAsync`, …
 * [Testing high-level API](Testing-high-level-API) — `LoadAll`, `Save`, `Delete`, `SaveListDifferences`, …
 
 ## Capabilities and async code
@@ -97,11 +97,11 @@ so an assertion written against the fake holds against a router:
   exception a transport throws for its text, and ends a bounded read in `TikCommandAbortException`.
 * **The router ending the session.** `WithFatal` answers with the router's `!fatal`: a read throws
   `TikCommandFatalException`, `ExecuteNonQuery` takes it as success (`/quit` ends the session that ran it), and a
-  callback command reports it to the error callback. A connection *lost* under a write is not this: on the binary API
+  callback command's task faults with it. A connection *lost* under a write is not this: on the binary API
   `ExecuteNonQuery` throws for it.
 * **One run at a time.** A second execute while a callback command runs throws `InvalidOperationException`.
 * **Open and closed.** After `Close()` or `Dispose()` a command throws `TikConnectionNotOpenException` and a running
-  callback ends in `onDone`; `Open` opens it again. `OnWriteRow` and `OnReadRow` fire for each row.
+  callback's task completes; `Open` opens it again. `OnWriteRow` and `OnReadRow` fire for each row.
 
 The fake has no wire and nothing to wait for: a bounded read whose script never ends in `!done` returns its rows at
 once, as if its duration had passed.

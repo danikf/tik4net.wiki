@@ -81,7 +81,7 @@ connection's `Encoding`. A TAB still cannot be stored on RouterOS 7, where `\09`
 Commands that ask for confirmation (`/system reboot`, `/system reset-configuration`) are not covered here.
 
 A continuous stream — `listen`, `torch` — is not something a single raw line can carry; a terminal has no
-server push. Use `ExecuteWithCallback` / `LoadListenWithCallback` in the API dialect, which poll — see
+server push. Use `ExecuteWithCallbackAsync` / `LoadListenWithCallbackAsync` in the API dialect, which poll — see
 [Monitors and streaming](Monitors-and-streaming).
 
 ## Scripting

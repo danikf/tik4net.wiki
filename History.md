@@ -9,16 +9,34 @@
 
 The first 5.0 beta, tested on RouterOS 7.25.2. Coming from `5.0.0-alpha6`, two renames fail to compile (the
 `tik4net.Objects.TikSystem` namespace and `IsSafeModeHeld`), so does code that names a transport class, which is
-internal now, and `ValueOrDefault`, now `GetValueOrDefault(fallback)`; `ConnectionFactory` draws an obsolete warning; a
+internal now, and `ValueOrDefault`, now `GetValueOrDefault(fallback)`; a monitor is a `Task` with a
+`CancellationToken`, so `ExecuteWithCallback`, `Cancel`, `CancelAndJoin` and the mapper's `LoadWithCallback` /
+`LoadListenWithCallback` fail to compile with their replacement named; `ConnectionFactory` draws an obsolete warning; a
 connection timeout of zero throws;
 three behaviours changed, each from a wrong answer to an error, and `DebugEnabled` traces in the shipped package.
 
 ### Connections and commands
 
+- **Breaking: a monitor returns a `Task`.** `ITikCommand.ExecuteWithCallbackAsync(onRow, cancellationToken)` replaces
+  `ExecuteWithCallback(onRow, onError, onDone)` and the command's `Cancel` / `CancelAndJoin`. The token stops the run,
+  from any thread, the row callback included. The task completes when the command ends by itself or the connection is
+  closed, is cancelled by the token, and faults with the classified trap, `TikCommandFatalException` for a lost
+  connection, or the callback's own exception; it ends only once the command no longer runs. On `net8.0`,
+  `ExecuteMonitorAsync` gives the same run as an `IAsyncEnumerable`. The mapper's forms are `LoadWithCallbackAsync` and
+  `LoadListenWithCallbackAsync`. The old names are `[Obsolete(error: true)]` and name the replacement. See
+  [Monitors and streaming](Monitors-and-streaming#running-monitors) and
+  [Upgrading from 4.x to 5.0](Upgrading-from-4.x-to-5.0#monitors-return-a-task).
+- **Breaking: `ITikCommand` is slimmer.** `Connection` is get-only. `ExecuteList`, `ExecuteListWithDuration` and
+  `ExecuteListUntilDone` return `IList<ITikReSentence>`, and `ExecuteList()` and `ExecuteList(fields)` are one member.
+  `ExecuteListUntilDone()` waits as long as the command runs, and `ExecuteListUntilDone(timeout)` takes a positive
+  timeout or `Timeout.InfiniteTimeSpan`. The `out` overload of `ExecuteListWithDuration` is gone: the rows read before an
+  abort are `TikCommandAbortException.ReceivedRows`. `ExecuteScalarOrDefault(default, target)` takes a `null` target.
+- **Closing a MAC-Telnet connection under a running monitor ends it at once**, and the task completes, as on Telnet
+  and SSH. The read waited out `ReceiveTimeout` (30 s) and then reported the connection lost.
+- **`ExecuteSingleRow` on a `get` answers on the binary API and on `TikFakeConnection`.** It sent the command's
+  parameters as filters there, and the router answered `TikNoSuchItemException`.
 - **Breaking: a callback that throws ends its monitor, the same way on every transport.** An exception from the row
-  callback of `ExecuteWithCallback` stops the command as `Cancel()` does, no further row is delivered, and the error
-  callback receives it: as a trap whose message begins `The row callback threw` from `ExecuteWithCallback`, as your own
-  exception from `LoadWithCallback` / `LoadListenWithCallback`. An exception from the error or done callback is caught.
+  callback stops the command as a cancel does, no further row is delivered, and the monitor's task faults with it.
   Before, the binary API swallowed the exception and kept delivering rows, a CLI `ping` left the terminal mid-command for
   the next command to misread, and on the polled transports a throwing error or done callback ended the process. See
   [Monitors and streaming](Monitors-and-streaming#running-monitors).

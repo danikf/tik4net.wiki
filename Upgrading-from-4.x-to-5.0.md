@@ -94,6 +94,11 @@ normal.
 | CS1061 on `SafeModeGet` | `if (connection.SafeModeGet())` | `if (connection.IsSafeModeHeld)` |
 | CS0619 on `ValueOrDefault` | `r.Comment.ValueOrDefault("")` (a 5.0 prerelease) | `r.Comment.GetValueOrDefault("")`: see [below](#valueordefault-is-getvalueordefaultfallback) |
 | CS0122 on a transport class | `TelnetConnection.DefaultPort`, `WinboxNativeConnection` as a type | `TikConnectionType.Telnet.DefaultPort()`; the typed interface: see [the transport classes](#the-transport-classes-are-internal) |
+| CS0619 on `ExecuteWithCallback`, `Cancel`, `CancelAndJoin` | `cmd.ExecuteWithCallback(onRow, onError, onDone)` … `cmd.CancelAndJoin()` | `await cmd.ExecuteWithCallbackAsync(onRow, cts.Token)`, stopped by `cts.Cancel()`: see [monitors return a `Task`](#monitors-return-a-task) |
+| CS0619 on `LoadWithCallback`, `LoadListenWithCallback` | `connection.LoadWithCallback<T>(onItem, onError, filters…)` | `connection.LoadWithCallbackAsync<T>(onItem, cts.Token, filters…)`, `LoadListenWithCallbackAsync<T>(onChange, onDeleted, cts.Token, filters…)` |
+| CS0619 on `ExecuteListWithDuration` | `cmd.ExecuteListWithDuration(d, out bool aborted, out string? reason)` | `cmd.ExecuteListWithDuration(d)` in a `try`; `catch (TikCommandAbortException ex)`: `ex.Message` is the reason, `ex.ReceivedRows` the rows read before it |
+| CS0200 on `Connection` | `cmd.Connection = other;` | create the command on the connection it runs on: `other.CreateCommand(cmd.CommandText)`. The setter accepted no other connection anyway |
+| CS1503 on `ExecuteListUntilDone` | `cmd.ExecuteListUntilDone(null)`, or a `TimeSpan?` argument | `cmd.ExecuteListUntilDone()` to wait as long as it runs, `ExecuteListUntilDone(timeout)` with a positive `TimeSpan` |
 | CS1929 on `CreateRawCommand` | `myTransport.CreateRawCommand(…)` on your own `TikCommandConnectionBase` transport that declares `RawCommand` | implement `ITikRawSentenceConnection` on it (`CallCommandSync` / `CallCommandAsync`, the raw sentence level): the flag and the facet go together, see [Writing your own transport](Writing-your-own-transport#capabilities) |
 
 `x.Disabled.GetValueOrDefault()`, written for a 4.x `bool?`, compiles unchanged and keeps its meaning.
@@ -236,8 +241,8 @@ var rules = connection.LoadAll<FirewallMangle>().EnsureAllStrict();
 
 Each of these was a wrong answer with no error in 4.x; 5.0 throws, or does what the documentation already said.
 
-- **A row callback that throws** (`ExecuteWithCallback`, `LoadWithCallback`, `LoadListenWithCallback`) stops the
-  command and reaches the error callback, on every transport. On the binary API 4.x swallowed the exception and went on
+- **A row callback that throws** (`ExecuteWithCallbackAsync`, `LoadWithCallbackAsync`, `LoadListenWithCallbackAsync`)
+  stops the command and faults the task with your exception, on every transport. On the binary API 4.x swallowed the exception and went on
   delivering rows; a callback that must survive a bad row catches inside itself. See
   [Monitors and streaming](Monitors-and-streaming#running-monitors).
 - **A WinBox native open whose `.jg` catalog cannot be read** throws `TikConnectionLoginException` instead of opening
@@ -290,8 +295,7 @@ Each of these was a wrong answer with no error in 4.x; 5.0 throws, or does what 
 - **`ExecuteListUntilDone` on the binary API** throws `TikCommandFatalException` when the connection is lost, not
   `System.IO.IOException`: catch `TikCommandFatalException` (or `TikConnectionException`). A router error there is the
   specific trap type (`TikNoSuchItemException`, …), a subclass of the `TikCommandTrapException` it was, so existing
-  `catch` blocks still match. The error callback of `LoadWithCallback` / `LoadListenWithCallback` receives the same
-  specific types.
+  `catch` blocks still match. A monitor's task faults with the same specific types.
 - **`ExecuteListUntilDone(timeout)` off the binary API** honours the timeout: a read still running when it passes
   throws `TikCommandAbortException` ("Command did not finish within N second(s).") instead of running on to the
   connection's receive timeout. On a CLI connection under `Cooperative` cancellation a read is interrupted with Ctrl-C,
@@ -323,30 +327,24 @@ Each of these was a wrong answer with no error in 4.x; 5.0 throws, or does what 
   `AddParameterAndValues` / `CreateCommandAndParameters`) throws `ArgumentException` when it is created, on every
   transport and on `TikFakeConnection`, as it did on the binary API. REST, the CLI transports and WinBox native built
   it and sent a nameless word, and the fake accepted it.
-- **`onDone` of `ExecuteWithCallback` / `LoadWithCallback` is not called after an error**, on every transport and on
-  `TikFakeCommand`, as the documentation already said ("when command is successfully finished"). It runs when the
-  command finished, or when `Cancel()` stopped it. The binary API called it after a router error, and the other
-  transports and the fake after any error. Cleanup that must also run after a failure goes in the error callback too,
-  or after `CancelAndJoin()`.
-- **A connection lost under `ExecuteWithCallback` / `LoadWithCallback` reaches the error callback**, on every
-  transport. A CLI transport that closed the connection itself after a failed read (Telnet, when the router dropped
-  the session) ended the command in `onDone`, as if the caller had closed it.
-- **A session the router drops under a running `ExecuteWithCallback` / `LoadWithCallback` on WinBox CLI over MAC**
-  ends the command in the error callback, as on MAC-Telnet. 4.x logged in again as if the session had gone idle, and
+- **A connection lost under a monitor faults its task** with `TikCommandFatalException`, on every transport. A CLI
+  transport that closed the connection itself after a failed read (Telnet, when the router dropped the session) ended
+  the 4.x command in `onDone`, as if the caller had closed it.
+- **A session the router drops under a running monitor on WinBox CLI over MAC** faults its task, as on MAC-Telnet. 4.x logged in again as if the session had gone idle, and
   the callback carried on unaware, through an administrator removing the session too. A plain command still logs in
   again after the router's idle logout. See [MAC-layer transports](MAC-layer-transports#behaviour-to-know).
-- **Closing the connection under a running `ExecuteWithCallback` / `LoadWithCallback` on the binary API ends it in
-  `onDone`**, as `Cancel()` does and as on every other transport. The binary API called neither callback.
-- **`Cancel()` on a `TikFakeCommand` ends in `onDone`**, as on every transport; it called neither callback. A script
-  without a `TikFakeDoneSentence` now runs until it is cancelled, as a monitor does.
+- **Closing the connection under a running monitor on the binary API completes its task**, as on every other
+  transport. 4.x called neither callback there.
+- **Cancelling a monitor on `TikFakeConnection` cancels its task**, as on every transport; 4.x's `Cancel()` there called
+  neither callback. A script without a `TikFakeDoneSentence` runs until it is cancelled, as a monitor does.
 - **A write interrupted by `Close()` or a lost connection, on the binary API,** throws (`ExecuteNonQuery`,
   `ExecuteNonQueryAsync`, and so `Save`, `Delete` and a merge through the mapper). 4.x reported it as success, as if the
   router had run it: a `Close()` on another thread now throws `TikConnectionNotOpenException`, as on the other
   transports, and a lost connection `TikCommandFatalException` with the cause as its `InnerException`. Whether the
   router ran the write is not known either way. A command after which the router ends the session itself
   (`/quit`) is still a success, and so is `/system/reboot`, which the router answers before it closes.
-- **A quiet monitor on the binary API keeps running** (`ExecuteWithCallback`, `LoadWithCallback`,
-  `LoadListenWithCallback`). 4.x ended a command that said nothing for `ReceiveTimeout` (30 s) — a `/listen` on a table
+- **A quiet monitor on the binary API keeps running** (`ExecuteWithCallbackAsync`, `LoadWithCallbackAsync`,
+  `LoadListenWithCallbackAsync`). 4.x ended a command that said nothing for `ReceiveTimeout` (30 s) — a `/listen` on a table
   nobody changed — with "connection lost" in the error callback, and left it running on the router. It now runs until it
   is cancelled or the connection ends, as on every other transport; a `ReceiveTimeout` raised only to keep a listen alive
   can go back to its default.
@@ -765,16 +763,17 @@ The rest of the surface took time as `int` seconds or milliseconds; it takes a `
 
 | 4.x | 5.0 |
 |---|---|
-| `cmd.CancelAndJoin(2000)` (ms) | `cmd.CancelAndJoin(TimeSpan.FromSeconds(2))` |
-| `cmd.ExecuteListWithDuration(30)` (s), and the `out` overload | `cmd.ExecuteListWithDuration(TimeSpan.FromSeconds(30))` |
+| `cmd.ExecuteListWithDuration(30)` (s) | `cmd.ExecuteListWithDuration(TimeSpan.FromSeconds(30))` |
 | `cmd.ExecuteListUntilDone(timeoutSec: 30)` | `cmd.ExecuteListUntilDone(TimeSpan.FromSeconds(30))` |
 | `ExecuteListWithDurationAsync(10, ct)`, `ExecuteListUntilDoneAsync(20, ct)` (s) | `TimeSpan.FromSeconds(10)`, `TimeSpan.FromSeconds(20)` |
 | `connection.LoadWithDuration<T>(3, …)` (s) | `connection.LoadWithDuration<T>(TimeSpan.FromSeconds(3), …)` |
 | `connection.RomonDiscover(3)` (s) | `connection.RomonDiscover(TimeSpan.FromSeconds(3))`, or `RomonDiscover()` |
 | `TikConnectionReceiveTimeoutException.TimeoutMilliseconds` | `.Timeout`; `.Timeout.TotalMilliseconds` for the number |
 
-`CancelAndJoin` takes a positive budget or `Timeout.InfiniteTimeSpan`; zero or another negative span throws
-`ArgumentOutOfRangeException`. A negative duration reads as zero, as a negative number of seconds did.
+`ExecuteListUntilDone(timeout)` takes a positive timeout or `Timeout.InfiniteTimeSpan`; zero or another negative span
+throws `ArgumentOutOfRangeException`. A negative duration reads as zero, as a negative number of seconds did. The
+monitor's `CancelAndJoin(2000)` has no `TimeSpan` form: a monitor is stopped by its token, and `task.Wait(timeout)`
+bounds the wait — see [monitors return a `Task`](#monitors-return-a-task).
 
 ### One snapshot method per monitor
 
@@ -926,6 +925,51 @@ Code that uses `var`, `foreach`, LINQ or an `IEnumerable<T>` variable compiles u
 type is part of the binary signature. A `.ToList()` straight after a load only copies the list and can go, unless
 the code calls a `List<T>`-only member on the result (`FindIndex`, `Sort`, `RemoveAll`).
 
+### The command reads return `IList<ITikReSentence>`
+
+`ExecuteList`, `ExecuteListWithDuration` and `ExecuteListUntilDone` return `IList<ITikReSentence>`, as `ExecuteListAsync`
+does; 4.x returned `IEnumerable<ITikReSentence>`. `ExecuteList()` and `ExecuteList(fields)` are one member now
+(`params string[]`). Code that uses `var`, `foreach` or LINQ compiles unchanged; rebuild, and a `.ToList()` straight after
+the read can go.
+
+### Monitors return a `Task`
+
+`ExecuteWithCallback` returned `void`, reported its ending through two more callbacks, and was stopped through the
+command (`Cancel`, `CancelAndJoin`). 5.0 has one shape for it: `ExecuteWithCallbackAsync(onRow, cancellationToken)`
+returns a `Task` that ends when the run does, and the token stops it — from any thread, the row callback included. The
+old members are `[Obsolete(error: true)]` and name the replacement.
+
+| 4.x | 5.0 |
+|---|---|
+| `cmd.ExecuteWithCallback(onRow)` | `Task run = cmd.ExecuteWithCallbackAsync(onRow, cts.Token);` |
+| `errorCallback: e => …` | `try { await run; } catch (TikCommandTrapException e) { … }` (a lost connection is `TikCommandFatalException`) |
+| `onDoneCallback: () => …` | the code after `await run` |
+| `cmd.Cancel()` | `cts.Cancel()` |
+| `cmd.CancelAndJoin()` | `cts.Cancel();` then `await run` (it throws `OperationCanceledException`) |
+| `cmd.CancelAndJoin(timeout)` | `cts.Cancel(); run.Wait(timeout)` |
+| `connection.LoadWithCallback<T>(onItem, onError, onDone, filters…)` | `connection.LoadWithCallbackAsync<T>(onItem, cts.Token, filters…)` |
+| `connection.LoadListenWithCallback<T>(onChange, onDeleted, onException, filters…)` | `connection.LoadListenWithCallbackAsync<T>(onChange, onDeleted, cts.Token, filters…)` |
+| `command.LoadWithCallback<T>(…)`, `command.LoadListenWithCallback<T>(…)` | `command.LoadWithCallbackAsync<T>(…)`, `command.LoadListenWithCallbackAsync<T>(…)` |
+
+```cs
+using var cts = new CancellationTokenSource();
+Task run = connection.CreateCommand("/interface/listen")
+    .ExecuteWithCallbackAsync(row => Console.WriteLine(row.GetResponseFieldOrDefault("name", "")), cts.Token);
+
+Console.ReadLine();
+cts.Cancel();
+try { await run; }
+catch (OperationCanceledException) { }   // stopped by the token
+```
+
+* The task completes when the command ended by itself or you closed the connection, is cancelled when the token
+  stopped it, and faults with the router's error (the specific trap type), `TikCommandFatalException` for a lost
+  connection, or your callback's own exception. It ends only once the command no longer runs, so the command may be
+  run again at once.
+* Code that cannot `await` waits with `run.GetAwaiter().GetResult()`, or `run.Wait(timeout)` for a bounded wait.
+* A callback that stopped its own run with `cmd.CancelAndJoin()` cancels the token instead; nothing else changes.
+* The callback still runs on the transport's thread. See [Monitors and streaming](Monitors-and-streaming#running-monitors).
+
 ### SSH needs no `Register()`
 
 Referencing `tik4net.ssh` is enough for `TikConnectionType.Ssh`: tik4net loads the package the first time the type is
@@ -968,16 +1012,16 @@ left out on that path. Over the binary API, REST and WinBox native nothing chang
 - **`FirewallNat` maps every matcher the router offers on NAT** (`DstAddressList`, `ConnectionMark`, `Limit`, `Time`,
   …), declared as on `FirewallFilter`, and NAT's own `RandomisePorts`, `SameNotByDst`, `Socks5Server`, `Socks5Port`
   and `SocksifyService`. 4.x mapped only some of them; a raw command that set the others can become a property.
-- **`connection.LoadWithCallback<T>(onItem, onError, onDone, filters…)`** tells you when the load has ended, as the
-  command-level `LoadWithCallback` already did. See [Monitors and streaming](Monitors-and-streaming#running-monitors).
+- **`ExecuteMonitorAsync`** (`net8.0`) hands a monitor's rows to an `await foreach`; leaving the loop stops the run.
+  See [Monitors and streaming](Monitors-and-streaming#running-monitors).
+- **`TikCommandAbortException.ReceivedRows`** carries the rows a bounded read delivered before it was aborted.
+- **`ExecuteSingleRow` on a `get`** works on the binary API and on `TikFakeConnection`. It sent the command's parameters
+  as filters there, and the router answered `TikNoSuchItemException`.
 - **Typed async streams** (`net8.0`): `LoadWithDurationAsync<T>` and `LoadUntilDoneAsync<T>` return
   `IAsyncEnumerable<T>`, on the connection and on a command. See [Monitors and streaming](Monitors-and-streaming#bounded-reads).
-- **`Cancel()` of a streaming `ping` / `traceroute` on a CLI transport** stops it at once (Ctrl-C) and frees the
+- **Cancelling a streaming `ping` / `traceroute` on a CLI transport** stops it at once (Ctrl-C) and frees the
   console for the next command. 4.x stopped delivering rows but the router ran the command to its `count`, with the
   console held the whole time.
-- **`CancelAndJoin()` from a command's own callback** cancels and returns, on every transport and on
-  `TikFakeConnection`. 4.x joined the callback's own thread and never returned (`CancelAndJoin(TimeSpan)` returned
-  `false` after its budget).
 - **Awaitable helpers:** `PingAsync`, `TracerouteAsync`, `RomonDiscoverAsync`, `RomonPingAsync` and the three
   `Get…MonitorSnapshotAsync`. See [Entity helpers](Entity-helpers#awaiting-a-helper).
 

@@ -29,7 +29,7 @@ The **last path segment is the verb**, and the method you call decides how its a
 | the same, on a monitor (`ping`, `traceroute`, `monitor-traffic`, …) | the monitor | one bounded reading |
 | `ExecuteScalar` on `…/add` | `add` | an insert returning the new `.id` |
 | `ExecuteNonQuery` | `set`, `remove`, `unset`, `move`, `enable`, `disable`, `comment`, an action | a write |
-| `ExecuteWithCallback`, `LoadWithCallback`, `LoadListenWithCallback` | `print`, `listen`, a monitor | a running monitor — see [Monitors and streaming](Monitors-and-streaming) |
+| `ExecuteWithCallbackAsync`, `LoadWithCallbackAsync`, `LoadListenWithCallbackAsync` | `print`, `listen`, a monitor | a running monitor — see [Monitors and streaming](Monitors-and-streaming) |
 
 ## On the CLI transports
 

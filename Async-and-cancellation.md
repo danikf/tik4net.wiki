@@ -18,9 +18,9 @@ address.Comment = "WAN";
 await connection.SaveAsync(address, cancellationToken: cancellationToken);
 ```
 
-> **Not to be confused with callbacks.** `ExecuteWithCallback` / `LoadWithCallback` / `LoadListenWithCallback`
-> start a command that keeps running and hand you rows as they come; they return a running `ITikCommand`, not a
-> `Task`. They are on [Monitors and streaming](Monitors-and-streaming).
+> **Monitors are async too.** `ExecuteWithCallbackAsync` / `LoadWithCallbackAsync` / `LoadListenWithCallbackAsync`
+> start a command that keeps running and hand you rows as they come; the `Task` they return ends when the run does,
+> and their token stops it. They are on [Monitors and streaming](Monitors-and-streaming#running-monitors).
 
 ## The async methods
 
@@ -63,7 +63,7 @@ All shipped transports declare `AsyncCommands`. A custom `ITikConnection` that d
 ```cs
 var rows = connection.Supports(TikConnectionCapability.AsyncCommands)
     ? await cmd.ExecuteListAsync(cancellationToken)
-    : cmd.ExecuteList().ToList();
+    : cmd.ExecuteList();
 ```
 
 ## What the `CancellationToken` does

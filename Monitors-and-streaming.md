@@ -7,8 +7,8 @@ long you want the answer to run.
 |---|---|---|
 | the current values, once | a [snapshot helper](#one-reading) | all |
 | the rows a command produces in a bounded time | [`ExecuteListWithDuration` / `ExecuteListUntilDone`](#bounded-reads) | `Api`, `ApiSsl`; `ExecuteListUntilDone` on all |
-| rows as they come, until you stop | [`ExecuteWithCallback` / `LoadWithCallback`](#running-monitors) | all |
-| a notification whenever a table changes | [`LoadListenWithCallback`](#change-notifications) | all |
+| rows as they come, until you stop | [`ExecuteWithCallbackAsync` / `LoadWithCallbackAsync`](#running-monitors) | all |
+| a notification whenever a table changes | [`LoadListenWithCallbackAsync`](#change-notifications) | all |
 
 ## One reading
 
@@ -47,16 +47,25 @@ Run a command, collect its rows for a while, and get them back as a list. `Execu
 var torch = connection.CreateCommand("/tool/torch",
     connection.CreateParameter("interface", "ether1"));
 
-var rows = torch.ExecuteListWithDuration(TimeSpan.FromSeconds(10), out bool wasAborted, out string? reason);
-if (wasAborted)
-    Console.WriteLine("stopped early: " + reason);   // the router's message, or why the connection was lost
+try
+{
+    IList<ITikReSentence> rows = torch.ExecuteListWithDuration(TimeSpan.FromSeconds(10));
+}
+catch (TikCommandAbortException ex)
+{
+    Console.WriteLine("stopped early: " + ex.Message);   // the router's message, or why the connection was lost
+    IReadOnlyList<ITikReSentence> partial = ex.ReceivedRows;   // the rows read before it
+}
 ```
 
-* The overload without `out` parameters throws `TikCommandAbortException` instead. Its `InnerException` is the cause:
-  the router's error as the specific trap type (`TikNoSuchItemException`, `TikNoSuchCommandException`, … or
-  `TikCommandTrapException`), or a `TikCommandFatalException` for a lost connection.
+* A router error or a lost connection before the duration runs out throws `TikCommandAbortException`. Its
+  `InnerException` is the cause: the router's error as the specific trap type (`TikNoSuchItemException`,
+  `TikNoSuchCommandException`, … or `TikCommandTrapException`), or a `TikCommandFatalException` for a lost connection.
+  Its `ReceivedRows` are the rows read before it, so a partial result is never lost.
 * `ExecuteListUntilDone` throws the router's error directly, as the specific trap type, and a lost connection as
-  `TikCommandFatalException`; only its timeout is a `TikCommandAbortException`.
+  `TikCommandFatalException`; only its timeout is a `TikCommandAbortException`. `ExecuteListUntilDone()` waits for as
+  long as the command runs; `ExecuteListUntilDone(timeout)` takes a positive timeout or `Timeout.InfiniteTimeSpan`, and
+  throws `ArgumentOutOfRangeException` for zero or another negative one.
 * Off the binary API `ExecuteListUntilDone` is the transport's read of the command, and its timeout ends a read still
   running with `TikCommandAbortException`. On a CLI connection the cancel follows its `CancellationMode`: under
   `Cooperative` (the default) the read is interrupted with Ctrl-C and the exception comes at the deadline with the
@@ -97,82 +106,97 @@ await foreach (InterfaceMonitorTraffic t in connection.LoadWithDurationAsync<Int
 
 ## Running monitors
 
-Start a command, get each row in a callback, stop it when you are done. The callbacks run on a background
-thread — marshal to the UI thread yourself.
+Start a command, get each row in a callback, stop it with a `CancellationToken`. The returned `Task` ends when the
+run does. The callback runs on the transport's thread — marshal to the UI thread yourself.
 
 ```cs
 using tik4net.Objects;
 using tik4net.Objects.Tool;
 
-ITikCommand torch = connection.LoadWithCallback<ToolTorch>(
-    item  => Console.WriteLine(item),
-    error => Console.WriteLine("ERROR: " + error),
+using var cts = new CancellationTokenSource();
+Task torch = connection.LoadWithCallbackAsync<ToolTorch>(
+    item => Console.WriteLine(item),
+    cts.Token,
     connection.CreateParameter("interface", "ether1"),
     connection.CreateParameter("port", "any"));
 
 Console.ReadLine();
-torch.CancelAndJoin();
+cts.Cancel();
+try { await torch; }
+catch (OperationCanceledException) { }   // stopped by the token
 ```
 
-* `LoadWithCallback<T>` gives typed entities; `command.ExecuteWithCallback(row => …)` gives raw rows.
-* The error callback receives the router's error as the specific trap type (`TikNoSuchItemException`,
-  `TikNoSuchCommandException`, … or `TikCommandTrapException`), as every other read throws it.
-* **A callback that throws** ends the monitor, the same way on every transport and on `TikFakeConnection`. An
-  exception from the row callback stops the command as `Cancel()` does, so the connection stays usable; no further row
-  is delivered, and the error callback receives your exception (from `ExecuteWithCallback`, a trap whose message begins
-  `The row callback threw` and names it). `onDone` is not called. An exception from the error callback or from `onDone`
-  is caught, since the monitor has ended; the wire trace's `callback` channel records it. A callback that must survive a
-  bad row catches inside itself.
-* To be told when a load has ended, pass an `onDone` callback. It runs once when the load ends without an error:
-  after the last row, or when `Cancel()` or your own `Close()` of the connection stopped it. After an error — the
-  router's, or a lost connection — only the error callback runs, so cleanup that must run on every ending goes in
-  both, or after `CancelAndJoin()`. The same on every transport and on `TikFakeConnection`:
+* `LoadWithCallbackAsync<T>` gives typed entities; `command.ExecuteWithCallbackAsync(row => …, token)` gives raw rows.
+* **How the task ends**, the same on every transport and on `TikFakeConnection`:
+
+  | The run ended because | The task |
+  |---|---|
+  | the command ended by itself, or you closed the connection | completes |
+  | the token was cancelled | is cancelled (`OperationCanceledException`) |
+  | the router answered with an error | faults with the specific trap type (`TikNoSuchItemException`, `TikNoSuchCommandException`, … or `TikCommandTrapException`), as every other read throws it |
+  | the connection was lost | faults with `TikCommandFatalException` |
+  | your callback threw (or, typed, a row could not be read into `T`) | faults with that exception |
+  | the router never answered the cancel | faults with `TikConnectionReceiveTimeoutException` |
+
+  When the task ends the command no longer runs, so cleanup that must run on every ending goes after the `await`, in a
+  `finally`.
+* **A callback that throws** stops the command as a cancel does, so the connection stays usable; no further row is
+  delivered. A callback that must survive a bad row catches inside itself.
+* A monitor runs until it ends by itself, until you cancel the token, or until the connection ends, however long it
+  stays quiet: `ReceiveTimeout` does not apply to it. On the binary API, TCP keepalive finds a router that went away
+  without closing the socket, about two minutes after its last byte.
+* **Cancel from anywhere**, the callback included. The token is your own, created before the call, so stopping after
+  the first N rows needs nothing the call returns:
 
   ```cs
-  connection.LoadWithCallback<ToolTorch>(item => Console.WriteLine(item), error => Console.WriteLine(error),
-      () => Console.WriteLine("done"), connection.CreateParameter("interface", "ether1"));
-  ```
-* A monitor runs until it ends by itself, until you cancel it, or until the connection ends, however long it stays
-  quiet: `ReceiveTimeout` does not apply to it. A lost connection reaches the error callback; on the binary API, TCP
-  keepalive finds a router that went away without closing the socket, about two minutes after its last byte.
-* `Cancel()` asks the command to stop; `CancelAndJoin()` also waits until the reading thread has ended. Called from
-  one of the command's own callbacks (the callbacks run on that thread), `CancelAndJoin()` cancels and returns at once,
-  and the thread ends when the callback returns — so stopping after the first N rows is:
-
-  ```cs
+  using var cts = new CancellationTokenSource();
   int rows = 0;
   ITikCommand ping = connection.CreateCommand("/ping", connection.CreateParameter("address", "10.0.0.1"));
-  ping.ExecuteWithCallback(row =>
+  try
   {
-      Console.WriteLine(row.GetResponseField("time"));
-      if (++rows == 3)
-          ping.CancelAndJoin();
-  });
+      await ping.ExecuteWithCallbackAsync(row =>
+      {
+          Console.WriteLine(row.GetResponseField("time"));
+          if (++rows == 3)
+              cts.Cancel();
+      }, cts.Token);
+  }
+  catch (OperationCanceledException) { }
   ```
-* `CancelAndJoin(TimeSpan)` bounds the wait: it returns `false` when the thread did not end in time, and throws
-  `TikConnectionReceiveTimeoutException` when the router never answered the cancel.
-* Needs the `Listen` capability — every shipped transport has it.
+* To wait synchronously, `GetAwaiter().GetResult()` the task, or `Wait(timeout)` for a bounded wait.
+* On **`net8.0`**, `ExecuteMonitorAsync` (`TikCommandStreamingExtensions`) hands the same run to an `await foreach`,
+  whose body runs on your context. Leaving the loop stops the run and waits until it has stopped:
+
+  ```cs
+  await foreach (var row in connection.CreateCommand("/interface/listen").ExecuteMonitorAsync(cancellationToken))
+      Console.WriteLine(row.GetResponseFieldOrDefault("name", ""));
+  ```
+* Needs the `Listen` capability — every shipped transport has it. A transport without it throws
+  `TikConnectionCapabilityNotSupportedException` from the call itself.
 
 ## Change notifications
 
-`LoadListenWithCallback<T>` reports changes to a table — a new or changed row, and a deleted one by its `.id`:
+`LoadListenWithCallbackAsync<T>` reports changes to a table — a new or changed row, and a deleted one by its `.id`:
 
 ```cs
 using tik4net.Objects;
 using tik4net.Objects.Interface;
 
-ITikCommand listen = connection.LoadListenWithCallback<Interface>(
-    onChangeCallback:    iface => Console.WriteLine($"{iface.Name} running={iface.Running}"),
-    onDeletedCallback:   id    => Console.WriteLine($"{id} deleted"),
-    onExceptionCallback: ex    => Console.WriteLine(ex.Message));
+using var cts = new CancellationTokenSource();
+Task listen = connection.LoadListenWithCallbackAsync<Interface>(
+    onChangeCallback:  iface => Console.WriteLine($"{iface.Name} running={iface.Running}"),
+    onDeletedCallback: id    => Console.WriteLine($"{id} deleted"),
+    cancellationToken: cts.Token);
 
 Console.ReadLine();
-listen.CancelAndJoin();
+cts.Cancel();
+try { await listen; }
+catch (OperationCanceledException) { }
 ```
 
 * Rows that already exist are not reported — only later changes.
-* It listens until you cancel it, however long the table stays unchanged.
-* Errors, including a failure of the first read, arrive in `onExceptionCallback`; the call itself does not throw.
+* It listens until you cancel the token, however long the table stays unchanged.
+* Errors, including a failure of the first read, fault the task, as above; the call itself does not throw them.
 
 ## Per transport
 
@@ -180,10 +204,10 @@ listen.CancelAndJoin();
 |---|---|
 | `Api`, `ApiSsl` | pushed by the router as they happen |
 | `WinboxNative`, `WinboxNativeMac` | monitors through the router's own WinBox windows (typed values); listen by re-reading and comparing |
-| CLI transports | a continuous monitor polls a one-shot snapshot; a finite one (`ping`, `traceroute`) streams its rows and holds the console while it runs — `Cancel()` interrupts it with Ctrl-C; `torch` has its own reader. Listen re-reads and compares |
+| CLI transports | a continuous monitor polls a one-shot snapshot; a finite one (`ping`, `traceroute`) streams its rows and holds the console while it runs — cancelling the token interrupts it with Ctrl-C; `torch` has its own reader. Listen re-reads and compares |
 | `Rest`, `RestSsl` | listen re-reads and compares. **A monitor's rows arrive all at once when the command ends** — RouterOS buffers the whole HTTP response, so give it a `count` or `duration` |
 
-* Where listen is emulated, the table is read once **before** `LoadListenWithCallback` returns, so the call takes as
+* Where listen is emulated, the table is read once **before** `LoadListenWithCallbackAsync` returns, so the call takes as
   long as one read of the table (a second or more through RoMON or over MAC-Telnet).
 * On a CLI connection a change you make on the **same** connection can go unreported — make it on a second one; see
   [Threading and concurrency](Threading-and-concurrency#on-every-transport).

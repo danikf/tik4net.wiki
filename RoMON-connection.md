@@ -83,7 +83,7 @@ rolls the change back on the target.
 > Call `SafeModeRelease` before closing when you take Safe Mode through the relay. WinBox native has no
 > `SafeModeUnroll` on any connection.
 
-Listen (`LoadListenWithCallback`) and monitors (`LoadWithCallback`, or a bounded monitor such as `ping count=2`
+Listen (`LoadListenWithCallbackAsync`) and monitors (`LoadWithCallbackAsync`, or a bounded monitor such as `ping count=2`
 read with `LoadList`) work as on a direct connection of the same transport, and every poll goes to the target.
 Tab-completion (`ITikCliCompletion`, on the terminal and WinBox CLI transports) lists the target's menus, and
 leaves the relay on the target.
