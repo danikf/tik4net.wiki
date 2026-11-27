@@ -77,6 +77,16 @@ three behaviours changed, each from a wrong answer to an error, and `DebugEnable
   `CancelAndJoin` already did. Zero and negative meant no bound, and `TimeSpan.MaxValue` was shortened. A connection
   string writes `infinite`. `TikFakeConnection`'s receive and send timeouts default to 30 s; they were zero. See
   [Upgrading from 4.x to 5.0](Upgrading-from-4.x-to-5.0#a-connection-timeout-of-zero-throws).
+- **Breaking: `ITikConnection.CreateCommand(TikCommandParameterFormat)` is removed**, an obsolete error naming
+  `CreateCommand()` and `DefaultParameterFormat`. The seven factories that remain, and every public member of
+  `ITikCommand` and `ITikCommandAsync`, are implemented once, on `TikConnectionBase` and on `TikCommandBase`, which is
+  public now and cannot be derived from outside tik4net.
+- **Breaking: `TikFakeConnection` derives from `TikConnectionBase`, and `TikFakeCommand` from `TikCommandBase`.** The
+  fakes run the transports' own factories, open state, timeouts, row events, running guard and parameter checks rather
+  than copies of them. `Capabilities` is read-only and set with `WithCapabilities(params TikConnectionCapability[])`;
+  `TikFakeParameter` is removed, as `CreateParameter` makes the parameter every connection makes. An assembly built
+  against `tik4net.testing` is rebuilt. See
+  [Upgrading from 4.x to 5.0](Upgrading-from-4.x-to-5.0#tikfakeconnection-withcapabilities-and-no-tikfakeparameter).
 - **Breaking: `ITikSafeModeConnection.SafeModeGet()` is the property `IsSafeModeHeld`.** It answers from the client's
   own bookkeeping, as before; `TikFakeConnection.SafeModeActive` is the same property. See [Safe Mode](Safe-Mode).
 

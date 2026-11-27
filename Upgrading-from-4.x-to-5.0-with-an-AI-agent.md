@@ -331,6 +331,8 @@ entities, helper signatures) to `TikField<T>`, then continue with the `5.0.0-alp
 - *(compile)* **`tik4net.Objects.System` is `tik4net.Objects.TikSystem`** (CS0234 / CS0246): apply the Step 2 pattern.
 - *(compile)* **`SafeModeGet()` is the property `IsSafeModeHeld`** (CS1061), and `TikFakeConnection.SafeModeActive` is
   `IsSafeModeHeld` too: apply the Step 2 pattern.
+- *(compile)* **`CreateCommand(defaultParameterFormat)` is removed** (CS0619), and **`TikFakeConnection.Capabilities` is
+  read-only** (CS0200) with **`TikFakeParameter` gone** (CS0246): apply the Step 2 patterns.
 - *(behaviour)* **A connection timeout of zero or less throws** `ArgumentOutOfRangeException` (`ConnectTimeout`,
   `ReceiveTimeout`, `SendTimeout` on the connection, the setup and `TikFakeConnection`; also `TimeSpan.MaxValue`). Search
   for those three assigned `TimeSpan.Zero`, a negative span, `TimeSpan.MaxValue` or a computed span, and for
@@ -378,6 +380,9 @@ next one, and a project whose dependency failed is not compiled at all, so expec
 | CS1503 | `string.Equals(r.Chain, x, …)`, `string.IsNullOrEmpty(r.Comment)`, `Regex.IsMatch(r.Comment)` | `r.Chain.Value`, … |
 | CS1929, CS1061, CS0411 | a string member on the property: `r.Comment.StartsWith(…)`, `.Replace(…)`, `.Trim()` | `r.Comment.Value?.StartsWith(…) == true`, or `(r.Comment.Value ?? "")` where 4.x relied on a non-null string |
 | CS0019 | `x.Disabled ?? false`, `r.Comment ?? ""` | `x.Disabled.GetValueOrDefault()`, `r.Comment.GetValueOrDefault("")` |
+| CS0619 | `connection.CreateCommand(format)` | `connection.CreateCommand()`, then `command.DefaultParameterFormat = format;` (or `CreateCommand(text, format)` where the text is set right after) |
+| CS0200 | `new TikFakeConnection { Capabilities = X }`, `fake.Capabilities = X` / `\|= X` / `&= ~X` | `new TikFakeConnection().WithCapabilities(X)`, `fake.WithCapabilities(X)` / `fake.WithCapabilities(fake.Capabilities, X)` / `fake.WithCapabilities(fake.Capabilities & ~X)` |
+| CS0246 | `new TikFakeParameter(name, value, format)` | `fake.CreateParameter(name, value, format)` |
 | CS0029 | `list.FirstOrDefault()?.Interface ?? throw …` | `list.FirstOrDefault()?.Interface.Value ?? throw …` |
 | CS0023 | `!a.Invalid` (4.x non-nullable `bool`) | `!a.Invalid.GetValueOrDefault()` |
 | CS0029 | `if (addr.Disabled)`, `bool b = addr.Disabled` | `addr.Disabled == true` (absent/unparsed is not true), or `.GetValueOrDefault()` |

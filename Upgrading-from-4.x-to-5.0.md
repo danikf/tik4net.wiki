@@ -571,6 +571,30 @@ and rename an explicit `TikConnectionExtensions.ExecuteNonQuery(connection, …)
 `tik4net.Objects.System`: a namespace of that name hid .NET's `System` inside every `tik4net.Objects.*` namespace.
 Rename the `using`. Entities of your own in a `tik4net.Objects.*` namespace no longer need `global::System`.
 
+### `CreateCommand(defaultParameterFormat)` is removed
+
+`ITikConnection.CreateCommand(TikCommandParameterFormat)`, a command with a default format and nothing else, is gone; a
+call fails to compile (CS0619) with the replacement named. Call `CreateCommand()` and set `DefaultParameterFormat`, or
+pass the format with the command text: `CreateCommand(commandText, defaultParameterFormat, parameters)`.
+
+### `TikFakeConnection`: `WithCapabilities`, and no `TikFakeParameter`
+
+`TikFakeConnection` derives from `TikConnectionBase` and its commands from `TikCommandBase`, as every transport's do, so
+an assembly built against `tik4net.testing` 4.x is rebuilt. Two things change in source:
+
+| 4.x code | 5.0 code |
+|---|---|
+| `new TikFakeConnection { Capabilities = X }`, `fake.Capabilities = X` | `new TikFakeConnection().WithCapabilities(X)`, `fake.WithCapabilities(X)` |
+| `fake.Capabilities \|= X` | `fake.WithCapabilities(fake.Capabilities, X)` |
+| `fake.Capabilities &= ~X` | `fake.WithCapabilities(fake.Capabilities & ~X)` |
+| `new TikFakeParameter(name, value, format)` | `fake.CreateParameter(name, value, format)` — the same parameter class every connection makes |
+
+`Capabilities` is read-only (CS0200 on an assignment). `WithCapabilities` replaces the set with the union of its
+arguments and refuses `MenuSchema`, as the setter did. Whatever else the fake shares with the transports now behaves as
+theirs does: a command on a closed fake throws `TikConnectionNotOpenException` with the message
+`TikFakeConnection connection is not open.`, a command's `ToString()` lists its parameters as the transports' do, and
+`DebugEnabled` defaults to `true` under an attached debugger, writing the rows to `Trace`.
+
 ### Safe Mode: `SafeModeGet()` is `IsSafeModeHeld`
 
 The question is a property, `ITikSafeModeConnection.IsSafeModeHeld`, with the same answer: whether this connection

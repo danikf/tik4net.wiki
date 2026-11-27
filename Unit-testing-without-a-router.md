@@ -57,7 +57,7 @@ ITikCliConnection fake = new TikFakeConnection();
 Configure(fake);
 ```
 
-`Capabilities` still answers "can it", and it is yours to set. The option facets
+`Capabilities` still answers "can it", and it is yours to set with `WithCapabilities`. The option facets
 (`RouterMac`, `AllowInvalidCertificate`, `CancellationMode`, `SendTagWithSyncCommand`, `UseGuiNames`,
 `CatalogHandlerCount`) are plain settable properties the fake records and does not act on, so a test can
 arrange configuration and assert on it. Tab-completion is scripted through the `Completions` dictionary;
@@ -65,12 +65,18 @@ anything unscripted completes to nothing, because "the router offered no complet
 native's session mappings (`PathAlias`, `PathOverride`, `FieldOverride`) are recorded in `PathAliases`,
 `PathOverrides` and `FieldOverrides`.
 
-Assign `Capabilities` to test the other branch — what your code does against a transport that lacks something:
+Call `WithCapabilities` to test the other branch — what your code does against a transport that lacks something. It
+replaces the set with the union of the flags it is given, so name the current set to add one, and give what is left to
+remove one:
 
 ```cs
-var conn = new TikFakeConnection { Capabilities = TikConnectionCapability.Crud };
+var conn = new TikFakeConnection().WithCapabilities(TikConnectionCapability.Crud);
 // cmd.ExecuteListAsync() now throws TikConnectionCapabilityNotSupportedException here,
 // exactly as it would over Telnet — so the synchronous fallback gets exercised.
+
+var streaming = new TikFakeConnection();
+streaming.WithCapabilities(streaming.Capabilities, TikConnectionCapability.Streaming);          // add one
+streaming.WithCapabilities(streaming.Capabilities & ~TikConnectionCapability.AsyncCommands);    // remove one
 ```
 
 * The default set is not "everything", so the fail-closed paths stay testable.
@@ -81,12 +87,16 @@ var conn = new TikFakeConnection { Capabilities = TikConnectionCapability.Crud }
 * Clear `SafeMode` to test the branch for a transport without Safe Mode (REST).
 * `Streaming` is not declared, and can be added on net8.0: `ExecuteListWithDurationAsync` and
   `ExecuteListUntilDoneAsync` then stream the scripted rows and end as the binary API's do.
-* `MenuSchema` cannot be declared: the fake cannot describe a menu, so setting it throws `ArgumentException`.
+* `MenuSchema` cannot be declared: the fake cannot describe a menu, so `WithCapabilities` refuses it with
+  `ArgumentException` and changes nothing.
 
 ## It behaves as the binary API's command
 
-The fake's commands send the rows the binary API's own command sends, and read the scripted answer by the same rules,
-so an assertion written against the fake holds against a router:
+`TikFakeConnection` derives from `TikConnectionBase` and `TikFakeCommand` from `TikCommandBase`, the bases every tik4net
+transport and command derive from. The factories, the open state, the timeouts and their checks, the row events, the
+running guard and the parameter checks are therefore the transports' own code, not a copy. What is the fake's is how a
+command is answered: its commands send the rows the binary API's own command sends, and read the scripted answer by the
+same rules, so an assertion written against the fake holds against a router:
 
 * **Rows.** An unformatted parameter is a filter on a read (`?disabled=yes`) and a value on a write or a `get`
   (`=disabled=yes`); `.tag` is sent as a tag; every parameter is recorded; a path gets its
