@@ -10,14 +10,15 @@ of places that still compile but mean something different.
 
 It was written from two real upgrades: a .NET Framework 4.7.2 Windows-service solution that merges firewall and
 queue rules onto routers with `CreateMerge` (about 30 compile errors in two rounds, all mechanical, plus one behaviour change that would
-have rewritten every rule on the first run), and a net9.0 console tool (about 20 sites in one file, two rounds). Namespaces, type names, the
+have rewritten every rule on the first run), and a net9.0 console tool (about 20 sites in one file, two rounds), and
+refined on two prerelease-to-prerelease upgrades. Namespaces, type names, the
 connection API and the package layout are unchanged from 4.0, except that `CreateRawCommand` needs the raw facet.
 
 ## Before you run it
 
 - **Commit or stash first**, so the agent's changes land on a clean tree you can review.
-- **Already on a 5.0 prerelease?** The same prompt covers it: the agent does only the changes between prereleases
-  (the section after step 1) and then verifies.
+- **Already on a 5.0 prerelease?** The same prompt covers it: the agent fixes whatever the build reports, searches
+  for the behaviour changes of the prereleases you cross (the section after step 1), and then verifies.
 - If the project has **its own `[TikEntity]` classes**, the agent converts them to `TikField<T?>` (step 3 of the prompt):
   a plain mapped property other than `.id` is refused when the entity is first used.
 - If your code **merges or compares entity lists** (`CreateMerge`, `SaveListDifferences`, your own diffing), say so
@@ -25,7 +26,8 @@ connection API and the package layout are unchanged from 4.0, except that `Creat
 
 ## After it finishes
 
-- **Read the diff**, and above all the agent's list of behaviour-review findings (step 5 of the prompt).
+- **Read the diff**, and above all the agent's list of behaviour-review findings (step 5 of the prompt). The agent
+  commits nothing; its report says so.
 - **Run a merge in simulate mode against a real router** before the first save: `Simulate(out …)` should report
   zero updates when nothing changed in your data. A non-zero count on an unchanged expectation is the trap in step 5.4
   of the prompt — an expected row assigns a value the router does not print for that row.
@@ -86,6 +88,33 @@ Other changes that follow from it:
 - Custom entities (your own `[TikEntity]` classes) are **not** changed by the package: their plain `T?` properties
   keep the 4.x behaviour. Converting them is optional and recommended — step 3.
 
+## Working rules
+
+- **Do not commit.** Leave every change in the working tree for the user to review; the final report says that
+  nothing was committed.
+- **Keep each file's line endings and encoding** (CRLF or LF, a BOM or none) when you edit with shell tools. Git's
+  `LF will be replaced by CRLF` messages on Windows are not a defect; do not "fix" them.
+- **A warning is fixed like an error.** A CS0618 that is new since the step-1 baseline and whose message names a
+  tik4net replacement is rewritten by its pattern in step 2, not only reported.
+
+## Step 0 — find what the codebase uses
+
+Much of this prompt covers features a given codebase never touches. Search once, up front, and put the result in the
+report:
+
+- **Transports:** `TikConnectionType\.\w+` and the connection strings' type. An item naming only transports not in
+  that list is skipped.
+- **Monitors:** `ExecuteWithCallback|LoadWithCallback|LoadListenWithCallback|CancelAndJoin`. No hits: skip the
+  monitor pattern in step 2 and the monitor items of step 5 item 12.
+- **Test doubles:** `TikFakeConnection|TikFakeCommand`. No hits: skip every item about the fake.
+- **Own entities:** `\[TikEntity`. No hits: skip step 3.
+- **Own transports:** `TikCommandConnectionBase|CliConnectionBase|: *ITikConnection\b`. No hits: skip every
+  "transport of your own" item.
+- **Merges and diffs:** `CreateMerge|SaveListDifferences|Simulate\(`. No hits: skip step 5 item 4 and step 6 point 3.
+- **Raw commands:** `CreateRawCommand|CallCommandSync|CallCommandAsync`. No hits: skip the raw-facet items.
+
+Skip by these searches only, never because the build is green: a *(behaviour)* item does not show in the build.
+
 ## Step 1 — update the package
 
 **Before changing anything, record the build's warnings.** Build each project and configuration you will build in
@@ -97,6 +126,9 @@ upgrade's. Judge a build by its exit code, not by its text: `dotnet` and MSBuild
 **Look for a second copy of tik4net.** Search every project the build compiles — sibling-repository
 `ProjectReference`s included — for another tik4net: a `PackageReference` on a different version, a `ProjectReference`
 to a tik4net checkout, or a `<Reference>` / `HintPath` to a `tik4net*.dll` (in `libs/`, `packages/`, a shared folder).
+Search the installer and packaging too — WiX `.wxs`, Inno Setup `.iss`, `.nuspec`, deploy and copy scripts, `Content`
+/ `None` items with `CopyToOutputDirectory` — for an entry naming `tik4net*.dll`, or an assembly of the codebase's own
+that wraps tik4net: such a list ships whatever DLL it names, whatever the build restored.
 Two versions in one output folder build and fail at run time (5.0's sync loads return `IList<T>`, so a 4.x-built
 assembly calling them throws `MissingMethodException`). Bring every copy to the same version, or report the ones you
 may not change.
@@ -128,14 +160,19 @@ Do not add `tik4net.objects` or `tik4net.entities` references — the mapper shi
 ## Already on a 5.0 prerelease?
 
 If the project already builds against a 5.0 build, the 4.x → 5.0 work (steps 2–5) is done; only the changes between
-prereleases are left. Do step 1, build, and fix what the build reports with the step-2 table. Then apply **only** the
-items below for every version newer than the one you started from, and go to step 6. Skip steps 3–5 unless the build
-fails in a way the items below do not explain, or the user asks for the full review.
+prereleases are left. Two rules, in this order:
 
-**A clean build does not finish this section.** Items marked *(compile)* show up as a build error or warning; items
-marked *(behaviour)* compile unchanged and mean something else at run time. Do the search each *(behaviour)* item
-names for every version you cross, even when the build is green, and put each search and its hits (or "none") in the
-report.
+1. **The build: fix everything it reports, whatever version you started from.** Do step 1, build, and fix every new
+   error and warning with the step-2 table **and the patterns listed after it**. The version headings below say when a
+   change landed; do not use them to decide whether to fix what the build shows. A leg that already failed before the
+   bump (a source checkout ahead of the package, say) is part of the baseline: record its errors in step 1 and report
+   which of them the upgrade fixed.
+2. **The searches: only for the versions you cross.** Items marked *(behaviour)* compile unchanged and mean something
+   else at run time. For every version newer than the one you started from, do the search each *(behaviour)* item
+   names, even when the build is green, and put each search and its hits (or "none") in the report.
+
+Then go to step 6. Skip steps 3–5 unless the build fails in a way the items below do not explain, or the user asks
+for the full review.
 
 **A local build of master from before `5.0.0-alpha`** (before 2026-10-04): the property type was called
 `TikValue<T>`; it is now `TikField<T>`, and `TikValue<T>` is the type of one **list item**. Code that only reads
@@ -317,8 +354,6 @@ entities, helper signatures) to `TikField<T>`, then continue with the `5.0.0-alp
   `command.LoadList<T>()` now gets the entity's counters, secrets and flags over the CLI transports; report such sites,
   change nothing.
 - *(compile)* **CS0618 on `IncludeDetails`** in a custom `[TikEntity]`: apply the Step 2 pattern for it.
-- *(compile)* **CS0618 on `ConnectionFactory.OpenConnection` / `OpenConnectionAsync` / `CreateConnection`**: apply the
-  Step 2 pattern for it.
 - *(behaviour)* **A password beginning with `plain:`, `dpapi:`, `env:` or `file:` is read as a reference** (`env:` and
   `file:` throw in a setup's constructor and `Open`). No build error marks it. Handle both sources as Step 2 says: wrap
   a password a user types in `TikPassword.Plain(…)`, and check every configured password for the four prefixes.
@@ -333,6 +368,8 @@ entities, helper signatures) to `TikField<T>`, then continue with the `5.0.0-alp
 - *(behaviour)* **WinBox native fails an open whose `.jg` catalog cannot be read** (`TikConnectionLoginException`).
   Search for `CatalogHandlerCount`: a check for `0` after an open is dead code now. Report it; remove it only if the
   user agrees.
+- *(compile)* **CS0618 on `ConnectionFactory.OpenConnection` / `OpenConnectionAsync` / `CreateConnection`**: apply the
+  Step 2 pattern for it. Do the password search of step 2 after this rewrite: it covers both forms.
 - *(compile)* **`tik4net.Objects.System` is `tik4net.Objects.TikSystem`** (CS0234 / CS0246): apply the Step 2 pattern.
 - *(compile)* **`SafeModeGet()` is the property `IsSafeModeHeld`** (CS1061), and `TikFakeConnection.SafeModeActive` is
   `IsSafeModeHeld` too: apply the Step 2 pattern.
@@ -374,7 +411,7 @@ per configuration the project uses; where a reference is conditional (a `Package
 beside a local `ProjectReference`, say), build each leg by setting the property the condition reads
 (`-p:CI=true`). Non-SDK (.NET Framework) projects need MSBuild, not `dotnet build`
 (`msbuild <solution> -restore -t:Rebuild -p:Configuration=<configuration>`). Fix each error with the matching
-rewrite below; do not invent others. **Build again after each round**: a lambda with one binding error hides the
+rewrite below — a warning new since the step-1 baseline too, CS0618 above all; do not invent others. **Build again after each round**: a lambda with one binding error hides the
 next one, and a project whose dependency failed is not compiled at all, so expect a second (smaller) round.
 
 | Error | 4.x code | 5.0 code |
@@ -511,13 +548,20 @@ Other 5.0 changes to apply while here (search for each):
   - create a `CancellationTokenSource` where the code kept the command to stop it later, and keep the returned
     `Task` beside it (a field where the command was a field);
   - `cmd.Cancel()` → `cts.Cancel()`; `cmd.CancelAndJoin()` → `cts.Cancel()` and then await the task, catching
-    `OperationCanceledException`; `cmd.CancelAndJoin(timeout)` → `cts.Cancel(); task.Wait(timeout)` (the `bool`
-    it returned is `Wait`'s); a `CancelAndJoin()` inside the row callback → `cts.Cancel()`;
+    `OperationCanceledException`; a `CancelAndJoin()` inside the row callback → `cts.Cancel()`;
+  - `cmd.CancelAndJoin(timeout)` → `cts.Cancel(); try { joined = task.Wait(timeout); } catch (AggregateException) {
+    joined = true; }`. **Never a bare `task.Wait(timeout)`:** a cancelled monitor ends `Canceled`, so `Wait` throws
+    `AggregateException` on every normal shutdown. The `bool` `CancelAndJoin` returned is `joined`; a fault caught
+    there is reported where the task is observed (the next item), so the shutdown does not report it again;
   - the error callback → a `catch` around the await (`TikCommandTrapException` and its subclasses for a router
     error, `TikCommandFatalException` for a lost connection, the callback's own exception as itself); `onDone` → the
     code after the await, which runs when the command ended by itself or the connection was closed;
-  - where the method cannot become `async`, wait with `task.GetAwaiter().GetResult()`; where nothing waited for the
-    monitor (fire and forget), keep the task and observe its exception, or report the site.
+  - where the method cannot become `async`, wait with `task.GetAwaiter().GetResult()`;
+  - **a monitor nothing awaits** (the code started it, kept an error callback, and moved on): keep the task, and the
+    error callback becomes a continuation — `task.ContinueWith(t => onError(t.Exception!.InnerException!),
+    CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default)`. A cancel or a close does
+    not call it. A former `onDone` becomes a second continuation with `TaskContinuationOptions.NotOnFaulted`: it runs
+    when the command ended by itself, was cancelled or its connection was closed.
   The row callback still runs on the transport's thread. A 4.x error or done callback that restarted the monitor
   becomes a loop around the await; report each one you write.
 - CS0619 on `ExecuteListWithDuration(duration, out bool wasAborted, out string? abortReason)`: call
@@ -553,8 +597,14 @@ Other 5.0 changes to apply while here (search for each):
   closes the connection, which rolls back. Check `IsOpened` afterwards and open a new connection to continue.
 - A password passed to `new TikConnectionSetup(…)`, `new TikRomonAgentSetup(…)`, `ConnectionFactory.OpenConnection(…)`
   or `Open(…)`, or written into a connection string: a leading `plain:`, `dpapi:`, `env:` or `file:` (any case) is now
-  read as a reference (`env:` / `file:` throw outside a connection string). Find every such call and trace where its
-  password comes from:
+  read as a reference (`env:` / `file:` throw outside a connection string). Run this search after the `ConnectionFactory`
+  rewrite above; it finds the calls in both forms, and the connection strings:
+
+  ```text
+  new TikConnectionSetup\(|TikRomonAgentSetup\(|ConnectionFactory\.\w+\(|\.Open(Async)?\(|[Pp]assword\s*=
+  ```
+
+  Trace where each hit's password comes from:
   - **typed by a user** (a login form, a prompt, a command-line argument): wrap it in `TikPassword.Plain(…)`, so that
     nothing in it is read as a prefix;
   - **from the project's configuration** (config files, settings, a database, secrets stores): check each stored value
@@ -831,6 +881,10 @@ new TikValueList<|TikNegatableValue<[^>]*>\.Not\(|\.With\(|TikValueList<[^>]*>\.
 
 ## Final report
 
+- **First line: whether anything was committed** — "Nothing committed; the changes are in the working tree for your
+  review", or, if the user asked you to commit, the commits made.
+- What step 0 found: the transports, and which features (monitors, fakes, own entities, own transports, merges, raw
+  commands) the codebase uses, so the reader sees which sections you skipped.
 - Package versions changed and the version actually restored (or, for a source reference, the commit it is at and
   whether it matches the published version); any second copy of tik4net found (step 1); files touched; compile
   errors fixed by pattern (counts).

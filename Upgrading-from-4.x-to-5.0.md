@@ -802,7 +802,7 @@ The rest of the surface took time as `int` seconds or milliseconds; it takes a `
 `ExecuteListUntilDone(timeout)` takes a positive timeout or `Timeout.InfiniteTimeSpan`; zero or another negative span
 throws `ArgumentOutOfRangeException`. A negative duration reads as zero, as a negative number of seconds did. The
 monitor's `CancelAndJoin(2000)` has no `TimeSpan` form: a monitor is stopped by its token, and `task.Wait(timeout)`
-bounds the wait — see [monitors return a `Task`](#monitors-return-a-task).
+bounds the wait (it throws for the cancelled run) — see [monitors return a `Task`](#monitors-return-a-task).
 
 ### One snapshot method per monitor
 
@@ -984,7 +984,7 @@ old members are `[Obsolete(error: true)]` and name the replacement.
 | `onDoneCallback: () => …` | the code after `await run` |
 | `cmd.Cancel()` | `cts.Cancel()` |
 | `cmd.CancelAndJoin()` | `cts.Cancel();` then `await run` (it throws `OperationCanceledException`) |
-| `cmd.CancelAndJoin(timeout)` | `cts.Cancel(); run.Wait(timeout)` |
+| `cmd.CancelAndJoin(timeout)` | `cts.Cancel(); try { joined = run.Wait(timeout); } catch (AggregateException) { joined = true; }` — a cancelled run ends `Canceled`, so a bare `Wait` throws |
 | `connection.LoadWithCallback<T>(onItem, onError, onDone, filters…)` | `connection.LoadWithCallbackAsync<T>(onItem, cts.Token, filters…)` |
 | `connection.LoadListenWithCallback<T>(onChange, onDeleted, onException, filters…)` | `connection.LoadListenWithCallbackAsync<T>(onChange, onDeleted, cts.Token, filters…)` |
 | `command.LoadWithCallback<T>(…)`, `command.LoadListenWithCallback<T>(…)` | `command.LoadWithCallbackAsync<T>(…)`, `command.LoadListenWithCallbackAsync<T>(…)` |
@@ -1004,7 +1004,19 @@ catch (OperationCanceledException) { }   // stopped by the token
   stopped it, and faults with the router's error (the specific trap type), `TikCommandFatalException` for a lost
   connection, or your callback's own exception. It ends only once the command no longer runs, so the command may be
   run again at once.
-* Code that cannot `await` waits with `run.GetAwaiter().GetResult()`, or `run.Wait(timeout)` for a bounded wait.
+* Code that cannot `await` waits with `run.GetAwaiter().GetResult()`, or `run.Wait(timeout)` for a bounded wait. Both
+  throw when the run was cancelled — `OperationCanceledException`, and `AggregateException` from `Wait` — so a
+  shutdown that cancels and then waits catches it.
+* A monitor nothing awaits keeps its task, and the error callback becomes a continuation that runs only on a fault:
+
+  ```cs
+  Task run = cmd.ExecuteWithCallbackAsync(onRow, cts.Token);
+  _ = run.ContinueWith(t => onError(t.Exception!.InnerException!),
+      CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
+  ```
+
+  A cancel or a close does not call it. A former `onDone` is a second continuation with
+  `TaskContinuationOptions.NotOnFaulted`.
 * A callback that stopped its own run with `cmd.CancelAndJoin()` cancels the token instead; nothing else changes.
 * The callback still runs on the transport's thread. See [Monitors and streaming](Monitors-and-streaming#running-monitors).
 
