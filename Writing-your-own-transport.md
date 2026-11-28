@@ -18,21 +18,21 @@ the hooks you override:
 
 | You implement | Called for |
 |---|---|
-| `Open(host, port, …)`, `OpenAsync(host, port, …)`, `Close` | the connection's lifecycle |
+| `OpenInternal(host, port, …)`, `OpenInternalAsync(host, port, …)`, `Close` | the connection's lifecycle: `Open` and `OpenAsync` call them |
 | `RunPrint(TikCommandDescriptor)` → rows | every read: `ExecuteList`, `ExecuteSingleRow`, `ExecuteScalar` on a non-`add` command, and so every `Load*` of the mapper |
 | `RunAdd(TikCommandDescriptor)` → new `.id` | `ExecuteScalar` on an `add` command, and `Save` of a new entity |
 | `RunNonQuery(TikCommandDescriptor)` | `ExecuteNonQuery`: `set`, `remove`, `move`, `enable`, `unset`, actions… — `Save` of an existing entity, `Delete`, `Move` |
 | *optional* `RunPrintAsync`, `RunAddAsync`, `RunNonQueryAsync` | the `Execute*Async` / `*Async` mapper calls |
 | *optional* `RunRawText` (+ `RunRawTextAsync`) | `CreateRawCommand` — a command in your transport's own language; with `ITikRawSentenceConnection`, see *Capabilities* |
 
-The `Open` and `OpenAsync` without a port are optional too. A built-in transport opens them on its default port;
-yours has none, so the base's versions throw `NotSupportedException` naming the override to write. Override both if
-your channel has a default.
+The `OpenInternal` and `OpenInternalAsync` without a port are optional too. A built-in transport opens them on its
+default port; yours has none, so the base's versions throw `NotSupportedException` naming the override to write.
+Override both if your channel has a default, or if it has no port at all.
 
-A password given to `Open` may be written with a [prefix](Connecting-to-a-router#keeping-the-password-out-of-the-configuration),
-as the built-in transports accept it. Start `Open` with `password = TikPassword.Resolve(password, TikPasswordSources.Dpapi)`
-to accept `plain:` and `dpapi:` as they do. A setup that opens your connection hands it the password itself, with
-`plain:` in front only when the password itself begins with a prefix.
+`OpenInternal` receives the password itself. The public `Open` reads a
+[prefix](Connecting-to-a-router#keeping-the-password-out-of-the-configuration) first, for your transport as for the
+built-in ones: `plain:` and `dpapi:` are read, `env:` and `file:` refused. A setup that opens your connection
+(`setup.Open(connection)`) hands it the password its constructor or connection string has already read.
 
 The optional hooks throw by default. That is deliberate: a transport that cannot genuinely await its I/O
 should not pretend to, so the default is "not supported" rather than a `Task.Run` wrapper around the
@@ -65,15 +65,21 @@ public sealed class InMemoryConnection : TikCommandConnectionBase
     // no RawCommand (it has no command language of its own), no Listen/Streaming.
     public override TikConnectionCapability Capabilities => TikConnectionCapability.Crud;
 
-    // A "router" in memory has no port, so Open(host, user, password) is left to the base (which throws).
-    public override void Open(string host, int port, string user, string password) => SetOpened();
+    // A "router" in memory has no port: opening without one is what it does, and a port is ignored.
+    protected override void OpenInternal(string host, string user, string password) => SetOpened();
 
-    public override Task OpenAsync(string host, int port, string user, string password,
-        CancellationToken cancellationToken = default)
+    protected override void OpenInternal(string host, int port, string user, string password) => SetOpened();
+
+    protected override Task OpenInternalAsync(string host, string user, string password,
+        CancellationToken cancellationToken)
     {
         SetOpened();
         return Task.CompletedTask;
     }
+
+    protected override Task OpenInternalAsync(string host, int port, string user, string password,
+        CancellationToken cancellationToken)
+        => OpenInternalAsync(host, user, password, cancellationToken);
 
     public override void Close() => SetClosed();
 
@@ -141,7 +147,7 @@ public static class InMemoryConnectionSetupExtensions
     {
         var connection = new InMemoryConnection();
         setup.ApplyTo(connection);    // timeouts, encoding, … exactly as the built-in transports get them
-        connection.Open(setup.Address.Host!, setup.Port ?? 0, setup.User, setup.Password);
+        setup.Open(connection);       // address, port and the password, already read, as the built-in transports
         return connection;
     }
 }

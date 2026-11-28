@@ -12,11 +12,19 @@ The first 5.0 beta, tested on RouterOS 7.25.2. Coming from `5.0.0-alpha6`, two r
 internal now, and `ValueOrDefault`, now `GetValueOrDefault(fallback)`; a monitor is a `Task` with a
 `CancellationToken`, so `ExecuteWithCallback`, `Cancel`, `CancelAndJoin` and the mapper's `LoadWithCallback` /
 `LoadListenWithCallback` fail to compile with their replacement named; `ConnectionFactory` draws an obsolete warning; a
-connection timeout of zero throws;
+connection timeout of zero throws; a transport of your own overrides `OpenInternal` rather than `Open`;
 three behaviours changed, each from a wrong answer to an error, and `DebugEnabled` traces in the shipped package.
 
 ### Connections and commands
 
+- **Breaking, for a transport of your own: it overrides `OpenInternal` / `OpenInternalAsync`.** The public `Open` and
+  `OpenAsync` on `TikConnectionBase` are no longer virtual: they read the password's prefix (`plain:` and `dpapi:`,
+  refusing `env:` and `file:`) and hand `OpenInternal` the password itself. A transport derived from
+  `TikCommandConnectionBase` used to receive `plain:secret` from a setup and no prefix reading at all. See
+  [Writing your own transport](Writing-your-own-transport#the-shape).
+- **A cancelled `ExecuteWithCallbackAsync` stops even when the thread pool is busy.** The stop the token asks for
+  waited for a thread-pool thread; on .NET Framework, which adds one only about every half second while its threads
+  are blocked, a cancel under load could wait for seconds. It is sent on a thread of its own.
 - **Breaking: a monitor returns a `Task`.** `ITikCommand.ExecuteWithCallbackAsync(onRow, cancellationToken)` replaces
   `ExecuteWithCallback(onRow, onError, onDone)` and the command's `Cancel` / `CancelAndJoin`. The token stops the run,
   from any thread, the row callback included. The task completes when the command ends by itself or the connection is

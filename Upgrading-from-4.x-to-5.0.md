@@ -99,6 +99,7 @@ normal.
 | CS0619 on `ExecuteListWithDuration` | `cmd.ExecuteListWithDuration(d, out bool aborted, out string? reason)` | `cmd.ExecuteListWithDuration(d)` in a `try`; `catch (TikCommandAbortException ex)`: `ex.Message` is the reason, `ex.ReceivedRows` the rows read before it |
 | CS0200 on `Connection` | `cmd.Connection = other;` | create the command on the connection it runs on: `other.CreateCommand(cmd.CommandText)`. The setter accepted no other connection anyway |
 | CS1503 on `ExecuteListUntilDone` | `cmd.ExecuteListUntilDone(null)`, or a `TimeSpan?` argument | `cmd.ExecuteListUntilDone()` to wait as long as it runs, `ExecuteListUntilDone(timeout)` with a positive `TimeSpan` |
+| CS0506 / CS0534 on `Open` | `public override void Open(string host, int port, string user, string password)` on your own `TikCommandConnectionBase` transport | `protected override void OpenInternal(…)`, and `OpenInternalAsync` for `OpenAsync`: see [below](#a-transport-of-your-own-it-overrides-openinternal) |
 | CS1929 on `CreateRawCommand` | `myTransport.CreateRawCommand(…)` on your own `TikCommandConnectionBase` transport that declares `RawCommand` | implement `ITikRawSentenceConnection` on it (`CallCommandSync` / `CallCommandAsync`, the raw sentence level): the flag and the facet go together, see [Writing your own transport](Writing-your-own-transport#capabilities) |
 
 `x.Disabled.GetValueOrDefault()`, written for a 4.x `bool?`, compiles unchanged and keeps its meaning.
@@ -938,6 +939,15 @@ does.
 
 `TikCommandConnectionBase`'s `protected readonly SemaphoreSlim _cmdLock` is the property
 `protected SemaphoreSlim CommandLock { get; }`. Rename the uses; nothing else about it changes.
+
+### A transport of your own: it overrides `OpenInternal`
+
+`Open` and `OpenAsync` on `TikConnectionBase` are not virtual. They read the password's
+[prefix](Connecting-to-a-router#keeping-the-password-out-of-the-configuration) and call
+`protected abstract void OpenInternal(string host, int port, string user, string password)` and
+`OpenInternalAsync(…, CancellationToken)` with the password itself; the overloads without a port are
+`protected virtual`. Rename the overrides and make them `protected`. Remove a `TikPassword.Resolve` at the start of
+your `Open`: the password has already been read, and a password that itself begins with `plain:` would lose it.
 
 ### The sync loads return `IList<TEntity>`
 

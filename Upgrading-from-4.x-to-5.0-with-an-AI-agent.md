@@ -182,6 +182,9 @@ entities, helper signatures) to `TikField<T>`, then continue with the `5.0.0-alp
 - *(compile)* **`TransportDiagnostic` is gone** (it was never invoked). Delete every assignment to it; where the output was
   wanted, use `TikWireTrace`.
 - *(compile)* **A transport of your own derived from `TikCommandConnectionBase`:** rename `_cmdLock` to `CommandLock`.
+- *(compile)* **A transport of your own: `Open` / `OpenAsync` are not virtual** (CS0506, CS0534). Rename the overrides to
+  `protected override void OpenInternal(…)` / `protected override Task OpenInternalAsync(…, CancellationToken)`, the
+  portless ones too, and delete any `TikPassword.Resolve` at their start: `OpenInternal` receives the password itself.
 - *(compile)* **`WinboxNativeMacConnection.DefaultPort`** no longer compiles (the class is internal, see
   `5.0.0-alpha6` → `5.0.0-beta`); where it was meant as the TCP port, use `TikConnectionType.WinboxNative.DefaultPort()`,
   otherwise `TikConnectionType.WinboxNativeMac.DefaultPort()` (UDP 20561).
