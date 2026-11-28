@@ -5,9 +5,9 @@
 > Coming from 3.x? Start at
 > [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0).
 
-## 5.0.0-beta (not yet released)
+## 5.0.0-alpha7 (2026-11)
 
-The first 5.0 beta, tested on RouterOS 7.25.2. Coming from `5.0.0-alpha6`, two renames fail to compile (the
+Tested on RouterOS 7.25.2. Coming from `5.0.0-alpha6`, two renames fail to compile (the
 `tik4net.Objects.TikSystem` namespace and `IsSafeModeHeld`), so does code that names a transport class, which is
 internal now, and `ValueOrDefault`, now `GetValueOrDefault(fallback)`; a monitor is a `Task` with a
 `CancellationToken`, so `ExecuteWithCallback`, `Cancel`, `CancelAndJoin` and the mapper's `LoadWithCallback` /

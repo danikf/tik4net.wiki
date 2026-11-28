@@ -1,6 +1,6 @@
 # Upgrading from 4.x to 5.0 with an AI agent
 
-> 🔷 **5.0 is in prerelease** (`5.0.0-alpha6`); 4.0 is the current stable release. See
+> 🔷 **5.0 is in prerelease** (`5.0.0-alpha7`); 4.0 is the current stable release. See
 > [History](History#500-alpha-2026-10) for the full list.
 
 If your project is worked on with an AI coding agent — Claude Code, GitHub Copilot, Cursor, Aider, and the like —
@@ -103,7 +103,7 @@ may not change.
 
 Then look up the newest published 5.x version, prereleases included, at
 <https://api.nuget.org/v3-flatcontainer/tik4net/index.json> (the last `5.` entry), and use that **exact** version
-string (e.g. `5.0.0-alpha6`): a wildcard like `5.0.x` is not a version NuGet accepts, and a floating range skips
+string (e.g. `5.0.0-alpha7`): a wildcard like `5.0.x` is not a version NuGet accepts, and a floating range skips
 prereleases. A local build of tik4net master can differ from what is published; upgrade against the published package
 unless the user says otherwise.
 Change the `tik4net` package reference to that version (and `tik4net.testing` if used). Keep the reference form the
@@ -114,7 +114,7 @@ the report.
 
 **A source reference** (`ProjectReference` to a tik4net checkout) has no version to change. Report the commit or tag
 the source is at (`git -C <tik4net checkout> log -1 --oneline`) and whether it matches the published version you
-looked up: `git -C <tik4net checkout> describe --tags --exact-match` names `v<version>` (e.g. `v5.0.0-alpha6`) only
+looked up: `git -C <tik4net checkout> describe --tags --exact-match` names `v<version>` (e.g. `v5.0.0-alpha7`) only
 when it does. Where the project builds against both (a conditional reference), a checkout on another commit means the
 two legs compile against different libraries — say so in the report. Upgrade the checkout only if the user says so.
 
@@ -186,7 +186,7 @@ entities, helper signatures) to `TikField<T>`, then continue with the `5.0.0-alp
   `protected override void OpenInternal(…)` / `protected override Task OpenInternalAsync(…, CancellationToken)`, the
   portless ones too, and delete any `TikPassword.Resolve` at their start: `OpenInternal` receives the password itself.
 - *(compile)* **`WinboxNativeMacConnection.DefaultPort`** no longer compiles (the class is internal, see
-  `5.0.0-alpha6` → `5.0.0-beta`); where it was meant as the TCP port, use `TikConnectionType.WinboxNative.DefaultPort()`,
+  `5.0.0-alpha6` → `5.0.0-alpha7`); where it was meant as the TCP port, use `TikConnectionType.WinboxNative.DefaultPort()`,
   otherwise `TikConnectionType.WinboxNativeMac.DefaultPort()` (UDP 20561).
 - *(compile)* **`CliConnectionBase` cannot be derived outside tik4net** (CS0122 on its constructor or members, CS0115 on
   an `override` of `SafeModeTake` / `SafeModeRelease` / `SafeModeUnroll`): apply the Step 2 pattern for it.
@@ -323,7 +323,7 @@ entities, helper signatures) to `TikField<T>`, then continue with the `5.0.0-alp
   `file:` throw in a setup's constructor and `Open`). No build error marks it. Handle both sources as Step 2 says: wrap
   a password a user types in `TikPassword.Plain(…)`, and check every configured password for the four prefixes.
 
-**`5.0.0-alpha6` → `5.0.0-beta`:**
+**`5.0.0-alpha6` → `5.0.0-alpha7`:**
 
 - *(behaviour)* **A callback that throws ends its monitor on every transport** (`ExecuteWithCallback`,
   `LoadWithCallback`, `LoadListenWithCallback`): the command is stopped, no later row is delivered, and the error
