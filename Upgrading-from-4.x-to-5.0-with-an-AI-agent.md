@@ -261,8 +261,10 @@ entities, helper signatures) to `TikField<T>`, then continue with the `5.0.0-alp
 - *(behaviour)* **`TikFakeCommand` behaves as the binary API's command** (tests only): a read's unformatted parameter
   is a filter, an empty or doubled answer throws, a registered trap throws the classified exception
   (`TikNoSuchItemException`), `Cancel()` ends in `onDone`, `WithValue` converts to the field's type, and the fake
-  declares `RawCommand`. Run the tests that use `TikFakeConnection`; a newly red one usually asserted what the old fake
-  did, not what a router does — handle it as Step 5 item 7 says, and report each test you changed.
+  declares the binary API's flags (`RawCommand`, and `Streaming` on net8.0). A member behind a cleared flag throws
+  `TikConnectionCapabilityNotSupportedException` (Safe Mode without `SafeMode`; `CallCommandSync`, `CallCommandAsync`,
+  `CreateRawCommand` without `RawCommand`). Run the tests that use `TikFakeConnection`; a newly red one usually asserted
+  what the old fake did, not what a router does — handle it as Step 5 item 7 says, and report each test you changed.
 
 **`5.0.0-alpha4` → `5.0.0-alpha5`:**
 
@@ -698,8 +700,9 @@ new TikValueList<|TikNegatableValue<[^>]*>\.Not\(|\.With\(|TikValueList<[^>]*>\.
 7. **Test doubles.** A fake router / stub that prints every field (`""` for none) now loads `Present("")`, which is
    not equal to an absent or `null` expected value. Make the fake omit fields with no value and remove unset fields —
    as RouterOS does — and, where a test covers point 4, omit the fields the router does not print for that row.
-   `TikFakeConnection` declares `RawCommand` by default (it implements the raw facet); a test that asserted the flag is
-   clear on a fresh fake clears it first.
+   `TikFakeConnection` declares the binary API's flags by default (`RawCommand`, and `Streaming` on net8.0); a test that
+   asserted a flag is clear on a fresh fake clears it first, and a test standing in for another transport gives the fake
+   its flags with `WithCapabilitiesOf(TikConnectionType.X)`.
 8. **Unparsed values.** Where the code must not act on a value it could not read (a firewall action, a queue kind),
    call `entity.EnsureStrict()` / `list.EnsureAllStrict()` after loading, or check `State`. `.Value` throws on an
    unparsed value; `GetValueOrDefault()` silently treats it as "none".

@@ -197,9 +197,13 @@ A trap registered with `WithTrap` throws the type a transport throws for its tex
 `TikNoSuchItemException`, not the base `TikCommandTrapException`, so `Assert.ThrowsException<TikCommandTrapException>`,
 which matches the exact type, fails on such a message: name the subclass.
 
-`TikFakeConnection` declares `RawCommand` by default, as it does `SafeMode` and `Tagging`, because it implements the
-raw facet. A test that asserted `Supports(TikConnectionCapability.RawCommand)` is false on a fresh fake clears the flag
-first.
+`TikFakeConnection` declares the binary API's flags by default, `RawCommand` and, on net8.0, `Streaming` among them. A
+test that asserted `Supports(TikConnectionCapability.RawCommand)` is false on a fresh fake clears the flag first; a test
+whose code under test takes another path when `Streaming` is declared clears it, or gives the fake the transport it
+means with `WithCapabilitiesOf(TikConnectionType.X)`. A member behind a cleared flag throws
+`TikConnectionCapabilityNotSupportedException` (`SafeModeTake` and the other two without `SafeMode`, `CallCommandSync`,
+`CallCommandAsync` and `CreateRawCommand` without `RawCommand`): a test that cleared the flag and then used the feature
+names the flag again, or asks `Supports` first, as the code under test should.
 
 `TikFakeCommand` sends and reads what the binary API's own command does, so a test sees what a router-facing command
 produces:

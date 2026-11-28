@@ -17,6 +17,15 @@ three behaviours changed, each from a wrong answer to an error, and `DebugEnable
 
 ### Connections and commands
 
+- **Breaking, `tik4net.testing`: `TikFakeConnection` acts only on the features its flags declare.** With `SafeMode`
+  cleared, `SafeModeTake` / `SafeModeRelease` / `SafeModeUnroll` throw `TikConnectionCapabilityNotSupportedException`;
+  with `RawCommand` cleared, so do `CallCommandSync`, `CallCommandAsync` and `CreateRawCommand`. They acted regardless,
+  so code that reached a feature by casting passed on the fake where the router has no such feature.
+  `CreateRawCommand` asks for `RawCommand` on every connection; each transport that implements the raw facet declares
+  it. See [Unit testing without a router](Unit-testing-without-a-router#capabilities-and-async-code).
+- **`TikFakeConnection.WithCapabilitiesOf(TikConnectionType)` gives the fake another transport's flags**, read from that
+  transport, less what the fake cannot back (`MenuSchema`, `CancelInFlight`, and `Streaming` on netstandard2.0). The
+  default set is the binary API's, read the same way, so on net8.0 it now includes `Streaming`.
 - **Breaking, for a transport of your own: it overrides `OpenInternal` / `OpenInternalAsync`.** The public `Open` and
   `OpenAsync` on `TikConnectionBase` are no longer virtual: they read the password's prefix (`plain:` and `dpapi:`,
   refusing `env:` and `file:`) and hand `OpenInternal` the password itself. A transport derived from

@@ -36,11 +36,11 @@ The fake works at all three levels, and each has its own page of recipes:
 
 ## Capabilities and async code
 
-`TikFakeConnection` declares `Crud | Listen | AsyncCommands | SafeMode | Tagging | RawCommand` — the third means code
-that awaits [`Execute*Async`](Async-and-cancellation) can be unit-tested against
-it. The fake's commands complete synchronously, so an `await` returns immediately and the test needs no
-timing tricks. Safe Mode is recorded via counters rather than performed against a real router (see
-[Safe Mode](Safe-Mode)).
+`TikFakeConnection` stands in for the binary API: its commands are API sentences, and it declares the binary API's
+flags, read from the API transport itself — `Crud | Listen | AsyncCommands | SafeMode | Tagging | RawCommand`, and
+`Streaming` on net8.0. So code that awaits [`Execute*Async`](Async-and-cancellation) can be unit-tested against it. The
+fake's commands complete synchronously, so an `await` returns immediately and the test needs no timing tricks. Safe
+Mode is recorded via counters rather than performed against a real router (see [Safe Mode](Safe-Mode)).
 
 ### It substitutes for the typed connections too
 
@@ -57,7 +57,7 @@ ITikCliConnection fake = new TikFakeConnection();
 Configure(fake);
 ```
 
-`Capabilities` still answers "can it", and it is yours to set with `WithCapabilities`. The option facets
+`Capabilities` still answers "can it", and it is yours to set with `WithCapabilitiesOf` or `WithCapabilities`. The option facets
 (`RouterMac`, `AllowInvalidCertificate`, `CancellationMode`, `SendTagWithSyncCommand`, `UseGuiNames`,
 `CatalogHandlerCount`) are plain settable properties the fake records and does not act on, so a test can
 arrange configuration and assert on it. Tab-completion is scripted through the `Completions` dictionary;
@@ -65,30 +65,40 @@ anything unscripted completes to nothing, because "the router offered no complet
 native's session mappings (`PathAlias`, `PathOverride`, `FieldOverride`) are recorded in `PathAliases`,
 `PathOverrides` and `FieldOverrides`.
 
-Call `WithCapabilities` to test the other branch — what your code does against a transport that lacks something. It
-replaces the set with the union of the flags it is given, so name the current set to add one, and give what is left to
-remove one:
+To test what your code does on another transport, give the fake that transport's flags with `WithCapabilitiesOf`. To
+test a single missing feature, set the flags with `WithCapabilities`: it replaces the set with the union of the flags it
+is given, so name the current set to add one, and give what is left to remove one:
 
 ```cs
-var conn = new TikFakeConnection().WithCapabilities(TikConnectionCapability.Crud);
-// cmd.ExecuteListAsync() now throws TikConnectionCapabilityNotSupportedException here,
-// exactly as it would over Telnet — so the synchronous fallback gets exercised.
+// Another transport's flags, read from that transport (no router is reached).
+var rest = new TikFakeConnection().WithCapabilitiesOf(TikConnectionType.Rest);
+// rest.Supports(TikConnectionCapability.SafeMode) is false, and rest.SafeModeTake() throws
+// TikConnectionCapabilityNotSupportedException.
 
-var streaming = new TikFakeConnection();
-streaming.WithCapabilities(streaming.Capabilities, TikConnectionCapability.Streaming);          // add one
-streaming.WithCapabilities(streaming.Capabilities & ~TikConnectionCapability.AsyncCommands);    // remove one
+// A connection with nothing but CRUD: cmd.ExecuteListAsync() throws
+// TikConnectionCapabilityNotSupportedException, so the synchronous fallback gets exercised.
+var conn = new TikFakeConnection().WithCapabilities(TikConnectionCapability.Crud);
+
+var fake = new TikFakeConnection();
+fake.WithCapabilities(fake.Capabilities & ~TikConnectionCapability.AsyncCommands);    // remove one
 ```
 
-* The default set is not "everything", so the fail-closed paths stay testable.
-* `SafeMode`, `Tagging` and `RawCommand` are declared because the fake implements their facets; it answers
-  `CallCommandSync` and `CreateRawCommand` from the registered handlers like any other command. Clear a flag to test
-  the branch where a transport lacks it.
-* `CancelInFlight` is not declared: the fake has no request in flight to abort.
-* Clear `SafeMode` to test the branch for a transport without Safe Mode (REST).
-* `Streaming` is not declared, and can be added on net8.0: `ExecuteListWithDurationAsync` and
-  `ExecuteListUntilDoneAsync` then stream the scripted rows and end as the binary API's do.
-* `MenuSchema` cannot be declared: the fake cannot describe a menu, so `WithCapabilities` refuses it with
-  `ArgumentException` and changes nothing.
+* **The interfaces stay, the flags decide.** The fake keeps implementing every interface whatever its flags, so it can
+  still be given to a method that asks for one. A member behind a flag the set lacks refuses with
+  `TikConnectionCapabilityNotSupportedException`: `SafeModeTake`, `SafeModeRelease` and `SafeModeUnroll` without
+  `SafeMode`, and `CallCommandSync`, `CallCommandAsync` and `CreateRawCommand` without `RawCommand`. Code that reaches a
+  feature by casting (`if (conn is ITikSafeModeConnection sm) …`) where it should ask `Supports` fails in the test,
+  rather than on the router.
+* **What a transport's flags cannot bring in.** `WithCapabilitiesOf` leaves out what the fake cannot back: `MenuSchema`
+  (the fake cannot describe a menu, and `WithCapabilities` refuses it with `ArgumentException`), `CancelInFlight` (it
+  has no request in flight to abort) and, on netstandard2.0, `Streaming`. `TikConnectionType.Ssh` needs the
+  `tik4net.ssh` package.
+* **`Streaming`**, on net8.0: `ExecuteListWithDurationAsync` and `ExecuteListUntilDoneAsync` stream the scripted rows and
+  end as the binary API's do.
+* **The language does not change.** Whatever the flags, the commands are binary-API sentences, raw ones included:
+  `WithCapabilitiesOf` sets what the fake does, not the language it is scripted in.
+* **No filter check.** A transport refuses a filter on a field the menu does not have; the fake has no menu grammar and
+  returns no rows.
 
 ## It behaves as the binary API's command
 
