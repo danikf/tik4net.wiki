@@ -4,7 +4,7 @@
 API, REST, Telnet, SSH, the WinBox channel, and MAC-layer variants that need no IP address on the router — so you use
 whatever the router already has enabled, and switching is one enum value. On top of it you choose your level: raw
 sentences, an ADO.NET-like command API, or a typed O/R mapper over **170+ RouterOS menus**, all on the same
-connection. Tested on RouterOS 7.25.2, 7.21.5 and 6.49.21 ([RouterOS versions](RouterOS-versions)).
+connection. Tested on RouterOS 7.25.3, 7.21.5 and 6.49.21 ([RouterOS versions](RouterOS-versions)).
 
 ## Install
 
@@ -60,7 +60,7 @@ All pages are in the sidebar; the same three API levels side by side are on
 
 ## What's new
 
-**5.0** — prerelease, `5.0.0-alpha7` on NuGet ([Upgrading from 4.x](Upgrading-from-4.x-to-5.0)):
+**5.0** — the current release ([Upgrading from 4.x](Upgrading-from-4.x-to-5.0)):
 * [RoMON](RoMON-connection) — reach a router through a neighbouring one, over any CLI or WinBox transport
 * One codebase from RouterOS 6.49 to 7.25 — [RouterOS versions](RouterOS-versions)
 * [TikField](TikField) — a property knows whether the router printed the field, and never invents a default
@@ -74,7 +74,7 @@ All pages are in the sidebar; the same three API levels side by side are on
 * [Filtered CLI reads run on the router](CLI-transports#same-code-as-over-the-api)
 * [Upgrade with an AI agent](Upgrading-from-4.x-to-5.0-with-an-AI-agent) — a ready-to-paste migration prompt
 
-**4.0** — the current release ([Upgrading from 3.x](Upgrading-from-3.x-to-4.0)):
+**4.0** — the previous release, still serviced as 4.0.x ([Upgrading from 3.x](Upgrading-from-3.x-to-4.0)):
 * [Eleven transports, one contract](Connection-types-and-capabilities), including the MAC-layer ones found by [MNDP](MNDP)
 * [Safe Mode](Safe-Mode) with automatic rollback · [Change tracking](Change-tracking) — `Save` sends only what changed
 * [Typed per-transport interfaces and fail-closed capabilities](Connection-types-and-capabilities#the-typed-connection-interfaces--ask-the-compiler-first)

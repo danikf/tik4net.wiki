@@ -1,9 +1,25 @@
 # Version history
 
-> 🔷 **4.0.0 is the first stable 4.x release.** It was preceded by `4.0.0-alpha` through `-alpha6` and
-> `4.0.0-beta` through `-beta4`; the sections below them record what each prerelease changed.
-> Coming from 3.x? Start at
+> 🔷 **5.0.0 is the first stable 5.x release.** It was preceded by `5.0.0-alpha` through `-alpha7`; the
+> sections below it record what each prerelease changed. Coming from 4.x? Start at
+> [Upgrading from 4.x to 5.0](Upgrading-from-4.x-to-5.0); from 3.x, at
 > [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0).
+
+## 5.0.0 (2026-12-09)
+
+**The first stable 5.x release** — the `5.0.0-alpha7` code plus one fix. What 5.0 brings over 4.x, in one place:
+[RoMON](RoMON-connection) relaying through a neighbouring router, one codebase from RouterOS 6.49 to 7.25,
+[`TikField`](TikField) properties that know whether the router printed a field, [`DescribeMenu`](Describing-menus),
+connection strings with passwords kept out of the configuration, typed [negated matchers and value
+lists](Value-lists-and-negated-matchers), the analyzers TIK001–TIK004, SSH private-key login,
+[`TikListMerge`](TikListMerge), filtered CLI reads run on the router, and monitors that return a `Task`. The two
+**WinBox native** transports remain **experimental**. Verified on RouterOS 7.25.3: the full integration suite, 572
+tests, with no failures on any of the eleven transports, and the version-sensitive tests on 7.21.5 and 6.49.21.
+
+- **WinBox native reads a date the router reports as "never" as absent**, as the API does. An unsigned
+  certificate template's `InvalidBefore` / `InvalidAfter` read `1970-01-01` plus the router's timezone offset: the
+  router sends the epoch in its own timezone, and it was decoded as a moment.
+- The analyzer rules TIK001–TIK004 are shipped (`AnalyzerReleases.Shipped.md`).
 
 ## 5.0.0-alpha7 (2026-11)
 

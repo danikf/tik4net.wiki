@@ -1,7 +1,7 @@
 # Upgrading from 4.x to 5.0 with an AI agent
 
-> 🔷 **5.0 is in prerelease** (`5.0.0-alpha7`); 4.0 is the current stable release. See
-> [History](History#500-alpha-2026-10) for the full list.
+> 🔷 **5.0.0 is the first stable 5.x release.** See
+> [History](History#500-2026-12-09) for the full list.
 
 If your project is worked on with an AI coding agent — Claude Code, GitHub Copilot, Cursor, Aider, and the like —
 you can hand it the 4.x → 5.0 upgrade. The prompt below turns the [upgrade guide](Upgrading-from-4.x-to-5.0) into a task list: update the package,
@@ -133,10 +133,9 @@ Two versions in one output folder build and fail at run time (5.0's sync loads r
 assembly calling them throws `MissingMethodException`). Bring every copy to the same version, or report the ones you
 may not change.
 
-Then look up the newest published 5.x version, prereleases included, at
-<https://api.nuget.org/v3-flatcontainer/tik4net/index.json> (the last `5.` entry), and use that **exact** version
-string (e.g. `5.0.0-alpha7`): a wildcard like `5.0.x` is not a version NuGet accepts, and a floating range skips
-prereleases. A local build of tik4net master can differ from what is published; upgrade against the published package
+Then look up the newest published stable 5.x version at
+<https://api.nuget.org/v3-flatcontainer/tik4net/index.json> (the last `5.` entry with no `-` suffix), and use that
+**exact** version string (e.g. `5.0.0`): a wildcard like `5.0.x` is not a version NuGet accepts. A local build of tik4net master can differ from what is published; upgrade against the published package
 unless the user says otherwise.
 Change the `tik4net` package reference to that version (and `tik4net.testing` if used). Keep the reference form the
 project already uses (SDK `PackageReference`, non-SDK `<PackageReference><Version>`, or a source `ProjectReference`).
@@ -146,7 +145,7 @@ the report.
 
 **A source reference** (`ProjectReference` to a tik4net checkout) has no version to change. Report the commit or tag
 the source is at (`git -C <tik4net checkout> log -1 --oneline`) and whether it matches the published version you
-looked up: `git -C <tik4net checkout> describe --tags --exact-match` names `v<version>` (e.g. `v5.0.0-alpha7`) only
+looked up: `git -C <tik4net checkout> describe --tags --exact-match` names `v<version>` (e.g. `v5.0.0`) only
 when it does. Where the project builds against both (a conditional reference), a checkout on another commit means the
 two legs compile against different libraries — say so in the report. Upgrade the checkout only if the user says so.
 
@@ -400,6 +399,12 @@ entities, helper signatures) to `TikField<T>`, then continue with the `5.0.0-alp
   it around such a call, and report each.
 - **Packages:** update `tik4net`, `tik4net.ssh` and `tik4net.testing` to the same version; the two satellites accept no
   other.
+
+**`5.0.0-alpha7` → `5.0.0`:**
+
+- *(behaviour)* **WinBox native reads a date the router reports as "never" as absent**, as the API does: an unsigned
+  certificate template's `InvalidBefore` / `InvalidAfter` read `1970-01-01` (plus the router's timezone offset). Search
+  for a comparison of a `DateTime` from a WinBox native read with 1970 or `DateTime.MinValue`, and report each.
 
 [History](https://github.com/danikf/tik4net/wiki/History) lists each prerelease; its entries marked **Breaking** are
 the ones this section covers.
