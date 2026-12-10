@@ -128,7 +128,9 @@ upgrade's. Judge a build by its exit code, not by its text: `dotnet` and MSBuild
 to a tik4net checkout, or a `<Reference>` / `HintPath` to a `tik4net*.dll` (in `libs/`, `packages/`, a shared folder).
 Search the installer and packaging too — WiX `.wxs`, Inno Setup `.iss`, `.nuspec`, deploy and copy scripts, `Content`
 / `None` items with `CopyToOutputDirectory` — for an entry naming `tik4net*.dll`, or an assembly of the codebase's own
-that wraps tik4net: such a list ships whatever DLL it names, whatever the build restored.
+that wraps tik4net: such a list ships whatever DLL it names, whatever the build restored. An entry that no project
+in the build references (a wrapper DLL built elsewhere, or no longer built at all) is still a finding: the build never
+produces it, so the installer ships a stale copy or fails. Report it; do not skip it as "not referenced".
 Two versions in one output folder build and fail at run time (5.0's sync loads return `IList<T>`, so a 4.x-built
 assembly calling them throws `MissingMethodException`). Bring every copy to the same version, or report the ones you
 may not change.
@@ -151,15 +153,25 @@ two legs compile against different libraries — say so in the report. Upgrade t
 
 **Confirm what was restored.** A green build proves nothing about the version when nothing was rebuilt. After
 changing the reference, restore and build with `--no-incremental` (MSBuild: `/t:Rebuild`), then check the resolved
-version: `dotnet list <project> package`, or the `tik4net/<version>` entry in `obj/project.assets.json`. Put it in
-the report.
+version: `dotnet list <project> package`, or the `tik4net/<version>` entry in `obj/project.assets.json`. Neither is
+enough on its own: `dotnet list package` does not work for a non-SDK (.NET Framework) project, and `obj/` can hold a
+stale `project.assets.json`. Also read the version of the `tik4net.dll` that landed in each output folder
+(`(Get-Item <output>\tik4net.dll).VersionInfo.ProductVersion` in PowerShell); this also catches a second copy that
+overwrote it. Put the versions in the report.
 
 Do not add `tik4net.objects` or `tik4net.entities` references — the mapper ships inside the `tik4net` package.
 
 ## Already on a 5.0 prerelease?
 
 If the project already builds against a 5.0 build, the 4.x → 5.0 work (steps 2–5) is done; only the changes between
-prereleases are left. Two rules, in this order:
+prereleases are left.
+
+**From `5.0.0-alpha7` the bump is the version number only.** Do step 1, build, check the single `5.0.0-alpha7` →
+`5.0.0` item at the end of this section (it applies only if step 0 found a WinBox native transport), update the
+documents that name the version (rule 3 below), then go to step 6. Read the rest of this section and steps 2–5 only if
+the build reports something.
+
+From an earlier prerelease, three rules, in this order:
 
 1. **The build: fix everything it reports, whatever version you started from.** Do step 1, build, and fix every new
    error and warning with the step-2 table **and the patterns listed after it**. The version headings below say when a
@@ -168,7 +180,11 @@ prereleases are left. Two rules, in this order:
    which of them the upgrade fixed.
 2. **The searches: only for the versions you cross.** Items marked *(behaviour)* compile unchanged and mean something
    else at run time. For every version newer than the one you started from, do the search each *(behaviour)* item
-   names, even when the build is green, and put each search and its hits (or "none") in the report.
+   names, even when the build is green, and put each search and its hits (or "none") in the report. An item that
+   names a transport step 0 did not find is "not applicable": record that and skip its search.
+3. **The documents that name the version.** Search README, AGENTS.md, CLAUDE.md, changelogs and similar files for the
+   old version string (e.g. `5.0.0-alpha7`) and update the ones that state the current version. Leave history entries
+   (a changelog line, "upgraded from … on …") as they are. An outdated AGENTS.md misleads the next agent.
 
 Then go to step 6. Skip steps 3–5 unless the build fails in a way the items below do not explain, or the user asks
 for the full review.
@@ -403,8 +419,11 @@ entities, helper signatures) to `TikField<T>`, then continue with the `5.0.0-alp
 **`5.0.0-alpha7` → `5.0.0`:**
 
 - *(behaviour)* **WinBox native reads a date the router reports as "never" as absent**, as the API does: an unsigned
-  certificate template's `InvalidBefore` / `InvalidAfter` read `1970-01-01` (plus the router's timezone offset). Search
-  for a comparison of a `DateTime` from a WinBox native read with 1970 or `DateTime.MinValue`, and report each.
+  certificate template's `InvalidBefore` / `InvalidAfter` read `1970-01-01` (plus the router's timezone offset).
+  **Only if step 0 found `WinboxNative` or `WinboxNativeMac`;** otherwise record "not applicable" and skip the search.
+  A hit is a comparison of a date **read from a tik4net entity** (`InvalidBefore` / `InvalidAfter` on a certificate,
+  say) with 1970 or `DateTime.MinValue`. Any other `DateTime.MinValue` in the codebase (database code, defaults of its
+  own) is not a hit. Report each hit.
 
 [History](https://github.com/danikf/tik4net/wiki/History) lists each prerelease; its entries marked **Breaking** are
 the ones this section covers.
@@ -764,7 +783,7 @@ new TikValueList<|TikNegatableValue<[^>]*>\.Not\(|\.With\(|TikValueList<[^>]*>\.
 9. **Project documentation and agent instructions** (README, AGENTS.md, CLAUDE.md, comments) that prescribe 4.x
    idioms such as `x.Disabled ?? false`: update them, they no longer compile. Update every place that names the
    tik4net version too (`4.0.2`, `5.0.0-alpha`): search for the old version string — it is the one thing every
-   upgrade touches.
+   upgrade touches. Leave history entries (a changelog line, an "upgraded on …" note) as they are.
 
 10. **Lists.** Two lists are equal when they hold the same items in any order — the router reorders some (`tcp-flags`).
     Where code compared the 4.x string, it now compares items: an assertion on the exact string should use
@@ -895,7 +914,8 @@ new TikValueList<|TikNegatableValue<[^>]*>\.Not\(|\.With\(|TikValueList<[^>]*>\.
   errors fixed by pattern (counts).
 - Warnings that are new since the step-1 baseline, each with the project it is in; warnings that were already there
   are not the upgrade's and are not listed.
-- Coming from a prerelease: each *(behaviour)* item's search and its hits, or "none".
+- Coming from a prerelease: each *(behaviour)* item's search and its hits, "none", or "not applicable" (its
+  transport is not used); and the documents whose version string you updated.
 - Passwords (alpha6): each connection site and where its password comes from; each configured key whose value begins
   with a prefix, by key name and prefix only.
 - Whether the analyzer ran (a package build) and which TIK001–TIK004 warnings it reported.
