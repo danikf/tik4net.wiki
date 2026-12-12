@@ -170,7 +170,7 @@ using (ITikConnection connection = setup.Create(TikConnectionType.Api))
 
 | Command | `Execute(…)` returns | `StreamAsync(…)` (net8.0) |
 |---|---|---|
-| `Link.Tool.Ping` | `(address, count)`: one row per echo | `(address, count)`: each echo as it arrives |
+| `Link.Tool.Ping` | `(address, count)`: one row per echo | `(address)`: until you stop it; `(address, count)`: each echo as it arrives |
 | `Link.Tool.Traceroute` | `(address)`: the hops | — |
 | `Link.Tool.Torch` | `(interfaceName, duration)`: every row of the window | `(interfaceName)`: until you stop it |
 | `Link.Tool.Romon.Discover` | `(duration)`: each neighbour once | — |
@@ -206,7 +206,8 @@ using (ITikConnection connection = setup.Create(TikConnectionType.Api))
 * Nothing is sent until the loop starts; leaving the loop or cancelling the token stops the command on the router.
 * Torch and `StreamAsync` need the `Listen` [capability](Connection-types-and-capabilities#capabilities). Over REST and the CLI transports torch reports a
   frame every few seconds, so give `Execute` a window of several seconds there.
-* A ping streams only up to a count: REST and the CLI transports end a ping that has no count after its first echo.
+* Over REST a ping streams only with a count: REST answers a command once it has ended, so `StreamAsync(address)` throws
+  `TikConnectionCapabilityNotSupportedException` there.
 * `Link.Tool.Ping` sends `/ping`, which RouterOS 6 has too; it is the same command as `/tool/ping` on RouterOS 7.
 
 ## Async
