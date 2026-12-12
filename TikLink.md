@@ -171,7 +171,7 @@ using (ITikConnection connection = setup.Create(TikConnectionType.Api))
 | Command | `Execute(…)` returns | `StreamAsync(…)` (net8.0) |
 |---|---|---|
 | `Link.Tool.Ping` | `(address, count)`: one row per echo | `(address)`: until you stop it; `(address, count)`: each echo as it arrives |
-| `Link.Tool.Traceroute` | `(address)`: the hops | — |
+| `Link.Tool.Traceroute` | `(address)`: the hops | `(address)`: every hop again each round, until you stop it |
 | `Link.Tool.Torch` | `(interfaceName, duration)`: every row of the window | `(interfaceName)`: until you stop it |
 | `Link.Tool.Romon.Discover` | `(duration)`: each neighbour once | — |
 | `Link.Tool.Romon.Ping` | `(romonId, count)`: one row per echo | — |
@@ -206,8 +206,8 @@ using (ITikConnection connection = setup.Create(TikConnectionType.Api))
 * Nothing is sent until the loop starts; leaving the loop or cancelling the token stops the command on the router.
 * Torch and `StreamAsync` need the `Listen` [capability](Connection-types-and-capabilities#capabilities). Over REST and the CLI transports torch reports a
   frame every few seconds, so give `Execute` a window of several seconds there.
-* Over REST a ping streams only with a count: REST answers a command once it has ended, so `StreamAsync(address)` throws
-  `TikConnectionCapabilityNotSupportedException` there.
+* Over REST a ping streams only with a count, and a traceroute not at all: REST answers a command once it has ended, so `Ping.StreamAsync(address)`
+  and `Traceroute.StreamAsync(address)` throw `TikConnectionCapabilityNotSupportedException` there.
 * `Link.Tool.Ping` sends `/ping`, which RouterOS 6 has too; it is the same command as `/tool/ping` on RouterOS 7.
 
 ## Async
