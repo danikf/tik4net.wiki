@@ -62,7 +62,7 @@ All pages are in the sidebar; the same three API levels side by side are on
 
 **5.1** — in development:
 * [Typed filters](High-level-API-reading-data#filters) — `LoadList<T>(x => x.List == "blocked" && x.Disabled == false)`, filtered on the router
-* [TikLink](TikLink) — `connection.Link.Of<FirewallAddressList>().LoadAll()`: the mapper bound to one menu, the root of the menu tree
+* [TikLink](TikLink) — `connection.Link.Ip.Firewall.Filter.LoadAll()`, `connection.Link.Tool.Ping.Execute(…)`: the router's menus and commands as typed properties
 
 **5.0** — the current release ([Upgrading from 4.x](Upgrading-from-4.x-to-5.0)):
 * [RoMON](RoMON-connection) — reach a router through a neighbouring one, over any CLI or WinBox transport

@@ -70,7 +70,7 @@ kept or disposed. Which node a menu gets follows what the router lets you do the
 | `TikLinkOrderedList<T>` | a list whose order matters (`/ip/firewall/filter`) | the above, `Move`, `MoveToEnd` |
 | `TikLinkReadOnlySingleton<T>` | one row you can only read (`/system/resource`) | `LoadSingle()` |
 | `TikLinkSingleton<T>` | one row of settings (`/system/identity`) | `LoadSingle()`, `Save` |
-| `TikLinkCommand<T>`, `TikLinkCommand` | a router command, with or without result rows (`Link.Tool.Ping`, `Link.Tool.Torch`) | added with the commands |
+| `TikLinkCommand<T>` | a router command with result rows (`Link.Tool.Ping`, `Link.Tool.Torch`) | `Execute`, `ExecuteAsync`, `StreamAsync` — see [Commands](#commands) |
 
 * **Every verb is the mapper's**, documented on [Reading data](High-level-API-reading-data) and
   [Create, update, delete](High-level-API-CRUD). Each has an `…Async` twin taking a `CancellationToken`, except
@@ -97,6 +97,45 @@ mapper's `InvalidOperationException`, because the entity's `SupportedOperations`
 cannot express: a menu with `set` and no `add` (`/interface`, `/ip/service`) is a `TikLinkList<T>`, and `Save` of a new
 row there is refused. Analyzer [TIK004](High-level-API-custom-entities#compile-time-check-tik004)
 warns about `Of<MyDto>()` on a class without `[TikEntity]`.
+
+## Commands
+
+A command node runs a router command and gives you its rows. `Execute` forwards to the command's
+[helper](Entity-helpers): `Link.Tool.Ping.Execute(…)` is `connection.Ping(…)`. Each has an `…Async` twin taking a
+`CancellationToken`. On net8.0, `StreamAsync` hands you each row as the router sends it, for an `await foreach`:
+
+| Node | `Execute` / `ExecuteAsync` | `StreamAsync` (net8.0) |
+|---|---|---|
+| `Link.Tool.Ping` | `(address, count)` → one row per echo | `(address, count)`: each echo as it arrives |
+| `Link.Tool.Traceroute` | `(address)` → the hops | — |
+| `Link.Tool.Torch` | `(interfaceName, duration)` → every row of the window | `(interfaceName)`: until you stop it |
+| `Link.Tool.Romon.Discover` | `(duration)` → each neighbour once | — |
+| `Link.Tool.Romon.Ping` | `(romonId, count)` → one row per echo | — |
+| `Link.Interface.Ethernet.Monitor` | `(interfaceName)` → one snapshot | `(interfaceName)`: until you stop it |
+| `Link.Interface.MonitorTraffic` | `(interfaceName)` → one snapshot | `(interfaceName)`: until you stop it |
+| `Link.Interface.PppoeClient.Monitor` | `(interfaceName)` → one snapshot | `(interfaceName)`: until you stop it |
+
+```cs
+using tik4net.Link;
+using tik4net.Objects.Tool;
+
+var replies = connection.Link.Tool.Ping.Execute("192.168.4.1", 4);          // IList<ToolPing>
+var flows = connection.Link.Tool.Torch.Execute("ether1", TimeSpan.FromSeconds(5));
+
+using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+try
+{
+    await foreach (var sample in connection.Link.Interface.MonitorTraffic.StreamAsync("ether1", cts.Token))
+        Console.WriteLine(sample.RxBitsPerSecond);
+}
+catch (OperationCanceledException)
+{
+}
+```
+
+`StreamAsync` and torch need the `Listen` capability. Nothing is sent until the loop starts. Leaving the loop, or
+cancelling the token, stops the command on the router. A ping streams only up to a count: REST and the CLI
+transports end a ping that has no count after its first echo.
 
 ## Requirements
 

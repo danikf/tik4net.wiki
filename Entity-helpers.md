@@ -17,6 +17,7 @@ marked ⁶ in the [entity reference](Entity-reference).
 |---|---|
 | Tools → Ping | `connection.Ping("10.0.0.1", 4)` → `IList<ToolPing>` |
 | Tools → Traceroute | `connection.Traceroute("10.0.0.1")` → `IList<ToolTraceroute>` |
+| Tools → Torch | `connection.Torch("ether1", TimeSpan.FromSeconds(5))` → `IList<ToolTorch>` |
 | Tools → Wake on LAN | `connection.ExecuteWol("00:11:22:33:44:55", "ether1")` |
 
 ```cs
@@ -26,6 +27,11 @@ using tik4net.Objects.Tool;
 foreach (ToolPing reply in connection.Ping("10.0.0.1", 4))
     Console.WriteLine($"{reply.Host}  {reply.Time}  loss={reply.PacketLoss}");
 ```
+
+`Torch` watches the interface for the given time, then stops torch on the router and returns every row it reported:
+each flow once a second, plus each second's total row, the one without `SrcAddress`. It runs as a monitor, so it
+needs the `Listen` capability. Over REST and the CLI transports, torch arrives as a frame every few
+seconds, so a window of a few seconds can return no rows there.
 
 `ExecuteWol` takes the MAC either as a `string` or as a
 [`MacAddress`](Entity-value-types#macaddress); the interface is optional. A null, empty or malformed MAC throws
