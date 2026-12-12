@@ -4,7 +4,8 @@
 API, REST, Telnet, SSH, the WinBox channel, and MAC-layer variants that need no IP address on the router — so you use
 whatever the router already has enabled, and switching is one enum value. On top of it you choose your level: raw
 sentences, an ADO.NET-like command API, or a typed O/R mapper over **170+ RouterOS menus**, all on the same
-connection. Tested on RouterOS 7.25.3, 7.21.5 and 6.49.21 ([RouterOS versions](RouterOS-versions)).
+connection. In 5.1 the mapper also gets the router's menu tree as typed properties: [TikLink](TikLink),
+`connection.Link.Ip.Firewall.Filter`. Tested on RouterOS 7.25.3, 7.21.5 and 6.49.21 ([RouterOS versions](RouterOS-versions)).
 
 ## Install
 
@@ -44,10 +45,10 @@ Step by step, from an empty project: [Getting started](Getting-started).
 | understand how the library fits together | [Library overview](How-to-use-tik4net-library) |
 | connect with options, a connection string, another transport | [Connecting to a router](Connecting-to-a-router) · [Transports & capabilities](Connection-types-and-capabilities) |
 | reach a router with no IP address, or behind another router | [MAC-layer transports](MAC-layer-transports) · [RoMON](RoMON-connection) · [MNDP](MNDP) |
-| read and write typed entities | [O/R mapper](High-level-API-with-O-R-mapper) · [Entity reference](Entity-reference) |
+| read and write typed entities | [O/R mapper](High-level-API-with-O-R-mapper) · [TikLink](TikLink) · [Entity reference](Entity-reference) |
 | send a command no entity covers, or the console's own syntax | [ADO.NET-like API](ADO.NET-like-API) · [Low-level API](Low-level-API) · [CLI raw commands](CLI-raw-commands) |
 | keep a list on the router in sync with mine | [List merge](TikListMerge) |
-| run ping, torch or a change listener | [Monitors and streaming](Monitors-and-streaming) |
+| run ping, torch or a change listener | [Monitors and streaming](Monitors-and-streaming) · [TikLink commands](TikLink#commands) |
 | make risky changes without locking myself out | [Safe Mode](Safe-Mode) |
 | write async code with cancellation | [Async and cancellation](Async-and-cancellation) |
 | handle errors | [Exception handling](Exception-handling) |

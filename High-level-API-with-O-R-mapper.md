@@ -22,6 +22,8 @@ foreach (Interface iface in connection.LoadAll<Interface>())
   or none of them appears in IntelliSense.
 * It runs on all 11 transports, on the same connection as the [ADO.NET-like](ADO.NET-like-API) and
   [low-level](Low-level-API) APIs — drop a level for one call and come back.
+* *5.1, in development:* [TikLink](TikLink) reaches the same verbs by the router's menu path —
+  `connection.Link.Interface.LoadAll()` is `connection.LoadAll<Interface>()`. It needs C# 14.
 
 ## What an entity is
 

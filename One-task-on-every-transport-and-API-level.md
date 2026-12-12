@@ -108,6 +108,24 @@ if (iface != null)
 }
 ```
 
+The same through [TikLink](TikLink) (5.1, in development, C# 14) — the mapper by menu path, with the filter written
+as a lambda the router evaluates:
+
+```cs
+using tik4net;
+using tik4net.Link;
+
+using ITikConnection connection = new TikConnectionSetup(HOST, USER, PASS).Create(TikConnectionType.Api);
+
+var interfaces = connection.Link.Interface;
+var iface = interfaces.LoadSingleOrDefault(i => i.Comment == "managed-by-tik4net");
+if (iface != null)
+{
+    iface.Comment = "managed-by-tik4net (checked)";
+    interfaces.Save(iface);
+}
+```
+
 ## Running it on another transport
 
 Only the line that opens the connection changes:

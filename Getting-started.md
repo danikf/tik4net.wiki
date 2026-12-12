@@ -5,7 +5,8 @@ MikroTik router. If you already know your way around .NET and just want the over
 [Library overview](How-to-use-tik4net-library) instead.
 
 This tutorial uses the **high-level O/R mapper** (the recommended API). The same operations in the
-low-level and ADO.NET-like APIs are on the [CRUD examples for all APIs](CRUD-examples-for-all-APIs) page.
+low-level and ADO.NET-like APIs, and through [TikLink](TikLink) (5.1, the mapper by menu path), are on the
+[CRUD examples for all APIs](CRUD-examples-for-all-APIs) page.
 
 Everything below runs over the default binary API, but the same code runs unchanged over any of the
 [11 transports](Connection-types-and-capabilities) — REST, SSH, Telnet, MAC-Telnet and WinBox included,

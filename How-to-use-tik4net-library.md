@@ -34,8 +34,12 @@ the code stays the same.
 | Level | You write | Portable across transports | Use for |
 |---|---|---|---|
 | [O/R mapper](High-level-API-with-O-R-mapper) (recommended) | `connection.LoadAll<IpAddress>()`, `Save(entity)` | yes | almost everything |
+| ↳ [TikLink](TikLink) *(5.1, in development)* | `connection.Link.Ip.Address.LoadAll()`, `connection.Link.Tool.Ping.Execute(…)` | yes | the same mapper, reached by the router's menu path |
 | [ADO.NET-like](ADO.NET-like-API) | `CreateCommand("/ip/address/print")`, parameters, `ExecuteList()` | yes | menus without an entity, actions |
 | [Low-level](Low-level-API) | `CallCommandSync(...)` in the transport's own language | no | scripting, `/export`, anything the others cannot express |
+
+TikLink is not a fourth level: it is the O/R mapper with the router's menus as typed properties, so
+IntelliSense shows the menu tree and each menu offers only the verbs the router allows there. It needs C# 14.
 
 The levels are not exclusive — work in entities and drop to a command for the one call the mapper cannot
 express. Whichever you use, the library still parses the responses, handles both API logins, terminal paging

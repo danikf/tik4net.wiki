@@ -2,7 +2,9 @@
 
 You know the RouterOS console. This page maps what you type there to the two calls you would write instead: the
 [O/R mapper](High-level-API-with-O-R-mapper) (typed entities) and the [ADO.NET-like API](ADO.NET-like-API)
-(commands and parameters). Both run on every transport.
+(commands and parameters). Both run on every transport. In 5.1, [TikLink](TikLink) puts the console's own paths on the
+mapper: `/ip address print` is `connection.Link.Ip.Address.LoadAll()`, `/ping 10.0.0.1 count=4` is
+`connection.Link.Tool.Ping.Execute("10.0.0.1", 4)`.
 
 ```cs
 using tik4net;
