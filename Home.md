@@ -83,7 +83,7 @@ All pages are in the sidebar; the same three API levels side by side are on
 * [Eleven transports, one contract](Connection-types-and-capabilities), including the MAC-layer ones found by [MNDP](MNDP)
 * [Safe Mode](Safe-Mode) with automatic rollback · [Change tracking](Change-tracking) — `Save` sends only what changed
 * [Typed per-transport interfaces and fail-closed capabilities](Connection-types-and-capabilities#the-typed-connection-interfaces--ask-the-compiler-first)
-* [Async and cancellation](Async-and-cancellation) · [Monitors and streaming](Monitors-and-streaming), `IAsyncEnumerable` reads on `net8.0`
+* [Async and cancellation](Async-and-cancellation) · [Monitors and streaming](Monitors-and-streaming), `IAsyncEnumerable` reads on `net10.0`
 * [MCP server](MCP-server) · [Upgrade with an AI agent](Upgrading-from-3.x-to-4.0-with-an-AI-agent)
 
 Every change, version by version: [History](History).

@@ -11,7 +11,7 @@ long you want the answer to run.
 | a notification whenever a table changes | [`LoadListenWithCallbackAsync`](#change-notifications) | all |
 
 In 5.1, [TikLink](TikLink#run-a-command) offers the same commands by menu path: `connection.Link.Tool.Torch.Execute("ether1",
-duration)` for a bounded read, and on net8.0 `StreamAsync` for an `await foreach` until you stop it.
+duration)` for a bounded read, and on net10.0 `StreamAsync` for an `await foreach` until you stop it.
 
 ## One reading
 
@@ -43,8 +43,8 @@ Run a command, collect its rows for a while, and get them back as a list. `Execu
 | `ExecuteListWithDuration(duration)` | the duration is spent, or the command ends first; then sends `/cancel` | commands that never end by themselves (`torch`) |
 | `ExecuteListUntilDone(timeout)` | the router says `!done`; the timeout is a safety net | commands that end by themselves (`ping count=5`) |
 | `LoadWithDuration<T>(duration)` | as `ExecuteListWithDuration`, typed | |
-| `LoadWithDurationAsync<T>(duration)` (`net8.0`) | as `ExecuteListWithDurationAsync`, typed: an `IAsyncEnumerable<T>` | a typed monitor, row by row |
-| `LoadUntilDoneAsync<T>(timeout)` (`net8.0`) | as `ExecuteListUntilDoneAsync`, typed: an `IAsyncEnumerable<T>` | a typed finite command, row by row |
+| `LoadWithDurationAsync<T>(duration)` (`net10.0`) | as `ExecuteListWithDurationAsync`, typed: an `IAsyncEnumerable<T>` | a typed monitor, row by row |
+| `LoadUntilDoneAsync<T>(timeout)` (`net10.0`) | as `ExecuteListUntilDoneAsync`, typed: an `IAsyncEnumerable<T>` | a typed finite command, row by row |
 
 ```cs
 var torch = connection.CreateCommand("/tool/torch",
@@ -77,7 +77,7 @@ catch (TikCommandAbortException ex)
 * Over REST an abandoned `/tool/torch` leaves that user and address with no answer for about a minute, new connections
   included. It is the router's session, not the client's. Give it a `duration` where the next request cannot wait.
 
-On **`net8.0`** the same two reads exist as `IAsyncEnumerable` — rows arrive as the router sends them.
+On **`net10.0`** the same two reads exist as `IAsyncEnumerable` — rows arrive as the router sends them.
 `ExecuteListUntilDoneAsync` runs on every transport with `AsyncCommands`: off the binary API it is the awaited list,
 its rows yielded once the read has ended (not streamed); `ExecuteListWithDurationAsync` needs `Streaming`.
 
@@ -167,7 +167,7 @@ catch (OperationCanceledException) { }   // stopped by the token
   catch (OperationCanceledException) { }
   ```
 * To wait synchronously, `GetAwaiter().GetResult()` the task, or `Wait(timeout)` for a bounded wait.
-* On **`net8.0`**, `ExecuteMonitorAsync` (`TikCommandStreamingExtensions`) hands the same run to an `await foreach`,
+* On **`net10.0`**, `ExecuteMonitorAsync` (`TikCommandStreamingExtensions`) hands the same run to an `await foreach`,
   whose body runs on your context. Leaving the loop stops the run and waits until it has stopped:
 
   ```cs

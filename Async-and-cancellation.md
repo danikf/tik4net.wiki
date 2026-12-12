@@ -32,8 +32,8 @@ await connection.SaveAsync(address, cancellationToken: cancellationToken);
 | [O/R mapper — read](High-level-API-reading-data) | `LoadAll`, `LoadList`, `LoadSingle`, `LoadSingleOrDefault`, `LoadById`, `LoadByName` | the same names + `Async` |
 | [O/R mapper — write](High-level-API-CRUD) | `Save`, `Delete`, `DeleteById`, `DeleteAll`, `SaveListDifferences`, `Move`, `MoveToEnd` | the same names + `Async` |
 | [List merge](TikListMerge) | `merge.Save()` | `merge.SaveAsync()` |
-| Streaming (`net8.0`) | `ExecuteListWithDuration`, `ExecuteListUntilDone` | `…Async` as `IAsyncEnumerable` (`ExecuteListUntilDoneAsync` on every transport, streamed on the API) — see [Monitors and streaming](Monitors-and-streaming#bounded-reads) |
-| Typed streaming (`net8.0`) | `LoadWithDuration<T>` | `LoadWithDurationAsync<T>`, `LoadUntilDoneAsync<T>` as `IAsyncEnumerable<T>`, on the connection and on a command |
+| Streaming (`net10.0`) | `ExecuteListWithDuration`, `ExecuteListUntilDone` | `…Async` as `IAsyncEnumerable` (`ExecuteListUntilDoneAsync` on every transport, streamed on the API) — see [Monitors and streaming](Monitors-and-streaming#bounded-reads) |
+| Typed streaming (`net10.0`) | `LoadWithDuration<T>` | `LoadWithDurationAsync<T>`, `LoadUntilDoneAsync<T>` as `IAsyncEnumerable<T>`, on the connection and on a command |
 | [Entity helpers](Entity-helpers) that wait for an answer | `Ping`, `Traceroute`, `RomonDiscover`, `RomonPing`, `Get…MonitorSnapshot` | the same names + `Async`; fire-and-forget verbs (`LogInfo`, `FlushDnsCache`, …) have none |
 
 * They are extension methods — `using tik4net;` for commands, `using tik4net.Objects;` for entities.

@@ -168,7 +168,7 @@ using (ITikConnection connection = setup.Create(TikConnectionType.Api))
 }
 ```
 
-| Command | `Execute(…)` returns | `StreamAsync(…)` (net8.0) |
+| Command | `Execute(…)` returns | `StreamAsync(…)` (net10.0) |
 |---|---|---|
 | `Link.Tool.Ping` | `(address, count)`: one row per echo | `(address)`: until you stop it; `(address, count)`: each echo as it arrives |
 | `Link.Tool.Traceroute` | `(address)`: the hops | `(address)`: every hop again each round, until you stop it |
@@ -179,7 +179,7 @@ using (ITikConnection connection = setup.Create(TikConnectionType.Api))
 | `Link.Interface.MonitorTraffic` | `(interfaceName)`: one reading | `(interfaceName)`: until you stop it |
 | `Link.Interface.PppoeClient.Monitor` | `(interfaceName)`: one reading | `(interfaceName)`: until you stop it |
 
-On net8.0, `StreamAsync` gives you each row as the router sends it, for as long as you let it run:
+On net10.0, `StreamAsync` gives you each row as the router sends it, for as long as you let it run:
 
 ```cs
 using tik4net;
@@ -255,7 +255,7 @@ list match yours ([List merge](TikListMerge)).
   `connection.LoadAll<FirewallAddressList>()` — and the tree is reachable only as static calls
   (`TikLinkExtensions.get_Link(connection)`).
 * `using tik4net.Link;` makes `connection.Link` appear.
-* The same API on `netstandard2.0` and `net8.0`; `StreamAsync` is net8.0 only.
+* The same API on `netstandard2.0` and `net10.0`; `StreamAsync` is net10.0 only.
 * Not from VB.NET, which has no extension properties: use the [O/R mapper](High-level-API-with-O-R-mapper) there.
 
 ## See also

@@ -38,7 +38,7 @@ The fake works at all three levels, and each has its own page of recipes:
 
 `TikFakeConnection` stands in for the binary API: its commands are API sentences, and it declares the binary API's
 flags, read from the API transport itself — `Crud | Listen | AsyncCommands | SafeMode | Tagging | RawCommand`, and
-`Streaming` on net8.0. So code that awaits [`Execute*Async`](Async-and-cancellation) can be unit-tested against it. The
+`Streaming` on net10.0. So code that awaits [`Execute*Async`](Async-and-cancellation) can be unit-tested against it. The
 fake's commands complete synchronously, so an `await` returns immediately and the test needs no timing tricks. Safe
 Mode is recorded via counters rather than performed against a real router (see [Safe Mode](Safe-Mode)).
 
@@ -93,7 +93,7 @@ fake.WithCapabilities(fake.Capabilities & ~TikConnectionCapability.AsyncCommands
   (the fake cannot describe a menu, and `WithCapabilities` refuses it with `ArgumentException`), `CancelInFlight` (it
   has no request in flight to abort) and, on netstandard2.0, `Streaming`. `TikConnectionType.Ssh` needs the
   `tik4net.ssh` package.
-* **`Streaming`**, on net8.0: `ExecuteListWithDurationAsync` and `ExecuteListUntilDoneAsync` stream the scripted rows and
+* **`Streaming`**, on net10.0: `ExecuteListWithDurationAsync` and `ExecuteListUntilDoneAsync` stream the scripted rows and
   end as the binary API's do.
 * **The language does not change.** Whatever the flags, the commands are binary-API sentences, raw ones included:
   `WithCapabilitiesOf` sets what the fake does, not the language it is scripted in.

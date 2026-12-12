@@ -13,6 +13,10 @@
   returned `IEnumerable<T>` over a list that was already complete, as their `…Async` twins and the mapper's loads say
   with `IList<T>`. Source that enumerates the result compiles unchanged; a binary built against 5.0 must be rebuilt.
   `Ping`'s parameter `cnt` is now `count`, so a call naming it (`cnt: 4`) fails to compile.
+- **The modern target is `net10.0`, not `net8.0`**: the packages and the MCP tool follow .NET's support window
+  (net8.0 ended on 2026-11-10). A `net8.0` or `net9.0` application now resolves the `netstandard2.0` build, which
+  works but has no `IAsyncEnumerable` streaming reads (`ExecuteListWithDurationAsync`, `LoadUntilDoneAsync<T>`,
+  `StreamAsync`, …): retarget it to `net10.0` to keep them. `tik4net-mcp` needs the .NET 10 runtime.
 
 ## 5.0.0 (2026-12-09)
 

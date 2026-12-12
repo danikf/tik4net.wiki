@@ -236,8 +236,9 @@ using ITikConnection connection = setup.Create(TikConnectionType.Api);
 
 ## Platform notes
 
-* The packages target `netstandard2.0` and `net8.0`: .NET Framework 4.6.1+, .NET Core / .NET 5+, Xamarin, Unity.
-  The `IAsyncEnumerable` streaming reads exist on `net8.0` only.
+* The packages target `netstandard2.0` and `net10.0`: .NET Framework 4.6.1+, .NET Core / .NET 5+, Xamarin, Unity.
+  The `IAsyncEnumerable` streaming reads exist on `net10.0` only; a `net8.0` or `net9.0` application gets the
+  `netstandard2.0` build, without them.
 * **Trimming and Native AOT:** the transports and the low-level / ADO.NET-like APIs (`tik4net.dll`) are
   trim- and AOT-safe. The O/R mapper is not — it reads your entity types by reflection, and its methods are
   marked `[RequiresUnreferencedCode]`, so a trimmed publish warns (IL2026 / IL3050) at each call. Either use
