@@ -5,6 +5,15 @@
 > [Upgrading from 4.x to 5.0](Upgrading-from-4.x-to-5.0); from 3.x, at
 > [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0).
 
+## 5.1.0 (in development)
+
+### Breaking changes
+
+- **The sync command helpers return `IList<T>`**: `connection.Ping`, `Traceroute`, `RomonPing` and `RomonDiscover`
+  returned `IEnumerable<T>` over a list that was already complete, as their `…Async` twins and the mapper's loads say
+  with `IList<T>`. Source that enumerates the result compiles unchanged; a binary built against 5.0 must be rebuilt.
+  `Ping`'s parameter `cnt` is now `count`, so a call naming it (`cnt: 4`) fails to compile.
+
 ## 5.0.0 (2026-12-09)
 
 **The first stable 5.x release** — the `5.0.0-alpha7` code plus one fix. What 5.0 brings over 4.x, in one place:

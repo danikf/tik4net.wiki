@@ -15,8 +15,8 @@ marked ⁶ in the [entity reference](Entity-reference).
 
 | WinBox | tik4net |
 |---|---|
-| Tools → Ping | `connection.Ping("10.0.0.1", 4)` → `IEnumerable<ToolPing>` |
-| Tools → Traceroute | `connection.Traceroute("10.0.0.1")` → `IEnumerable<ToolTraceroute>` |
+| Tools → Ping | `connection.Ping("10.0.0.1", 4)` → `IList<ToolPing>` |
+| Tools → Traceroute | `connection.Traceroute("10.0.0.1")` → `IList<ToolTraceroute>` |
 | Tools → Wake on LAN | `connection.ExecuteWol("00:11:22:33:44:55", "ether1")` |
 
 ```cs
@@ -35,8 +35,8 @@ foreach (ToolPing reply in connection.Ping("10.0.0.1", 4))
 
 | WinBox | tik4net |
 |---|---|
-| Tools → RoMON → Discovery | `connection.RomonDiscover(TimeSpan.FromSeconds(3))` → `IEnumerable<ToolRomonDiscover>` |
-| Tools → RoMON → Ping | `connection.RomonPing("AA:BB:CC:DD:EE:FF", 4)` → `IEnumerable<ToolRomonPing>` |
+| Tools → RoMON → Discovery | `connection.RomonDiscover(TimeSpan.FromSeconds(3))` → `IList<ToolRomonDiscover>` |
+| Tools → RoMON → Ping | `connection.RomonPing("AA:BB:CC:DD:EE:FF", 4)` → `IList<ToolRomonPing>` |
 
 Both run on the router you are connected to and need RoMON enabled there (`ToolRomon.Enabled`);
 otherwise the router answers `RoMON not running`. A RoMON id is MAC-shaped but is not necessarily any
