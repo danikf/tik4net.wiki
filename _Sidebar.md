@@ -32,12 +32,16 @@
 
 **O/R mapper**
 * [High-level API](High-level-API-with-O-R-mapper)
-  * [TikLink](TikLink) — the menu tree: `connection.Link.Ip.Address`
   * [Reading data](High-level-API-reading-data) · [Create, update, delete](High-level-API-CRUD)
   * [Change tracking](Change-tracking) · [List merge](TikListMerge)
   * [TikField](TikField) · [Value lists & negated matchers](Value-lists-and-negated-matchers) · [Value types](Entity-value-types) · [Helpers](Entity-helpers)
   * [Entity reference](Entity-reference) — every covered menu
   * [Custom entities](High-level-API-custom-entities)
+
+**TikLink** *(5.1)*
+* [TikLink](TikLink) — the menu tree: `connection.Link.Ip.Address`
+  * [The menu tree](TikLink#the-menu-tree) · [Nodes and their verbs](TikLink#nodes-and-their-verbs) · [Commands](TikLink#commands) — ping, torch, monitors
+  * [The whole tree](https://github.com/danikf/tik4net/blob/master/Docs/link-tree.md)
 
 **Safety**
 * [Safe Mode](Safe-Mode) — rollback protection
