@@ -251,6 +251,8 @@ TikEntityAttribute attribute.") when it runs. The same goes for the extensions o
   `EntityToString`, `EnsureStrict`, `TikEntityMetadataCache.GetMetadata`, `TikRouterOsRange.Has`, `WithEntities`,
   `TikEntityTransportCheck.Compare`, and
   their async and command forms — whether the type is written out or inferred;
+* the [TikLink](TikLink) nodes: `connection.Link.Of<MyDto>()`, and a node constructed over a type that is not an entity
+  (`new TikLinkList<MyDto>(connection)`, or a target-typed `new(connection)`);
 * `[TikEntity]` on a base class counts: the attribute is inherited;
 * a type parameter of your own generic code (`Load<T>() => connection.LoadAll<T>()`) is not reported, since your
   constraint decides; nor are the `TikChangeTracker` verbs, which are handed the metadata.

@@ -32,6 +32,7 @@
 
 **O/R mapper**
 * [High-level API](High-level-API-with-O-R-mapper)
+  * [TikLink](TikLink) — `connection.Link`, the mapper bound to one menu
   * [Reading data](High-level-API-reading-data) · [Create, update, delete](High-level-API-CRUD)
   * [Change tracking](Change-tracking) · [List merge](TikListMerge)
   * [TikField](TikField) · [Value lists & negated matchers](Value-lists-and-negated-matchers) · [Value types](Entity-value-types) · [Helpers](Entity-helpers)
