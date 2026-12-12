@@ -48,6 +48,8 @@ var blocked = connection.LoadList<FirewallAddressList>(
 
 * Several parameters must all match (AND).
 * The value is compared as the router prints it; a filter on a field the menu does not have throws.
+* A `null` value asks whether the field is set: `CreateParameter("comment", null)` is the API's `?comment`, and
+  `CreateParameter("-comment", null)` asks for the rows without one. An empty string compares with the empty value.
 * For **OR** and other conditions the API query language offers, build the command and load from it:
 
 ```cs
