@@ -21,8 +21,6 @@ using (ITikConnection connection = setup.Create(TikConnectionType.Api))
 }
 ```
 
-The other samples on this page assume that `connection`, open inside such a block.
-
 It runs over every one of the [11 transports](Connection-types-and-capabilities), and it needs C# 14 — see
 [Requirements](#requirements). Under the hood it is the [O/R mapper](High-level-API-with-O-R-mapper): each call here is
 one call there (`connection.Link.Ip.Firewall.AddressList.Save(item)` is `connection.Save(item)`), so everything on the
@@ -45,14 +43,20 @@ mapper's pages applies.
 ## Read
 
 ```cs
+using tik4net;
 using tik4net.Link;
 using tik4net.Objects.Ip.Firewall;
 
-var all = connection.Link.Ip.Firewall.AddressList.LoadAll();
-var blocked = connection.Link.Ip.Firewall.AddressList.LoadList(a => a.List == "blocked" && a.Disabled == false);
-var one = connection.Link.Ip.Firewall.AddressList.LoadSingle(a => a.Address == "192.168.4.66");
-var maybe = connection.Link.Ip.Firewall.AddressList.LoadSingleOrDefault(a => a.Address == "192.168.4.99");   // null when none
-var byId = connection.Link.Ip.Firewall.AddressList.LoadById(one.Id!);
+var setup = new TikConnectionSetup(HOST, USER, PASS);
+
+using (ITikConnection connection = setup.Create(TikConnectionType.Api))
+{
+    var all = connection.Link.Ip.Firewall.AddressList.LoadAll();
+    var blocked = connection.Link.Ip.Firewall.AddressList.LoadList(a => a.List == "blocked" && a.Disabled == false);
+    var one = connection.Link.Ip.Firewall.AddressList.LoadSingle(a => a.Address == "192.168.4.66");
+    var maybe = connection.Link.Ip.Firewall.AddressList.LoadSingleOrDefault(a => a.Address == "192.168.4.99");   // null when none
+    var byId = connection.Link.Ip.Firewall.AddressList.LoadById(one.Id!);
+}
 ```
 
 * **The filter runs on the router**: only the matching rows come back. Compare fields with values (`==`, `!=`, `<`,
@@ -65,20 +69,26 @@ var byId = connection.Link.Ip.Firewall.AddressList.LoadById(one.Id!);
 ## Add, change, delete
 
 ```cs
+using tik4net;
 using tik4net.Link;
 using tik4net.Objects.Ip.Firewall;
 
-// Add: a new object, then Save. The router's .id is written back onto it.
-var fwListItem = new FirewallAddressList { List = "blocked", Address = "192.168.4.66", Comment = "scanner" };
-connection.Link.Ip.Firewall.AddressList.Save(fwListItem);
+var setup = new TikConnectionSetup(HOST, USER, PASS);
 
-// Change: load, set, Save. Only the fields you changed are sent.
-var loaded = connection.Link.Ip.Firewall.AddressList.LoadById(fwListItem.Id!);
-loaded.Comment = "scanner, seen twice";
-connection.Link.Ip.Firewall.AddressList.Save(loaded);
+using (ITikConnection connection = setup.Create(TikConnectionType.Api))
+{
+    // Add: a new object, then Save. The router's .id is written back onto it.
+    var fwListItem = new FirewallAddressList { List = "blocked", Address = "192.168.4.66", Comment = "scanner" };
+    connection.Link.Ip.Firewall.AddressList.Save(fwListItem);
 
-// Delete: the row you have, or just its .id.
-connection.Link.Ip.Firewall.AddressList.Delete(loaded);
+    // Change: load, set, Save. Only the fields you changed are sent.
+    var loaded = connection.Link.Ip.Firewall.AddressList.LoadById(fwListItem.Id!);
+    loaded.Comment = "scanner, seen twice";
+    connection.Link.Ip.Firewall.AddressList.Save(loaded);
+
+    // Delete: the row you have, or just its .id.
+    connection.Link.Ip.Firewall.AddressList.Delete(loaded);
+}
 ```
 
 * `Save` adds a row without an `.id` and updates a row with one. An update sends only what changed since the load
@@ -86,10 +96,16 @@ connection.Link.Ip.Firewall.AddressList.Delete(loaded);
 * To delete several rows, loop. Each delete is one command, so a failure part-way leaves the earlier ones done:
 
 ```cs
+using tik4net;
 using tik4net.Link;
 
-foreach (var stale in connection.Link.Ip.Firewall.AddressList.LoadList(a => a.List == "blocked" && a.Comment == "scanner"))
-    connection.Link.Ip.Firewall.AddressList.Delete(stale);
+var setup = new TikConnectionSetup(HOST, USER, PASS);
+
+using (ITikConnection connection = setup.Create(TikConnectionType.Api))
+{
+    foreach (var stale in connection.Link.Ip.Firewall.AddressList.LoadList(a => a.List == "blocked" && a.Comment == "scanner"))
+        connection.Link.Ip.Firewall.AddressList.Delete(stale);
+}
 ```
 
 ### Rules in order
@@ -97,12 +113,18 @@ foreach (var stale in connection.Link.Ip.Firewall.AddressList.LoadList(a => a.Li
 Where order matters — firewall rules, queues, bridge ports — the menu can also move a row:
 
 ```cs
+using tik4net;
 using tik4net.Link;
 using tik4net.Objects.Ip.Firewall;
 
-var rules = connection.Link.Ip.Firewall.Filter.LoadList(f => f.Chain == "input");
-connection.Link.Ip.Firewall.Filter.Move(rules[2], rules[0]);   // the third rule in front of the first
-connection.Link.Ip.Firewall.Filter.MoveToEnd(rules[0]);
+var setup = new TikConnectionSetup(HOST, USER, PASS);
+
+using (ITikConnection connection = setup.Create(TikConnectionType.Api))
+{
+    var rules = connection.Link.Ip.Firewall.Filter.LoadList(f => f.Chain == "input");
+    connection.Link.Ip.Firewall.Filter.Move(rules[2], rules[0]);   // the third rule in front of the first
+    connection.Link.Ip.Firewall.Filter.MoveToEnd(rules[0]);
+}
 ```
 
 ## Settings: menus with one row
@@ -110,14 +132,20 @@ connection.Link.Ip.Firewall.Filter.MoveToEnd(rules[0]);
 `/system/identity`, `/ip/dns`, `/system/clock` and the like are one row of settings. Load it, change it, save it:
 
 ```cs
+using tik4net;
 using tik4net.Link;
 
-var identity = connection.Link.System.Identity.LoadSingle();
-identity.Name = "router-1";
-connection.Link.System.Identity.Save(identity);
+var setup = new TikConnectionSetup(HOST, USER, PASS);
 
-var resource = connection.Link.System.Resource.LoadSingle();     // read-only: there is no Save
-Console.WriteLine($"{resource.Version}  uptime {resource.Uptime}");
+using (ITikConnection connection = setup.Create(TikConnectionType.Api))
+{
+    var identity = connection.Link.System.Identity.LoadSingle();
+    identity.Name = "router-1";
+    connection.Link.System.Identity.Save(identity);
+
+    var resource = connection.Link.System.Resource.LoadSingle();     // read-only: there is no Save
+    Console.WriteLine($"{resource.Version}  uptime {resource.Uptime}");
+}
 ```
 
 ## Run a command
@@ -125,13 +153,19 @@ Console.WriteLine($"{resource.Version}  uptime {resource.Uptime}");
 Ping, traceroute, torch and the monitors are commands: `Execute` runs one and returns what it reported.
 
 ```cs
+using tik4net;
 using tik4net.Link;
 
-var replies = connection.Link.Tool.Ping.Execute("192.168.4.1", 4);                  // one row per echo
-var hops = connection.Link.Tool.Traceroute.Execute("192.168.4.1");
-var flows = connection.Link.Tool.Torch.Execute("ether1", TimeSpan.FromSeconds(5));   // every flow, each second
-var traffic = connection.Link.Interface.MonitorTraffic.Execute("ether1");            // one reading
-Console.WriteLine($"{traffic.RxBitsPerSecond} / {traffic.TxBitsPerSecond}");
+var setup = new TikConnectionSetup(HOST, USER, PASS);
+
+using (ITikConnection connection = setup.Create(TikConnectionType.Api))
+{
+    var replies = connection.Link.Tool.Ping.Execute("192.168.4.1", 4);                  // one row per echo
+    var hops = connection.Link.Tool.Traceroute.Execute("192.168.4.1");
+    var flows = connection.Link.Tool.Torch.Execute("ether1", TimeSpan.FromSeconds(5));   // every flow, each second
+    var traffic = connection.Link.Interface.MonitorTraffic.Execute("ether1");            // one reading
+    Console.WriteLine($"{traffic.RxBitsPerSecond} / {traffic.TxBitsPerSecond}");
+}
 ```
 
 | Command | `Execute(…)` returns | `StreamAsync(…)` (net8.0) |
@@ -148,16 +182,24 @@ Console.WriteLine($"{traffic.RxBitsPerSecond} / {traffic.TxBitsPerSecond}");
 On net8.0, `StreamAsync` gives you each row as the router sends it, for as long as you let it run:
 
 ```cs
+using tik4net;
 using tik4net.Link;
 
-using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(30));
-try
+var setup = new TikConnectionSetup(HOST, USER, PASS);
+
+using (ITikConnection connection = setup.Create(TikConnectionType.Api))
 {
-    await foreach (var sample in connection.Link.Interface.MonitorTraffic.StreamAsync("ether1", stop.Token))
-        Console.WriteLine(sample.RxBitsPerSecond);
-}
-catch (OperationCanceledException)
-{
+    using (var stop = new CancellationTokenSource(TimeSpan.FromSeconds(30)))
+    {
+        try
+        {
+            await foreach (var sample in connection.Link.Interface.MonitorTraffic.StreamAsync("ether1", stop.Token))
+                Console.WriteLine(sample.RxBitsPerSecond);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
 }
 ```
 
@@ -173,10 +215,16 @@ Every call has an `…Async` twin that takes a `CancellationToken`: `LoadAllAsyn
 `DeleteAsync`, `MoveAsync`, `ExecuteAsync`, … — see [Async and cancellation](Async-and-cancellation).
 
 ```cs
+using tik4net;
 using tik4net.Link;
 
-var blocked = await connection.Link.Ip.Firewall.AddressList.LoadListAsync(a => a.List == "blocked");
-var replies = await connection.Link.Tool.Ping.ExecuteAsync("192.168.4.1", 4);
+var setup = new TikConnectionSetup(HOST, USER, PASS);
+
+using (ITikConnection connection = setup.Create(TikConnectionType.Api))
+{
+    var blocked = await connection.Link.Ip.Firewall.AddressList.LoadListAsync(a => a.List == "blocked");
+    var replies = await connection.Link.Tool.Ping.ExecuteAsync("192.168.4.1", 4);
+}
 ```
 
 ## What a menu offers
