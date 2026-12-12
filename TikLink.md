@@ -10,14 +10,18 @@ using tik4net.Link;
 using tik4net.Objects.Ip.Firewall;
 
 var setup = new TikConnectionSetup(HOST, USER, PASS);
-using ITikConnection connection = setup.Create(TikConnectionType.Api);
 
-var fwListItem = new FirewallAddressList { List = "blocked", Address = "192.168.4.66" };
-connection.Link.Ip.Firewall.AddressList.Save(fwListItem);
+using (ITikConnection connection = setup.Create(TikConnectionType.Api))
+{
+    var fwListItem = new FirewallAddressList { List = "blocked", Address = "192.168.4.66" };
+    connection.Link.Ip.Firewall.AddressList.Save(fwListItem);
 
-foreach (var item in connection.Link.Ip.Firewall.AddressList.LoadList(a => a.List == "blocked"))
-    Console.WriteLine(item.Address);
+    foreach (var item in connection.Link.Ip.Firewall.AddressList.LoadList(a => a.List == "blocked"))
+        Console.WriteLine(item.Address);
+}
 ```
+
+The other samples on this page assume that `connection`, open inside such a block.
 
 It runs over every one of the [11 transports](Connection-types-and-capabilities), and it needs C# 14 — see
 [Requirements](#requirements). Under the hood it is the [O/R mapper](High-level-API-with-O-R-mapper): each call here is
