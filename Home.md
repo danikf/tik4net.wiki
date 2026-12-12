@@ -48,7 +48,7 @@ Step by step, from an empty project: [Getting started](Getting-started).
 | read and write typed entities | [O/R mapper](High-level-API-with-O-R-mapper) · [TikLink](TikLink) · [Entity reference](Entity-reference) |
 | send a command no entity covers, or the console's own syntax | [ADO.NET-like API](ADO.NET-like-API) · [Low-level API](Low-level-API) · [CLI raw commands](CLI-raw-commands) |
 | keep a list on the router in sync with mine | [List merge](TikListMerge) |
-| run ping, torch or a change listener | [Monitors and streaming](Monitors-and-streaming) · [TikLink commands](TikLink#commands) |
+| run ping, torch or a change listener | [Monitors and streaming](Monitors-and-streaming) · [TikLink commands](TikLink#run-a-command) |
 | make risky changes without locking myself out | [Safe Mode](Safe-Mode) |
 | write async code with cancellation | [Async and cancellation](Async-and-cancellation) |
 | handle errors | [Exception handling](Exception-handling) |

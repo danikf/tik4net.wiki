@@ -240,6 +240,64 @@ TikTypeConverters.Register(new IPAddressConverter());   // once, at start-up
   `Ip/Firewall/FirewallFilter.cs` (ordered menu, large enum), `Log.cs` (read-only).
 * Reflection tests in CI check the conventions, so a wrong attribute fails the build rather than the first load.
 
+## Your entity in TikLink
+
+*5.1, in development.* [TikLink](TikLink) reaches any entity, yours included, with `Of<T>()`: a list with the mapper's
+calls, at the path your `[TikEntity]` names. It returns a full list whatever the menu is; a call the entity's
+`SupportedOperations` rules out is refused when it runs, as by the mapper.
+
+To give your entity a place in the tree, with the node type that fits it, declare a C# 14 extension property on the
+node of its parent menu, in your own code — `MyThing` below then appears as `connection.Link.Ip.MyThing`:
+
+```cs
+using tik4net.Link;
+using tik4net.Objects;
+
+[TikEntity("/ip/my-thing")]
+public class MyThing
+{
+    [TikProperty(".id", IsReadOnly = true, IsMandatory = true)]
+    public string? Id { get; private set; }
+
+    [TikProperty("name")]
+    public TikField<string?> Name { get; set; }
+}
+
+public static class MyLinkExtensions
+{
+    extension(TikLinkIpMenu ip)
+    {
+        /// <summary>The <c>/ip/my-thing</c> menu.</summary>
+        public TikLinkList<MyThing> MyThing => new(ip.InnerConnection);
+    }
+}
+
+public static class MyThingSample
+{
+    public static void Run(ITikConnection connection)
+    {
+        foreach (var thing in connection.Link.Of<MyThing>().LoadAll())       // any entity, no tree entry needed
+            Console.WriteLine(thing.Name);
+
+        foreach (var thing in connection.Link.Ip.MyThing.LoadAll())          // with the extension property above
+            Console.WriteLine(thing.Name);
+    }
+}
+```
+
+* **The node types** follow the menu: `TikLinkReadOnlyList<T>` for rows you can only read, `TikLinkDeletableList<T>`
+  (read and remove), `TikLinkList<T>` (a configuration list), `TikLinkOrderedList<T>` (`Move`),
+  `TikLinkReadOnlySingleton<T>` / `TikLinkSingleton<T>` for a menu of one row, `TikLinkCommand<T>` for a command.
+  Every node has a public constructor taking the connection.
+* **The parent node** is the menu's own type: `TikLinkIpMenu` for `/ip`, `TikLinkIpFirewallMenu` for `/ip/firewall`,
+  or the closed list or singleton type for a menu with rows (`TikLinkSingleton<IpDns>` for a child of `/ip/dns`).
+  [`Docs/link-tree.md`](https://github.com/danikf/tik4net/blob/master/Docs/link-tree.md) names every node's type.
+* **Naming:** the path after `Link` is the router's path on the latest RouterOS 7, each part in PascalCase
+  (`/ip/firewall/address-list` → `Link.Ip.Firewall.AddressList`). A name a node already has (`InnerConnection`, a
+  verb such as `LoadAll`) would hide it — pick another.
+* The library's own tree covers every built-in entity for RouterOS 7; an entity only RouterOS 6 has (`/ip/accounting`,
+  the RouterOS 6 BGP `peer` and `network`) is reached with `Of<T>()`.
+
 ## Compile-time check: TIK004
 
 The mapper's generic methods accept any class with a parameterless constructor, so `connection.LoadAll<MyDto>()` on a

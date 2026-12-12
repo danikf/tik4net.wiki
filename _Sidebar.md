@@ -40,8 +40,9 @@
 
 **TikLink** *(5.1)*
 * [TikLink](TikLink) — the menu tree: `connection.Link.Ip.Address`
-  * [The menu tree](TikLink#the-menu-tree) · [Nodes and their verbs](TikLink#nodes-and-their-verbs) · [Commands](TikLink#commands) — ping, torch, monitors
-  * [The whole tree](https://github.com/danikf/tik4net/blob/master/Docs/link-tree.md)
+  * [Read](TikLink#read) · [Add, change, delete](TikLink#add-change-delete) · [Settings](TikLink#settings-menus-with-one-row)
+  * [Commands](TikLink#run-a-command) — ping, torch, monitors
+  * [Your own entity](High-level-API-custom-entities#your-entity-in-tiklink) · [The whole tree](https://github.com/danikf/tik4net/blob/master/Docs/link-tree.md)
 
 **Safety**
 * [Safe Mode](Safe-Mode) — rollback protection

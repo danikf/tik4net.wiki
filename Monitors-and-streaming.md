@@ -10,7 +10,7 @@ long you want the answer to run.
 | rows as they come, until you stop | [`ExecuteWithCallbackAsync` / `LoadWithCallbackAsync`](#running-monitors) | all |
 | a notification whenever a table changes | [`LoadListenWithCallbackAsync`](#change-notifications) | all |
 
-In 5.1, [TikLink](TikLink#commands) offers the same commands by menu path: `connection.Link.Tool.Torch.Execute("ether1",
+In 5.1, [TikLink](TikLink#run-a-command) offers the same commands by menu path: `connection.Link.Tool.Torch.Execute("ether1",
 duration)` for a bounded read, and on net8.0 `StreamAsync` for an `await foreach` until you stop it.
 
 ## One reading
