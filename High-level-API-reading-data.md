@@ -38,7 +38,30 @@ var address = connection.LoadById<FirewallAddressList>("*1A");
 
 ## Filters
 
-A parameter on a load is a filter, and **the router does the filtering** — only matching rows come back:
+A filter on a load is a condition on the row's properties, and **the router does the filtering** — only matching rows
+come back:
+
+```cs
+var blocked = connection.LoadList<FirewallAddressList>(x => x.List == "blocked" && x.Disabled == false);
+var uncommented = connection.LoadList<FirewallAddressList>(x => x.Comment == null);
+var one = connection.LoadSingleOrDefault<FirewallAddressList>(x => x.Address == "10.0.0.1" || x.Address == "10.0.0.2");
+```
+
+* A property is compared with a value: `==`, `!=`, `<`, `>`, `<=`, `>=`. The value is spelled as a save writes it — an
+  enum's router word, a bool's `yes`/`no`.
+* `== null` asks for the rows without a value; `!= null` and `x.Comment.IsPresent` for the rows with one.
+* Conditions are joined by `&&`, `||` and `!`. The router's answer is the one the same lambda gives over the loaded
+  rows: `x.Comment != "a"` includes the rows without a comment, `x.Mtu <= 1500` does not.
+* A part that does not read the row — a variable, `name == null` — is evaluated first:
+  `x => name == null || x.Name == name` sends no filter when `name` is `null`.
+* The router cannot match a prefix, suffix or pattern, compare two properties, or look inside a list. A filter that
+  asks it to (`x.Name.Value.StartsWith("a")`, `.Value`, a method call) throws `ArgumentException` before anything is
+  sent: load, then filter in LINQ — and mind the size of large tables.
+  The analyzer **TIK005** reports such a part at compile time.
+* Every load has an async twin taking the filter and a token: `LoadListAsync<T>(x => …, cancellationToken)`.
+
+A filter can also be given as parameters, by the field's router name — the form for a condition the lambda cannot
+state:
 
 ```cs
 var blocked = connection.LoadList<FirewallAddressList>(
@@ -46,11 +69,12 @@ var blocked = connection.LoadList<FirewallAddressList>(
     connection.CreateParameter("disabled", "false"));          // both must match
 ```
 
-* Several parameters must all match (AND).
-* The value is compared as the router prints it; a filter on a field the menu does not have throws.
+* Several parameters must all match (AND). The value is compared as the router prints it; a filter on a field the menu
+  does not have throws.
 * A `null` value asks whether the field is set: `CreateParameter("comment", null)` is the API's `?comment`, and
   `CreateParameter("-comment", null)` asks for the rows without one. An empty string compares with the empty value.
-* For **OR** and other conditions the API query language offers, build the command and load from it:
+* The API query language works as a command too, on every transport — tik4net translates it, see
+  [Command translation](Command-translation-on-non-API-transports):
 
 ```cs
 var cmd = connection.CreateCommandAndParameters(@"/interface/print
@@ -59,11 +83,6 @@ var cmd = connection.CreateCommandAndParameters(@"/interface/print
     ?#|");
 var ethOrWlan = cmd.LoadList<tik4net.Objects.Interface.Interface>();
 ```
-
-* The router cannot match a prefix, suffix or regular expression. Load and filter in LINQ — and mind the size of
-  large tables.
-* A query in the API syntax works on every transport; tik4net translates it — see
-  [Command translation](Command-translation-on-non-API-transports).
 
 ## Running and live reads
 

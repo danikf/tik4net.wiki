@@ -60,6 +60,9 @@ All pages are in the sidebar; the same three API levels side by side are on
 
 ## What's new
 
+**5.1** — in development:
+* [Typed filters](High-level-API-reading-data#filters) — `LoadList<T>(x => x.List == "blocked" && x.Disabled == false)`, filtered on the router
+
 **5.0** — the current release ([Upgrading from 4.x](Upgrading-from-4.x-to-5.0)):
 * [RoMON](RoMON-connection) — reach a router through a neighbouring one, over any CLI or WinBox transport
 * One codebase from RouterOS 6.49 to 7.25 — [RouterOS versions](RouterOS-versions)
