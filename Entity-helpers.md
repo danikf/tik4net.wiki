@@ -149,6 +149,23 @@ connection.TakeAccountingSnapshot(); // /ip/accounting/snapshot/take
 refreshed when you ask for it, so reading the snapshot entity without taking one first gives you the
 previous reading.
 
+## Scripts
+
+*5.1, in development.* Run a script from `/system/script`, by the row or by its name:
+
+```cs
+using tik4net.Objects.TikSystem;
+
+SystemScript backup = connection.LoadByName<SystemScript>("backup");
+connection.Run(backup);              // /system/script/run, by its .id
+connection.RunScript("backup");      // finds the row by name, then runs it the same way
+```
+
+The call returns once the router has started the script; it does not wait for the script to end, and what the script
+prints is not returned (over a terminal nothing comes back at all). To see what it did, have the script log a line and
+read `/log`. A name no script has throws `TikNoSuchItemException`. Both have an awaitable twin, `RunAsync` and
+`RunScriptAsync`.
+
 ## Packages
 
 ```cs

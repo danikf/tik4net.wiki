@@ -292,6 +292,9 @@ from but not saved to, and only menus whose order matters have `Move`.
 | a command | `Link.Tool.Ping`, `Link.Tool.Torch` | `Execute`, `ExecuteAsync`, `StreamAsync` |
 | a command that returns nothing | `Link.System.Reboot`, `Link.Tool.Wol` | `Execute`, `ExecuteAsync` |
 
+Some menus have a verb of their own on top of these, the menu's [entity helper](Entity-helpers): `Link.System.Script`
+also has `Run(script)` and `Run(name)` (`connection.Run`, `connection.RunScript`).
+
 On `Link.Interface` or `Link.Ip.Service`, `Save` of a row you loaded works, and `Save` of a new one is refused before
 anything is sent. Two menus can remove rows but not add them — `Link.Interface.Lte` and `Link.Ip.Ipsec.Key.Rsa`: they
 are configuration lists, and `Save` of a new row is refused the same way. `SaveListDifferences` and `CreateMerge` make a whole
