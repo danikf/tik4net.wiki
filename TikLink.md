@@ -214,6 +214,48 @@ using (ITikConnection connection = setup.Create(TikConnectionType.Api))
   `Ping.StreamAsync` is `connection.PingStreamAsync`, `Interface.MonitorTraffic.StreamAsync` is
   `connection.InterfaceMonitorTrafficStreamAsync`.
 
+### Commands that return nothing
+
+`Link.System.Reboot`, `Link.System.Shutdown` and `Link.Tool.Wol` run a command that has no rows to return:
+
+```cs
+using tik4net;
+using tik4net.Link;
+
+var setup = new TikConnectionSetup(HOST, USER, PASS);
+
+using (ITikConnection connection = setup.Create(TikConnectionType.Api))
+{
+    connection.Link.Tool.Wol.Execute("AA:BB:CC:DD:EE:FF", "ether1");   // the interface is optional
+    connection.Link.System.Reboot.Execute();                            // closes the connection
+}
+```
+
+`Reboot` and `Shutdown` are `connection.Reboot()` and `connection.Shutdown()` ([Entity helpers](Entity-helpers#reboot-and-shutdown)):
+they return once the router has taken the command, and close the connection.
+
+A command of your own that takes no parameters hangs on any node the same way, as an extension property returning a
+`TikLinkCommand` built with the command's path and the two calls it runs:
+
+```cs
+using tik4net;
+using tik4net.Link;
+using tik4net.Objects.Ip;
+
+public static class MyCommands
+{
+    extension(TikLinkSingleton<IpCloud> cloud)
+    {
+        /// <summary>The <c>/ip/cloud/force-update</c> command.</summary>
+        public TikLinkCommand ForceUpdate => new(cloud.InnerConnection, "/ip/cloud/force-update",
+            static c => c.CreateCommand("/ip/cloud/force-update").ExecuteNonQuery(),
+            static (c, ct) => c.CreateCommand("/ip/cloud/force-update").ExecuteNonQueryAsync(ct));
+    }
+}
+
+// connection.Link.Ip.Cloud.ForceUpdate.Execute();
+```
+
 ## Async
 
 Every call has an `…Async` twin that takes a `CancellationToken`: `LoadAllAsync`, `LoadListAsync`, `SaveAsync`,
@@ -248,6 +290,7 @@ from but not saved to, and only menus whose order matters have `Move`.
 | one row you can only read | `Link.System.Resource` | `LoadSingle()` |
 | one row of settings | `Link.System.Identity`, `Link.Ip.Dns` | `LoadSingle()`, `Save` |
 | a command | `Link.Tool.Ping`, `Link.Tool.Torch` | `Execute`, `ExecuteAsync`, `StreamAsync` |
+| a command that returns nothing | `Link.System.Reboot`, `Link.Tool.Wol` | `Execute`, `ExecuteAsync` |
 
 On `Link.Interface` or `Link.Ip.Service`, `Save` of a row you loaded works, and `Save` of a new one is refused before
 anything is sent. Two menus can remove rows but not add them — `Link.Interface.Lte` and `Link.Ip.Ipsec.Key.Rsa`: they
