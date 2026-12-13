@@ -22,37 +22,34 @@ does without the compiler saying a word.
 
 ---
 
-## 1. Remove the `tik4net.objects` package reference ⚠️
+## 1. Remove the separate mapper package reference ⚠️
 
 This is the one step you must not skip.
 
-In 3.x the O/R mapper was a separate NuGet package. Since 4.0 `tik4net.objects.dll` ships **inside**
-the `tik4net` package, so a leftover reference gives you the same assembly from two sources and the
-build fails with a conflict — or, worse, silently binds an old 3.x mapper against the 4.0 core.
+In 3.6.0 the O/R mapper was a separate NuGet package, `tik4net.entities`, whose assembly is
+`tik4net.objects.dll`. Since 4.0 `tik4net.objects.dll` ships **inside** the `tik4net` package, so a
+leftover reference gives you the same assembly from two sources and the build fails with a conflict —
+or, worse, silently binds an old 3.x mapper against the 4.0 core.
 
 ```diff
 - <PackageReference Include="tik4net" Version="3.6.0" />
-- <PackageReference Include="tik4net.objects" Version="3.6.0" />
+- <PackageReference Include="tik4net.entities" Version="3.6.0" />
 + <PackageReference Include="tik4net" Version="4.0.0" />
 ```
 
 Or on the command line:
 
 ```
-dotnet remove package tik4net.objects
+dotnet remove package tik4net.entities
 dotnet add package tik4net
 ```
 
-> **A warning about `tik4net.objects` on nuget.org.** That package ID is currently held by a third
-> party, not by this project. It is an unofficial republication of tik4net that we do not control
-> or endorse. Do not add it to a 4.x project.
+On 3.5.0 and earlier there is no mapper package to remove: the `tik4net` package carried both
+assemblies, as it does again since 4.0. Only bump its version.
 
-If you were on one of the `4.0.0-alpha` prereleases, the same applies to `tik4net.entities`, the
-short-lived name the mapper package had during the 4.0 alphas:
-
-```
-dotnet remove package tik4net.entities
-```
+> **A warning about `tik4net.objects` on nuget.org.** That package ID has never been published by this
+> project. It is held by a third party, as an unofficial republication of tik4net that we do not control
+> or endorse. If your project references it, remove it the same way; do not add it to a 4.x project.
 
 ## 2. Check your `using` directives — spoiler: they are fine
 
@@ -84,9 +81,9 @@ dotnet build
 
 | 3.x | 4.0 | Note |
 |---|---|---|
-| `tik4net` | `tik4net` | now also contains the O/R mapper |
-| `tik4net.objects` | *(gone — part of `tik4net`)* | **remove the reference** |
-| `tik4net.entities` (4.0 alphas only) | *(gone — part of `tik4net`)* | deprecated, remove the reference |
+| `tik4net` | `tik4net` | now also contains the O/R mapper (as it did up to 3.5.0) |
+| `tik4net.entities` (3.6.0, and `4.0.0-alpha`) | *(gone — part of `tik4net`)* | **remove the reference** |
+| `tik4net.objects` (third-party republication) | *(gone — part of `tik4net`)* | not ours; remove the reference |
 | `tik4net.testing` | `tik4net.testing` | unchanged, still separate |
 | — | `tik4net.ssh` | new in 4.0, separate because of `Renci.SshNet` |
 

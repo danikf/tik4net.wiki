@@ -103,9 +103,10 @@ fails with a conflict, or worse, silently binds a 3.x mapper against the 4.0 cor
 
 Remove **every** form of the mapper reference:
 
-- `PackageReference` / `packages.config` entry for `tik4net.objects` (the 3.x mapper package).
-- `PackageReference` for `tik4net.entities` (the name the mapper package had during the very
-  first 4.0 alpha; every release since folds it into `tik4net`).
+- `PackageReference` / `packages.config` entry for `tik4net.entities` (the 3.6.0 mapper package,
+  also used by the first 4.0 alpha; every release since folds it into `tik4net`).
+- `PackageReference` / `packages.config` entry for `tik4net.objects` (a third-party republication,
+  never published by this project).
 - `ProjectReference` to `…/tik4net.objects/tik4net.objects.csproj` **and** to
   `…/tik4net/tik4net.csproj` when the dependency was a checkout of the tik4net **source
   tree** rather than a package. Both go; the one package replaces them.
