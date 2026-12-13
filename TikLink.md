@@ -38,7 +38,8 @@ mapper's pages applies.
   The [Entity reference](Entity-reference) lists them all, and
   [`Docs/link-tree.md`](https://github.com/danikf/tik4net/blob/master/Docs/link-tree.md) lists the whole tree.
 * **The tree follows the latest RouterOS 7.** A menu only RouterOS 6 has, or a menu you mapped yourself, is
-  reached with `connection.Link.Of<T>()` — see [Custom entities](High-level-API-custom-entities#your-entity-in-tiklink).
+  reached with `connection.Link.OfList<T>()`, `OfOrderedList<T>()` or `OfSingle<T>()` — see
+  [Custom entities](High-level-API-custom-entities#your-entity-in-tiklink).
 
 ## Read
 
@@ -209,6 +210,9 @@ using (ITikConnection connection = setup.Create(TikConnectionType.Api))
 * Over REST a ping streams only with a count, and a traceroute not at all: REST answers a command once it has ended, so `Ping.StreamAsync(address)`
   and `Traceroute.StreamAsync(address)` throw `TikConnectionCapabilityNotSupportedException` there.
 * `Link.Tool.Ping` sends `/ping`, which RouterOS 6 has too; it is the same command as `/tool/ping` on RouterOS 7.
+* Each command calls the [entity helper](Entity-helpers) of its entity: `Ping.Execute` is `connection.Ping`,
+  `Ping.StreamAsync` is `connection.PingStreamAsync`, `Interface.MonitorTraffic.StreamAsync` is
+  `connection.InterfaceMonitorTrafficStreamAsync`.
 
 ## Async
 
@@ -238,14 +242,16 @@ from but not saved to, and only menus whose order matters have `Move`.
 |---|---|---|
 | rows you can only read | `Link.Log`, `Link.Ip.Neighbor` | `LoadAll`, `LoadList`, `LoadById`, `LoadByName`, `LoadSingle`, `LoadSingleOrDefault` |
 | rows you can read and remove | `Link.Ip.Firewall.Connection`, `Link.Ppp.Active` | the above, `Delete`, `DeleteById` |
-| a configuration list | `Link.Ip.Address`, `Link.Ip.Firewall.AddressList` | the above, `Save`, `SaveListDifferences`, `CreateMerge` |
+| rows you can change but not add or remove | `Link.Interface`, `Link.Ip.Service` | the reads, `Save` |
+| a configuration list | `Link.Ip.Address`, `Link.Ip.Firewall.AddressList` | the reads, `Delete`, `DeleteById`, `Save`, `SaveListDifferences`, `CreateMerge` |
 | a list whose order matters | `Link.Ip.Firewall.Filter`, `Link.Queue.Simple` | the above, `Move`, `MoveToEnd` |
 | one row you can only read | `Link.System.Resource` | `LoadSingle()` |
 | one row of settings | `Link.System.Identity`, `Link.Ip.Dns` | `LoadSingle()`, `Save` |
 | a command | `Link.Tool.Ping`, `Link.Tool.Torch` | `Execute`, `ExecuteAsync`, `StreamAsync` |
 
-A few menus let you change rows but not add them — `Link.Interface`, `Link.Ip.Service`: `Save` of a row you loaded
-works, `Save` of a new one is refused before anything is sent. `SaveListDifferences` and `CreateMerge` make a whole
+On `Link.Interface` or `Link.Ip.Service`, `Save` of a row you loaded works, and `Save` of a new one is refused before
+anything is sent. Two menus can remove rows but not add them — `Link.Interface.Lte` and `Link.Ip.Ipsec.Key.Rsa`: they
+are configuration lists, and `Save` of a new row is refused the same way. `SaveListDifferences` and `CreateMerge` make a whole
 list match yours ([List merge](TikListMerge)).
 
 ## Requirements

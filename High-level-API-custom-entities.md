@@ -242,9 +242,11 @@ TikTypeConverters.Register(new IPAddressConverter());   // once, at start-up
 
 ## Your entity in TikLink
 
-*5.1, in development.* [TikLink](TikLink) reaches any entity, yours included, with `Of<T>()`: a list with the mapper's
-calls, at the path your `[TikEntity]` names. It returns a full list whatever the menu is; a call the entity's
-`SupportedOperations` rules out is refused when it runs, as by the mapper.
+*5.1, in development.* [TikLink](TikLink) reaches any entity, yours included, at the path your `[TikEntity]` names:
+`OfList<T>()` for a menu of rows, `OfOrderedList<T>()` for one whose order matters (`Move`), `OfSingle<T>()` for a menu
+of one row. Each refuses an entity of another shape (`IsSingleton`, `IsOrdered`) with `InvalidOperationException` when
+called. The node offers every verb of its shape; a call the entity's `SupportedOperations` rules out is refused when it
+runs, as by the mapper.
 
 To give your entity a place in the tree, with the node type that fits it, declare a C# 14 extension property on the
 node of its parent menu, in your own code — `MyThing` below then appears as `connection.Link.Ip.MyThing`:
@@ -276,7 +278,7 @@ public static class MyThingSample
 {
     public static void Run(ITikConnection connection)
     {
-        foreach (var thing in connection.Link.Of<MyThing>().LoadAll())       // any entity, no tree entry needed
+        foreach (var thing in connection.Link.OfList<MyThing>().LoadAll())   // any entity, no tree entry needed
             Console.WriteLine(thing.Name);
 
         foreach (var thing in connection.Link.Ip.MyThing.LoadAll())          // with the extension property above
@@ -286,7 +288,8 @@ public static class MyThingSample
 ```
 
 * **The node types** follow the menu: `TikLinkReadOnlyList<T>` for rows you can only read, `TikLinkDeletableList<T>`
-  (read and remove), `TikLinkList<T>` (a configuration list), `TikLinkOrderedList<T>` (`Move`),
+  (read and remove), `TikLinkSettableList<T>` (read and update, no add or remove), `TikLinkList<T>` (a configuration
+  list), `TikLinkOrderedList<T>` (`Move`),
   `TikLinkReadOnlySingleton<T>` / `TikLinkSingleton<T>` for a menu of one row, `TikLinkCommand<T>` for a command.
   Every node has a public constructor taking the connection.
 * **The parent node** is the menu's own type: `TikLinkIpMenu` for `/ip`, `TikLinkIpFirewallMenu` for `/ip/firewall`,
@@ -296,7 +299,7 @@ public static class MyThingSample
   (`/ip/firewall/address-list` → `Link.Ip.Firewall.AddressList`). A name a node already has (`InnerConnection`, a
   verb such as `LoadAll`) would hide it — pick another.
 * The library's own tree covers every built-in entity for RouterOS 7; an entity only RouterOS 6 has (`/ip/accounting`,
-  the RouterOS 6 BGP `peer` and `network`) is reached with `Of<T>()`.
+  the RouterOS 6 BGP `peer` and `network`) is reached with `OfList<T>()` or `OfSingle<T>()`.
 
 ## Compile-time check: TIK004
 
@@ -309,7 +312,7 @@ TikEntityAttribute attribute.") when it runs. The same goes for the extensions o
   `EntityToString`, `EnsureStrict`, `TikEntityMetadataCache.GetMetadata`, `TikRouterOsRange.Has`, `WithEntities`,
   `TikEntityTransportCheck.Compare`, and
   their async and command forms — whether the type is written out or inferred;
-* the [TikLink](TikLink) nodes: `connection.Link.Of<MyDto>()`, and a node constructed over a type that is not an entity
+* the [TikLink](TikLink) nodes: `connection.Link.OfList<MyDto>()` (and `OfOrderedList`, `OfSingle`), and a node constructed over a type that is not an entity
   (`new TikLinkList<MyDto>(connection)`, or a target-typed `new(connection)`);
 * `[TikEntity]` on a base class counts: the attribute is inherited;
 * a type parameter of your own generic code (`Load<T>() => connection.LoadAll<T>()`) is not reported, since your

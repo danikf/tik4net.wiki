@@ -96,6 +96,9 @@ var p = connection.GetInterfacePppoeClientMonitorSnapshot("pppoe-out1");
 ```
 
 For a **continuous** stream — torch, or a monitor you keep open — see [Monitors and streaming](Monitors-and-streaming#running-monitors).
+On net10.0 each of these commands has a typed stream for an `await foreach`: `PingStreamAsync`, `TracerouteStreamAsync`,
+`TorchStreamAsync`, `EthernetMonitorStreamAsync`, `InterfaceMonitorTrafficStreamAsync` and
+`InterfacePppoeClientMonitorStreamAsync`.
 
 ## Awaiting a helper
 

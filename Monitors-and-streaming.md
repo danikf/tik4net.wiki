@@ -174,6 +174,20 @@ catch (OperationCanceledException) { }   // stopped by the token
   await foreach (var row in connection.CreateCommand("/interface/listen").ExecuteMonitorAsync(cancellationToken))
       Console.WriteLine(row.GetResponseFieldOrDefault("name", ""));
   ```
+* On **`net10.0`**, the [entity helpers](Entity-helpers) stream their commands typed, with the parameters filled in:
+  `PingStreamAsync(address[, count])`, `TracerouteStreamAsync(address)`, `TorchStreamAsync(interfaceName)`,
+  `EthernetMonitorStreamAsync`, `InterfaceMonitorTrafficStreamAsync` and `InterfacePppoeClientMonitorStreamAsync`
+  (each taking the interface name). Nothing is sent until the loop starts, and leaving it stops the command:
+
+  ```cs
+  using tik4net.Objects.Interface;
+
+  await foreach (InterfaceMonitorTraffic sample in connection.InterfaceMonitorTrafficStreamAsync("ether1", cancellationToken))
+      Console.WriteLine(sample.RxBitsPerSecond);
+  ```
+
+  Over REST, a ping without a count and a traceroute throw `TikConnectionCapabilityNotSupportedException`: REST answers
+  a command only once it has ended, and these do not end.
 * Needs the `Listen` capability — every shipped transport has it. A transport without it throws
   `TikConnectionCapabilityNotSupportedException` from the call itself.
 
