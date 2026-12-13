@@ -104,7 +104,8 @@ On net10.0 each of these commands has a typed stream for an `await foreach`: `Pi
 
 A helper that waits for the router's answer has an awaitable twin taking a `CancellationToken`: `PingAsync`,
 `TracerouteAsync`, `RomonDiscoverAsync`, `RomonPingAsync`, `GetInterfaceMonitorTrafficSnapshotAsync`,
-`GetEthernetMonitorSnapshotAsync` and `GetInterfacePppoeClientMonitorSnapshotAsync`. Each sends the same command as
+`GetEthernetMonitorSnapshotAsync` and `GetInterfacePppoeClientMonitorSnapshotAsync`; and, from 5.1, `RebootAsync` and
+`ShutdownAsync`. Each sends the same command as
 its synchronous form and needs the `AsyncCommands` capability. The fire-and-forget verbs (the log writers,
 `FlushDnsCache`, the DHCP row verbs) have no twin.
 
@@ -160,6 +161,30 @@ connection.Disable(wireless);
 connection.Enable(wireless);
 // both take effect on the next reboot — RouterOS does not enable a package live
 ```
+
+## Reboot and shutdown
+
+*5.1, in development.* Two commands with no entity: they read nothing and return nothing.
+
+```cs
+using tik4net.Objects.TikSystem;
+
+connection.Reboot();     // /system/reboot
+// or
+connection.Shutdown();   // /system/shutdown — the router stays off until it is powered on
+```
+
+Each returns once the router has taken the command, and then closes the connection: `connection.IsOpened` is
+`false` afterwards, on every transport. Open a new connection once the router is back. Over the API the router answers
+`!done`; at the console (Telnet, SSH, MAC-Telnet, WinBox CLI) it first asks `Reboot, yes? [y/N]`, and the library answers
+`y`. A raw command (`CreateRawCommand("/system reboot")`) is sent as written, and its question is not answered for you.
+
+A connection lost before the router took the command throws. That is ambiguous, because the router may be going down
+anyway: connect again and read `uptime` from `SystemResource` to find out. A session holding Safe Mode loses its
+unapplied changes, as a dropped Safe Mode session does; release Safe Mode first to keep them.
+
+`RebootAsync` and `ShutdownAsync` observe their token only until the command is sent: a sent reboot cannot be taken
+back.
 
 ## IPsec keys
 
