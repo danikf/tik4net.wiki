@@ -18,6 +18,29 @@
   works but has no `IAsyncEnumerable` streaming reads (`ExecuteListWithDurationAsync`, `LoadUntilDoneAsync<T>`,
   `StreamAsync`, …): retarget it to `net10.0` to keep them. `tik4net-mcp` needs the .NET 10 runtime.
 
+## 5.0.1 (2026-12-13)
+
+Fixes on the 5.0 release train; no API change. Verified on RouterOS 7.25.3: the full integration suite, 572
+tests, with no failures on any of the eleven transports, and the version-sensitive tests on 7.21.5 and 6.49.21.
+
+- **Binary API: a filter parameter with a `null` value is the bare query word** (`?comment`, the field is set), as
+  REST, the CLI transports and WinBox native read it. It went out as `?comment=` (equals the empty string) and
+  matched other rows. An empty string is still `?name=`. A filter `?-.id` is no longer refused as a filter on an
+  unknown field.
+- **WinBox native: a boolean filter matches in either spelling.** `?disabled=yes` matched nothing where the router
+  prints `disabled=true`; the API matches both.
+- **WinBox native: a traceroute hop reads its own readings** (`sent`, `last`, `avg`, `std-dev`) and the trace's
+  `error`. It read the request's `count`, `max-hops` and `timeout` instead, and dropped the error.
+- **MAC-Telnet:** a session end that arrives before the read of a command starts is reported as that command's
+  end; on a loaded machine the prompt that preceded it was returned as the answer.
+- **Safe Mode over Telnet, SSH, MAC-Telnet and WinBox CLI:** closing the connection waits on the closing thread and
+  no longer needs a thread-pool thread. With the pool saturated a close took up to 4 s for a router that ended the
+  session in 200 ms.
+- **WinBox over MAC through a RoMON agent:** the router's transient refusal of a valid login, which arrives there
+  as the end of the first request, is retried like any other refused login instead of failing the open.
+- **`tik4net.ssh`** pins `Microsoft.Bcl.Cryptography` 10.0.16 on .NET Framework / netstandard2.0 against
+  CVE-2026-128145 (GHSA-jhxf-6qff-p2jg).
+
 ## 5.0.0 (2026-12-09)
 
 **The first stable 5.x release** — the `5.0.0-alpha7` code plus one fix. What 5.0 brings over 4.x, in one place:
