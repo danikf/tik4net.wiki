@@ -1576,7 +1576,7 @@ worth naming:
 ### ⚠️ Packaging change
 
 * **The O/R mapper is now part of the `tik4net` package.** It used to be published separately —
-  as `tik4net.objects` throughout 3.x, then as `tik4net.entities` for `4.0.0-alpha`. The
+  as `tik4net.entities` in 3.6.0 and `4.0.0-alpha` (3.5.0 and earlier carried it inside `tik4net`). The
   `tik4net` package now contains both `tik4net.dll` and `tik4net.objects.dll`.
 * **No source changes needed.** Namespaces (`tik4net.Objects`, …) and assembly names are unchanged;
   only the NuGet package layout changed.
