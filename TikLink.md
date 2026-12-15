@@ -234,6 +234,17 @@ using (ITikConnection connection = setup.Create(TikConnectionType.Api))
 `Reboot` and `Shutdown` are `connection.Reboot()` and `connection.Shutdown()` ([Entity helpers](Entity-helpers#reboot-and-shutdown)):
 they return once the router has taken the command, and close the connection.
 
+A command that takes parameters or answers with a value has a node type of its own, with the helper's parameters:
+
+```cs
+string name = connection.Link.Execute.Run(":put [/system identity get name]");   // the script's output
+string job = connection.Link.Execute.Start(":delay 10s");                         // a background job's .id
+connection.Link.System.Backup.Save.Execute("before-upgrade", "a-password");      // before-upgrade.backup
+connection.Link.Ip.Dns.Cache.Flush();                                             // a verb of the cache menu
+```
+
+They are `ExecuteScript`, `StartScript`, `SaveBackup` and `FlushDnsCache` ([Entity helpers](Entity-helpers#running-script-text-and-reading-its-output)).
+
 A command of your own that takes no parameters hangs on any node the same way, as an extension property returning a
 `TikLinkCommand` built with the command's path and the two calls it runs:
 

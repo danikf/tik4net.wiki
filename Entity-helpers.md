@@ -104,10 +104,10 @@ On net10.0 each of these commands has a typed stream for an `await foreach`: `Pi
 
 A helper that waits for the router's answer has an awaitable twin taking a `CancellationToken`: `PingAsync`,
 `TracerouteAsync`, `RomonDiscoverAsync`, `RomonPingAsync`, `GetInterfaceMonitorTrafficSnapshotAsync`,
-`GetEthernetMonitorSnapshotAsync` and `GetInterfacePppoeClientMonitorSnapshotAsync`; and, from 5.1, `RebootAsync` and
-`ShutdownAsync`. Each sends the same command as
-its synchronous form and needs the `AsyncCommands` capability. The fire-and-forget verbs (the log writers,
-`FlushDnsCache`, the DHCP row verbs) have no twin.
+`GetEthernetMonitorSnapshotAsync` and `GetInterfacePppoeClientMonitorSnapshotAsync`; and, from 5.1, `RebootAsync`,
+`ShutdownAsync`, `RunAsync`, `RunScriptAsync`, `ExecuteScriptAsync`, `StartScriptAsync`, `SaveBackupAsync` and
+`FlushDnsCacheAsync`. Each sends the same command as its synchronous form and needs the `AsyncCommands` capability. The
+other fire-and-forget verbs (the log writers, the DHCP row verbs) have no twin.
 
 ```cs
 using tik4net.Objects;
@@ -166,6 +166,25 @@ prints is not returned (over a terminal nothing comes back at all). To see what 
 read `/log`. A name no script has throws `TikNoSuchItemException`. Both have an awaitable twin, `RunAsync` and
 `RunScriptAsync`.
 
+### Running script text and reading its output
+
+*5.1, in development.* `/execute` runs script text that is not stored on the router. `ExecuteScript` waits for it and
+returns what it printed; `StartScript` starts it as a background job and returns the job's `.id`:
+
+```cs
+using tik4net.Objects;
+
+string identity = connection.ExecuteScript(":put [/system identity get name]");   // "MikroTik"
+string job = connection.StartScript(":delay 10s; :log info done");                 // "*15"
+```
+
+The output is every `:put` line joined by CR LF, with no line break after the last, exactly as the router returns it on
+every transport. A script that ends with `:error` is not an exception: its message is the last line of the output
+(`boom (:error; line 1)`), as at the console. `ExecuteScript` needs RouterOS 7 (RouterOS 6 refuses `as-string`);
+`StartScript` works on both. WinBox native has no window that runs script text, so both throw
+`TikPathNotMappedException` there; a script stored in `/system/script` still runs with `Run`. The awaitable twins are
+`ExecuteScriptAsync` and `StartScriptAsync`.
+
 ## Packages
 
 ```cs
@@ -178,6 +197,21 @@ connection.Disable(wireless);
 connection.Enable(wireless);
 // both take effect on the next reboot — RouterOS does not enable a package live
 ```
+
+## Configuration backup
+
+*5.1, in development.* Save the configuration to a `.backup` file on the router:
+
+```cs
+using tik4net.Objects.TikSystem;
+
+connection.SaveBackup("before-upgrade");                 // /system/backup/save → before-upgrade.backup
+connection.SaveBackup("before-upgrade", "a-password");  // encrypted with the password
+```
+
+The call returns once the file is written; it is a row of `/file` (the `File` entity) from then on. Without a password
+the file is not encrypted, and without a name the router names it after its identity and the date. A file of the same
+name is replaced. The awaitable twin is `SaveBackupAsync`.
 
 ## Reboot and shutdown
 
