@@ -39,6 +39,8 @@ The **last path segment is the verb**, and the method you call decides how its a
 | `/ip/address/add =address=10.0.0.1/24 =interface=ether1` | `:put [/ip address add address=10.0.0.1/24 interface=ether1]` — prints the new `.id` |
 | `/ip/address/set =.id=*1 =comment=lan` | `/ip address set numbers=*1 comment=lan` |
 | `/ip/address/remove =.id=*1` | `/ip address remove numbers=*1` |
+| `/system/script/remove =.id=*1,backup` | `/system script remove numbers="*1,backup"` |
+| `/system/script/run =.id=*1` | `/system script run "*1"` |
 | `/interface/get =.id=*2 =value-name=name` | `:put [/interface get number=*2 value-name=name]` |
 | `/interface/monitor-traffic =interface=ether1` | `:put [/interface monitor-traffic interface=ether1 once as-value]` |
 
@@ -50,7 +52,9 @@ The **last path segment is the verb**, and the method you call decides how its a
   on a control byte, or on a C1 byte inside a UTF-8 character such as `ě`, even there. A value therefore cannot
   break out of its string. One thing it cannot carry: a TAB on RouterOS 7, which the router stores as spaces.
 * Secret fields are read with `show-sensitive`; free-text fields (file contents, scripts) through `:serialize to=json`.
-* A row addressed by **name** instead of `.id` is widened to `[find where .id=X or name=X]`.
+* The rows a command runs on are its `.id`, read as over the API: one `*N` handle, a name, a print position, or a
+  comma-separated list of them. A write names them with `numbers=`, any other command as its first argument, quoted
+  unless it is one handle; a row that is not there answers `TikNoSuchItemException`, as over the API.
 * Errors in the console text map to the API's exception types.
 * More: [CLI transports](CLI-transports); writing such lines yourself: [CLI raw commands](CLI-raw-commands).
 
