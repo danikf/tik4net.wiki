@@ -39,7 +39,6 @@ one WinBox over MAC uses (`/tool mac-server mac-winbox`).
 * A refused login is reported only after the handshake, as console text; it is retried the same way as a WinBox
   login refusal, and a wrong password ends in `TikConnectionLoginRefusedException` carrying the router's own
   message in `RouterMessage`.
-* MAC-Telnet is deprecated in newer RouterOS in favour of SSH, but still works.
 
 ## See also
 
