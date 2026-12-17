@@ -17,6 +17,16 @@
   (net8.0 ended on 2026-11-10). A `net8.0` or `net9.0` application now resolves the `netstandard2.0` build, which
   works but has no `IAsyncEnumerable` streaming reads (`ExecuteListWithDurationAsync`, `LoadUntilDoneAsync<T>`,
   `StreamAsync`, …): retarget it to `net10.0` to keep them. `tik4net-mcp` needs the .NET 10 runtime.
+- **A torch flow's ports are `TikServicePort`**: `ToolTorch.SrcPort` and `DstPort` were `string`, and read
+  `8291 (winbox)` over the API and REST but `8291` over the CLI and WinBox native. They are
+  `TikField<TikServicePort?>` now — `Number` on every transport, `Name` (`winbox`) where the router sends it, the
+  CLI included. Code that compared the string compares `DstPort.Value?.Number`.
+
+### Entities
+
+- **`FirewallConnection` reads a connection's ports**: `SrcPort`, `DstPort`, `ReplySrcPort`, `ReplyDstPort`, which
+  RouterOS 7 prints as fields of their own. RouterOS 6 prints the port in the address (`192.168.4.2:37879`), and
+  the new fields are absent there.
 
 ## 5.0.1 (2026-12-13)
 

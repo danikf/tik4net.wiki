@@ -35,6 +35,7 @@ value, not the text). The same holds for rates: `"1M"` comes back as `"1000000"`
 | [`TikDataRate`](#tikdatarate) | rates and sizes in bits per second | `1000000` (API) vs `1M` (CLI), plus `1Gbps` |
 | [`TikRatePair`](#tikratepair) | the `upload/download` pairs on `/queue/simple` | `1000000/2000000` vs `1M/2M` |
 | [`TikHexNumber`](#tikhexnumber) | the bridge and bridge-port STP `priority` | `0x8000` (API) vs `32768` (CLI before 7.24) |
+| [`TikServicePort`](#tikserviceport) | the ports of a `/tool/torch` flow | `8291 (winbox)` (API, REST, CLI) vs `8291` (WinBox native) |
 | [`TikRouterAddress`](#tikrouteraddress) | where the router is: host, MAC, or both | not a transport divergence — see below |
 
 ---
@@ -153,6 +154,38 @@ long? priority = port.Priority.Value?.Value;      // 128, whichever transport re
 port.Priority = new TikHexNumber(0x60);           // sends priority=0x60
 connection.Save(port);
 ```
+
+---
+
+## TikServicePort
+
+A port the router reports, with the name it gives a port it knows: the `src-port` and `dst-port` of a
+[torch](Monitors-and-streaming) flow (`ToolTorch.SrcPort`, `ToolTorch.DstPort`).
+
+| | API, REST, CLI | WinBox native |
+|---|---|---|
+| a port the router knows | `8291 (winbox)`, `5678 (discovery)` | `8291` |
+| any other port | `6667`, `50700` | `6667`, `50700` |
+
+`Number` is the port and `Name` the router's name for it, or `null`: the router has none, or the transport does
+not carry it. The names are the router's own (`3986` is `winbox-old`, `6667` has none), so a name is read, never
+looked up. Two readings of one port are equal with or without the name: `==` compares `Number`.
+
+```cs
+using System;
+using tik4net;
+using tik4net.Objects.Tool;
+
+foreach (var flow in connection.Torch("ether1", TimeSpan.FromSeconds(3)))
+{
+    TikServicePort? port = flow.DstPort.Value;           // null on a flow without ports (icmp)
+    if (port?.Number == 8291)
+        Console.WriteLine($"{flow.SrcAddress.Value} uses WinBox ({port?.Name ?? "no name"})");
+}
+```
+
+A connection's ports (`FirewallConnection.SrcPort`, `DstPort`, `ReplySrcPort`, `ReplyDstPort`) are plain `int`s: the
+router prints them as bare numbers on every transport.
 
 ---
 
