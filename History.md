@@ -34,6 +34,10 @@
   interfaces' MACs for as many routers and answered `null`, so a MAC-layer connection opened by IP without
   `RouterMac` failed with *Cannot determine MAC address*. Announcements with one software ID, identity, board name
   and boot time are now one router, and two routers on one IP are still refused. See [MNDP](MNDP).
+- **RoMON over the WinBox CLI: the target ending the console is the relay's end.** A `/quit` typed on the target, or
+  its session logged out, raised `TikConnectionReceiveTimeoutException` ("the router closed the connection") over
+  `WinboxCli` and `WinboxCliMac`, where the other relays raise `TikRomonRelayEndedException`. It is
+  `TikRomonRelayEndedException` now, and the connection closes. See [RoMON connection](RoMON-connection#when-it-fails).
 
 ### Entities
 
