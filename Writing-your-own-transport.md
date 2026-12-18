@@ -18,7 +18,7 @@ the hooks you override:
 
 | You implement | Called for |
 |---|---|
-| `OpenInternal(host, port, …)`, `OpenInternalAsync(host, port, …)`, `Close` | the connection's lifecycle: `Open` and `OpenAsync` call them |
+| `OpenInternal(host, port, …)`, `OpenInternalAsync(host, port, …)`, `CloseInternal` | the connection's lifecycle: `Open`, `OpenAsync`, `Close` and `Dispose` call them |
 | `RunPrint(TikCommandDescriptor)` → rows | every read: `ExecuteList`, `ExecuteSingleRow`, `ExecuteScalar` on a non-`add` command, and so every `Load*` of the mapper |
 | `RunAdd(TikCommandDescriptor)` → new `.id` | `ExecuteScalar` on an `add` command, and `Save` of a new entity |
 | `RunNonQuery(TikCommandDescriptor)` | `ExecuteNonQuery`: `set`, `remove`, `move`, `enable`, `unset`, actions… — `Save` of an existing entity, `Delete`, `Move` |
@@ -81,7 +81,7 @@ public sealed class InMemoryConnection : TikCommandConnectionBase
         CancellationToken cancellationToken)
         => OpenInternalAsync(host, user, password, cancellationToken);
 
-    public override void Close() => SetClosed();
+    protected override void CloseInternal() => SetClosed();
 
     protected override IList<TikRecordSentence> RunPrint(TikCommandDescriptor descriptor)
     {

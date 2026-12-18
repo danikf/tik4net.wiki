@@ -22,6 +22,12 @@
   `TikField<TikServicePort?>` now — `Number` on every transport, `Name` (`winbox`) where the router sends it, the
   CLI included. Code that compared the string compares `DstPort.Value?.Number`.
 
+- **For a transport of your own: it overrides `CloseInternal`, not `Close`.** `Close` and `Dispose` on
+  `TikConnectionBase` are no longer `abstract` / `virtual`, as `Open` is not: `Close` calls the protected abstract
+  `CloseInternal`, and `Dispose` the protected virtual `DisposeInternal`, which closes by default. Rename the
+  override (`protected override void CloseInternal()`); one of `Dispose` becomes `DisposeInternal`. See
+  [Writing your own transport](Writing-your-own-transport#the-shape).
+
 ### Entities
 
 - **`FirewallConnection` reads a connection's ports**: `SrcPort`, `DstPort`, `ReplySrcPort`, `ReplyDstPort`, which
