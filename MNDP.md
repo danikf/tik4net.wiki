@@ -31,6 +31,9 @@ var items = MndpHelper.Discover(
 * It listens on the calling thread for the whole timeout, or until the first answer with `stopWhenFirstFound`.
 * There is one result per MAC: routers that share an IP — factory-default ones all announce `192.168.88.1` — are
   each returned.
+* A router announces from every interface with that interface's MAC, so a router the client hears through several
+  interfaces — the ports of a bridge, heard over Wi-Fi and Ethernet — is returned once per interface. The results
+  differ in `Mac` and `InterfaceName` and share the `SoftwareId`.
 * Several discoveries can run at once, in one process or several — they share the port.
 * An empty result usually means the host firewall dropped the broadcast; MNDP does not cross routers.
 
@@ -40,6 +43,11 @@ var items = MndpHelper.Discover(
 
 It always listens for the whole timeout, and when two routers announce the same IP it returns `null` rather than
 pick one: a MAC-layer session to the wrong router would write to it. Name the router by its MAC in that case.
+
+One router announcing the IP from several interfaces is not two routers: announcements with the same software ID,
+identity and board name, whose uptimes put the boot within a few seconds of each other, are taken for one router,
+and the MAC of the first one heard is returned. A cloned VM keeps the software ID and the identity but not its boot
+time, so two clones still give `null`, as does an announcement without a software ID or an uptime.
 
 ```cs
 using tik4net.Mndp;

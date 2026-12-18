@@ -28,6 +28,13 @@
   override (`protected override void CloseInternal()`); one of `Dispose` becomes `DisposeInternal`. See
   [Writing your own transport](Writing-your-own-transport#the-shape).
 
+### Fixes
+
+- **`MndpHelper.FindMacByHost` finds a router that announces its IP from several interfaces.** It took the
+  interfaces' MACs for as many routers and answered `null`, so a MAC-layer connection opened by IP without
+  `RouterMac` failed with *Cannot determine MAC address*. Announcements with one software ID, identity, board name
+  and boot time are now one router, and two routers on one IP are still refused. See [MNDP](MNDP).
+
 ### Entities
 
 - **`FirewallConnection` reads a connection's ports**: `SrcPort`, `DstPort`, `ReplySrcPort`, `ReplyDstPort`, which

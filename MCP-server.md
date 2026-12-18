@@ -114,7 +114,7 @@ Listens for MNDP announcements (UDP 5678) — the tool to use before you know a 
 mikrotik_discover(timeoutSeconds = 6, stopWhenFirstFound = false)
 ```
 
-Returns `{ serverBuild, timeoutSeconds, count, routers[] }`, one per MAC, each with `identity`, `ipv4` (`null` when none was announced), `ipv6`, `mac`, `version`,
+Returns `{ serverBuild, timeoutSeconds, count, routers[] }`, one per MAC (a router heard through several of its interfaces appears once per interface, with the same `softwareId`), each with `identity`, `ipv4` (`null` when none was announced), `ipv6`, `mac`, `version`,
 `platform`, `boardName`, `uptime`, `softwareId` (the RouterOS software id) and `interfaceName` (the router's interface
 the announcement left by). The `mac` is what the MAC-layer transports take. An empty result usually
 means the host firewall dropped the broadcast; MNDP does not cross routers. See [MNDP](MNDP).
