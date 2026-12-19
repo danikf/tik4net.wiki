@@ -207,8 +207,9 @@ using ITikConnection connection = await setup.CreateAsync(TikConnectionType.Api,
 ```
 
 * `Api`/`ApiSsl` and `Rest`/`RestSsl` can be cancelled anywhere in the open.
-* The CLI transports can be cancelled during the login, not during the TCP connect before it.
-* WinBox native checks the token only before it starts.
+* The WinBox transports (native and CLI, over TCP or the MAC layer) end the open on a cancel wherever it lands: it
+  closes the connection under the login, and the pause between retries watches the token too.
+* The other CLI transports can be cancelled during the login, not during the TCP connect before it.
 * MNDP discovery on the MAC-layer transports takes up to 5 s of its own; set `RouterMac` to skip it.
 
 ## `ConnectionFactory`
