@@ -64,6 +64,7 @@ All pages are in the sidebar; the same three API levels side by side are on
 **5.1** — in development:
 * [Typed filters](High-level-API-reading-data#filters) — `LoadList<T>(x => x.List == "blocked" && x.Disabled == false)`, filtered on the router
 * [TikLink](TikLink) — `connection.Link.Ip.Firewall.Filter.LoadAll()`, `connection.Link.Tool.Ping.Execute(…)`: the router's menus and commands as typed properties
+* [New entities](Entity-reference) — IPv6 (addresses, routes, firewall, DHCPv6, ND), [User Manager](User-Manager-with-TikLink), BGP templates, sessions and VPN, 802.1X, MACsec, VRF, SMB, TFTP, Kid Control, the IPv6 tunnels, disks, SMS and MQTT brokers — about 70 menus more
 
 **5.0** — the current release ([Upgrading from 4.x](Upgrading-from-4.x-to-5.0)):
 * [RoMON](RoMON-connection) — reach a router through a neighbouring one, over any CLI or WinBox transport

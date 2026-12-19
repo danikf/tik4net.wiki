@@ -43,6 +43,7 @@
   * [Read](TikLink#read) · [Add, change, delete](TikLink#add-change-delete) · [Settings](TikLink#settings-menus-with-one-row)
   * [Commands](TikLink#run-a-command) — ping, torch, monitors
   * [Your own entity](High-level-API-custom-entities#your-entity-in-tiklink) · [The whole tree](https://github.com/danikf/tik4net/blob/master/Docs/link-tree.md)
+  * [User Manager with TikLink](User-Manager-with-TikLink) — a RADIUS setup from start to end
 
 **Safety**
 * [Safe Mode](Safe-Mode) — rollback protection
