@@ -28,6 +28,13 @@
   override (`protected override void CloseInternal()`); one of `Dispose` becomes `DisposeInternal`. See
   [Writing your own transport](Writing-your-own-transport#the-shape).
 
+### Connections
+
+- **`TikConnectionStringBuilder`** composes and reads a connection string key by key: one typed property per key,
+  passwords kept as written (`env:`, `file:`, `dpapi:` are never read), `Validate()` without reading them, and
+  `AppliesTo(transport, key)` for the keys a transport uses. See
+  [Connecting to a router](Connecting-to-a-router#composing-one-in-code).
+
 ### Fixes
 
 - **`MndpHelper.FindMacByHost` finds a router that announces its IP from several interfaces.** It took the

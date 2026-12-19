@@ -81,6 +81,41 @@ using ITikConnection connection = setup.Create();   // the transport the string 
 * `Create(TikConnectionType)` on such a setup overrides the string's transport.
 * `setup.ToString()` writes the setup back with passwords as `***` — safe to log.
 
+### Composing one in code
+
+> 🆕 **New in 5.1.**
+
+`TikConnectionStringBuilder` writes and reads the string key by key, as ADO.NET's `SqlConnectionStringBuilder` does —
+for a settings screen, an installer or a tool that writes configuration:
+
+```cs
+var builder = new TikConnectionStringBuilder
+{
+    Transport = TikConnectionType.ApiSsl,
+    Host = "192.168.88.1",
+    User = "admin",
+    Password = "env:ROUTER_PW",
+    ConnectTimeout = TimeSpan.FromSeconds(5),
+};
+builder.Validate();
+string text = builder.ConnectionString;
+// transport=ApiSsl;host=192.168.88.1;user=admin;password=env:ROUTER_PW;connectTimeout=5
+
+var edited = new TikConnectionStringBuilder(text) { Port = 8730 };   // read one, change a key
+```
+
+* One property per key; `null` means the key is not in the string, so the setup's default applies. `CliFieldSeparator`
+  and `CatalogCachePath` take `""` for none.
+* It reads every key, alias and value form `FromConnectionString` reads, and writes the canonical names in a fixed
+  order. A string it cannot read throws and leaves the builder as it was.
+* **Passwords stay as written.** `Password` and `RomonPassword` hold the text of the key — the password, or a reference
+  such as `env:ROUTER_PW` — and nothing is read. `Validate()` makes every check `FromConnectionString` makes (a user,
+  a host or a MAC, the RoMON keys together, the fingerprints' form) except reading the passwords.
+* `ToString()` shows a password written as itself as `***`, and keeps a reference (`env:`, `file:`, `dpapi:`) — safe
+  to log.
+* `TikConnectionStringBuilder.AppliesTo(transport, key)` says whether a key means anything on a transport: `routerMac`
+  only on the MAC-layer ones, the certificate keys on `ApiSsl` and `RestSsl`, the `romon.` keys where RoMON relays.
+
 ### Keeping the password out of the configuration
 
 > 🆕 **New in 5.0.**
