@@ -10,6 +10,7 @@
 
 **Connecting**
 * [Connecting to a router](Connecting-to-a-router) — setup, options, connection string
+  * [Connection string builder](Connection-string-builder) — an app that composes and tests one *(5.1)*
 * [Transports & capabilities](Connection-types-and-capabilities) — the matrix
 * [Threading & concurrency](Threading-and-concurrency)
 * [API · API-SSL](API-connection)

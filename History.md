@@ -35,6 +35,9 @@
   reading them, and
   `AppliesTo(transport, key)` for the keys a transport uses. See
   [Connecting to a router](Connecting-to-a-router#composing-one-in-code).
+- **Connection string builder** — a desktop app on top of it for Windows, Linux and macOS, attached to each release:
+  the form, MNDP discovery, a test connection and warnings for each password source. See
+  [Connection string builder](Connection-string-builder).
 
 ### Fixes
 

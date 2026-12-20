@@ -117,6 +117,9 @@ var edited = new TikConnectionStringBuilder(text) { Port = 8730 };   // read one
 * `TikConnectionStringBuilder.AppliesTo(transport, key)` says whether a key means anything on a transport: `routerMac`
   only on the MAC-layer ones, the certificate keys on `ApiSsl` and `RestSsl`, the `romon.` keys where RoMON relays.
 
+To compose one by clicking, with the router found by MNDP and the connection tested before you copy it, use the
+[Connection string builder](Connection-string-builder) app.
+
 ### Keeping the password out of the configuration
 
 > 🆕 **New in 5.0.**

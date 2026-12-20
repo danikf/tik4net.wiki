@@ -43,7 +43,7 @@ Step by step, from an empty project: [Getting started](Getting-started).
 | … | Read |
 |---|---|
 | understand how the library fits together | [Library overview](How-to-use-tik4net-library) |
-| connect with options, a connection string, another transport | [Connecting to a router](Connecting-to-a-router) · [Transports & capabilities](Connection-types-and-capabilities) |
+| connect with options, a connection string, another transport | [Connecting to a router](Connecting-to-a-router) · [Connection string builder](Connection-string-builder) · [Transports & capabilities](Connection-types-and-capabilities) |
 | reach a router with no IP address, or behind another router | [MAC-layer transports](MAC-layer-transports) · [RoMON](RoMON-connection) · [MNDP](MNDP) |
 | read and write typed entities | [O/R mapper](High-level-API-with-O-R-mapper) · [TikLink](TikLink) · [Entity reference](Entity-reference) |
 | send a command no entity covers, or the console's own syntax | [ADO.NET-like API](ADO.NET-like-API) · [Low-level API](Low-level-API) · [CLI raw commands](CLI-raw-commands) |
@@ -65,6 +65,7 @@ All pages are in the sidebar; the same three API levels side by side are on
 * [Typed filters](High-level-API-reading-data#filters) — `LoadList<T>(x => x.List == "blocked" && x.Disabled == false)`, filtered on the router
 * [TikLink](TikLink) — `connection.Link.Ip.Firewall.Filter.LoadAll()`, `connection.Link.Tool.Ping.Execute(…)`: the router's menus and commands as typed properties
 * [New entities](Entity-reference) — IPv6 (addresses, routes, firewall, DHCPv6, ND), [User Manager](User-Manager-with-TikLink), BGP templates, sessions and VPN, 802.1X, MACsec, VRF, SMB, TFTP, Kid Control, the IPv6 tunnels, disks, SMS and MQTT brokers — about 70 menus more
+* [Connection string builder](Connection-string-builder) — a desktop app (Windows, Linux, macOS) that composes a connection string by clicking, finds the router by MNDP and tests the connection
 
 **5.0** — the current release ([Upgrading from 4.x](Upgrading-from-4.x-to-5.0)):
 * [RoMON](RoMON-connection) — reach a router through a neighbouring one, over any CLI or WinBox transport
