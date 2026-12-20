@@ -31,7 +31,8 @@
 ### Connections
 
 - **`TikConnectionStringBuilder`** composes and reads a connection string key by key: one typed property per key,
-  passwords kept as written (`env:`, `file:`, `dpapi:` are never read), `Validate()` without reading them, and
+  passwords kept as written (`env:`, `file:`, `dpapi:` are never read), `Validate()` / `TryValidate()` without
+  reading them, and
   `AppliesTo(transport, key)` for the keys a transport uses. See
   [Connecting to a router](Connecting-to-a-router#composing-one-in-code).
 

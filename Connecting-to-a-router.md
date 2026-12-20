@@ -110,7 +110,8 @@ var edited = new TikConnectionStringBuilder(text) { Port = 8730 };   // read one
   order. A string it cannot read throws and leaves the builder as it was.
 * **Passwords stay as written.** `Password` and `RomonPassword` hold the text of the key — the password, or a reference
   such as `env:ROUTER_PW` — and nothing is read. `Validate()` makes every check `FromConnectionString` makes (a user,
-  a host or a MAC, the RoMON keys together, the fingerprints' form) except reading the passwords.
+  a host or a MAC, the RoMON keys together, the fingerprints' form) except reading the passwords. `TryValidate(out
+  problem)` answers the same without an exception — for a form that checks after every change.
 * `ToString()` shows a password written as itself as `***`, and keeps a reference (`env:`, `file:`, `dpapi:`) — safe
   to log.
 * `TikConnectionStringBuilder.AppliesTo(transport, key)` says whether a key means anything on a transport: `routerMac`
