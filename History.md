@@ -56,6 +56,26 @@
   RouterOS 7 prints as fields of their own. RouterOS 6 prints the port in the address (`192.168.4.2:37879`), and
   the new fields are absent there.
 
+## 5.0.2 (2026-12-20)
+
+Fixes on the 5.0 release train; no API change. Verified on RouterOS 7.25.3: the full integration suite, 575
+tests, with no failures on any of the eleven transports, and the version-sensitive tests on 7.21.5 and 6.49.21.
+
+- **CLI transports: a ping or traceroute monitor without a count streams until cancelled**, as over the binary API
+  and WinBox native. `LoadWithCallbackAsync<ToolPing>` / `<ToolTraceroute>` with no count delivered one echo or one
+  round and completed. REST keeps its one-echo bound on 5.0.
+- **CLI transports: a torch flow with a blank cell is a row.** An icmp, icmpv6 or igmp flow (no ports) was taken for
+  an incomplete row and dropped.
+- **WinBox native: a torch flow is read and filtered with the API's names** — `ip-protocol`, `src-port`, `dst-port`,
+  `tx`, `rx`, `tx-packets`, `rx-packets`, one `src-address` / `dst-address` for both families — so `ToolTorch`'s
+  properties are filled, and `ip-protocol=` is accepted as a filter. A port is the bare number.
+- **WinBox native on RouterOS 6: torch filters reach their fields** (`src-address=`, `port=`, …), and `port=winbox`
+  is 8291.
+- **MNDP: a router announcing its IP from several interfaces is one router**, so a MAC-layer connection by IP without
+  `RouterMac` finds it. Two routers on one IP are still refused.
+- **RoMON over WinBox CLI and WinBox CLI over MAC: the target ending the session** (`/quit`, a logout) raises
+  `TikRomonRelayEndedException`, as on the SSH relays, instead of a receive timeout.
+
 ## 5.0.1 (2026-12-13)
 
 Fixes on the 5.0 release train; no API change. Verified on RouterOS 7.25.3: the full integration suite, 572
