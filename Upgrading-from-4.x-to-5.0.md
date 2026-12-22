@@ -377,8 +377,8 @@ as the built-in entities.
   `TikField<TikDuration?>`: both are refused as a field's value.
 - A custom `ITikTypeConverter` that throws for a word it cannot hold makes that value `Unparsed` instead of failing
   the load.
-- `TikField<T>` serializes with System.Text.Json on net8.0. Newtonsoft.Json and netstandard2.0 have no converter:
-  serialize `.Value`.
+- `TikField<T>` serializes with System.Text.Json: on 5.0 in the net8.0 build, from 5.1 on every target framework.
+  Newtonsoft.Json is not supported, nor is the netstandard2.0 build of 5.0: serialize `.Value`.
 - The positional constructor `[TikEntity(path, loadCommand, format, isReadOnly, isOrdered, includeDetails,
   isSingleton)]` is gone (CS1729). Name the options: `[TikEntity(path, LoadCommand = …, LoadDefaultParameterFormat = …,
   IsOrdered = …, IsSingleton = …)]`, and `isReadOnly: true` becomes

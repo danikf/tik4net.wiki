@@ -678,8 +678,9 @@ when the entity is first used (`ArgumentException` naming the property and the f
    property) then fail to compile — fix them with the step-2 table. Where a helper parsed a string field, read it
    with `.Value` and keep its null handling, or `.GetValueOrDefault("")` where it treated null as empty.
 8. **Serialization:** if these entities are serialized (JSON caches, APIs), a `TikField<T>` needs the
-   System.Text.Json converter shipped for net8.0+ (applied through the type's attribute; absent → `null`, unparsed →
-   `{"$raw": …}`). Newtonsoft.Json and netstandard2.0 consumers have no converter: serialize `.Value`.
+   System.Text.Json converter it ships with (applied through the type's attribute; absent → `null`, unparsed →
+   `{"$raw": …}`): on 5.0 in the net8.0 build only, from 5.1 on every target framework. Newtonsoft.Json is not
+   supported, nor is the netstandard2.0 build of 5.0: serialize `.Value`.
 9. **The positional `[TikEntity]` constructor is gone** (CS1729 on `[TikEntity(path, loadCommand, format, isReadOnly,
    isOrdered, includeDetails, isSingleton)]`): keep the path and name the rest — `LoadCommand = …`,
    `LoadDefaultParameterFormat = …`, `IsOrdered = …`, `IsSingleton = …`; `isReadOnly` `true` →

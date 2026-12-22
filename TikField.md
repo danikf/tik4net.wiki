@@ -173,10 +173,11 @@ Console.WriteLine(rule.Action.RawValue);                             // some-new
 
 ## JSON
 
-On .NET 8 and later a `TikField<T>` or `TikNegatableField<T>` serializes with System.Text.Json as its value: an enum as the router's word,
+A `TikField<T>` or `TikNegatableField<T>` serializes with System.Text.Json as its value, on every target framework: an enum as the router's word,
 `TikDuration` and the other value types as the router spells them. Absent serializes as `null`, unparsed as
 `{"$raw":"word"}`, a negated value as `{"$not":value}` (which a `TikField<T>` refuses), and all three read back the same way; a `null` reads back absent, so a deserialized entity never
-unsets a field. Newtonsoft.Json and the netstandard2.0 build have no converter: serialize `.Value`.
+unsets a field. Nothing has to be registered. Newtonsoft.Json is not supported: it writes the field's own properties and reads
+them back as absent, so use System.Text.Json or serialize `.Value`.
 
 ## Your own entities
 

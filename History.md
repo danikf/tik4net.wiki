@@ -21,6 +21,10 @@
   `8291 (winbox)` over the API and REST but `8291` over the CLI and WinBox native. They are
   `TikField<TikServicePort?>` now — `Number` on every transport, `Name` (`winbox`) where the router sends it, the
   CLI included. Code that compared the string compares `DstPort.Value?.Number`.
+- **The netstandard2.0 build has the System.Text.Json converters** for `TikField<T>`, `TikNegatableField<T>` and
+  `TikValueList<T>`, which 5.0 had in its net8.0 build only. On .NET Framework and Unity a field was written as
+  `{"State":1,"Value":5,…}`, read back absent, and an unparsed one threw; it is `5` now and survives the round trip.
+  Code that reads the old shape has to change; a `net8.0` application sees no difference. See [TikField](TikField#json).
 
 - **For a transport of your own: it overrides `CloseInternal`, not `Close`.** `Close` and `Dispose` on
   `TikConnectionBase` are no longer `abstract` / `virtual`, as `Open` is not: `Close` calls the protected abstract
