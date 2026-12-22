@@ -79,7 +79,7 @@
   RouterOS 7 prints as fields of their own. RouterOS 6 prints the port in the address (`192.168.4.2:37879`), and
   the new fields are absent there.
 
-## 5.0.3 (unreleased)
+## 5.0.3 (2026-12-23)
 
 Fixes on the 5.0 release train; no API change. Verified on RouterOS 7.25.3: the full integration suite, 576
 tests, with no failures on any of the eleven transports, and the version-sensitive tests on 7.21.5 and 6.49.21.
