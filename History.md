@@ -53,6 +53,8 @@
   and the CLI; native reported the M2 handle (`*8020015`), so a file it read could not be addressed by `.id` over
   another transport, and a `**` id read elsewhere named no row over native. Native reads, adds and addresses files by
   the `**` id now, and keeps the handle on RouterOS 6, where the API prints it too.
+- **WinBox native: a BGP session's capabilities read in the API's order**, by capability code:
+  `local.capabilities=mp,rr,enhe,gr,as4` where native read `…,as4,gr`.
 
 ### Entities
 
