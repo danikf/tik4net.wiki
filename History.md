@@ -59,6 +59,8 @@
   the `**` id now, and keeps the handle on RouterOS 6, where the API prints it too.
 - **WinBox native: a BGP session's capabilities read in the API's order**, by capability code:
   `local.capabilities=mp,rr,enhe,gr,as4` where native read `…,as4,gr`.
+- **WinBox native: a script's `last-started` is read.** Native named it `last-time-started`, the window's label, so
+  `SystemScript.LastStarted` was absent for a script that had run.
 
 ### Entities
 
