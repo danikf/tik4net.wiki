@@ -49,6 +49,10 @@
   its session logged out, raised `TikConnectionReceiveTimeoutException` ("the router closed the connection") over
   `WinboxCli` and `WinboxCliMac`, where the other relays raise `TikRomonRelayEndedException`. It is
   `TikRomonRelayEndedException` now, and the connection closes. See [RoMON connection](RoMON-connection#when-it-fails).
+- **WinBox native: a file's `.id` is the API's.** RouterOS 7.21+ names a `/file` row `**…` from its name over the API
+  and the CLI; native reported the M2 handle (`*8020015`), so a file it read could not be addressed by `.id` over
+  another transport, and a `**` id read elsewhere named no row over native. Native reads, adds and addresses files by
+  the `**` id now, and keeps the handle on RouterOS 6, where the API prints it too.
 
 ### Entities
 

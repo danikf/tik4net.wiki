@@ -151,6 +151,8 @@ var setup = new TikConnectionSetup(HOST, USER, PASS)
 * Reading and writing the common menus (`/interface`, `/ip`, `/ipv6`, `/routing`, `/system`, `/tool`, `/ppp`,
   bridge, CAPsMAN/WiFi, …), interface subtypes (`/interface/vlan`, …) and singletons. Values agree with the binary
   API on every path it reaches; a field native has no counterpart for reads as absent, never as wrong.
+* A row's `.id` is the one the API prints, so it addresses the same row over any transport — a file's included,
+  which RouterOS 7.21+ names `**…` from its name.
 * Typed values: addresses and ranges, MACs, enums, interface references (by name), lists, ports and ranges,
   negated values, bitmasks such as `tcp-flags` and user-group `policy`, upload/download pairs of `/queue/simple`.
 * Actions with a WinBox window: `/tool/wol` (`ExecuteWol`), `/system/reboot`, ….
