@@ -45,6 +45,17 @@
 
 ### Fixes
 
+- **WinBox and MAC-Telnet logins: correct credentials are no longer refused.** RouterOS drops the leading zero bytes of a
+  number before it hashes it, and the library did not. About 1 user in 256 — by the salt the router drew when the
+  password was set — could never log in over `WinboxCli`, `WinboxNative`, their MAC variants or `MacTelnet`
+  (*invalid user name or password (6)*, *Login failed, incorrect username or password*), while the API and SSH took the
+  same credentials. For everyone else 1 login in 128 was refused, which the open's retry hid.
+- **Closing a CLI connection types `/quit` only at a prompt.** A login that was cancelled, refused or timed out typed it
+  into the login screen, one of the ways a RouterOS 6.49 console stopped serving new sessions until a reboot. Telnet,
+  SSH, MAC-Telnet and WinBox CLI.
+- **RoMON over Telnet, SSH and MAC-Telnet: a cancelled open ends the relay first.** The cancel closed the connection
+  inside the agent's SSH dialogue, which could wedge the console of a RouterOS 6.49 agent. It leaves the dialogue now and
+  waits up to 2 s for the router to end the session.
 - **`MndpHelper.FindMacByHost` finds a router that announces its IP from several interfaces.** It took the
   interfaces' MACs for as many routers and answered `null`, so a MAC-layer connection opened by IP without
   `RouterMac` failed with *Cannot determine MAC address*. Announcements with one software ID, identity, board name
@@ -67,6 +78,29 @@
 - **`FirewallConnection` reads a connection's ports**: `SrcPort`, `DstPort`, `ReplySrcPort`, `ReplyDstPort`, which
   RouterOS 7 prints as fields of their own. RouterOS 6 prints the port in the address (`192.168.4.2:37879`), and
   the new fields are absent there.
+
+## 5.0.3 (unreleased)
+
+Fixes on the 5.0 release train; no API change. Verified on RouterOS 7.25.3: the full integration suite, 576
+tests, with no failures on any of the eleven transports, and the version-sensitive tests on 7.21.5 and 6.49.21.
+
+- **WinBox and MAC-Telnet logins: correct credentials are no longer refused.** RouterOS drops the leading zero bytes of a
+  number before it hashes it, and the library did not. About 1 user in 256 — by the salt the router drew when the
+  password was set — could never log in over `WinboxCli`, `WinboxNative`, their MAC variants or `MacTelnet`
+  (*invalid user name or password (6)*, *Login failed, incorrect username or password*), while the API and SSH took the
+  same credentials. For everyone else 1 login in 128 was refused, which the open's retry hid.
+- **Closing a CLI connection types `/quit` only at a prompt.** A login that was cancelled, refused or timed out typed it
+  into the login screen, one of the ways a RouterOS 6.49 console stopped serving new sessions until a reboot. Telnet,
+  SSH, MAC-Telnet and WinBox CLI.
+- **RoMON over Telnet, SSH and MAC-Telnet: a cancelled open ends the relay first.** The cancel closed the connection
+  inside the agent's SSH dialogue, which could wedge the console of a RouterOS 6.49 agent. It leaves the dialogue now and
+  waits up to 2 s for the router to end the session.
+- **WinBox native: a file's `.id` is the API's.** RouterOS 7.21+ names a `/file` row `**…` from its name over the API
+  and the CLI; native reported the M2 handle (`*8020015`), so a file read over one could not be addressed by `.id` over
+  the other. Native reads, adds and addresses files by the `**` id now, and keeps the handle on RouterOS 6, where the API
+  prints it too.
+- **WinBox native: a script's `last-started` is read.** Native named it `last-time-started`, the window's label, so
+  `SystemScript.LastStarted` was absent for a script that had run.
 
 ## 5.0.2 (2026-12-20)
 
