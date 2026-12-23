@@ -14,7 +14,7 @@ protocol each one exchanges. Its purpose is **protocol debugging and exploration
 dotnet tool install -g tik4net.mcp
 ```
 
-This puts `tik4net-mcp` on your PATH (needs the .NET 8 runtime). Register it with your MCP client over stdio:
+This puts `tik4net-mcp` on your PATH (needs the .NET 8 runtime; 5.1 needs .NET 10). Register it with your MCP client over stdio:
 
 ```jsonc
 {

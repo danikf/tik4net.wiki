@@ -5,7 +5,21 @@
 > [Upgrading from 4.x to 5.0](Upgrading-from-4.x-to-5.0); from 3.x, at
 > [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0).
 
-## 5.1.0 (in development)
+## 5.1.0-alpha (2026-12)
+
+The first 5.1 prerelease. It has every fix of 5.0.1 to 5.0.3 (their sections are below). Verified on RouterOS 7.25.3: the
+full integration suite, 731 tests, with no failures on any of the eleven transports, and the version-sensitive tests on
+7.21.5 and 6.49.21.
+
+### New
+
+- **[TikLink](TikLink)** — the router's menu tree as typed properties: `connection.Link.Ip.Firewall.Filter.LoadAll()`,
+  `connection.Link.Tool.Ping.Execute(…)`. Needs C# 14 in the calling project.
+- **[Typed filters](High-level-API-reading-data#filters)** — `LoadList<T>(x => x.List == "blocked" && x.Disabled == false)`,
+  filtered on the router. The new analyzer **TIK005** warns about a condition the router cannot evaluate.
+- **[Commands with no entity](Entity-helpers#running-script-text-and-reading-its-output)** — `ExecuteScript` returns what a
+  script printed, `StartScript` runs it in the background; `RunScript`, `SaveBackup`, `Reboot` and `Shutdown`, each with an
+  async twin. `/execute` is not available over WinBox native.
 
 ### Breaking changes
 
@@ -25,12 +39,14 @@
   `TikValueList<T>`, which 5.0 had in its net8.0 build only. On .NET Framework and Unity a field was written as
   `{"State":1,"Value":5,…}`, read back absent, and an unparsed one threw; it is `5` now and survives the round trip.
   Code that reads the old shape has to change; a `net8.0` application sees no difference. See [TikField](TikField#json).
-
 - **For a transport of your own: it overrides `CloseInternal`, not `Close`.** `Close` and `Dispose` on
   `TikConnectionBase` are no longer `abstract` / `virtual`, as `Open` is not: `Close` calls the protected abstract
   `CloseInternal`, and `Dispose` the protected virtual `DisposeInternal`, which closes by default. Rename the
   override (`protected override void CloseInternal()`); one of `Dispose` becomes `DisposeInternal`. See
   [Writing your own transport](Writing-your-own-transport#the-shape).
+- **REST refuses a ping or traceroute monitor without a count**, with `TikConnectionCapabilityNotSupportedException`
+  before anything is sent; 5.0 answered with one echo or one round. RouterOS runs such a command until it is stopped,
+  and REST answers only when it ends: give it a `count`.
 
 ### Connections
 
@@ -45,36 +61,25 @@
 
 ### Fixes
 
-- **WinBox and MAC-Telnet logins: correct credentials are no longer refused.** RouterOS drops the leading zero bytes of a
-  number before it hashes it, and the library did not. About 1 user in 256 — by the salt the router drew when the
-  password was set — could never log in over `WinboxCli`, `WinboxNative`, their MAC variants or `MacTelnet`
-  (*invalid user name or password (6)*, *Login failed, incorrect username or password*), while the API and SSH took the
-  same credentials. For everyone else 1 login in 128 was refused, which the open's retry hid.
-- **Closing a CLI connection types `/quit` only at a prompt.** A login that was cancelled, refused or timed out typed it
-  into the login screen, one of the ways a RouterOS 6.49 console stopped serving new sessions until a reboot. Telnet,
-  SSH, MAC-Telnet and WinBox CLI.
-- **RoMON over Telnet, SSH and MAC-Telnet: a cancelled open ends the relay first.** The cancel closed the connection
-  inside the agent's SSH dialogue, which could wedge the console of a RouterOS 6.49 agent. It leaves the dialogue now and
-  waits up to 2 s for the router to end the session.
-- **`MndpHelper.FindMacByHost` finds a router that announces its IP from several interfaces.** It took the
-  interfaces' MACs for as many routers and answered `null`, so a MAC-layer connection opened by IP without
-  `RouterMac` failed with *Cannot determine MAC address*. Announcements with one software ID, identity, board name
-  and boot time are now one router, and two routers on one IP are still refused. See [MNDP](MNDP).
-- **RoMON over the WinBox CLI: the target ending the console is the relay's end.** A `/quit` typed on the target, or
-  its session logged out, raised `TikConnectionReceiveTimeoutException` ("the router closed the connection") over
-  `WinboxCli` and `WinboxCliMac`, where the other relays raise `TikRomonRelayEndedException`. It is
-  `TikRomonRelayEndedException` now, and the connection closes. See [RoMON connection](RoMON-connection#when-it-fails).
-- **WinBox native: a file's `.id` is the API's.** RouterOS 7.21+ names a `/file` row `**…` from its name over the API
-  and the CLI; native reported the M2 handle (`*8020015`), so a file it read could not be addressed by `.id` over
-  another transport, and a `**` id read elsewhere named no row over native. Native reads, adds and addresses files by
-  the `**` id now, and keeps the handle on RouterOS 6, where the API prints it too.
+- **CLI transports: a list, a name or a print position under `.id` names every row it lists.** `remove` with
+  `.id=*9,*A` removed nothing and reported success. A row that does not exist is refused, as over the API. WinBox native
+  takes the same forms, on row commands and actions too.
+- **CLI transports: a missing argument the router asks for is refused at once.** RouterOS 6 prompts for it on the
+  terminal, and the command waited out the receive timeout; it throws `TikCommandTrapException` naming the argument.
+- **WinBox: cancelling an open ends it at once** on all four WinBox transports; a cancel could wait up to 30 s.
+- **WinBox over MAC: a router over its session limit is reported as `WinboxSessionLimitException`** and retried, as
+  over TCP, instead of failing with a bad challenge.
+- **WinBox CLI through a RoMON agent reads faster**: later reads take 60–160 ms where they took about 1.7 s.
 - **WinBox native: a BGP session's capabilities read in the API's order**, by capability code:
   `local.capabilities=mp,rr,enhe,gr,as4` where native read `…,as4,gr`.
-- **WinBox native: a script's `last-started` is read.** Native named it `last-time-started`, the window's label, so
-  `SystemScript.LastStarted` was absent for a script that had run.
 
 ### Entities
 
+- **248 entities, 76 more than 5.0** ([Entity reference](Entity-reference)): IPv6 (addresses, routes, firewall, DHCPv6,
+  ND), [User Manager](User-Manager-with-TikLink), BGP templates, sessions and VPN, 802.1X, MACsec, VRF, SMB, TFTP, Kid
+  Control, the IPv6 tunnels, disks, SMS and MQTT brokers.
+- **`ToolTraceroute` reads `Error` and `StdDev`**: why a trace stopped short, and a hop's deviation. The CLI does not print
+  the error.
 - **`FirewallConnection` reads a connection's ports**: `SrcPort`, `DstPort`, `ReplySrcPort`, `ReplyDstPort`, which
   RouterOS 7 prints as fields of their own. RouterOS 6 prints the port in the address (`192.168.4.2:37879`), and
   the new fields are absent there.

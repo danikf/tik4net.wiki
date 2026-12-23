@@ -3,7 +3,7 @@
 **tik4net** is a .NET library for MikroTik RouterOS. One connection contract covers **11 transports** — the binary
 API, REST, Telnet, SSH, the WinBox channel, and MAC-layer variants that need no IP address on the router — so you use
 whatever the router already has enabled, and switching is one enum value. On top of it you choose your level: raw
-sentences, an ADO.NET-like command API, or a typed O/R mapper over **170+ RouterOS menus**, all on the same
+sentences, an ADO.NET-like command API, or a typed O/R mapper over **240+ RouterOS menus**, all on the same
 connection. In 5.1 the mapper also gets the router's menu tree as typed properties: [TikLink](TikLink),
 `connection.Link.Ip.Firewall.Filter`. Tested on RouterOS 7.25.3, 7.21.5 and 6.49.21 ([RouterOS versions](RouterOS-versions)).
 
@@ -61,10 +61,11 @@ All pages are in the sidebar; the same three API levels side by side are on
 
 ## What's new
 
-**5.1** — in development:
+**5.1** — in development; `5.1.0-alpha` is the current prerelease ([what changed](History#510-alpha-2026-12)):
 * [Typed filters](High-level-API-reading-data#filters) — `LoadList<T>(x => x.List == "blocked" && x.Disabled == false)`, filtered on the router
 * [TikLink](TikLink) — `connection.Link.Ip.Firewall.Filter.LoadAll()`, `connection.Link.Tool.Ping.Execute(…)`: the router's menus and commands as typed properties
 * [New entities](Entity-reference) — IPv6 (addresses, routes, firewall, DHCPv6, ND), [User Manager](User-Manager-with-TikLink), BGP templates, sessions and VPN, 802.1X, MACsec, VRF, SMB, TFTP, Kid Control, the IPv6 tunnels, disks, SMS and MQTT brokers — about 70 menus more
+* [Commands with no entity](Entity-helpers#running-script-text-and-reading-its-output) — `connection.ExecuteScript(":put …")` returns a script's output; `RunScript(name)`, `SaveBackup(name)`, `Reboot()`, `Shutdown()`
 * [Connection string builder](Connection-string-builder) — a desktop app (Windows, Linux, macOS) that composes a connection string by clicking, finds the router by MNDP and tests the connection
 
 **5.0** — the current release ([Upgrading from 4.x](Upgrading-from-4.x-to-5.0)):
