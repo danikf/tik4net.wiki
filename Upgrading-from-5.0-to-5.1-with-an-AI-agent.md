@@ -73,20 +73,32 @@ does not.
 1. **Record the baseline.** Build every project and configuration and save the warnings and errors. Judge a build by
    its exit code: the text is in the machine's language.
 2. **Look for a second copy of tik4net**: another version in a sibling project, a `HintPath` to `tik4net*.dll`, a
-   conditional reference, an installer script that names the DLL. All must move to the same version: four helpers changed
+   conditional reference, an installer script that names the DLL. Look in the output folders too: a `bin` left from an
+   older build can hold an old `tik4net.dll`, and an installer can take its files from there. All must move to the same version: four helpers changed
    their return type, so a 5.0-built assembly beside the 5.1 DLL throws `MissingMethodException`. Report a copy you may
    not change.
 3. **Pick the version.** Read <https://api.nuget.org/v3-flatcontainer/tik4net/index.json>. Use the newest stable `5.1.x`;
    if there is none yet, the newest `5.1.0-` prerelease, and say in the report that it is a prerelease. Write the exact
    version string, not a wildcard. Set it on `tik4net`, `tik4net.testing` and `tik4net.ssh`, whichever are referenced.
+   - **A `ProjectReference` to a tik4net checkout** has no version to change. Report the commit the checkout is at
+     (`git -C <checkout> log -1 --oneline`) and whether it matches the published version; move it only if the user says so.
+   - **A condition that switches between the package and the sources** (on a `CI` variable, say): update the package leg,
+     and build **both** legs here and in step A4. The build you run by default covers one of them.
 4. **The target framework.** 5.1 ships `netstandard2.0` and `net10.0` builds, no `net8.0`. A `net8.0` / `net9.0` project
    gets the `netstandard2.0` build, which has no streaming reads.
    - Step A0 found no streaming reads: leave the target framework alone.
    - It found some: do **not** retarget on your own. Ask the user to choose `net10.0` or the non-streaming forms
      (`ExecuteListWithDuration`, `LoadWithDuration<T>`, `LoadWithCallbackAsync<T>`). If you cannot ask, leave those errors
      in place and put the question first in the report.
-5. **Confirm what was restored**: build with `--no-incremental` and read the resolved version from
-   `dotnet list <project> package`, or from the `tik4net.dll` in the output folder. Put it in the report.
+   - In both cases tell the user that .NET 8 and .NET 9 have been out of support since 2026-11-10: a reason to move to
+     `net10.0` of its own.
+5. **Confirm what was restored**, and put the version in the report.
+   - SDK-style project: build with `--no-incremental`, then `dotnet list <project> package`.
+   - Old-style (non-SDK) project: neither works there. Restore and build with MSBuild
+     (`MSBuild.exe <solution> -restore -t:Rebuild`; `nuget restore` first when it uses `packages.config`), and read the
+     version from the `tik4net/<version>` entry in `obj/project.assets.json`, or from `packages.config`.
+   - Either way, read the version of **every** `tik4net*.dll` under the output folders and the paths the installer names
+     (`(Get-Item <file>).VersionInfo.ProductVersion` in PowerShell). Report the old ones; do not delete them.
 
 ## Step A2 — build and fix the compile errors
 
@@ -97,7 +109,9 @@ Build again after each round: one error can hide others.
   a LINQ result later, declare it `IEnumerable<T>`.
 - **CS0029, CS0019, CS1503, CS1929, CS1061, CS0453 on `ToolTorch.SrcPort` / `DstPort`**: the type is
   `TikField<TikServicePort?>`. Compare `flow.DstPort.Value?.Number == 8291`; the service name is `.Value?.Name` (null
-  over WinBox native). It is null on a flow without ports, such as icmp. Remove code that cut `(winbox)` off the text.
+  over WinBox native). It is null on a flow without ports, such as icmp. Remove code that cut `(winbox)` off the text. Where
+  5.0 code had `flow.DstPort.Value ?? ""` for the number as text, write
+  `flow.DstPort.Value?.Number.ToString(CultureInfo.InvariantCulture) ?? ""`.
 - **CS0121 on `LoadList<T>(null)`, `LoadSingle<T>(null)`, `LoadSingleOrDefault<T>(null)`**: drop the `null`
   (`LoadAll<T>()`, `LoadSingle<T>()`, `LoadSingleOrDefault<T>()`).
 - **CS0506 / CS0534 on `Close` or `Dispose`** in a transport of the codebase's own: `Close` becomes
@@ -123,8 +137,12 @@ Do each search even when the build is green. Report every hit as file:line, with
 3. **Verbs a menu does not have.** Saving a new `Interface`, `InterfaceEthernet`, `IpService`, `FirewalServicePort`,
    `InterfaceLte` or `IpsecKey`, and deleting one of the first four, throws `InvalidOperationException` before anything
    is sent; 5.0 threw the router's `TikCommandTrapException`. Change a `catch` around such a call.
-4. **Torch ports as text**: `$"{flow.DstPort}"`, `.ToString()`, string concatenation. Over a CLI transport the text is now
-   `8291 (winbox)`; it was `8291`. Where it is stored, compared or used as a key, use `.Value?.Number`.
+4. **Torch ports as text, on every transport**: `$"{flow.DstPort}"`, `.ToString()`, string concatenation.
+   - CLI transports: the text is now `8291 (winbox)`; it was `8291`. Where it is stored, compared or used as a key, use
+     `.Value?.Number`.
+   - Binary API and REST: the text was `443 (https)` in 5.0 already, so a lookup by number (a `switch` on `"443"`, a
+     dictionary of port names, `int.TryParse`) never matched a port the router has a name for. `.Value?.Number` repairs
+     it, and **the program's output changes**: rows that fell into "other" get their name. Report each such site.
 5. **REST only: a ping or traceroute monitor without a count** (`LoadWithCallbackAsync<ToolPing>`,
    `<ToolTraceroute>`, or `/ping` through `ExecuteWithCallbackAsync`) throws
    `TikConnectionCapabilityNotSupportedException`; 5.0 gave one echo or round. Add a `count` parameter (1 keeps the 5.0
@@ -139,7 +157,9 @@ Do each search even when the build is green. Report every hit as file:line, with
    value: the word is now `?name`.
 9. **Only if the project was on 5.0.0, 5.0.1 or 5.0.2:**
    - from 5.0.0, binary API: a filter parameter whose value is `null` asks "the field is set"; it compared with the
-     empty string. For the empty string pass `""`.
+     empty string. For the empty string pass `""`. **First look at reads that feed a merge or a delete**: with a null
+     variable such a read matched no row in 5.0.0 and matches every row that has the field now, and those rows are what
+     the merge or the loop deletes. Add a null check before the read, and list each site first in the report.
    - from 5.0.1 or older, CLI transports: a ping or traceroute monitor without a count runs until it is cancelled; it
      ended after one echo or round. Check that something cancels it, or add a count.
    - from 5.0.1 or older, WinBox native: raw torch rows use the API's names (`src-port`, `dst-port`, `tx`, `rx`,
@@ -148,7 +168,8 @@ Do each search even when the build is green. Report every hit as file:line, with
 
 ## Step A4 — verify
 
-1. Build every project and configuration with `--no-incremental` and compare with the baseline.
+1. Build every project and configuration (`--no-incremental`, or `-t:Rebuild` with MSBuild; both legs of a conditional
+   reference) and compare with the baseline.
 2. Run the tests. Name those that need a router or a database and did not run.
 3. If a merge exists and the user gave you a router, run it with `Simulate` on unchanged data: inserts, updates, deletes
    **and moves** should be zero. Otherwise list this as a step for the user.
@@ -164,17 +185,25 @@ connection. This is a change of style: **the commands sent to the router must st
 
 ## Step B1 — can the project use it?
 
-- It needs **C# 14**: the .NET 10 SDK (`dotnet --version`), and `net10.0` or `<LangVersion>14</LangVersion>`. A VB.NET
-  project cannot use it: skip it.
+- It needs **C# 14**: `net10.0` or `<LangVersion>14</LangVersion>`, and a compiler that knows it. With `dotnet build` that
+  is the .NET 10 SDK (`dotnet --version`, and a `global.json` that pins an older one). A project built with **MSBuild** — an
+  old-style project always is — takes the compiler from MSBuild: version 18, from Visual Studio 2026 or its Build Tools
+  (`MSBuild.exe -version`), whatever SDK is installed. A VB.NET project cannot use it: skip it.
 - If you raise `LangVersion`, do that **alone** first, then build and test. In a project that targets less than
   `net10.0`, look for `array.Reverse()`, which can bind to the `Span` method that reverses in place and returns nothing
   (write `Enumerable.Reverse(array)`), and for `array.Contains(x)` inside an expression tree such as an Entity Framework
   query (write `Enumerable.Contains(array, x)`).
-- If the SDK or the build server is older than .NET 10, stop part B and report it.
+- **The build server needs it too.** Look for its definition in the repository (`.github/workflows`, `azure-pipelines.yml`,
+  `.gitlab-ci.yml`, a Dockerfile) and for the version there (`dotnet-version`, the image, `global.json`). Where it is a
+  version number in the repository, raise it to 10 and say so in the report. Where it is not (a build machine, a shared
+  template), ask the user; without an answer stop part B and report it.
 
 ## Step B2 — replace the calls
 
-Add `using tik4net.Link;`. Keep `using tik4net.Objects;` as long as the file needs it.
+Add `using tik4net.Link;`. Keep `using tik4net.Objects;` in a file that still calls the mapper or names one of its types:
+`TikValueList<T>`, `TikListMerge<T>`, `TikField<T>`, `CloneEntity`, `CloneEntityList`, `EntityEquals`, `GetValueOrDefault` on a field
+(without it: CS0246, CS1061, CS1501). The entity's own `using` (`tik4net.Objects.Ip.Firewall`) can become unused once nothing in the
+file names the class; remove it only if the project treats that as a warning.
 
 Find the node of each entity class in <https://github.com/danikf/tik4net/blob/master/Docs/link-tree.md>: search the
 *Node* column for the class name. Do not guess a path. For an entity that is not there (RouterOS 6 only, or the
@@ -188,6 +217,7 @@ codebase's own) use `connection.Link.OfList<T>()`, `OfOrderedList<T>()` (`IsOrde
 | `connection.LoadSingle<T>(filters)`, `LoadSingleOrDefault<T>(filters)` | `node.LoadSingle(filters)`, `node.LoadSingleOrDefault(filters)` |
 | `connection.LoadById<T>(id)`, `LoadByName<T>(name)` | `node.LoadById(id)`, `node.LoadByName(name)` |
 | `connection.Save(e)`, `Delete(e)`, `DeleteById<T>(id)` | `node.Save(e)`, `node.Delete(e)`, `node.DeleteById(id)` |
+| `connection.Save(e, fields)`, `Save(e, fields, saveMode)` | `node.Save(e, fields)`, `node.Save(e, fields, saveMode)` |
 | `connection.Move(e, before)`, `MoveToEnd(e)` | `node.Move(e, before)`, `node.MoveToEnd(e)` |
 | `connection.CreateMerge(a, b)`, `SaveListDifferences(a, b)` | `node.CreateMerge(a, b)`, `node.SaveListDifferences(a, b)` |
 | `connection.Ping(a, n)`, `Traceroute(a)`, `Torch(i, d)` | `Link.Tool.Ping.Execute(a, n)`, `Link.Tool.Traceroute.Execute(a)`, `Link.Tool.Torch.Execute(i, d)` |
@@ -198,6 +228,16 @@ codebase's own) use `connection.Link.OfList<T>()`, `OfOrderedList<T>()` (`IsOrde
 
 Every one has an `…Async` twin with the same rename. Where one method uses a node several times, put it in a local:
 `var filter = connection.Link.Ip.Firewall.Filter;`.
+
+**Torch with any parameter but the interface stays as it is.** `Torch.Execute` and `Torch.StreamAsync` take the interface
+only. Code that also sends `port`, `src-address`, `dst-address` or `ip-protocol` (through
+`LoadWithCallbackAsync<ToolTorch>(…)`, say) gets its rows split by flow because of them; dropping them compiles and returns
+different rows.
+
+**A plain read written by hand** (`CreateCommand("/ip/address/print")` and `ExecuteList()`) may become `node.LoadAll()`, but
+only if the user asked for it: the code changes from words to typed properties. A hand-written read with `.proplist` reads
+only those fields, where `LoadAll()` reads all of them; keep the selection with
+`node.LoadList(connection.CreateParameter(".proplist", ".id,list", TikCommandParameterFormat.NameValue))`.
 
 **Leave as they are:** generic code (`LoadAll<T>()` with a type parameter), `CreateCommand` and the other
 hand-written commands, `CallCommandSync`, `CreateRawCommand`, `LoadWithCallbackAsync`, `LoadListenWithCallbackAsync`,
@@ -217,7 +257,8 @@ to ask the same:
 - `CreateParameter("comment", null)` (the field is set) → `x => x.Comment != null`;
   `CreateParameter("-comment", null)` (it is not) → `x => x.Comment == null`.
 - **A value from a variable that can be null: leave it.** `CreateParameter("comment", text)` with a null `text` asks for
-  the rows with a comment, `x => x.Comment == text` for the rows without one.
+  the rows with a comment, `x => x.Comment == text` for the rows without one. In a read that feeds a merge or a delete
+  neither is what the code meant: report it, and propose a null check before the read.
 - `LoadAll().Where(…)` → `LoadList(…)` only when the condition compares fields with values and nothing else uses the full
   list. `StartsWith`, `.Value` and a comparison of two fields stay in LINQ. Fix every **TIK005** warning: that filter
   throws at run time.
@@ -227,6 +268,11 @@ to ask the same:
 Build and run the tests again. A test on `TikFakeConnection` must pass **unchanged**: a node sends the same commands. A
 predicate that no longer matches after step B2 means a wrong node or verb. After step B3 only the filter words may
 differ.
+
+**No tests that cover the converted calls?** Compare the commands yourself. In a throwaway console project outside the
+repository, reference `tik4net` and `tik4net.testing`, run the old and the new form of each distinct call on a
+`TikFakeConnection` of its own (`WithEntities` with a row or two that have an `.id`, `WithNonQuery` for the writes), and
+compare `SentCommands`: they must be equal, word for word. Report which calls you compared.
 
 # Final report
 

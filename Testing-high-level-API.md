@@ -85,7 +85,10 @@ var disabled = conn.LoadList<IpAddress>(conn.CreateParameter("disabled", "true")
 Assert.AreEqual(1, disabled.Count());   // only *2
 ```
 
-A read it cannot evaluate — the stack operators (`?#`), `?>`, `?<`, or a print argument that changes the rows
+From 5.1 it also evaluates `?>`, `?<` and the stack operators `?#|`, `?#&` and `?#!`, and so answers a
+[typed filter](High-level-API-reading-data#filters): `conn.LoadList<IpAddress>(a => a.Disabled == true)`.
+
+A read it cannot evaluate — another stack operation (`?#.`, a numbered copy), or a print argument that changes the rows
 (`count-only`, `from`, `where`) — throws `InvalidOperationException` rather than answer it wrongly. Script such a read
 with `WithResponse` ([Testing low-level API](Testing-low-level-API)).
 
