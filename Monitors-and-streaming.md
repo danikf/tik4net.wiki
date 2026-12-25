@@ -11,7 +11,8 @@ long you want the answer to run.
 | a notification whenever a table changes | [`LoadListenWithCallbackAsync`](#change-notifications) | all |
 
 In 5.1, [TikLink](TikLink#run-a-command) offers the same commands by menu path: `connection.Link.Tool.Torch.Execute("ether1",
-duration)` for a bounded read, and on net10.0 `StreamAsync` for an `await foreach` until you stop it.
+duration)` for a bounded read, and on net10.0 `StreamAsync` for an `await foreach` until you stop it. Torch has a
+[callback form and typed filters](#torch-with-filters).
 
 ## One reading
 
@@ -175,7 +176,8 @@ catch (OperationCanceledException) { }   // stopped by the token
       Console.WriteLine(row.GetResponseFieldOrDefault("name", ""));
   ```
 * On **`net10.0`**, the [entity helpers](Entity-helpers) stream their commands typed, with the parameters filled in:
-  `PingStreamAsync(address[, count])`, `TracerouteStreamAsync(address)`, `TorchStreamAsync(interfaceName)`,
+  `PingStreamAsync(address[, count])`, `TracerouteStreamAsync(address)`, `TorchStreamAsync(interfaceName)` (or with
+  [`ToolTorchOptions`](#torch-with-filters)),
   `EthernetMonitorStreamAsync`, `InterfaceMonitorTrafficStreamAsync` and `InterfacePppoeClientMonitorStreamAsync`
   (each taking the interface name). Nothing is sent until the loop starts, and leaving it stops the command:
 
@@ -190,6 +192,39 @@ catch (OperationCanceledException) { }   // stopped by the token
   a command only once it has ended, and these do not end.
 * Needs the `Listen` capability — every shipped transport has it. A transport without it throws
   `TikConnectionCapabilityNotSupportedException` from the call itself.
+
+### Torch with filters
+
+`ToolTorchOptions` names the interface and, optionally, the traffic to watch. `TorchMonitorAsync` runs until you cancel the
+token and hands each row to a callback:
+
+```cs
+using tik4net.Objects;
+using tik4net.Objects.Tool;
+
+using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+var web = new ToolTorchOptions("ether1") { Port = 443, IpProtocol = "tcp", SrcAddress = "192.168.88.0/24" };
+
+try { await connection.TorchMonitorAsync(web, flow => Console.WriteLine(flow), cts.Token); }
+catch (OperationCanceledException) { }   // stopped by the token
+```
+
+The same options go to `Torch(options, duration)`, `TorchAsync(options, duration)` and, on net10.0,
+`TorchStreamAsync(options)`.
+
+| Option | Value |
+|---|---|
+| `SrcAddress`, `DstAddress` | an IPv4 address or prefix |
+| `SrcAddress6`, `DstAddress6` | an IPv6 prefix |
+| `Port` | the port at either end: a number, `ToolTorchOptions.Any`, or a name: `TikValue<int>.FromWire("winbox")` |
+| `IpProtocol`, `MacProtocol` | a protocol name, or `any` |
+| `VlanId`, `Dscp`, `Cpu` | a number or `ToolTorchOptions.Any`. `Cpu` is refused over WinBox native |
+
+* An option you do not set is not sent. Torch takes one value for each, never a list or a range, and one interface.
+* **On RouterOS 6 the options also decide how rows are split.** With the interface alone it reports only totals, and a flow
+  shows its ports only when `Port` is sent. `ToolTorchOptions.PerFlow("ether1")` asks for every flow with its addresses,
+  ports and protocol; set a property on the result to narrow it. RouterOS 7 always splits by flow.
+* `Port` alone can still let through flows that have no ports, such as igmp. Add `IpProtocol` to leave them out.
 
 ## Change notifications
 

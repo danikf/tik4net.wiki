@@ -173,7 +173,7 @@ using (ITikConnection connection = setup.Create(TikConnectionType.Api))
 |---|---|---|
 | `Link.Tool.Ping` | `(address, count)`: one row per echo | `(address)`: until you stop it; `(address, count)`: each echo as it arrives |
 | `Link.Tool.Traceroute` | `(address)`: the hops | `(address)`: every hop again each round, until you stop it |
-| `Link.Tool.Torch` | `(interfaceName, duration)`: every row of the window | `(interfaceName)`: until you stop it |
+| `Link.Tool.Torch` | `(interfaceName, duration)` or `(options, duration)`: every row of the window | `(interfaceName)` or `(options)`: until you stop it |
 | `Link.Tool.Romon.Discover` | `(duration)`: each neighbour once | — |
 | `Link.Tool.Romon.Ping` | `(romonId, count)`: one row per echo | — |
 | `Link.Interface.Ethernet.Monitor` | `(interfaceName)`: one reading | `(interfaceName)`: until you stop it |
@@ -205,6 +205,9 @@ using (ITikConnection connection = setup.Create(TikConnectionType.Api))
 ```
 
 * Nothing is sent until the loop starts; leaving the loop or cancelling the token stops the command on the router.
+* Torch takes its filters as [`ToolTorchOptions`](Monitors-and-streaming#torch-with-filters):
+  `Torch.Execute(new ToolTorchOptions("ether1") { Port = 443 }, duration)`. `Torch.MonitorAsync(options, onRow, token)`
+  runs it until you cancel the token, each row to a callback, on every target framework.
 * Torch and `StreamAsync` need the `Listen` [capability](Connection-types-and-capabilities#capabilities). Over REST and the CLI transports torch reports a
   frame every few seconds, so give `Execute` a window of several seconds there.
 * Over REST a ping streams only with a count, and a traceroute not at all: REST answers a command once it has ended, so `Ping.StreamAsync(address)`

@@ -229,10 +229,11 @@ codebase's own) use `connection.Link.OfList<T>()`, `OfOrderedList<T>()` (`IsOrde
 Every one has an `…Async` twin with the same rename. Where one method uses a node several times, put it in a local:
 `var filter = connection.Link.Ip.Firewall.Filter;`.
 
-**Torch with any parameter but the interface stays as it is.** `Torch.Execute` and `Torch.StreamAsync` take the interface
-only. Code that also sends `port`, `src-address`, `dst-address` or `ip-protocol` (through
-`LoadWithCallbackAsync<ToolTorch>(…)`, say) gets its rows split by flow because of them; dropping them compiles and returns
-different rows.
+**Torch with more parameters than the interface keeps every one of them.** `port`, `src-address`, `dst-address`,
+`ip-protocol` and the others become properties of `ToolTorchOptions`: `LoadWithCallbackAsync<ToolTorch>(onRow, token, …)` is
+`Link.Tool.Torch.MonitorAsync(new ToolTorchOptions(i) { Port = ToolTorchOptions.Any, SrcAddress = "0.0.0.0/0" }, onRow, token)`.
+On RouterOS 6 the rows are split by flow because of them; dropping one compiles and returns different rows. `5.1.0-alpha`
+has no `ToolTorchOptions`: with that version leave such a call as it is.
 
 **A plain read written by hand** (`CreateCommand("/ip/address/print")` and `ExecuteList()`) may become `node.LoadAll()`, but
 only if the user asked for it: the code changes from words to typed properties. A hand-written read with `.proplist` reads

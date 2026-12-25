@@ -272,9 +272,9 @@ own loads too, without C# 14.)
 * Commands you write yourself: `CreateCommand`, `CreateCommandAndParameters`, `CallCommandSync`, `CreateRawCommand`. A plain
   `/ip/address/print` can become `LoadAll()`, which reads every field. To read only some, on a node as on the mapper:
   `LoadList(connection.CreateParameter(".proplist", ".id,list", TikCommandParameterFormat.NameValue))`.
-* **Torch with parameters.** `Torch.Execute` and `StreamAsync` take the interface only. Keep
-  `LoadWithCallbackAsync<ToolTorch>` where you also send `port`, `src-address` or `dst-address`: without them torch does not
-  split the traffic by flow.
+* **Torch with parameters, on `5.1.0-alpha` only.** Keep `LoadWithCallbackAsync<ToolTorch>` where you also send `port`,
+  `src-address` or `dst-address`; RouterOS 6 does not split the traffic by flow without them. Later versions take them as
+  [`ToolTorchOptions`](Monitors-and-streaming#torch-with-filters).
 * Monitors and listeners: `LoadWithCallbackAsync`, `LoadListenWithCallbackAsync`, `LoadWithDuration`. On `net10.0` a
   command's `StreamAsync` can replace the first ([Run a command](TikLink#run-a-command)).
 * Verbs on one row that have no node (`Renew`, `MakeStatic`, `Enable`, …), the log writers, `DescribeMenu`, `DeleteAll<T>`,
@@ -295,6 +295,7 @@ A node that has no `Save` or `Delete` is telling you the router has none: that c
   `StartScript`, `RunScript`, `SaveBackup`, `Reboot`, `Shutdown`.
 - **Typed streams for the commands** (`net10.0`): `PingStreamAsync`, `TorchStreamAsync`, `TracerouteStreamAsync` and the
   interface monitors.
+- **[Torch with typed filters](Monitors-and-streaming#torch-with-filters)** (after `5.1.0-alpha`): `ToolTorchOptions`.
 - **`TikConnectionStringBuilder`** and the [Connection string builder](Connection-string-builder) app.
 
 ## Still stuck?

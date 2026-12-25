@@ -31,7 +31,8 @@ foreach (ToolPing reply in connection.Ping("10.0.0.1", 4))
 `Torch` watches the interface for the given time, then stops torch on the router and returns every row it reported:
 each flow once a second, plus each second's total row, the one without `SrcAddress`. It runs as a monitor, so it
 needs the `Listen` capability. Over REST and the CLI transports, torch arrives as a frame every few
-seconds, so a window of a few seconds can return no rows there.
+seconds, so a window of a few seconds can return no rows there. To watch only some of the traffic, give it
+[`ToolTorchOptions`](Monitors-and-streaming#torch-with-filters) in place of the interface name.
 
 `ExecuteWol` takes the MAC either as a `string` or as a
 [`MacAddress`](Entity-value-types#macaddress); the interface is optional. A null, empty or malformed MAC throws

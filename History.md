@@ -6,6 +6,14 @@
 > [Upgrading from 4.x to 5.0](Upgrading-from-4.x-to-5.0); from 3.x, at
 > [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0).
 
+## 5.1.0, after 5.1.0-alpha (not released yet)
+
+- **[Torch with typed filters](Monitors-and-streaming#torch-with-filters)**: `ToolTorchOptions` names the interface and the
+  traffic (`Port`, `IpProtocol`, `SrcAddress`, …) for `Torch`, `TorchAsync`, `TorchStreamAsync` and `Link.Tool.Torch`.
+  `ToolTorchOptions.PerFlow("ether1")` splits the rows by flow on RouterOS 6 too.
+- **Torch to a callback, on every target framework**: `TorchMonitorAsync` and `Link.Tool.Torch.MonitorAsync`.
+- **WinBox native: `mac-protocol=any` on torch** is accepted; it was refused, because WinBox calls the value `all`.
+
 ## 5.1.0-alpha (2026-12)
 
 The first 5.1 prerelease. It has every fix of 5.0.1 to 5.0.3 (their sections are below). Verified on RouterOS 7.25.3: the
