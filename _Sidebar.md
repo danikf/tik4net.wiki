@@ -64,6 +64,7 @@
 * [MCP server](MCP-server)
 
 **Project**
+* [Upgrading from 5.0 to 5.1](Upgrading-from-5.0-to-5.1) · [with an AI agent](Upgrading-from-5.0-to-5.1-with-an-AI-agent) *(5.1)*
 * [Upgrading from 4.x to 5.0](Upgrading-from-4.x-to-5.0) · [with an AI agent](Upgrading-from-4.x-to-5.0-with-an-AI-agent)
 * [Upgrading from 3.x](Upgrading-from-3.x-to-4.0) · [with an AI agent](Upgrading-from-3.x-to-4.0-with-an-AI-agent)
 * [History / changelog](History)

@@ -54,19 +54,20 @@ Step by step, from an empty project: [Getting started](Getting-started).
 | handle errors | [Exception handling](Exception-handling) |
 | test my code without a router | [Unit testing without a router](Unit-testing-without-a-router) |
 | see what goes over the wire | [Communication debugging](Communication-debugging) · [MCP server](MCP-server) |
-| upgrade from 4.x or 3.x | [Upgrading from 4.x to 5.0](Upgrading-from-4.x-to-5.0) · [from 3.x to 4.0](Upgrading-from-3.x-to-4.0) |
+| upgrade from an older version | [Upgrading from 5.0 to 5.1](Upgrading-from-5.0-to-5.1) · [from 4.x to 5.0](Upgrading-from-4.x-to-5.0) · [from 3.x to 4.0](Upgrading-from-3.x-to-4.0) |
 
 All pages are in the sidebar; the same three API levels side by side are on
 [CRUD examples for all APIs](CRUD-examples-for-all-APIs).
 
 ## What's new
 
-**5.1** — in development; `5.1.0-alpha` is the current prerelease ([what changed](History#510-alpha-2026-12)):
+**5.1** — in development; `5.1.0-alpha` is the current prerelease ([what changed](History#510-alpha-2026-12), [Upgrading from 5.0](Upgrading-from-5.0-to-5.1)):
 * [Typed filters](High-level-API-reading-data#filters) — `LoadList<T>(x => x.List == "blocked" && x.Disabled == false)`, filtered on the router
 * [TikLink](TikLink) — `connection.Link.Ip.Firewall.Filter.LoadAll()`, `connection.Link.Tool.Ping.Execute(…)`: the router's menus and commands as typed properties
 * [New entities](Entity-reference) — IPv6 (addresses, routes, firewall, DHCPv6, ND), [User Manager](User-Manager-with-TikLink), BGP templates, sessions and VPN, 802.1X, MACsec, VRF, SMB, TFTP, Kid Control, the IPv6 tunnels, disks, SMS and MQTT brokers — about 70 menus more
 * [Commands with no entity](Entity-helpers#running-script-text-and-reading-its-output) — `connection.ExecuteScript(":put …")` returns a script's output; `RunScript(name)`, `SaveBackup(name)`, `Reboot()`, `Shutdown()`
 * [Connection string builder](Connection-string-builder) — a desktop app (Windows, Linux, macOS) that composes a connection string by clicking, finds the router by MNDP and tests the connection
+* [Upgrade with an AI agent](Upgrading-from-5.0-to-5.1-with-an-AI-agent) — a ready-to-paste prompt, with an optional part that moves your code to TikLink
 
 **5.0** — the current release ([Upgrading from 4.x](Upgrading-from-4.x-to-5.0)):
 * [RoMON](RoMON-connection) — reach a router through a neighbouring one, over any CLI or WinBox transport

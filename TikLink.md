@@ -323,6 +323,7 @@ list match yours ([List merge](TikListMerge)).
 
 ## See also
 
+* [Move your code to TikLink](Upgrading-from-5.0-to-5.1#optional-move-your-code-to-tiklink) — from the mapper's calls, one by one
 * [Getting started](Getting-started) — a first project
 * [Entity reference](Entity-reference) — every menu and its class
 * [O/R mapper](High-level-API-with-O-R-mapper) — what each call does underneath

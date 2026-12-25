@@ -1,7 +1,8 @@
 # Version history
 
 > 🔷 **5.0.0 is the first stable 5.x release.** It was preceded by `5.0.0-alpha` through `-alpha7`; the
-> sections below it record what each prerelease changed. Coming from 4.x? Start at
+> sections below it record what each prerelease changed. Going from 5.0 to 5.1? Start at
+> [Upgrading from 5.0 to 5.1](Upgrading-from-5.0-to-5.1); from 4.x, at
 > [Upgrading from 4.x to 5.0](Upgrading-from-4.x-to-5.0); from 3.x, at
 > [Upgrading from 3.x to 4.0](Upgrading-from-3.x-to-4.0).
 
@@ -10,6 +11,10 @@
 The first 5.1 prerelease. It has every fix of 5.0.1 to 5.0.3 (their sections are below). Verified on RouterOS 7.25.3: the
 full integration suite, 731 tests, with no failures on any of the eleven transports, and the version-sensitive tests on
 7.21.5 and 6.49.21.
+
+Coming from 5.0: [Upgrading from 5.0 to 5.1](Upgrading-from-5.0-to-5.1) says what to change, and
+[the AI-agent guide](Upgrading-from-5.0-to-5.1-with-an-AI-agent) has it as a prompt. Both cover the optional move of your
+code to TikLink.
 
 ### New
 
@@ -39,6 +44,17 @@ full integration suite, 731 tests, with no failures on any of the eleven transpo
   `TikValueList<T>`, which 5.0 had in its net8.0 build only. On .NET Framework and Unity a field was written as
   `{"State":1,"Value":5,…}`, read back absent, and an unparsed one threw; it is `5` now and survives the round trip.
   Code that reads the old shape has to change; a `net8.0` application sees no difference. See [TikField](TikField#json).
+- **Six menus are ordered: `BridgePort`, `WireguardPeer`, `WirelessAccessList`, `WirelessChannels`, `HotspotIpBinding` and
+  `Radius`.** The router has `move` on them; `Move` was refused. `TikListMerge` and `SaveListDifferences` now also put
+  their rows in the order of your list, which 5.0 ignored. See
+  [Upgrading from 5.0 to 5.1](Upgrading-from-5.0-to-5.1#six-menus-are-ordered-so-a-merge-moves-their-rows).
+- **A verb the menu does not have is refused before anything is sent**, with `InvalidOperationException` instead of the
+  router's `TikCommandTrapException`: saving a new `Interface`, `InterfaceEthernet`, `IpService`, `FirewalServicePort`,
+  `InterfaceLte` or `IpsecKey`, and deleting one of the first four.
+- **`LoadList<T>(null)` and `LoadSingle<T>(null)` fail to compile** (CS0121): `null` fits the typed filter as well as the
+  parameters. Drop the argument.
+- **`tik4net.testing`: a filter with a `null` value reaches a predicate as `?name`**, as the API sends it; it was
+  `?name=`. `WithEntities` also answers `?>`, `?<` and the stack operators, and so typed filters.
 - **For a transport of your own: it overrides `CloseInternal`, not `Close`.** `Close` and `Dispose` on
   `TikConnectionBase` are no longer `abstract` / `virtual`, as `Open` is not: `Close` calls the protected abstract
   `CloseInternal`, and `Dispose` the protected virtual `DisposeInternal`, which closes by default. Rename the
@@ -78,6 +94,8 @@ full integration suite, 731 tests, with no failures on any of the eleven transpo
 - **248 entities, 76 more than 5.0** ([Entity reference](Entity-reference)): IPv6 (addresses, routes, firewall, DHCPv6,
   ND), [User Manager](User-Manager-with-TikLink), BGP templates, sessions and VPN, 802.1X, MACsec, VRF, SMB, TFTP, Kid
   Control, the IPv6 tunnels, disks, SMS and MQTT brokers.
+- **`BgpConnection` has every field of the menu**; it had seven.
+- **`SystemRouterboard` is a singleton**: the menu has one row, read with `LoadSingle<SystemRouterboard>()`.
 - **`ToolTraceroute` reads `Error` and `StdDev`**: why a trace stopped short, and a hop's deviation. The CLI does not print
   the error.
 - **`FirewallConnection` reads a connection's ports**: `SrcPort`, `DstPort`, `ReplySrcPort`, `ReplyDstPort`, which
