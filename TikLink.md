@@ -171,8 +171,8 @@ using (ITikConnection connection = setup.Create(TikConnectionType.Api))
 
 | Command | `Execute(…)` returns | `StreamAsync(…)` (net10.0) |
 |---|---|---|
-| `Link.Tool.Ping` | `(address, count)`: one row per echo | `(address)`: until you stop it; `(address, count)`: each echo as it arrives |
-| `Link.Tool.Traceroute` | `(address)`: the hops | `(address)`: every hop again each round, until you stop it |
+| `Link.Tool.Ping` | `(address, count)` or `(options, count)`: one row per echo | `(address)` or `(options)`: until you stop it; with a `count`: each echo as it arrives |
+| `Link.Tool.Traceroute` | `(address)`: the hops; `(options, count)`: the hops of each round | `(address)` or `(options)`: every hop again each round, until you stop it |
 | `Link.Tool.Torch` | `(interfaceName, duration)` or `(options, duration)`: every row of the window | `(interfaceName)` or `(options)`: until you stop it |
 | `Link.Tool.Romon.Discover` | `(duration)`: each neighbour once | — |
 | `Link.Tool.Romon.Ping` | `(romonId, count)`: one row per echo | — |
@@ -205,6 +205,9 @@ using (ITikConnection connection = setup.Create(TikConnectionType.Api))
 ```
 
 * Nothing is sent until the loop starts; leaving the loop or cancelling the token stops the command on the router.
+* Ping and traceroute take their other inputs as
+  [`ToolPingOptions` and `ToolTracerouteOptions`](Entity-helpers#ping-and-traceroute-options):
+  `Ping.Execute(new ToolPingOptions("192.168.4.1") { Size = 1400, DoNotFragment = true }, 4)`.
 * Torch takes its filters as [`ToolTorchOptions`](Monitors-and-streaming#torch-with-filters):
   `Torch.Execute(new ToolTorchOptions("ether1") { Port = 443 }, duration)`. `Torch.MonitorAsync(options, onRow, token)`
   runs it until you cancel the token, each row to a callback, on every target framework.

@@ -235,6 +235,11 @@ Every one has an `…Async` twin with the same rename. Where one method uses a n
 On RouterOS 6 the rows are split by flow because of them; dropping one compiles and returns different rows. `5.1.0-alpha`
 has no `ToolTorchOptions`: with that version leave such a call as it is.
 
+**Ping and traceroute with more parameters than the address** likewise: `size`, `interface`, `src-address`, `interval`,
+`max-hops` and the others become properties of `ToolPingOptions` / `ToolTracerouteOptions`, and `count` stays an argument:
+`Link.Tool.Ping.Execute(new ToolPingOptions(a) { Size = 1400 }, n)`. `5.1.0-alpha` has neither class: leave such a call
+as it is with that version.
+
 **A plain read written by hand** (`CreateCommand("/ip/address/print")` and `ExecuteList()`) may become `node.LoadAll()`, but
 only if the user asked for it: the code changes from words to typed properties. A hand-written read with `.proplist` reads
 only those fields, where `LoadAll()` reads all of them; keep the selection with

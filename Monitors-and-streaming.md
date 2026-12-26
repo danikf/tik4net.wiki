@@ -176,7 +176,8 @@ catch (OperationCanceledException) { }   // stopped by the token
       Console.WriteLine(row.GetResponseFieldOrDefault("name", ""));
   ```
 * On **`net10.0`**, the [entity helpers](Entity-helpers) stream their commands typed, with the parameters filled in:
-  `PingStreamAsync(address[, count])`, `TracerouteStreamAsync(address)`, `TorchStreamAsync(interfaceName)` (or with
+  `PingStreamAsync(address[, count])`, `TracerouteStreamAsync(address)`, `TorchStreamAsync(interfaceName)` (each also with
+  its options: [`ToolPingOptions`, `ToolTracerouteOptions`](Entity-helpers#ping-and-traceroute-options),
   [`ToolTorchOptions`](#torch-with-filters)),
   `EthernetMonitorStreamAsync`, `InterfaceMonitorTrafficStreamAsync` and `InterfacePppoeClientMonitorStreamAsync`
   (each taking the interface name). Nothing is sent until the loop starts, and leaving it stops the command:

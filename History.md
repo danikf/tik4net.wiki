@@ -12,6 +12,16 @@
   traffic (`Port`, `IpProtocol`, `SrcAddress`, …) for `Torch`, `TorchAsync`, `TorchStreamAsync` and `Link.Tool.Torch`.
   `ToolTorchOptions.PerFlow("ether1")` splits the rows by flow on RouterOS 6 too.
 - **Torch to a callback, on every target framework**: `TorchMonitorAsync` and `Link.Tool.Torch.MonitorAsync`.
+- **[Options for ping and traceroute](Entity-helpers#ping-and-traceroute-options)**: `ToolPingOptions` (`Interface`,
+  `SrcAddress`, `Vrf`, `Size`, `DoNotFragment`, `Interval`, …) and `ToolTracerouteOptions` (`MaxHops`, `Timeout`,
+  `Protocol`, …) in place of the address, on every `Ping…` and `Traceroute…` method and on `Link.Tool.Ping` and
+  `Link.Tool.Traceroute`. `Traceroute(options, count)` runs several rounds.
+- **WinBox native: ping and traceroute take `interface` and `vrf` on RouterOS 7, ping also `do-not-fragment`, and
+  `interval` on RouterOS 6**; they were refused as unknown parameters.
+- **CLI transports: `do-not-fragment=yes` on ping and traceroute** is accepted; it was sent with a value, which the
+  terminal refuses.
+- **CLI transports on RouterOS 6: a traceroute hop that does not answer** reads `last=timeout`; it read `sent=1 ti`,
+  `last=meout`.
 - **WinBox native: `mac-protocol=any` on torch** is accepted; it was refused, because WinBox calls the value `all`.
 - **A cancelled WinBox open no longer leaves a session on the router**, on all four WinBox transports, through a RoMON
   agent too. Cancelled while the router was checking the login, it left a `via=winbox` row in `/user/active`. Closing the

@@ -296,6 +296,8 @@ A node that has no `Save` or `Delete` is telling you the router has none: that c
 - **Typed streams for the commands** (`net10.0`): `PingStreamAsync`, `TorchStreamAsync`, `TracerouteStreamAsync` and the
   interface monitors.
 - **[Torch with typed filters](Monitors-and-streaming#torch-with-filters)** (after `5.1.0-alpha`): `ToolTorchOptions`.
+- **[Options for ping and traceroute](Entity-helpers#ping-and-traceroute-options)** (after `5.1.0-alpha`):
+  `ToolPingOptions`, `ToolTracerouteOptions`.
 - **`TikConnectionStringBuilder`** and the [Connection string builder](Connection-string-builder) app.
 
 ## Still stuck?

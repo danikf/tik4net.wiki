@@ -28,6 +28,48 @@ foreach (ToolPing reply in connection.Ping("10.0.0.1", 4))
     Console.WriteLine($"{reply.Host}  {reply.Time}  loss={reply.PacketLoss}");
 ```
 
+### Ping and traceroute options
+
+`ToolPingOptions` and `ToolTracerouteOptions` name the address and, optionally, how to reach it. Give them to the same
+methods in place of the address:
+
+```cs
+using tik4net.Objects;
+using tik4net.Objects.Tool;
+
+// Does a full-size packet get through without being split?
+var fullSize = new ToolPingOptions("10.0.0.1") { Size = 1500, DoNotFragment = true, Interval = TimeSpan.FromMilliseconds(200) };
+foreach (ToolPing reply in connection.Ping(fullSize, 5))
+    Console.WriteLine(reply);
+
+// Look 10 hops far, half a second for each.
+var trace = new ToolTracerouteOptions("10.0.0.1") { MaxHops = 10, Timeout = TimeSpan.FromMilliseconds(500) };
+foreach (ToolTraceroute hop in connection.Traceroute(trace))
+    Console.WriteLine($"{hop.Address}  {hop.Last}");
+```
+
+| Option | Ping | Traceroute | Value |
+|---|---|---|---|
+| `Interface` | ✅ | ✅ | the interface to send from |
+| `SrcAddress` | ✅ | ✅ | the address to send from, one of the router's own |
+| `Vrf` | ✅ | ✅ | the VRF to look the address up in. RouterOS 7 |
+| `RoutingTable` | ✅ | ✅ | the routing table to look it up in. RouterOS 6 |
+| `Size`, `Dscp` | ✅ | ✅ | the packet's size in bytes, headers included, and its DSCP |
+| `DoNotFragment` | ✅ | ✅ | the packet must not be split. On traceroute RouterOS 7 only, and refused over WinBox native |
+| `Interval` | ✅ | | the time between echoes, 10 ms to 5 s |
+| `Ttl` | ✅ | | the time to live |
+| `ArpPing` | ✅ | | ask with ARP; needs `Interface` |
+| `MaxHops`, `Timeout` | | ✅ | how far to look, and how long to wait for each hop |
+| `Protocol`, `Port` | | ✅ | ICMP or UDP, and the UDP port |
+| `UseDns` | | ✅ | show hops by name |
+
+* An option you do not set is not sent, and one the router does not have is refused with `TikCommandTrapException`.
+* `Traceroute(options, count)` runs several rounds and returns every hop once a round; `hop.Sent` is the round.
+* A silent hop costs the whole `Timeout`, a second by default. For an address that may not answer, set `MaxHops` and
+  `Timeout`: over REST and the CLI transports a long trace can outlast the connection's receive timeout.
+
+### Torch
+
 `Torch` watches the interface for the given time, then stops torch on the router and returns every row it reported:
 each flow once a second, plus each second's total row, the one without `SrcAddress`. It runs as a monitor, so it
 needs the `Listen` capability. Over REST and the CLI transports, torch arrives as a frame every few
