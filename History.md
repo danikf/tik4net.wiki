@@ -13,6 +13,9 @@
   `ToolTorchOptions.PerFlow("ether1")` splits the rows by flow on RouterOS 6 too.
 - **Torch to a callback, on every target framework**: `TorchMonitorAsync` and `Link.Tool.Torch.MonitorAsync`.
 - **WinBox native: `mac-protocol=any` on torch** is accepted; it was refused, because WinBox calls the value `all`.
+- **A cancelled WinBox open no longer leaves a session on the router**, on all four WinBox transports, through a RoMON
+  agent too. Cancelled while the router was checking the login, it left a `via=winbox` row in `/user/active`. Closing the
+  connection at that moment now waits for the router's answer, at most 3 s.
 
 ## 5.1.0-alpha (2026-12)
 
