@@ -209,12 +209,15 @@ using (ITikConnection connection = setup.Create(TikConnectionType.Api))
   [`ToolPingOptions` and `ToolTracerouteOptions`](Entity-helpers#ping-and-traceroute-options):
   `Ping.Execute(new ToolPingOptions("192.168.4.1") { Size = 1400, DoNotFragment = true }, 4)`.
 * Torch takes its filters as [`ToolTorchOptions`](Monitors-and-streaming#torch-with-filters):
-  `Torch.Execute(new ToolTorchOptions("ether1") { Port = 443 }, duration)`. `Torch.MonitorAsync(options, onRow, token)`
-  runs it until you cancel the token, each row to a callback, on every target framework.
-* Torch and `StreamAsync` need the `Listen` [capability](Connection-types-and-capabilities#capabilities). Over REST and the CLI transports torch reports a
+  `Torch.Execute(new ToolTorchOptions("ether1") { Port = 443 }, duration)`.
+* Every command that has `StreamAsync` also has [`MonitorAsync`](Monitors-and-streaming#a-command-to-a-callback), on every
+  target framework: `Interface.MonitorTraffic.MonitorAsync("ether1", onRow, token)` runs until you cancel the token and hands
+  each row to a callback.
+* Torch, `MonitorAsync` and `StreamAsync` need the `Listen` [capability](Connection-types-and-capabilities#capabilities). Over REST and the CLI transports torch reports a
   frame every few seconds, so give `Execute` a window of several seconds there.
 * Over REST a ping streams only with a count, and a traceroute not at all: REST answers a command once it has ended, so `Ping.StreamAsync(address)`
-  and `Traceroute.StreamAsync(address)` throw `TikConnectionCapabilityNotSupportedException` there.
+  and `Traceroute.StreamAsync(address)` throw `TikConnectionCapabilityNotSupportedException` there, and so do their
+  `MonitorAsync` forms.
 * `Link.Tool.Ping` sends `/ping`, which RouterOS 6 has too; it is the same command as `/tool/ping` on RouterOS 7.
 * Each command calls the [entity helper](Entity-helpers) of its entity: `Ping.Execute` is `connection.Ping`,
   `Ping.StreamAsync` is `connection.PingStreamAsync`, `Interface.MonitorTraffic.StreamAsync` is

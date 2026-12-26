@@ -194,6 +194,37 @@ catch (OperationCanceledException) { }   // stopped by the token
 * Needs the `Listen` capability — every shipped transport has it. A transport without it throws
   `TikConnectionCapabilityNotSupportedException` from the call itself.
 
+### A command to a callback
+
+*5.1, in development.* Each of these runs until you cancel the token and hands every row, typed, to a callback. They work
+on every target framework; on net10.0 the `…StreamAsync` methods above give the same rows to an `await foreach`.
+
+| Method | On `connection.Link` |
+|---|---|
+| `PingMonitorAsync(address, onRow, token)` | `Tool.Ping.MonitorAsync` |
+| `TracerouteMonitorAsync(address, onRow, token)` | `Tool.Traceroute.MonitorAsync` |
+| `TorchMonitorAsync(interfaceName, onRow, token)` | `Tool.Torch.MonitorAsync` |
+| `InterfaceMonitorTrafficAsync(interfaceName, onRow, token)` | `Interface.MonitorTraffic.MonitorAsync` |
+| `EthernetMonitorAsync(interfaceName, onRow, token)` | `Interface.Ethernet.Monitor.MonitorAsync` |
+| `InterfacePppoeClientMonitorAsync(interfaceName, onRow, token)` | `Interface.PppoeClient.Monitor.MonitorAsync` |
+
+```cs
+using tik4net.Objects.Interface;
+
+using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+try
+{
+    await connection.InterfaceMonitorTrafficAsync("ether1", sample => Console.WriteLine(sample.RxBitsPerSecond), cts.Token);
+}
+catch (OperationCanceledException) { }   // stopped by the token
+```
+
+* The callback runs on a background thread. The task ends as cancelled when the token stops the command, and with the
+  router's error when it refused it.
+* Ping, traceroute and torch take their options in place of the address or the interface name.
+* `PingMonitorAsync(address, count, onRow)` ends by itself after the last echo.
+* Over REST, a ping without a count and a traceroute throw `TikConnectionCapabilityNotSupportedException`.
+
 ### Torch with filters
 
 `ToolTorchOptions` names the interface and, optionally, the traffic to watch. `TorchMonitorAsync` runs until you cancel the

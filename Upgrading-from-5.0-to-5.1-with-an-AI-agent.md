@@ -224,6 +224,7 @@ codebase's own) use `connection.Link.OfList<T>()`, `OfOrderedList<T>()` (`IsOrde
 | `connection.RomonPing(id, n)`, `RomonDiscover(d)` | `Link.Tool.Romon.Ping.Execute(id, n)`, `Link.Tool.Romon.Discover.Execute(d)` |
 | `connection.GetInterfaceMonitorTrafficSnapshot(i)` | `Link.Interface.MonitorTraffic.Execute(i)` |
 | `connection.GetEthernetMonitorSnapshot(i)` | `Link.Interface.Ethernet.Monitor.Execute(i)` |
+| `connection.LoadWithCallbackAsync<InterfaceMonitorTraffic>(onRow, token, …)` | `Link.Interface.MonitorTraffic.MonitorAsync(i, onRow, token)` (not in `5.1.0-alpha`) |
 | `connection.ExecuteWol(mac)`, `FlushDnsCache()` | `Link.Tool.Wol.Execute(mac)`, `Link.Ip.Dns.Cache.Flush()` |
 
 Every one has an `…Async` twin with the same rename. Where one method uses a node several times, put it in a local:

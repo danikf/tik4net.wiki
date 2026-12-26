@@ -11,7 +11,10 @@
 - **[Torch with typed filters](Monitors-and-streaming#torch-with-filters)**: `ToolTorchOptions` names the interface and the
   traffic (`Port`, `IpProtocol`, `SrcAddress`, …) for `Torch`, `TorchAsync`, `TorchStreamAsync` and `Link.Tool.Torch`.
   `ToolTorchOptions.PerFlow("ether1")` splits the rows by flow on RouterOS 6 too.
-- **Torch to a callback, on every target framework**: `TorchMonitorAsync` and `Link.Tool.Torch.MonitorAsync`.
+- **[Monitors to a callback, on every target framework](Monitors-and-streaming#a-command-to-a-callback)**: `MonitorAsync` on
+  `Link.Tool.Ping`, `Traceroute` and `Torch`, `Link.Interface.MonitorTraffic`, `Link.Interface.Ethernet.Monitor` and
+  `Link.Interface.PppoeClient.Monitor`, and on the connection `PingMonitorAsync`, `TracerouteMonitorAsync`,
+  `TorchMonitorAsync`, `InterfaceMonitorTrafficAsync`, `EthernetMonitorAsync` and `InterfacePppoeClientMonitorAsync`.
 - **[Options for ping and traceroute](Entity-helpers#ping-and-traceroute-options)**: `ToolPingOptions` (`Interface`,
   `SrcAddress`, `Vrf`, `Size`, `DoNotFragment`, `Interval`, …) and `ToolTracerouteOptions` (`MaxHops`, `Timeout`,
   `Protocol`, …) in place of the address, on every `Ping…` and `Traceroute…` method and on `Link.Tool.Ping` and
@@ -23,6 +26,11 @@
 - **CLI transports on RouterOS 6: a traceroute hop that does not answer** reads `last=timeout`; it read `sent=1 ti`,
   `last=meout`.
 - **WinBox native: `mac-protocol=any` on torch** is accepted; it was refused, because WinBox calls the value `all`.
+- **WinBox native: a PPPoE client can be added**, and its `interface` and `service-name` read and written; the add was
+  refused with `TikAlreadyHaveSuchItemException`. Its monitor reports `status`, `uptime`, the addresses and the access
+  concentrator in use; it had no `status`, and gave the configured names.
+- **CLI transports: a torch frame longer than the terminal's screen** no longer adds a false flow with the ports `quit|D` and
+  `pause|down]`.
 - **A cancelled WinBox open no longer leaves a session on the router**, on all four WinBox transports, through a RoMON
   agent too. Cancelled while the router was checking the login, it left a `via=winbox` row in `/user/active`. Closing the
   connection at that moment now waits for the router's answer, at most 3 s.
