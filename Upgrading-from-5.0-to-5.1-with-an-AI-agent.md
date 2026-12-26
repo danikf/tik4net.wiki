@@ -112,6 +112,8 @@ Build again after each round: one error can hide others.
   over WinBox native). It is null on a flow without ports, such as icmp. Remove code that cut `(winbox)` off the text. Where
   5.0 code had `flow.DstPort.Value ?? ""` for the number as text, write
   `flow.DstPort.Value?.Number.ToString(CultureInfo.InvariantCulture) ?? ""`.
+- **CS0029, CS0019, CS0266 on `IpsecProfile.Ppk`**: it is an `IpsecProfile.PpkType` (`No`, `Psk`, `Qkd`, `PskIkeInitial`).
+  `false` becomes `No`. The router refused `true`, so ask the user which value such code meant, and report it.
 - **CS0121 on `LoadList<T>(null)`, `LoadSingle<T>(null)`, `LoadSingleOrDefault<T>(null)`**: drop the `null`
   (`LoadAll<T>()`, `LoadSingle<T>()`, `LoadSingleOrDefault<T>()`).
 - **CS0506 / CS0534 on `Close` or `Dispose`** in a transport of the codebase's own: `Close` becomes

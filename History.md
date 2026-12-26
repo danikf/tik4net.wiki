@@ -29,6 +29,10 @@
 - **WinBox native: a PPPoE client can be added**, and its `interface` and `service-name` read and written; the add was
   refused with `TikAlreadyHaveSuchItemException`. Its monitor reports `status`, `uptime`, the addresses and the access
   concentrator in use; it had no `status`, and gave the configured names.
+- **Breaking: `IpsecProfile.Ppk` is an enum, `IpsecProfile.PpkType`** (`No`, `Psk`, `Qkd`, `PskIkeInitial`). It was a `bool`, and
+  the router refuses `yes`, so no value but `no` could be written.
+- **WinBox native: `/ip/ipsec/profile` `ppk` and `/tool/sms` `sim-pin` on RouterOS 7.21**, whose WinBox windows lack them, and
+  `ppk=qkd` on 7.25, which read as the window's long label and could not be written.
 - **CLI transports: a torch frame longer than the terminal's screen** no longer adds a false flow with the ports `quit|D` and
   `pause|down]`.
 - **A cancelled WinBox open no longer leaves a session on the router**, on all four WinBox transports, through a RoMON

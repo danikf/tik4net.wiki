@@ -58,6 +58,7 @@ The [MCP server](MCP-server) tool `tik4net-mcp` needs the .NET 10 runtime.
 | CS1739 on `Ping`, `PingAsync` | `connection.Ping(address, cnt: 4)` | `connection.Ping(address, count: 4)` |
 | CS0266 | `var r = connection.Ping(a, 4); r = r.Where(…);` | `IEnumerable<ToolPing> r = connection.Ping(a, 4);` |
 | CS0029, CS0019, CS1503, CS1929, CS1061, CS0453 on a torch port | `flow.DstPort == "8291"`, `int.Parse(flow.DstPort.Value)`, `flow.DstPort.GetValueOrDefault("")` | `flow.DstPort.Value?.Number == 8291`: see [below](#a-torch-flows-ports-are-tikserviceport) |
+| CS0029, CS0019, CS0266 on `IpsecProfile.Ppk` | `profile.Ppk = false`, `profile.Ppk.Value == true` | `profile.Ppk = IpsecProfile.PpkType.No`, `profile.Ppk.Value != IpsecProfile.PpkType.No`; the router never took `true` |
 | CS0121 on a load | `connection.LoadList<T>(null)`, `LoadSingle<T>(null)` | `connection.LoadAll<T>()`, `LoadSingle<T>()`: `null` now fits the typed filter too |
 | CS0506, CS0534 on `Close` / `Dispose` | `public override void Close()` on your own transport | `protected override void CloseInternal()`: see [below](#a-transport-of-your-own-it-overrides-closeinternal) |
 | CS0104 | a class of yours with the name of a new entity, in a file with both namespaces | qualify it, or an alias: `using Ipv6Route = MyApp.Ipv6Route;` |
